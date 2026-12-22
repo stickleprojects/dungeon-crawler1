@@ -21,7 +21,7 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
 
     dotnet build src/Game.Desktop
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll              # play the demo script in real time
-    dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --tune       # live look tuning (keys listed in DECISIONS.md)
+    dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --tune       # live look tuning (keys listed in DECISIONS.md); add --tune-factory for the old neutral values
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
 
 Core tests: `dotnet test tests/Game.Core.Tests`.
