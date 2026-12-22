@@ -42,13 +42,13 @@ def A(*p):
 # Jobs
 # ----------------------------------------------------------------------------------------------------------
 JOBS = {
-    "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(36, 34), anchor=(18, 26),
+    "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(46, 43), anchor=(23, 33), char_zoom=1.27,
                     height_scale=2.2, outline=True, faces=True, lighten_dark=True, procedural="banshee", directions=8,
                     texture_tint=(0.62, 0.80, 0.95, 0.18),
                     grade=dict(sat=1.3, contrast=1.35, grey_tint=(0.80, 0.92, 1.25), gain=0.92, gamma=0.95, post_gain=1.15, post_sat=1.5), lift=0.3,
                     anims={"float": dict(frames=12, loop=True), "cast": dict(frames=8, loop=False),
                            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False)}),
-    "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(48, 40), anchor=(24, 31),
+    "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(60, 50), anchor=(30, 39), char_zoom=1.27,
                  height_scale=2.2, outline=True, faces=True, lighten_dark=False, target_height=1.8, directions=8,
                  grade=dict(sat=1.4, contrast=1.3, grey_tint=(0.92, 0.96, 1.08), gain=0.55, gamma=0.85, post_gain=1.35),   # charcoal armour, lifted so it reads in the room light
                  attach=[(A("assets", "weapons", "sword_1handed.gltf"), "handslot.r")],
@@ -104,11 +104,12 @@ def setup_render(size, ss):
     return sc
 
 
-def add_camera(size, anchor):
+def add_camera(size, anchor, ppu=None):
+    ppu = ppu or PPU
     sc = bpy.context.scene
     cam_data = bpy.data.cameras.new("cam")
     cam_data.type = "ORTHO"
-    cam_data.ortho_scale = size[0] / PPU            # the frame is as wide as size[0] pixels
+    cam_data.ortho_scale = size[0] / ppu            # the frame is as wide as size[0] pixels
     cam_data.sensor_fit = "HORIZONTAL"
     cam_data.clip_start = 0.1
     cam_data.clip_end = 200.0
@@ -548,11 +549,12 @@ def run_character(job, sc, ss, out_dir, name, only=None):
         bpy.context.view_layer.update()
 
     size = job["size"]
-    add_camera(size, job["anchor"])
+    zoom = job.get("char_zoom", 1.0)       # characters are drawn "tall": a closer camera than the room, the world scale stays PPU
+    add_camera(size, job["anchor"], PPU * zoom)
     nmat, hmat = normal_material(), height_material(job["height_scale"])
     tmp = tempfile.mkdtemp()
-    meta = {"name": name, "frame_size": list(size), "anchor": list(job["anchor"]), "ppu": PPU,
-            "elevation_deg": 30.0, "height_scale": job["height_scale"], "directions": job["directions"],
+    meta = {"name": name, "frame_size": list(size), "anchor": list(job["anchor"]), "ppu": PPU, "render_ppu": PPU * zoom,
+            "elevation_deg": 30.0, "height_scale": job["height_scale"] * zoom, "directions": job["directions"],
             "direction_angle_deg": [i * 360 / job["directions"] for i in range(job["directions"])],
             "direction_note": "direction i faces scene angle i*45 deg: 0 faces the viewer (scene +z), 90 faces scene +x (screen right)",
             "normal_encoding": "n * 0.5 + 0.5 in scene space (x right, y up, z towards the viewer)",
@@ -834,7 +836,12 @@ def run_block(job, sc, ss, out_dir, name):
 MAX_COLUMNS = 12        # a sheet wraps after this many frames, so no texture is wider than 2048 px (Reach profile)
 
 
-def write_sheets(out_dir, name, anim, frames, ndirs, n, size, colors=0):
+COLORS = 0              # set from --colors: reduce every character sheet to this many colours
+
+
+def write_sheets(out_dir, name, anim, frames, ndirs, n, size, colors=None):
+    if colors is None:
+        colors = COLORS
     """One PNG per pass. Frame fi of direction d sits at column fi % cols, row d * rows_per_dir + fi // cols."""
     if colors:
         kmeans_palette(frames, colors)
@@ -860,6 +867,8 @@ def main():
     ap.add_argument("--only", default=None, help="export only this animation")
     ap.add_argument("--colors", type=int, default=0, help="reduce to this many colours (0 = off)")
     a = ap.parse_args(argv)
+    global COLORS
+    COLORS = a.colors
     job = JOBS[a.job]
     os.makedirs(a.out, exist_ok=True)
     reset()
