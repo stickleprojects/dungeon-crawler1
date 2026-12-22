@@ -45,12 +45,12 @@ JOBS = {
     "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(36, 34), anchor=(18, 26),
                     height_scale=2.2, outline=True, faces=True, lighten_dark=True, procedural="banshee", directions=8,
                     texture_tint=(0.62, 0.80, 0.95, 0.18),
-                    grade=dict(sat=1.6, contrast=1.2, grey_tint=(1.0, 0.82, 1.35), gain=1.05),
+                    grade=dict(sat=1.3, contrast=1.35, grey_tint=(0.80, 0.92, 1.25), gain=0.92), lift=0.3,
                     anims={"float": dict(frames=12, loop=True), "cast": dict(frames=8, loop=False),
                            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False)}),
     "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(48, 40), anchor=(24, 31),
                  height_scale=2.2, outline=True, faces=True, lighten_dark=False, target_height=1.8, directions=8,
-                 grade=dict(sat=1.7, contrast=1.25, grey_tint=(0.78, 0.95, 1.30), gain=1.0),
+                 grade=dict(sat=1.4, contrast=1.3, grey_tint=(0.92, 0.96, 1.08), gain=0.55),   # charcoal armour, not light grey
                  attach=[(A("assets", "weapons", "sword_1handed.gltf"), "handslot.r")],
                  anim_files=[A("assets", "animations", "Rig_Medium_General.glb"),
                              A("assets", "animations", "Rig_Medium_MovementBasic.glb"),
@@ -239,11 +239,11 @@ def luma(c):
     return 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
 
 
-def lighten_dark(colour, mask):
+def lighten_dark(colour, mask, strength=0.6):
     """Very dark pixels (the banshee's black hair) are lifted towards a dim blue-grey, so they stay visible in dim light."""
     l = luma(colour)
-    t = np.clip((0.20 - l) / 0.16, 0.0, 1.0) * 0.6
-    target = np.array([0.26, 0.25, 0.34])
+    t = np.clip((0.20 - l) / 0.16, 0.0, 1.0) * strength
+    target = np.array([0.17, 0.16, 0.25])
     out = colour + (target - colour) * t[..., None]
     return np.where(mask[..., None], out, colour)
 
@@ -586,7 +586,7 @@ def run_character(job, sc, ss, out_dir, name, only=None):
                 bpy.context.view_layer.material_override = None
                 mask = cov >= 0.5
                 if job.get("lighten_dark"):
-                    col = lighten_dark(col, mask)
+                    col = lighten_dark(col, mask, job.get("lift", 0.6))
                 if job.get("grade"):
                     col = grade(col, mask, job["grade"])
                 if job.get("faces") and anim != "die":
