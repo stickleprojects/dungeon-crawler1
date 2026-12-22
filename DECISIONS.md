@@ -119,3 +119,10 @@ Weapons and armour could be layered sprites: each item rendered once, attached t
 - To judge the knight's walk, the demo script now has him walk a 7-leg loop of open floor (about 8 s: ticks 100 to about 340; legs start at 100, 120, 146, 179, 214, 240, 303, with north, east, diagonal and south legs and a long west leg along the front) after the banshee dies, then go to the chest (command at tick 338; ChestOpened at tick 361). All Core commands, nothing else. Ticks up to 100 are unchanged.
 - Live demo only (not `--tune`, not `--screenshot`): when the script ends the game keeps running idle, and R restarts the demo from tick 0 with a fresh World from the same setup.
 - Default `--screenshot` ticks now also include 130, 170, 190, 210, 230, 250, 275, 300, 330, 370.
+
+## Later option (not in the prototype): floating text and pixel font
+- Text is drawn with a pixel (bitmap) font, 1 px strokes, not a smooth TrueType font. The tune overlay already has a 5x7 glyph table in code; a ready-made pixel font would need a licence check first (this repo is public).
+- Drawn into the low-res scene after the lighting, 1:1, with a 1 px dark shadow, so it stays bright and each text pixel scales with the picture (about 6 phone pixels).
+- Floating labels (hit numbers, pickup messages) are anchored to the WORLD position of the event, rise and fade, one label per event. Pickup text appears where the pickup happened, not always above the player. Hit numbers can use a larger (2x) font.
+- Readability on the phone: a 7 px font is about 3 mm tall on the S24 FE; fine for short text, marginal for sentences.
+- Milestone placement is decided later (Kieron, 22 Dec 2026).
