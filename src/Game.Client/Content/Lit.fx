@@ -70,7 +70,7 @@ float4 LightPS(VSOut i) : COLOR0
 		float dist = sqrt(dist2);
 		float3 dir = toL / max(dist, 0.001);
 		float lambert = max(0, dot(n, dir));
-		if (isChar) lambert = 0.65 * saturate(dot(n, dir) * 0.5 + 0.5); // half-lambert: sprites facing the camera still take the colour of lights behind them
+		if (isChar) lambert = saturate(dot(n, dir) * 0.6 + 0.45); // wrap lighting: sprites facing the camera still take the colour of lights behind them, with a clear lit and dark side
 		float3 contrib = LightCol[k] * lambert / (1 + Atten * dist2);
 		if (dot(contrib, float3(1, 1, 1)) < 0.01) continue;
 
@@ -110,6 +110,18 @@ float4 LightPS(VSOut i) : COLOR0
 			}
 		}
 		light += contrib * shadow;
+	}
+	// A soft contact shadow under each character ties it to the floor.
+	if (!isChar && h < 0.3)
+	{
+		[loop]
+		for (int c2 = 0; c2 < CHARS; c2++)
+		{
+			if (c2 >= (int)CharCount) break;
+			float2 dd = (p.xz - CharPos[c2].xz) / float2(CharRadius.x * 1.5, CharRadius.z * 1.1);
+			float r2 = dot(dd, dd);
+			light *= lerp(0.45, 1.0, smoothstep(0.3, 1.0, r2));
+		}
 	}
 	light = floor(light * Levels + 0.5) / Levels;
 	float luma = dot(albedo.rgb, float3(0.3, 0.59, 0.11));

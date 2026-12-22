@@ -344,7 +344,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         p_["Atten"].SetValue(Atten);
         p_["Levels"].SetValue(Levels);
         p_["Debug"].SetValue(0f);
-        p_["CharSaturation"]?.SetValue(1.25f); p_["CharContrast"]?.SetValue(1.3f);
+        p_["CharSaturation"]?.SetValue(1.0f); p_["CharContrast"]?.SetValue(1.0f); // the exporter already grades characters
         p_["Saturation"]?.SetValue(0.6f);
         p_["ColourTex"].SetValue(_colour); p_["NormalTex"].SetValue(_normal);
         p_["HeightTex"].SetValue(_height); p_["TileTex"].SetValue(_tiles);
