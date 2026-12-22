@@ -17,7 +17,10 @@ namespace Game.Client;
 public sealed class LookGame : Microsoft.Xna.Framework.Game
 {
     const float Cos30 = 0.8660254f, Sin30 = 0.5f, Inv2 = 0.70710678f;
-    const int TargetH = 176;
+    public const int DefaultInternalHeight = 176;
+    /// <summary>Internal render height in pixels: the one place the zoom is set (more pixels = more room, smaller upscale).</summary>
+    public static int InternalHeight = DefaultInternalHeight;
+    static int TargetH => InternalHeight;
 
     readonly GraphicsDeviceManager _gdm;
     readonly string? _shotPrefix;
@@ -92,7 +95,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
         _shotPrefix = shotPrefix; _debugPasses = debugPasses;
-        _gdm = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = 1024, PreferredBackBufferHeight = 704 };
+        _gdm = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = 1024, PreferredBackBufferHeight = TargetH * Math.Max(1, (int)MathF.Round(704f / TargetH)) };
         IsFixedTimeStep = shotPrefix == null;
         Content.RootDirectory = "Content";
     }

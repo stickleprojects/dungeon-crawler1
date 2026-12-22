@@ -139,3 +139,9 @@ Weapons and armour could be layered sprites: each item rendered once, attached t
 
 ## Phone check (22 Dec 2026)
 - Kieron ran the lit demo on the Galaxy S24 FE and reported it "looks really good on the phone". So Lit.fx and Sprite.fx do run on that phone's GLES. Still unmeasured: frame rate, fit of the fixed back buffer to the screen, and other phones or Android versions.
+
+## Internal render height is one setting (zoom)
+
+- `LookGame.InternalHeight` (default `DefaultInternalHeight` = 176) sets the internal render height; render targets, camera centring (x at half width, y at 0.64 of the height), `Res` for `Lit.fx`, upscale factor (`backbuffer height / InternalHeight`, whole number) and the tune overlay all follow it. Light and shadow maths in `Lit.fx` work in world units times `Ppu`, so nothing there assumed 176. Sprites are not rescaled: more internal pixels simply show more room.
+- Desktop: `--internal-height <n>`. Android: intent extra `--es height <n>` read in `Activity1`. On the phone (2340x1080): 176 gives 6x, 264 gives 4x, 352 gives 3x.
+- With the default, ticks 0 and 6 are still byte-identical to `final-t000.png` and `final-t006.png`. Desktop screenshots at 264 and 352 are in `screenshots/zoom/`; lighting, shadows and the wall fade look the same as at 176. Frame rate at the larger sizes is not measured.
