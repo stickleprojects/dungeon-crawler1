@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client;
 
-/// <summary>Milestone 1: draws a quad to two render targets, then lights it with an 8-light loop.</summary>
+/// <summary>Milestone 1: draws a quad to a colour and a normal target (separate passes), then lights it with an 8-light loop.</summary>
 public sealed class RiskGame : Microsoft.Xna.Framework.Game
 {
     const int W = 320, H = 176;
@@ -51,14 +51,21 @@ public sealed class RiskGame : Microsoft.Xna.Framework.Game
 
     protected override void Draw(GameTime gameTime)
     {
-        // pass 1: colour and normal in one draw (multiple render targets)
-        GraphicsDevice.SetRenderTargets(_colour, _normal);
+        // passes 1 and 2: colour, then normals, each to its own target (MRT does not work on Android)
+        GraphicsDevice.SetRenderTarget(_colour);
         GraphicsDevice.Clear(Color.Black);
-        DrawQuad("Geometry", new Color(200, 120, 80));
-        // pass 2: the 8-light loop to the screen
+        DrawQuad("Colour", new Color(200, 120, 80));
+        GraphicsDevice.SetRenderTarget(_normal);
+        GraphicsDevice.Clear(Color.Black);
+        DrawQuad("Normal", Color.White);
+        // pass 3: the 8-light loop to the screen, sampling both targets
         GraphicsDevice.SetRenderTarget(null);
         GraphicsDevice.Clear(Color.Black);
-        DrawQuad("Light", new Color(200, 120, 80));
+        _fx.Parameters["ColourTex"].SetValue(_colour);
+        _fx.Parameters["NormalTex"].SetValue(_normal);
+        GraphicsDevice.SamplerStates[0] = SamplerState.PointClamp;
+        GraphicsDevice.SamplerStates[1] = SamplerState.PointClamp;
+        DrawQuad("Light", Color.White);
 
         if (_shot != null && ++_frames == 3)
         {
