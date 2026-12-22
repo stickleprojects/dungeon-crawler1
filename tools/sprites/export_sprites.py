@@ -25,7 +25,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-PPU = 40.0                 # screen pixels per world unit, horizontally
+PPU = float(os.environ.get("SPRITE_PPU", "14"))   # screen pixels per world unit, horizontally (14: a 1.8 unit character is about 22 px tall)
 ELEV = math.radians(30.0)
 OUTLINE = (0.075, 0.045, 0.09)
 VIEWER = np.array([0.0, math.sin(ELEV), math.cos(ELEV)])   # scene-space direction towards the camera
@@ -40,12 +40,12 @@ def A(*p):
 # Jobs
 # ----------------------------------------------------------------------------------------------------------
 JOBS = {
-    "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(96, 96), anchor=(48, 72),
+    "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(36, 34), anchor=(18, 26),
                     height_scale=2.2, outline=True, lighten_dark=True, procedural="banshee", directions=8,
                     texture_tint=(0.62, 0.80, 0.95, 0.18),
                     anims={"float": dict(frames=12, loop=True), "cast": dict(frames=8, loop=False),
                            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False)}),
-    "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(128, 112), anchor=(64, 88),
+    "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(48, 40), anchor=(24, 31),
                  height_scale=2.2, outline=True, lighten_dark=False, target_height=1.8, directions=8,
                  attach=[(A("assets", "weapons", "sword_1handed.gltf"), "handslot.r")],
                  anim_files=[A("assets", "animations", "Rig_Medium_General.glb"),
@@ -56,9 +56,9 @@ JOBS = {
                         "cast": dict(action="Throw", loop=False),
                         "hit": dict(action="Hit_A", loop=False), "die": dict(action="Death_A", loop=False)}),
 }
-JOBS["chest"] = dict(kind="prop", source=A("assets", "dungeon", "chest.gltf"), size=(64, 64), anchor=(32, 46),
+JOBS["chest"] = dict(kind="prop", source=A("assets", "dungeon", "chest.gltf"), size=(24, 24), anchor=(12, 16),
                      width=0.85, lift=0.0, directions=8, height_scale=1.0, states=["closed", "open"], lid="chest_lid")
-JOBS["torch"] = dict(kind="prop", source=A("assets", "dungeon", "torch_mounted.gltf"), size=(48, 96), anchor=(24, 78),
+JOBS["torch"] = dict(kind="prop", source=A("assets", "dungeon", "torch_mounted.gltf"), size=(18, 34), anchor=(9, 27),
                      width=0.0, scale=0.9, lift=1.5, directions=8, height_scale=2.2, states=["lit"], lid=None)
 for _h in (0.5, 1.0, 2.0, 3.0):
     JOBS[f"wall_{int(_h * 100):03d}"] = dict(kind="block", height=_h, texture="brick", variants=1)
@@ -648,10 +648,10 @@ def make_texture(kind, seed, px=256):
     col = np.zeros((px, px, 3), np.float32)
     bump = np.zeros((px, px), np.float32)
     if kind == "brick":
-        nx, ny, mortar = 3, 6, 0.022           # bricks across and rows per unit
+        nx, ny, mortar = 2, 3, 0.05           # bricks across and rows per unit
         base = np.array([0.50, 0.24, 0.17]); mortar_col = np.array([0.09, 0.07, 0.08])
     else:
-        nx, ny, mortar = 2, 2, 0.03
+        nx, ny, mortar = 2, 2, 0.05
         base = np.array([0.36, 0.36, 0.46]); mortar_col = np.array([0.07, 0.07, 0.10])
     yy, xx = np.mgrid[0:px, 0:px] / px
     row = np.floor(yy * ny).astype(int)
@@ -754,7 +754,8 @@ def run_block(job, sc, ss, out_dir, name):
     depth = 0.12 if h == 0.0 else 0.0
     fh = max(h, 0.12)
     diamond_h = math.sqrt(2) * PPU * math.sin(ELEV)          # the tile's 2:1 diamond: about 28 px tall
-    W = 64
+    W = int(math.ceil(math.sqrt(2) * PPU)) + 2
+    W += W % 2
     H = int(math.ceil(top * PPU * math.cos(ELEV) + diamond_h)) + 4
     anchor = (W // 2, H - 2 - int(round(diamond_h / 2)))
     size = (W, H)

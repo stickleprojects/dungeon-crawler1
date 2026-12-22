@@ -12,7 +12,8 @@
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.Android" Version="3.8.6.1" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
-    <Compile Include="..\Game.Client\*.cs" Link="Client\%(Filename)%(Extension)" />
+    <Compile Include="..\Game.Client\**\*.cs" Exclude="..\Game.Client\Content\bin\**;..\Game.Client\Content\obj\**" Link="Client\%(RecursiveDir)%(Filename)%(Extension)" />
+    <ProjectReference Include="..\Game.Core\Game.Core.csproj" />
     <MonoGameContentReference Include="..\Game.Client\Content\Content.mgcb" Link="Content\Content.mgcb" />
   </ItemGroup>
 </Project>

@@ -8,4 +8,7 @@ text = text.split(marker)[0].rstrip() + "\n\n" + marker + "\n"
 for f in sorted(glob.glob(os.path.join(root, "sprites", "*.png"))):
     n = "sprites/" + os.path.basename(f)
     text += f"\n#begin {n}\n/importer:TextureImporter\n/processor:TextureProcessor\n/processorParam:ColorKeyEnabled=False\n/processorParam:GenerateMipmaps=False\n/processorParam:PremultiplyAlpha=False\n/processorParam:ResizeToPowerOfTwo=False\n/processorParam:TextureFormat=Color\n/build:{n}\n"
+for f in sorted(glob.glob(os.path.join(root, "sprites", "*.json"))):
+    n = "sprites/" + os.path.basename(f)
+    text += f"\n#begin {n}\n/copy:{n}\n"
 open(path, "w").write(text)

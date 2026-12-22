@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Game.Core;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace Game.Client;
+
+/// <summary>
+/// Milestone 3: the lit room. Colour, normal and height are drawn in separate passes into low-res targets
+/// (no multiple render targets on Android), a light pass shades them, glows are added, and the result is
+/// scaled up by a whole number with point sampling. Reads state from Core; holds no game rules.
+/// </summary>
+public sealed class LookGame : Microsoft.Xna.Framework.Game
+{
+    const float Cos30 = 0.8660254f, Sin30 = 0.5f, Inv2 = 0.70710678f;
+    const int TargetH = 176;
+
+    readonly GraphicsDeviceManager _gdm;
+    readonly string? _shotPrefix;
+    readonly bool _debugPasses;
+    SpriteBatch _sb = null!;
+    Effect _spriteFx = null!, _litFx = null!;
+    Sheets _sheets = null!;
+    RenderTarget2D _colour = null!, _normal = null!, _height = null!, _lit = null!;
+    Texture2D _tiles = null!, _fireball = null!, _fireballTrail = null!, _flame = null!, _burst = null!, _pixel = null!;
+    int _w = 256, _scale = 4;
+    float _ppu = 14f, _k = 14f / 40f; // pixels per world unit (from the sprite JSON); _k scales pixel-sized effects
+
+    World _world = null!;
+    Anim _anim = null!;
+    readonly List<Impact> _impacts = new();
+    double _acc;
+    bool _drawn;
+    int _shotIndex;
+    float _alpha;
+    float _ox, _oy;
+
+    record struct Impact(Vector3 Map, int Tick, bool Wall);
+
+    readonly record struct Torch(int TileX, int TileZ, Vector2 FaceDir); // FaceDir: map direction the torch faces
+
+    static readonly Torch[] Torches =
+    {
+        new(4, 0, new Vector2(0, 1)),   // on the z = 0 wall, facing +z
+        new(0, 4, new Vector2(1, 0)),   // on the x = 0 wall, facing +x
+    };
+    /// <summary>Which of the 8 torch directions faces the room; found by looking at screenshots.</summary>
+    public static int TorchDirOffset = 0;
+
+    public LookGame(string? shotPrefix = null, bool debugPasses = false)
+    {
+        _shotPrefix = shotPrefix; _debugPasses = debugPasses;
+        _gdm = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = 1024, PreferredBackBufferHeight = 704 };
+        IsFixedTimeStep = shotPrefix == null;
+        Content.RootDirectory = "Content";
+    }
+
+    protected override void LoadContent()
+    {
+        _sb = new SpriteBatch(GraphicsDevice);
+        _spriteFx = Content.Load<Effect>("Sprite");
+        _litFx = Content.Load<Effect>("Lit");
+        _sheets = new Sheets(Content);
+        _ppu = _sheets.Ppu; _k = _ppu / 40f;
+        _world = DemoScript.CreateWorld();
+        _anim = new Anim(_sheets);
+
+        _tiles = new Texture2D(GraphicsDevice, _world.Map.Width, _world.Map.Depth);
+        var td = new Color[_world.Map.Width * _world.Map.Depth];
+        for (int z = 0; z < _world.Map.Depth; z++)
+            for (int x = 0; x < _world.Map.Width; x++)
+                td[z * _world.Map.Width + x] = new Color((byte)Math.Min(255, _world.Map.HeightAt(x, z) / 4f * 255f + 0.5f), 0, 0);
+        _tiles.SetData(td);
+
+        _fireball = Glow.Blob(GraphicsDevice, FbSize, new[] { new Color(255, 250, 200, 255), new Color(255, 200, 80, 255), new Color(255, 140, 30, 255) });
+        _fireballTrail = Glow.Blob(GraphicsDevice, Math.Max(3, FbSize * 2 / 3), new[] { new Color(255, 200, 80, 255), new Color(220, 110, 30, 255) });
+        _burst = Glow.Blob(GraphicsDevice, BurstSize, new[] { new Color(255, 230, 150, 200), new Color(255, 160, 50, 120), new Color(200, 80, 20, 70) });
+        _flame = Glow.Flame(GraphicsDevice, _k);
+        _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[] { Color.White });
+        CreateTargets();
+    }
+
+    int FbSize => Math.Max(5, (int)MathF.Round(11 * _k * 1.4f)) | 1;
+    int BurstSize => Math.Max(9, (int)MathF.Round(25 * _k * 1.4f)) | 1;
+
+    void CreateTargets()
+    {
+        int bw = GraphicsDevice.PresentationParameters.BackBufferWidth, bh = GraphicsDevice.PresentationParameters.BackBufferHeight;
+        _scale = Math.Max(1, bh / TargetH);
+        _w = Math.Max(64, bw / _scale);
+        _colour?.Dispose(); _normal?.Dispose(); _height?.Dispose(); _lit?.Dispose();
+        _colour = new RenderTarget2D(GraphicsDevice, _w, TargetH, false, SurfaceFormat.Color, DepthFormat.None);
+        _normal = new RenderTarget2D(GraphicsDevice, _w, TargetH, false, SurfaceFormat.Color, DepthFormat.None);
+        _height = new RenderTarget2D(GraphicsDevice, _w, TargetH, false, SurfaceFormat.Color, DepthFormat.None);
+        _lit = new RenderTarget2D(GraphicsDevice, _w, TargetH, false, SurfaceFormat.Color, DepthFormat.None);
+    }
+
+    // ---------------- simulation ----------------
+
+    void StepWorld()
+    {
+        foreach (var c in DemoScript.CommandsAt(_world.TickCount)) _world.Submit(c);
+        _world.Tick();
+        foreach (var e in _world.DrainEvents())
+        {
+            _anim.OnEvent(e, _world);
+            if (_shotPrefix != null) Console.WriteLine($"EVENT t={e.Tick} {e.Kind} e={e.EntityId} amount={e.Amount} pos=({e.Pos.X:F1},{e.Pos.Y:F1},{e.Pos.Z:F1})");
+            if (e.Kind is EventKind.FireballLanded or EventKind.FireballHitWall)
+                _impacts.Add(new Impact(new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z), e.Tick, e.Kind == EventKind.FireballHitWall));
+        }
+    }
+
+    protected override void Update(GameTime gameTime)
+    {
+        if (_shotPrefix != null)
+        {
+            if (_drawn) { StepWorld(); _drawn = false; } // one tick per drawn frame; the first frame shows tick 0
+            _alpha = 0;
+        }
+        else
+        {
+            _acc += gameTime.ElapsedGameTime.TotalSeconds;
+            while (_acc >= GameConfig.TickSeconds) { StepWorld(); _acc -= GameConfig.TickSeconds; }
+            _alpha = (float)(_acc / GameConfig.TickSeconds);
+        }
+        base.Update(gameTime);
+    }
+
+    // ---------------- projection ----------------
+
+    static Vector3 ToScene(float wx, float y, float wz) => new((wx - wz) * Inv2, y, (wx + wz) * Inv2);
+
+    Vector2 Proj(float wx, float y, float wz)
+    {
+        var s = ToScene(wx, y, wz);
+        return new Vector2(_ox + s.X * _ppu, _oy - (s.Y * Cos30 - s.Z * Sin30) * _ppu);
+    }
+
+    Point ProjI(float wx, float y, float wz)
+    {
+        var p = Proj(wx, y, wz);
+        return new Point((int)MathF.Round(p.X), (int)MathF.Round(p.Y));
+    }
+
+    void PlaceCamera()
+    {
+        var hero = _world.Hero.Pos;
+        Vec3 other = hero;
+        foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { other = e.Pos; break; }
+        float fx = (hero.X + other.X) / 2, fz = (hero.Z + other.Z) / 2;
+        var f = ToScene(fx, 0, fz);
+        _ox = MathF.Round(_w / 2f - f.X * _ppu);
+        _oy = MathF.Round(TargetH * 0.64f - f.Z * Sin30 * _ppu);
+    }
+
+    // ---------------- draw list ----------------
+
+    struct Item
+    {
+        public Sheet Sheet; public Rectangle Src; public Point TopLeft; public float Key; public bool IsWall; public int Seq;
+        public bool Fade; public Vector2 FadeCentre; public float FadeRadius;
+        public Rectangle Rect => new(TopLeft.X, TopLeft.Y, Src.Width, Src.Height);
+    }
+
+    readonly List<Item> _floor = new(), _items = new();
+
+    Item MakeItem(Sheet s, Rectangle src, Vec3 ground, float key, bool wall)
+    {
+        var p = ProjI(ground.X, ground.Y, ground.Z);
+        return new Item { Sheet = s, Src = src, TopLeft = new Point(p.X - s.AnchorX, p.Y - s.AnchorY), Key = key, IsWall = wall, Seq = _items.Count };
+    }
+
+    bool Visible(Rectangle r) => r.Right > 0 && r.Bottom > 0 && r.X < _w && r.Y < TargetH;
+
+    void BuildScene(float tickF)
+    {
+        _floor.Clear(); _items.Clear();
+        var map = _world.Map;
+        for (int z = 0; z < map.Depth; z++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                float h = map.HeightAt(x, z);
+                if (h <= 0)
+                {
+                    int variant = (x * 7 + z * 13 + (x * z)) % _sheets.FloorVariants;
+                    var it = MakeItem(_sheets.Floor, new Rectangle(variant * _sheets.Floor.FrameW, 0, _sheets.Floor.FrameW, _sheets.Floor.FrameH), new Vec3(x + 0.5f, 0, z + 0.5f), 0, false);
+                    if (Visible(it.Rect)) _floor.Add(it);
+                }
+                else
+                {
+                    var sh = _sheets.WallFor(h);
+                    var it = MakeItem(sh, new Rectangle(0, 0, sh.FrameW, sh.FrameH), new Vec3(x + 0.5f, 0, z + 0.5f), x + z + 1f, true);
+                    if (Visible(it.Rect)) _items.Add(it);
+                }
+            }
+
+        foreach (var t in Torches)
+        {
+            // the torch hangs on the room-side face of its wall tile
+            float gx = t.TileX + 0.5f + t.FaceDir.X * 0.5f, gz = t.TileZ + 0.5f + t.FaceDir.Y * 0.5f;
+            int dir = (Anim.DirIndex(t.FaceDir.X, t.FaceDir.Y) + TorchDirOffset) & 7;
+            var it = MakeItem(_sheets.Torch, new Rectangle(0, dir * _sheets.Torch.FrameH, _sheets.Torch.FrameW, _sheets.Torch.FrameH), new Vec3(gx, 0, gz), gx + gz + 0.6f, false);
+            if (Visible(it.Rect)) _items.Add(it);
+        }
+
+        foreach (var e in _world.Entities)
+        {
+            if (e.Kind == EntityKind.Chest)
+            {
+                var sh = e.Opened ? _sheets.ChestOpen : _sheets.ChestClosed;
+                _items.Add(MakeItem(sh, new Rectangle(0, 0, sh.FrameW, sh.FrameH), e.Pos, e.Pos.X + e.Pos.Z + 0.3f, false));
+            }
+            else
+            {
+                var (sh, src) = _anim.Frame(e, _world, tickF);
+                _items.Add(MakeItem(sh, src, new Vec3(e.Pos.X, 0, e.Pos.Z), e.Pos.X + e.Pos.Z + 0.3f, false));
+            }
+        }
+        _items.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Seq.CompareTo(b.Seq));
+
+        // walls in front of the hero that overlap him fade out
+        var hero = _world.Hero;
+        var hp = ProjI(hero.Pos.X, 0, hero.Pos.Z);
+        var heroRect = new Rectangle(hp.X - (int)(0.45f * _ppu), hp.Y - (int)(1.8f * _ppu * Cos30) - 2, (int)(0.9f * _ppu) + 1, (int)(1.8f * _ppu * Cos30) + 3);
+        float heroKey = hero.Pos.X + hero.Pos.Z + 0.3f;
+        for (int i = 0; i < _items.Count; i++)
+        {
+            var it = _items[i];
+            if (it.IsWall && it.Key > heroKey && it.Rect.Intersects(heroRect))
+            {
+                it.Fade = true; it.FadeCentre = new Vector2(hp.X, hp.Y - 0.9f * _ppu * Cos30); it.FadeRadius = 0.85f * _ppu * Cos30 + 3;
+                _items[i] = it;
+            }
+        }
+    }
+
+    // ---------------- passes ----------------
+
+    void DrawPass(RenderTarget2D rt, string technique, int pass)
+    {
+        GraphicsDevice.SetRenderTarget(rt);
+        GraphicsDevice.Clear(pass == 1 ? new Color(128, 128, 255) : Color.Black);
+        _spriteFx.CurrentTechnique = _spriteFx.Techniques[technique];
+        _spriteFx.Parameters["FadeOn"]?.SetValue(0f);
+        Begin();
+        foreach (var it in _floor) Draw(it, pass);
+        foreach (var it in _items)
+        {
+            if (it.Fade)
+            {
+                _sb.End();
+                _spriteFx.Parameters["FadeOn"]?.SetValue(1f);
+                _spriteFx.Parameters["SpriteOrigin"]?.SetValue(new Vector2(it.TopLeft.X, it.TopLeft.Y));
+                _spriteFx.Parameters["TexSize"]?.SetValue(new Vector2(it.Src.Width, it.Src.Height));
+                _spriteFx.Parameters["FadeCentre"]?.SetValue(it.FadeCentre);
+                _spriteFx.Parameters["FadeRadius"]?.SetValue(it.FadeRadius);
+                Begin(); Draw(it, pass); _sb.End();
+                _spriteFx.Parameters["FadeOn"]?.SetValue(0f);
+                Begin();
+            }
+            else Draw(it, pass);
+        }
+        _sb.End();
+    }
+
+    void Begin() => _sb.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, RasterizerState.CullNone, _spriteFx);
+
+    void Draw(Item it, int pass)
+    {
+        var tex = pass == 0 ? it.Sheet.Colour : pass == 1 ? it.Sheet.Normal : it.Sheet.Height;
+        var tint = Color.White;
+        if (pass == 2) { byte v = (byte)Math.Clamp((int)MathF.Round(it.Sheet.Scale / 4f * 255f), 0, 255); tint = new Color(v, v, v, (byte)255); }
+        _sb.Draw(tex, new Vector2(it.TopLeft.X, it.TopLeft.Y), it.Src, tint);
+    }
+
+    static readonly VertexPositionColorTexture[] Quad =
+    {
+        new(new Vector3(-1, 1, 0), Color.White, new Vector2(0, 0)),
+        new(new Vector3(1, 1, 0), Color.White, new Vector2(1, 0)),
+        new(new Vector3(-1, -1, 0), Color.White, new Vector2(0, 1)),
+        new(new Vector3(1, -1, 0), Color.White, new Vector2(1, 1)),
+    };
+
+    void LightPass(float tickF)
+    {
+        var pos = new List<Vector3>(); var col = new List<Vector3>();
+        float flick = 1f + 0.06f * MathF.Sin(tickF * 0.9f) + 0.04f * MathF.Sin(tickF * 2.3f + 1f);
+        foreach (var t in Torches)
+        {
+            float lx = t.TileX + 0.5f + t.FaceDir.X * (0.5f + 0.35f), lz = t.TileZ + 0.5f + t.FaceDir.Y * (0.5f + 0.35f);
+            pos.Add(ToScene(lx, 1.9f, lz)); col.Add(new Vector3(1.5f, 0.8f, 0.35f) * flick);
+        }
+        var fireCol = new Vector3(3.2f, 1.35f, 0.4f);
+        foreach (var f in _world.Fireballs) { var p = f.Position; pos.Add(ToScene(p.X, p.Y, p.Z)); col.Add(fireCol); }
+        var hero = _world.Hero.Pos;
+        foreach (var im in _impacts)
+        {
+            float age = _world.TickCount + _alpha - im.Tick;
+            if (age < 0 || age > 8) continue;
+            var m = im.Map;
+            if (im.Wall)
+            {
+                float dx = hero.X - m.X, dz = hero.Z - m.Z, l = MathF.Sqrt(dx * dx + dz * dz);
+                if (l > 0.01f) { m.X += dx / l * 0.45f; m.Z += dz / l * 0.45f; }
+            }
+            pos.Add(ToScene(m.X, Math.Max(0.6f, m.Y), m.Z)); col.Add(fireCol * (1f - age / 8f));
+        }
+        int lightCount = Math.Min(8, pos.Count);
+        var posA = new Vector3[8]; var colA = new Vector3[8];
+        for (int i = 0; i < lightCount; i++) { posA[i] = pos[i]; colA[i] = col[i]; }
+
+        var chars = new List<Vector3>();
+        foreach (var e in _world.Entities)
+            if (e.Kind != EntityKind.Chest && e.IsAlive) chars.Add(ToScene(e.Pos.X, e.Pos.Y + 0.9f, e.Pos.Z));
+        var charA = new Vector3[6];
+        int cc = Math.Min(6, chars.Count);
+        for (int i = 0; i < cc; i++) charA[i] = chars[i];
+
+        var p_ = _litFx.Parameters;
+        p_["Ppu"].SetValue(_ppu);
+        p_["Res"].SetValue(new Vector2(_w, TargetH));
+        p_["Origin"].SetValue(new Vector2(_ox, _oy));
+        p_["MapSize"].SetValue(new Vector2(_world.Map.Width, _world.Map.Depth));
+        p_["LightPos"].SetValue(posA); p_["LightCol"].SetValue(colA); p_["LightCount"].SetValue((float)lightCount);
+        p_["CharPos"].SetValue(charA); p_["CharCount"].SetValue((float)cc);
+        p_["CharRadius"].SetValue(new Vector3(0.35f, 0.9f, 0.35f));
+        p_["Steps"].SetValue(16f);
+        p_["Ambient"].SetValue(new Vector3(0.17f, 0.19f, 0.30f));
+        p_["Levels"].SetValue(6f);
+        p_["Debug"].SetValue(0f);
+        p_["ColourTex"].SetValue(_colour); p_["NormalTex"].SetValue(_normal);
+        p_["HeightTex"].SetValue(_height); p_["TileTex"].SetValue(_tiles);
+
+        GraphicsDevice.SetRenderTarget(_lit);
+        GraphicsDevice.Clear(Color.Black);
+        for (int i = 0; i < 4; i++) GraphicsDevice.SamplerStates[i] = SamplerState.PointClamp;
+        GraphicsDevice.BlendState = BlendState.Opaque;
+        _litFx.CurrentTechnique.Passes[0].Apply();
+        GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, Quad, 0, 2);
+    }
+
+    void Overlays(float tickF)
+    {
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp);
+        // torch flames
+        int n = 0;
+        foreach (var t in Torches)
+        {
+            float gx = t.TileX + 0.5f + t.FaceDir.X * 0.5f, gz = t.TileZ + 0.5f + t.FaceDir.Y * 0.5f;
+            var p = ProjI(gx, 1.85f, gz);
+            int sway = (int)MathF.Round(MathF.Sin(tickF * 0.7f + n * 2f));
+            int stretch = (((int)(tickF * 0.5f) + n) % 3 == 0) ? 1 : 0;
+            _sb.Draw(_flame, new Rectangle(p.X - _flame.Width / 2 + sway, p.Y - _flame.Height - stretch, _flame.Width, _flame.Height + stretch), Color.White);
+            n++;
+        }
+        // fireballs and their trail
+        foreach (var f in _world.Fireballs)
+        {
+            for (int k = 3; k >= 1; k--)
+            {
+                float age = Math.Max(0, f.Age + _alpha - k * 1.6f);
+                var tp = PosAt(f, age);
+                var q = ProjI(tp.X, tp.Y, tp.Z);
+                int sz = k == 1 ? _fireballTrail.Width : Math.Max(2, _fireballTrail.Width - k);
+                _sb.Draw(_fireballTrail, new Rectangle(q.X - sz / 2, q.Y - sz / 2, sz, sz), Color.White * (k == 1 ? 0.9f : k == 2 ? 0.6f : 0.35f));
+            }
+            var fp = PosAt(f, f.Age + _alpha);
+            var c = ProjI(fp.X, fp.Y, fp.Z);
+            _sb.Draw(_fireball, new Rectangle(c.X - _fireball.Width / 2, c.Y - _fireball.Height / 2, _fireball.Width, _fireball.Height), Color.White);
+        }
+        // impact burst
+        foreach (var im in _impacts)
+        {
+            float age = _world.TickCount + _alpha - im.Tick;
+            if (age < 0 || age > 6) continue;
+            var c = ProjI(im.Map.X, im.Map.Y, im.Map.Z);
+            int sz = (int)((10 + age * 4) * _k * 1.4f) + 4;
+            _sb.Draw(_burst, new Rectangle(c.X - sz / 2, c.Y - sz / 2, sz, sz), Color.White * (1f - age / 6f));
+        }
+        _sb.End();
+    }
+
+    static Vec3 PosAt(Fireball f, float age)
+    {
+        float s = f.Duration <= 0 ? f.Result.S : f.Result.S * Math.Min(1f, age / f.Duration);
+        return new Vec3(f.Start.X + (f.Target.X - f.Start.X) * s, FireballTrace.HeightAt(f.Start, f.Target, f.Apex, s), f.Start.Z + (f.Target.Z - f.Start.Z) * s);
+    }
+
+    void Present(RenderTarget2D? target, int bw, int bh)
+    {
+        GraphicsDevice.SetRenderTarget(target);
+        GraphicsDevice.Clear(Color.Black);
+        int sc = Math.Max(1, Math.Min(bw / _w, bh / TargetH));
+        var dest = new Rectangle((bw - _w * sc) / 2, (bh - TargetH * sc) / 2, _w * sc, TargetH * sc);
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp);
+        _sb.Draw(_lit, dest, Color.White);
+        _sb.End();
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        var pp = GraphicsDevice.PresentationParameters;
+        if (pp.BackBufferHeight / TargetH != _scale || pp.BackBufferWidth / _scale != _w) CreateTargets();
+        _drawn = true;
+        float tickF = _world.TickCount + _alpha;
+        PlaceCamera();
+        BuildScene(tickF);
+        DrawPass(_colour, "Colour", 0);
+        DrawPass(_normal, "Normal", 1);
+        DrawPass(_height, "Height", 2);
+        LightPass(tickF);
+        GraphicsDevice.SetRenderTarget(_lit);
+        Overlays(tickF);
+
+        Present(null, pp.BackBufferWidth, pp.BackBufferHeight);
+
+        if (_shotPrefix != null && _shotIndex < DemoScript.ShotTicks.Length && _world.TickCount == DemoScript.ShotTicks[_shotIndex])
+        {
+            int sw = _w * _scale, sh = TargetH * _scale;
+            using (var rt = new RenderTarget2D(GraphicsDevice, sw, sh, false, SurfaceFormat.Color, DepthFormat.None))
+            {
+                Present(rt, sw, sh);
+                Save(rt, $"{_shotPrefix}-t{_world.TickCount:D3}.png");
+                if (_debugPasses)
+                {
+                    Save(_colour, $"{_shotPrefix}-t{_world.TickCount:D3}-colour.png");
+                    Save(_normal, $"{_shotPrefix}-t{_world.TickCount:D3}-normal.png");
+                    Save(_height, $"{_shotPrefix}-t{_world.TickCount:D3}-height.png");
+                }
+            }
+            GraphicsDevice.SetRenderTarget(null);
+            _shotIndex++;
+            if (_shotIndex >= DemoScript.ShotTicks.Length) Exit();
+        }
+        base.Draw(gameTime);
+    }
+
+    static void Save(RenderTarget2D rt, string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        using var fs = File.Create(path);
+        rt.SaveAsPng(fs, rt.Width, rt.Height);
+        Console.WriteLine("SHOT " + path);
+    }
+}
