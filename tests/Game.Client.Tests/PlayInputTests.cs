@@ -74,8 +74,8 @@ public class FrameStatsTests
     public void Due_after_a_second_and_nearest_torch()
     {
         var s = new FrameStats();
-        for (int i = 0; i < 59; i++) s.Add(16.6, 1, 0);
-        Assert.False(s.Due); s.Add(16.6, 1, 0); Assert.True(s.Due);
+        for (int i = 0; i < 59; i++) s.Add(16.7, 1, 0);
+        Assert.False(s.Due); s.Add(16.7, 1, 0); Assert.True(s.Due);
         Assert.Equal(5f, FrameStats.NearestDistance(0f, 0f, new[] { (3f, 4f), (10f, 0f) }), 3);
         Assert.Equal("AVG 16.7 WORST 24.1", FrameStats.Overlay(16.66, 24.1));
     }
