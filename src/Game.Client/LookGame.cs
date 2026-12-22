@@ -158,6 +158,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         {
             // Pause the demo while the window is not in focus (it also stops burning CPU on a shared laptop).
             if (!IsActive) { _alpha = (float)(_acc / GameConfig.TickSeconds); base.Update(gameTime); return; }
+            // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
+            _kbPrev = _kb; _kb = Keyboard.GetState();
+            if (Pressed(Keys.R)) { _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _acc = 0; }
             _acc += gameTime.ElapsedGameTime.TotalSeconds;
             while (_acc >= GameConfig.TickSeconds) { StepWorld(); _acc -= GameConfig.TickSeconds; }
             _alpha = (float)(_acc / GameConfig.TickSeconds);

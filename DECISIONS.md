@@ -114,3 +114,8 @@ Banshee ghost look (2026-12-22, trial only, not baked): new tune key `banshee_ti
 
 ## Later option (not in the prototype): swappable gear
 Weapons and armour could be layered sprites: each item rendered once, attached to the animated rig, with the body as a holdout so only its visible pixels are drawn, same frame layout and camera as the body, colour/normal/height per layer, drawn over the body in a fixed order. Armour tiers can reuse sprites with a different tint (the shader already has per-character grading). Baked variants only where the silhouette really changes. Unchecked: whether the KayKit Knight's armour parts are separate meshes, and how weapons read at 28 px. Kieron agreed (22 Dec 2026) to leave this out of the prototype.
+
+## Demo walk and restart (2026-12-22, Kieron)
+- To judge the knight's walk, the demo script now has him walk a 7-leg loop of open floor (about 8 s: ticks 100 to about 340; legs start at 100, 120, 146, 179, 214, 240, 303, with north, east, diagonal and south legs and a long west leg along the front) after the banshee dies, then go to the chest (command at tick 338; ChestOpened at tick 361). All Core commands, nothing else. Ticks up to 100 are unchanged.
+- Live demo only (not `--tune`, not `--screenshot`): when the script ends the game keeps running idle, and R restarts the demo from tick 0 with a fresh World from the same setup.
+- Default `--screenshot` ticks now also include 130, 170, 190, 210, 230, 250, 275, 300, 330, 370.
