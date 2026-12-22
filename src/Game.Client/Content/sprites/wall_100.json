@@ -1,0 +1,22 @@
+{
+  "name": "wall_100",
+  "frame_size": [
+    64,
+    67
+  ],
+  "anchor": [
+    32,
+    51
+  ],
+  "ppu": 40.0,
+  "elevation_deg": 30.0,
+  "height_scale": 4.0,
+  "variants": 1,
+  "wall_height": 1.0,
+  "layout": "columns = variants",
+  "directions": 1,
+  "note": "the block is rotated 45 degrees about the vertical axis so a tile appears as a 2:1 diamond; the anchor is the tile centre on the ground",
+  "normal_encoding": "n * 0.5 + 0.5 in scene space",
+  "height_encoding": "height above the ground in world units = value * height_scale",
+  "file_prefix": "wall_100_block"
+}

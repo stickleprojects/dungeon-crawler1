@@ -1,0 +1,21 @@
+{
+  "name": "chest",
+  "frame_size": [
+    64,
+    64
+  ],
+  "anchor": [
+    32,
+    46
+  ],
+  "ppu": 40.0,
+  "elevation_deg": 30.0,
+  "height_scale": 1.0,
+  "directions": 8,
+  "direction_note": "direction i faces scene angle i*45 deg, as for characters",
+  "layout": "one sheet per state: columns = 1, rows = directions",
+  "states": [
+    "closed",
+    "open"
+  ]
+}

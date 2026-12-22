@@ -1,0 +1,20 @@
+{
+  "name": "torch",
+  "frame_size": [
+    48,
+    96
+  ],
+  "anchor": [
+    24,
+    78
+  ],
+  "ppu": 40.0,
+  "elevation_deg": 30.0,
+  "height_scale": 2.2,
+  "directions": 8,
+  "direction_note": "direction i faces scene angle i*45 deg, as for characters",
+  "layout": "one sheet per state: columns = 1, rows = directions",
+  "states": [
+    "lit"
+  ]
+}
