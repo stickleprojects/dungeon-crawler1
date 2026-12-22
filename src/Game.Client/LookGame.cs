@@ -53,6 +53,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     public static bool LegacyLook;
     /// <summary>Trial aid (--no-subpixel, intent extra "nosub"): keep the margin but do not shift the picture by the camera's sub-pixel remainder (the old whole-pixel stepping), to compare.</summary>
     public static bool NoSubpixel;
+    /// <summary>Trial aid (intent extra camlog, desktop --camlog): one CAM line per displayed frame with the camera origin and the hero in physical px.</summary>
+    public static bool CamLog;
     /// <summary>--fps / intent extra "fps": show average and worst frame time of the last second at the top centre.</summary>
     public static bool ShowFps;
     // Sub-pixel camera: in the smooth modes the targets have a 1 px margin on every side; the scene is drawn with the whole-pixel
@@ -705,7 +707,13 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// <summary>Frame statistics (intent extra log / DC_LOG=1, and the fps overlay): once per second one FRAMES line.</summary>
     void RecordFrame(long drawStart)
     {
-        if (_shotPrefix != null || TuneMode || !(LogCommands || ShowFps)) return;
+        if (_shotPrefix != null || TuneMode) return;
+        if (CamLog)
+        {
+            var hr = RenderPos(_world.Hero); var hpi = ProjI(hr.X, 0, hr.Z);
+            Console.WriteLine($"CAM {PhysX(_ox)} {PhysY(_oy)} {PhysX(hpi.X)} {PhysY(hpi.Y)} t {System.Diagnostics.Stopwatch.GetTimestamp() * 1000 / System.Diagnostics.Stopwatch.Frequency}");
+        }
+        if (!(LogCommands || ShowFps)) return;
         _stats ??= new FrameStats();
         long now = drawStart;
         if (_lastStamp != 0)
