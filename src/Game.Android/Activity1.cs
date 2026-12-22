@@ -20,6 +20,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         // Internal render height from the launch intent, e.g. adb shell am start -n <activity> --es height 264 (default 176).
         var h = Intent?.GetStringExtra("height");
         if (int.TryParse(h, out int ih)) LookGame.InternalHeight = Math.Clamp(ih, 64, 1080);
+        LookGame.Density = Resources?.DisplayMetrics?.Density ?? 1f; // pixels per dp, for tap and button sizes
         var game = new LookGame();
         SetContentView((View)game.Services.GetService(typeof(View))!);
         game.Run();

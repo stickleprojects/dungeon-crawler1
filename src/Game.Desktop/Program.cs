@@ -6,6 +6,12 @@ using System;
 //   --jitter-trace <csv>    with --screenshot: replay at 60 Hz frames, write scroll measurements (trial aid); --no-flicker holds the torch flicker
 //   --torch-dir <n>         torch direction offset (trial aid)
 //   --internal-height <n>   internal render height in pixels (default 176; 264 and 352 show more room)
+//   --demo                  live window: play the old scripted demo instead of the playable game (mouse = one finger otherwise)
+//   --density <f>           pixels per dp for button and hit sizes (default 1; the S24 FE is about 2.6)
+//   --window w,h            backbuffer size in pixels (default 1024 wide, 704 high at the default internal height)
+//   --play-script "<tick>,<action>,<target>;..."   with --screenshot: drive the pointer from a list on the real Core world, from
+//                           tick 0, through the same PlayInput path as a finger. Actions: tap (down now, up next tick), down, up, move.
+//                           Targets: banshee, chest, floor@x,z (world units), btn:sword, btn:fire. Use --ticks to choose the shots.
 //   --tune                  live tuning mode: frozen scene, parameter overlay (keys in DECISIONS.md)
 //   --risk [--screenshot p] [--show-height]   the milestone 1 shader check
 string? shot = null;
@@ -22,6 +28,10 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--legacy-look") Game.Client.LookGame.LegacyLook = true;
     if (args[i] == "--no-flicker") Game.Client.LookGame.NoFlicker = true;
     if (args[i] == "--internal-height" && i + 1 < args.Length) Game.Client.LookGame.InternalHeight = Math.Clamp(int.Parse(args[i + 1]), 64, 1080);
+    if (args[i] == "--demo") Game.Client.LookGame.Demo = true;
+    if (args[i] == "--density" && i + 1 < args.Length) Game.Client.LookGame.Density = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+    if (args[i] == "--window" && i + 1 < args.Length) { var wh = args[i + 1].Split(','); Game.Client.LookGame.WindowSize = new Microsoft.Xna.Framework.Point(int.Parse(wh[0]), int.Parse(wh[1])); }
+    if (args[i] == "--play-script" && i + 1 < args.Length) Game.Client.LookGame.PlayScript = args[i + 1];
     if (args[i] == "--tune") Game.Client.LookGame.TuneMode = true;
     if (args[i] == "--tune-factory") Game.Client.Tune.Factory = true;
     if (args[i] == "--tune-tick" && i + 1 < args.Length) Game.Client.LookGame.TuneStartTick = int.Parse(args[i + 1]);

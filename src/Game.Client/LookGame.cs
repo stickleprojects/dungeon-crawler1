@@ -14,7 +14,7 @@ namespace Game.Client;
 /// (no multiple render targets on Android), a light pass shades them, glows are added, and the result is
 /// scaled up by a whole number with point sampling. Reads state from Core; holds no game rules.
 /// </summary>
-public sealed class LookGame : Microsoft.Xna.Framework.Game
+public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 {
     const float Cos30 = 0.8660254f, Sin30 = 0.5f, Inv2 = 0.70710678f;
     public const int DefaultInternalHeight = 176;
@@ -95,7 +95,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
         _shotPrefix = shotPrefix; _debugPasses = debugPasses;
-        _gdm = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = 1024, PreferredBackBufferHeight = TargetH * Math.Max(1, (int)MathF.Round(704f / TargetH)) };
+        _gdm = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = WindowSize?.X ?? 1024, PreferredBackBufferHeight = WindowSize?.Y ?? TargetH * Math.Max(1, (int)MathF.Round(704f / TargetH)) };
         IsFixedTimeStep = shotPrefix == null;
         Content.RootDirectory = "Content";
     }
@@ -125,6 +125,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _flame = Glow.Flame(GraphicsDevice, _k);
         _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[] { Color.White });
         CreateTargets();
+        InitPlay();
         if (TuneSet == "file" && TuneValues == null) { TuneValues = "tune-values.txt"; TuneSet = null; }
         if (TuneValues != null && File.Exists(TuneValues))
         {
@@ -154,13 +155,15 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     void StepWorld()
     {
-        foreach (var c in DemoScript.CommandsAt(_world.TickCount)) _world.Submit(c);
+        if (UseDemoScript) { foreach (var c in DemoScript.CommandsAt(_world.TickCount)) _world.Submit(c); }
+        else PlayTick();
         _prevPos.Clear();
         foreach (var e in _world.Entities) _prevPos[e.Id] = e.Pos;
         _world.Tick();
         foreach (var e in _world.DrainEvents())
         {
             _anim.OnEvent(e, _world);
+            if (Playing) PlayEvent(e);
             if (_shotPrefix != null) Console.WriteLine($"EVENT t={e.Tick} {e.Kind} e={e.EntityId} amount={e.Amount} pos=({e.Pos.X:F1},{e.Pos.Y:F1},{e.Pos.Z:F1})");
             if (e.Kind is EventKind.FireballLanded or EventKind.FireballHitWall)
                 _impacts.Add(new Impact(new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z), e.Tick, e.Kind == EventKind.FireballHitWall));
@@ -191,7 +194,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             if (!IsActive) { _alpha = (float)(_acc / GameConfig.TickSeconds); base.Update(gameTime); return; }
             // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
             _kbPrev = _kb; _kb = Keyboard.GetState();
-            if (Pressed(Keys.R)) { _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear(); _acc = 0; }
+            if (Pressed(Keys.R)) RestartPlay();
+            if (Playing) PollPointer();
             _acc += gameTime.ElapsedGameTime.TotalSeconds;
             while (_acc >= GameConfig.TickSeconds) { StepWorld(); _acc -= GameConfig.TickSeconds; }
             _alpha = (float)(_acc / GameConfig.TickSeconds);
@@ -604,14 +608,17 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         float tickF = _world.TickCount + _alpha;
         PlaceCamera();
         BuildScene(tickF);
+        if (Playing) BuildHitBoxes();
         DrawPass(_colour, "Colour", 0);
         DrawPass(_normal, "Normal", 1);
         DrawPass(_height, "Height", 2);
         LightPass(tickF);
         GraphicsDevice.SetRenderTarget(_lit);
         Overlays(tickF);
+        if (Playing) PlayOverlay(tickF);
 
         Present(null, pp.BackBufferWidth, pp.BackBufferHeight);
+        if (Playing) DrawHud(pp.BackBufferWidth, pp.BackBufferHeight);
         if (TuneMode)
         {
             _frames++;
@@ -643,6 +650,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             using (var rt = new RenderTarget2D(GraphicsDevice, sw, sh, false, SurfaceFormat.Color, DepthFormat.None))
             {
                 Present(rt, sw, sh);
+                if (Playing) DrawHud(sw, sh);
                 Save(rt, $"{_shotPrefix}-t{_world.TickCount:D3}.png");
                 if (_debugPasses)
                 {
