@@ -30,6 +30,7 @@ float3 CharRadius;
 float Steps;             // shadow march steps, 1..MAXSTEPS
 float3 Ambient;
 float Levels;            // brightness steps
+float Saturation;        // albedo saturation, 1 = as drawn
 float Debug;             // 0 lit, 1 colour only, 2 height-rebuilt position
 
 sampler2D ColourTex : register(s0);
@@ -104,7 +105,9 @@ float4 LightPS(VSOut i) : COLOR0
 		light += contrib * shadow;
 	}
 	light = floor(light * Levels + 0.5) / Levels;
-	return float4(albedo.rgb * light, 1);
+	float luma = dot(albedo.rgb, float3(0.3, 0.59, 0.11));
+	float3 col = lerp(float3(luma, luma, luma), albedo.rgb, Saturation);
+	return float4(col * light, 1);
 }
 
 technique Light { pass P0 { VertexShader = compile VS_SHADERMODEL VS(); PixelShader = compile PS_SHADERMODEL LightPS(); } }

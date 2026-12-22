@@ -1,6 +1,8 @@
+using System;
 // Options:
 //   --screenshot <prefix>   play the fixed command list, save <prefix>-tNNN.png at the chosen ticks, exit
 //   --debug-passes          with --screenshot: also save the colour, normal and height targets
+//   --focus wx,wz           look at a map point; --ticks a,b,c  only these ticks (trial aids)
 //   --torch-dir <n>         torch direction offset (trial aid)
 //   --risk [--screenshot p] [--show-height]   the milestone 1 shader check
 string? shot = null;
@@ -11,6 +13,8 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--show-height") showHeight = true;
     if (args[i] == "--risk") risk = true;
     if (args[i] == "--debug-passes") passes = true;
+    if (args[i] == "--focus" && i + 1 < args.Length) { var f = args[i + 1].Split(','); Game.Client.LookGame.FocusOverride = new Microsoft.Xna.Framework.Vector2(float.Parse(f[0]), float.Parse(f[1])); }
+    if (args[i] == "--ticks" && i + 1 < args.Length) Game.Client.LookGame.ShotTickOverride = Array.ConvertAll(args[i + 1].Split(','), int.Parse);
     if (args[i] == "--torch-dir" && i + 1 < args.Length) Game.Client.LookGame.TorchDirOffset = int.Parse(args[i + 1]);
 }
 if (risk)

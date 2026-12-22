@@ -63,3 +63,6 @@ Deviations and notes:
 - PPU is read from the JSON (Kieron's change: characters about 1/8 of the screen height, so 14 px per unit). Pixel-sized effects scale with PPU / 40.
 - A fireball that hits a wall lights from 0.45 tiles towards the hero, otherwise the light would sit inside the wall tile and be shadowed by it.
 - Wall shadow march starts 0.12 along the surface normal to avoid self-shadowing on faces.
+- Torch direction: the sconce uses direction (face direction index + 1); chosen by looking at all 8 (`--torch-dir`).
+- The lit pass desaturates albedo to 0.6 (the exported bricks are much more orange than the reference); sprites are untouched.
+- Untested: Android (Activity1 still runs RiskGame; Sprite.fx PS-only on GLES not tried; Game.Android not built); everything at PPU 14 (the screenshots so far use the 40 px sprites, the 14 px re-export had not been swapped in).

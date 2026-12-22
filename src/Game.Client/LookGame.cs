@@ -47,7 +47,11 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         new(0, 4, new Vector2(1, 0)),   // on the x = 0 wall, facing +x
     };
     /// <summary>Which of the 8 torch directions faces the room; found by looking at screenshots.</summary>
-    public static int TorchDirOffset = 0;
+    public static int TorchDirOffset = 1;
+    /// <summary>Trial aids: look at this map point instead of following the action; stop after these ticks.</summary>
+    public static Vector2? FocusOverride;
+    public static int[]? ShotTickOverride;
+    static int[] ShotTicks => ShotTickOverride ?? DemoScript.ShotTicks;
 
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
@@ -150,6 +154,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         Vec3 other = hero;
         foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { other = e.Pos; break; }
         float fx = (hero.X + other.X) / 2, fz = (hero.Z + other.Z) / 2;
+        if (FocusOverride is { } fo) { fx = fo.X; fz = fo.Y; }
         var f = ToScene(fx, 0, fz);
         _ox = MathF.Round(_w / 2f - f.X * _ppu);
         _oy = MathF.Round(TargetH * 0.64f - f.Z * Sin30 * _ppu);
@@ -330,6 +335,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         p_["Ambient"].SetValue(new Vector3(0.17f, 0.19f, 0.30f));
         p_["Levels"].SetValue(6f);
         p_["Debug"].SetValue(0f);
+        p_["Saturation"].SetValue(0.6f);
         p_["ColourTex"].SetValue(_colour); p_["NormalTex"].SetValue(_normal);
         p_["HeightTex"].SetValue(_height); p_["TileTex"].SetValue(_tiles);
 
@@ -416,7 +422,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
         Present(null, pp.BackBufferWidth, pp.BackBufferHeight);
 
-        if (_shotPrefix != null && _shotIndex < DemoScript.ShotTicks.Length && _world.TickCount == DemoScript.ShotTicks[_shotIndex])
+        if (_shotPrefix != null && _shotIndex < ShotTicks.Length && _world.TickCount == ShotTicks[_shotIndex])
         {
             int sw = _w * _scale, sh = TargetH * _scale;
             using (var rt = new RenderTarget2D(GraphicsDevice, sw, sh, false, SurfaceFormat.Color, DepthFormat.None))
@@ -432,7 +438,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             }
             GraphicsDevice.SetRenderTarget(null);
             _shotIndex++;
-            if (_shotIndex >= DemoScript.ShotTicks.Length) Exit();
+            if (_shotIndex >= ShotTicks.Length) Exit();
         }
         base.Draw(gameTime);
     }
