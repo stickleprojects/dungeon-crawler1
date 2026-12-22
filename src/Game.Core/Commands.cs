@@ -1,0 +1,27 @@
+namespace Game.Core;
+
+public enum WeaponKind { Melee, Fireball }
+
+/// <summary>What the client sends after working out what was tapped. Core validates and carries it out.</summary>
+public abstract record Command;
+
+public sealed record MoveTo(Vec3 Target) : Command;
+
+/// <summary>Attack an enemy (by id) or, with the fireball only, a point on the floor.</summary>
+public sealed record Attack : Command
+{
+    public int? TargetId { get; }
+    public Vec3? TargetPoint { get; }
+    public Attack(int targetId) { TargetId = targetId; }
+    public Attack(Vec3 targetPoint) { TargetPoint = targetPoint; }
+}
+
+public sealed record OpenChest(int ChestId) : Command;
+
+public sealed record SelectWeapon(WeaponKind Weapon) : Command;
+
+public readonly record struct CommandResult(bool Accepted, string Reason)
+{
+    public static CommandResult Ok => new(true, "");
+    public static CommandResult Reject(string why) => new(false, why);
+}
