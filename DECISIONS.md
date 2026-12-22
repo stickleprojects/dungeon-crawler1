@@ -43,7 +43,7 @@ Added: a height target (own pass), position rebuilt as z = (y*cos a - v)/sin a, 
 
 ## Milestone 3: style reference and sprite pipeline
 
-- **Gameplay-style reference:** Dungeon Madness (Google Play, com.pancik.android.dungeonmadness): dark mossy dungeon, real-time combat, spell bar at the bottom, floating damage numbers. Kieron: our graphics use a different (lower) resolution, but that is the gameplay style. The visual target stays `reference/banshee-fireball-scene.gif`.
+- **Gameplay-style reference:** Dungeon Madness (Google Play, com.pancik.android.dungeonmadness): dark mossy dungeon, real-time combat, spell bar at the bottom, floating damage numbers. Kieron: our graphics are at a different resolution (higher than Dungeon Madness), but that is the gameplay style. The visual target stays `reference/banshee-fireball-scene.gif`.
 - **Exporter** `tools/sprites/export_sprites.py` (Blender 5, Cycles CPU, 1 sample, emission only). Renders at 4x supersampling, then reduces; alpha is hard (coverage >= 0.5). Scale is now 14 px per world unit horizontally; a character 1.8 units tall is about 22 px (it was 40 px per unit and 62 px for the first export).
 - Normals are written in scene space (`n*0.5+0.5`), height as 8-bit above ground with the scale in the JSON (2.2 for characters, 4.0 for blocks).
 - Banshee: procedural float/cast/hit/die poses (the model has no animations), texture tinted back toward blue-grey (the material mixes in cyan), dark hair lifted, ring added to close the body/skirt gap. Hero: KayKit Knight with the three Rig_Medium animation packs and the one-handed sword on `handslot.r`.
