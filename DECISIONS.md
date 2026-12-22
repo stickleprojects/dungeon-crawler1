@@ -136,3 +136,6 @@ Weapons and armour could be layered sprites: each item rendered once, attached t
 - `Activity1` now creates `LookGame` (live demo, no options), not `RiskGame`; Desktop launcher unchanged, `--risk` still works on desktop. No other code changes were needed to build: `dotnet build src/Game.Android -p:EmbedAssembliesIntoApk=true` (MGFXC via `MGFXC_WINE_PATH=$HOME/.winemonogame`) compiled Lit.fx, Sprite.fx and all sprites for Android with 0 errors and 0 warnings; the signed APK (48 MB) installs with `adb install -r` on the S24 FE and the process stays alive with no crash or exception in logcat.
 - NOT verified: that it renders correctly. The phone was locked (secure lock screen) when tested, so no screenshot of the game could be taken; Lit.fx on GLES (tex2Dlod, texture sizes, multiple render targets), fps and touch/orientation are untested. Next step: unlock the phone, launch `com.dungeoncrawler.prototype`, and capture `adb exec-out screencap -p`.
 
+
+## Phone check (22 Dec 2026)
+- Kieron ran the lit demo on the Galaxy S24 FE and reported it "looks really good on the phone". So Lit.fx and Sprite.fx do run on that phone's GLES. Still unmeasured: frame rate, fit of the fixed back buffer to the screen, and other phones or Android versions.
