@@ -145,3 +145,8 @@ Weapons and armour could be layered sprites: each item rendered once, attached t
 - `LookGame.InternalHeight` (default `DefaultInternalHeight` = 176) sets the internal render height; render targets, camera centring (x at half width, y at 0.64 of the height), `Res` for `Lit.fx`, upscale factor (`backbuffer height / InternalHeight`, whole number) and the tune overlay all follow it. Light and shadow maths in `Lit.fx` work in world units times `Ppu`, so nothing there assumed 176. Sprites are not rescaled: more internal pixels simply show more room.
 - Desktop: `--internal-height <n>`. Android: intent extra `--es height <n>` read in `Activity1`. On the phone (2340x1080): 176 gives 6x, 264 gives 4x, 352 gives 3x.
 - With the default, ticks 0 and 6 are still byte-identical to `final-t000.png` and `final-t006.png`. Desktop screenshots at 264 and 352 are in `screenshots/zoom/`; lighting, shadows and the wall fade look the same as at 176. Frame rate at the larger sizes is not measured.
+- Decision (Kieron): keep BOTH 264 and 352 as selectable options; the default stays 176. Which one to use is deferred until more graphics exist and tap sizes have been tested on the phone (big fingers). Neither option is to be removed.
+- Switching on the phone (activity `com.dungeoncrawler.prototype/crc644849253111735a62.Activity1`; stop the app first with `adb shell am force-stop com.dungeoncrawler.prototype`; no extra means 176):
+  - `adb shell am start -n com.dungeoncrawler.prototype/crc644849253111735a62.Activity1 --es height 176`
+  - `adb shell am start -n com.dungeoncrawler.prototype/crc644849253111735a62.Activity1 --es height 264`
+  - `adb shell am start -n com.dungeoncrawler.prototype/crc644849253111735a62.Activity1 --es height 352`
