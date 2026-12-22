@@ -23,6 +23,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         if (int.TryParse(h, out int ih)) LookGame.InternalHeight = Math.Clamp(ih, 64, 1080);
         LookGame.Density = Resources?.DisplayMetrics?.Density ?? 1f; // pixels per dp, for tap and button sizes
         if (Intent?.GetStringExtra("log") != null) LookGame.LogCommands = true;
+        if (float.TryParse(Intent?.GetStringExtra("camtau"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ct)) LookGame.CamTau = ct;
         if (Intent?.GetStringExtra("camlog") != null) LookGame.CamLog = true;
         if (Intent?.GetStringExtra("fps") != null) LookGame.ShowFps = true;
         if (Intent?.GetStringExtra("nosub") != null) LookGame.NoSubpixel = true; // trial aid: the old whole-pixel camera, for comparing

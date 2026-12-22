@@ -63,6 +63,14 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     int Margin => Smooth ? 1 : 0;
     int RtW => _w + 2 * Margin;
     int RtH => TargetH + 2 * Margin;
+    float _oxf, _oyf;          // the exact (unrounded) camera origin in target px
+    float _leanW;              // 0..1: how much of the enemy lean is applied (eased on a banshee appearing or dying only)
+    /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
+    Vector2 HeroLag()
+    {
+        var h = RenderPos(_world.Hero); var s = ToScene(h.X, 0, h.Z);
+        return new Vector2(_oxf + s.X * _ppu - (_w / 2f + Margin), _oyf + (s.Z * Sin30) * _ppu - (TargetH * 0.64f + Margin));
+    }
     int _shiftX, _shiftY;      // physical px
     float _effOx, _effOy;      // the camera origin as shown, in target px (whole origin plus shift / scale)
     FrameStats? _stats; long _lastStamp; int _ticksSince; string _fpsText = "";
@@ -72,7 +80,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     int _traceFrame;
     System.IO.StreamWriter? _traceOut;
     Color[]? _prevStrip;
-    const float CamTau = 0.18f;     // seconds: camera smoothing time constant
+    /// <summary>Trial aid (--cam-tau s, intent extra camtau): ease the camera towards its target with this time constant (the old behaviour used 0.18); 0 = locked on the hero (default).</summary>
+    public static float CamTau;
+    const float LeanSeconds = 0.4f; // seconds for the enemy lean to fade in or out
     const float EnemyBias = 0.2f;   // camera pull towards a living enemy (at most 25%)
 
     record struct Impact(Vector3 Map, int Tick, bool Wall);
@@ -329,23 +339,30 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         }
         else
         {
-            // follow the hero, leaning a little towards a living enemy; smooth in float, round once at the end
+            // locked on the interpolated hero position (no smoothing: the entities already move smoothly, and an eased camera only
+            // lags behind him and creeps after he stops). Leaning towards a banshee uses a weight that eases only when she appears or dies.
             var h = RenderPos(_world.Hero);
             fx = h.X; fz = h.Z;
-            foreach (var e in _world.Entities)
-                if (e.Kind == EntityKind.Banshee && e.IsAlive)
-                {
-                    var q = RenderPos(e);
-                    fx += (q.X - h.X) * EnemyBias; fz += (q.Z - h.Z) * EnemyBias;
-                    break;
-                }
+            bool alive = false; Entity? banshee = null;
+            foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { banshee = e; alive = e.IsAlive; break; }
+            _leanW = CameraFollow.LeanWeight(_leanW, alive, _frameDt, _camInit && CamTau <= 0 ? LeanSeconds : 0f);
+            if (banshee != null && _leanW > 0f)
+            {
+                var q = RenderPos(banshee);
+                fx += (q.X - h.X) * EnemyBias * _leanW; fz += (q.Z - h.Z) * EnemyBias * _leanW;
+            }
             if (FocusOverride is { } fo) { fx = fo.X; fz = fo.Y; }
-            if (!_camInit) { _camX = fx; _camZ = fz; _camInit = true; }
-            else { float k = 1f - MathF.Exp(-_frameDt / CamTau); _camX += (fx - _camX) * k; _camZ += (fz - _camZ) * k; }
-            fx = _camX; fz = _camZ;
+            if (CamTau > 0) // trial aid (--cam-tau): the old eased camera, to compare
+            {
+                if (!_camInit) { _camX = fx; _camZ = fz; }
+                else { _camX = CameraFollow.Ease(_camX, fx, _frameDt, CamTau); _camZ = CameraFollow.Ease(_camZ, fz, _frameDt, CamTau); }
+                fx = _camX; fz = _camZ;
+            }
+            _camInit = true;
         }
         var f = ToScene(fx, 0, fz);
         float oxf = _w / 2f - f.X * _ppu + Margin, oyf = TargetH * 0.64f - f.Z * Sin30 * _ppu + Margin;
+        _oxf = oxf; _oyf = oyf;
         _ox = MathF.Round(oxf); _oy = MathF.Round(oyf);
         _shiftX = _shiftY = 0;
         if (Smooth && !NoSubpixel && _scale > 0)
@@ -711,7 +728,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (CamLog)
         {
             var hr = RenderPos(_world.Hero); var hpi = ProjI(hr.X, 0, hr.Z);
-            Console.WriteLine($"CAM {PhysX(_ox)} {PhysY(_oy)} {PhysX(hpi.X)} {PhysY(hpi.Y)} t {System.Diagnostics.Stopwatch.GetTimestamp() * 1000 / System.Diagnostics.Stopwatch.Frequency}");
+            Console.WriteLine($"CAM {PhysX(_ox)} {PhysY(_oy)} {PhysX(hpi.X)} {PhysY(hpi.Y)} lag {HeroLag().X * _scale:F1} {HeroLag().Y * _scale:F1} t {System.Diagnostics.Stopwatch.GetTimestamp() * 1000 / System.Diagnostics.Stopwatch.Frequency}");
         }
         if (!(LogCommands || ShowFps)) return;
         _stats ??= new FrameStats();
@@ -751,7 +768,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (_traceOut == null)
         {
             _traceOut = new System.IO.StreamWriter(JitterTrace!);
-            _traceOut.WriteLine("frame,tick,alpha,ox,oy,hero_x,hero_y,scroll_dx,scroll_dy,torch_edge_moved_px,origin_phys_x,origin_phys_y,hero_phys_x,hero_phys_y");
+            _traceOut.WriteLine("frame,tick,alpha,ox,oy,hero_x,hero_y,scroll_dx,scroll_dy,torch_edge_moved_px,origin_phys_x,origin_phys_y,hero_phys_x,hero_phys_y,lag_x_internal,lag_y_internal");
         }
         int tick = _world.TickCount;
         const int rows = 36;
@@ -792,7 +809,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _prevEdge = edge;
         var hp = Proj(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z);
         if (tick >= 100 && tick <= 340)
-            _traceOut.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_ox:F0},{_oy:F0},{hp.X:F2},{hp.Y:F2},{bdx},{bdy},{changed},{PhysX(_ox):F0},{PhysY(_oy):F0},{PhysX(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).X):F0},{PhysY(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).Y):F0}");
+            _traceOut.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_ox:F0},{_oy:F0},{hp.X:F2},{hp.Y:F2},{bdx},{bdy},{changed},{PhysX(_ox):F0},{PhysY(_oy):F0},{PhysX(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).X):F0},{PhysY(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).Y):F0},{HeroLag().X:F3},{HeroLag().Y:F3}");
         if (tick > 340) { _traceOut.Dispose(); Exit(); }
         GraphicsDevice.SetRenderTarget(null);
         base.Draw(gameTime);
