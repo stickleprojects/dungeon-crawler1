@@ -15,7 +15,8 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
     protected override void OnCreate(Bundle? bundle)
     {
         base.OnCreate(bundle);
-        var game = new RiskGame();
+        // The lit demo (the fixed command list, as the desktop runs without options). RiskGame is still in Game.Client (desktop --risk).
+        var game = new LookGame();
         SetContentView((View)game.Services.GetService(typeof(View))!);
         game.Run();
     }
