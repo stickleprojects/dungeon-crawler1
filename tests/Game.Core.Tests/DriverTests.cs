@@ -1,0 +1,101 @@
+using System.Linq;
+using Game.Core;
+using Xunit;
+
+namespace Game.Core.Tests;
+
+public class DriverTests
+{
+    static TileMap Room() => TestWorlds.Map(TestWorlds.OpenRoom(24, 6));
+    static readonly Vec3 Start = new(1.5f, 0f, 2.5f);
+
+    [Fact]
+    public void GoTo_walks_until_the_hero_arrives()
+    {
+        var w = TestWorlds.World(Room(), Start);
+        var d = new Driver(w, tickLimit: 300);
+        Assert.Equal(DriverOutcome.Done, d.GoTo(new Vec3(10.5f, 0f, 2.5f)));
+        Assert.True(w.Hero.Pos.GroundDistanceTo(new Vec3(10.5f, 0f, 2.5f)) < 0.2f);
+        Assert.True(d.TicksUsed > 0);
+    }
+
+    [Fact]
+    public void A_rejected_command_is_reported_and_costs_no_ticks()
+    {
+        var w = TestWorlds.World(Room(), Start);
+        var d = new Driver(w, 300);
+        Assert.Equal(DriverOutcome.Rejected, d.GoTo(new Vec3(-5f, 0f, 2.5f)));
+        Assert.Equal(0, d.TicksUsed);
+        Assert.False(string.IsNullOrEmpty(d.LastReason));
+    }
+
+    [Fact]
+    public void AttackNearest_picks_the_closest_living_enemy_and_kills_it()
+    {
+        var w = TestWorlds.World(Room(), Start, banshees: new[] { new Vec3(20.5f, 0f, 2.5f), new Vec3(6.5f, 0f, 2.5f) });
+        var near = w.Entities.Where(e => e.Kind == EntityKind.Banshee).OrderBy(e => e.Pos.X).First();
+        var d = new Driver(w, 900);
+        Assert.Equal(DriverOutcome.Done, d.AttackNearest());
+        Assert.False(near.IsAlive);
+    }
+
+    [Fact]
+    public void AttackNearest_with_no_enemies_left_is_rejected()
+    {
+        var w = TestWorlds.World(Room(), Start);
+        Assert.Equal(DriverOutcome.Rejected, new Driver(w, 100).AttackNearest());
+    }
+
+    [Fact]
+    public void OpenChest_walks_up_and_opens_it()
+    {
+        var w = TestWorlds.World(Room(), Start, chest: new Vec3(8.5f, 0f, 2.5f));
+        var d = new Driver(w, 300);
+        Assert.Equal(DriverOutcome.Done, d.OpenChest());
+        Assert.True(w.Entities.First(e => e.Kind == EntityKind.Chest).Opened);
+    }
+
+    [Fact]
+    public void Select_changes_the_weapon_without_using_ticks()
+    {
+        var w = TestWorlds.World(Room(), Start);
+        var d = new Driver(w, 100);
+        Assert.Equal(DriverOutcome.Done, d.Select(WeaponKind.Fireball));
+        Assert.Equal(WeaponKind.Fireball, w.Hero.Weapon);
+        Assert.Equal(0, d.TicksUsed);
+    }
+
+    [Fact]
+    public void WaitUntil_stops_when_the_condition_holds_and_times_out_otherwise()
+    {
+        var w = TestWorlds.World(Room(), Start);
+        var d = new Driver(w, 50);
+        Assert.Equal(DriverOutcome.Done, d.WaitUntil(x => x.TickCount >= 10));
+        Assert.Equal(10, d.TicksUsed);
+        Assert.Equal(DriverOutcome.TimedOut, d.WaitUntil(x => false));
+        Assert.Equal(50, d.TicksUsed); // the limit is shared by every step
+    }
+
+    [Fact]
+    public void A_dead_hero_ends_the_step()
+    {
+        var w = TestWorlds.World(Room(), Start, banshees: new[] { new Vec3(3.5f, 0f, 2.5f), new Vec3(3.5f, 0f, 3.5f), new Vec3(4.5f, 0f, 2.5f) });
+        var d = new Driver(w, 3000);
+        var r = d.WaitUntil(x => !x.Hero.IsAlive);
+        Assert.Equal(DriverOutcome.Done, r);
+        Assert.Equal(DriverOutcome.HeroDead, d.GoTo(new Vec3(10.5f, 0f, 2.5f)));
+    }
+
+    [Fact]
+    public void The_same_script_gives_the_same_state_hash()
+    {
+        ulong Go()
+        {
+            var w = TestWorlds.World(Room(), Start, seed: 7, banshees: new[] { new Vec3(12.5f, 0f, 2.5f) }, chest: new Vec3(5.5f, 0f, 4.5f));
+            var d = new Driver(w, 2000);
+            d.OpenChest(); d.Select(WeaponKind.Fireball); d.AttackNearest();
+            return w.StateHash();
+        }
+        Assert.Equal(Go(), Go());
+    }
+}
