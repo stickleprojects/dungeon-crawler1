@@ -72,7 +72,7 @@ while [ $# -gt 0 ]; do
     subset) for H in 176 264 352; do run_one $H 8 30 1; done
             for H in 176 352; do for L in 1 8; do for E in 0 30; do [ "$L$E" = 830 ] && continue; run_one $H $L $E 1; done; done; done ;;
     probe)  for LD in 1 2 4 8; do run_one 176 8 30 $LD; done; for LD in 1 2 4 8; do run_one 352 8 30 $LD; done; for LD in 2 4 8; do run_one 352 1 0 $LD; done ;;
-    one)    set -- $1 && run_one "$1" "$2" "$3" "${4:-1}"; set -- ;;
+    one)    read -r oh ol oe old <<<"$1"; shift; run_one "$oh" "$ol" "$oe" "${old:-1}" ;;
     *) echo "unknown mode $mode"; exit 1 ;;
   esac
 done
