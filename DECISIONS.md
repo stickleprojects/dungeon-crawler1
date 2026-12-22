@@ -150,3 +150,6 @@ Weapons and armour could be layered sprites: each item rendered once, attached t
   - `adb shell am start -n com.dungeoncrawler.prototype/crc644849253111735a62.Activity1 --es height 176`
   - `adb shell am start -n com.dungeoncrawler.prototype/crc644849253111735a62.Activity1 --es height 264`
   - `adb shell am start -n com.dungeoncrawler.prototype/crc644849253111735a62.Activity1 --es height 352`
+
+## Hero die animation left as is (22 Dec 2026)
+- The hero die animation clips its 60x50 frame in some directions. Kieron: the hero death is never shown in this prototype, so the animations stay unchanged and no frame enlargement or re-export is planned.
