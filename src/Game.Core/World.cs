@@ -24,6 +24,8 @@ public sealed class World
     public Entity Hero => _entities[0];
     public IReadOnlyList<Entity> Entities => _entities;
     public IReadOnlyList<Fireball> Fireballs => _fireballs;
+    /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
+    public bool Immortal { get; set; }
 
     public World(WorldSetup setup)
     {
@@ -274,6 +276,7 @@ public sealed class World
     void Damage(Entity e, int amount, int sourceId)
     {
         if (!e.IsAlive) return;
+        if (Immortal) { e.LastHitTick = TickCount; Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
         e.Hp = Math.Max(0, e.Hp - amount);
         e.LastHitTick = TickCount;
         Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount);

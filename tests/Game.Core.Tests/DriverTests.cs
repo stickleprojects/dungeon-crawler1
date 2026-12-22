@@ -99,3 +99,34 @@ public class DriverTests
         Assert.Equal(Go(), Go());
     }
 }
+
+public class ImmortalTests
+{
+    [Fact]
+    public void Immortal_world_keeps_everyone_alive_but_still_reports_the_hits()
+    {
+        var map = TestWorlds.Map(TestWorlds.OpenRoom(12, 6));
+        var w = TestWorlds.World(map, new Vec3(2.5f, 0f, 2.5f), banshees: new[] { new Vec3(3.2f, 0f, 2.5f) });
+        w.Immortal = true;
+        var d = new Driver(w, 600);
+        d.Select(WeaponKind.Melee);
+        d.AttackNearest();
+        d.WaitTicks(400);
+        Assert.True(w.Hero.IsAlive);
+        Assert.Equal(GameConfig.HeroHp, w.Hero.Hp);
+        Assert.True(w.Entities[1].IsAlive);
+        var ev = w.DrainEvents();
+        Assert.Contains(ev, e => e.Kind == EventKind.BansheeAttack);
+        Assert.Contains(ev, e => e.Kind == EventKind.EntityDamaged);
+        Assert.DoesNotContain(ev, e => e.Kind == EventKind.EntityDied);
+    }
+
+    [Fact]
+    public void Without_the_flag_the_hero_still_dies()
+    {
+        var map = TestWorlds.Map(TestWorlds.OpenRoom(12, 6));
+        var w = TestWorlds.World(map, new Vec3(2.5f, 0f, 2.5f), banshees: new[] { new Vec3(3.2f, 0f, 2.5f) });
+        new Driver(w, 2000).WaitUntil(x => !x.Hero.IsAlive);
+        Assert.False(w.Hero.IsAlive);
+    }
+}
