@@ -4,3 +4,4 @@
 - 2026-12-22: Hero is KayKit Knight (Rig_Medium), from spellbound assets. Banshee is the spellbound one (identical to reference/).
 - 2026-12-22: Fireball selected means a tap or release fires; switch to melee to run (to be confirmed with Kieron).
 - 2026-12-22: Source art copied into assets/; originals in spellbound/assets are untouched.
+- 2026-12-22: Rider is the IDE: classic .sln, SDK-style csproj, no VS-only features. Shaders compile through MonoGame's own `dotnet-mgcb` local tool (pinned 3.8.6.1 in dotnet-tools.json), which on Linux needs Wine plus a Wine prefix (MGFXC0001). Not yet set up: milestone 1 blocked on it.
