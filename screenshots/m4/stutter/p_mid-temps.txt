@@ -1,0 +1,2 @@
+before   temperature: 351 thermal: Thermal Status: 0
+after   temperature: 352 thermal: Thermal Status: 0

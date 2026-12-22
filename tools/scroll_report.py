@@ -14,7 +14,7 @@ def dist(label, steps):
 
 rows = []
 for l in open(f"{out}/log.txt", errors="ignore"):
-    m = re.search(r"CAM (-?\d+) (-?\d+) (-?\d+) (-?\d+) t (\d+)", l)
+    m = re.search(r"CAM (-?\d+) (-?\d+) (-?\d+) (-?\d+) (?:lag -?[\d.]+ -?[\d.]+ )?t (\d+)", l)
     if m: rows.append(tuple(map(int, m.groups())))
 if len(rows) > 2:
     for i, n in enumerate(("camera x", "camera y", "hero x", "hero y")):

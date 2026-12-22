@@ -33,9 +33,9 @@ $A shell input swipe 600 760 1700 700 10000 &
 SW=$!
 sleep 1
 # screencap burst while he walks (each cap takes a while on software GL)
-for i in $(seq 1 40); do $A exec-out screencap -p > "$OUT/cap$(printf %03d $i).png"; done
+for i in $(seq 1 ${NCAPS:-0}); do $A exec-out screencap -p > "$OUT/cap$(printf %03d $i).png"; done
 wait $SW
-$A logcat -d -s mono-stdout > "$OUT/log.txt"
+$A logcat -d -s DOTNET > "$OUT/log.txt"
 $A shell am force-stop $PKG
 $A shell wm size reset >/dev/null; $A shell wm density reset >/dev/null
 python3 -I "$(dirname "$0")/scroll_report.py" "$OUT"
