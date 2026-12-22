@@ -45,13 +45,14 @@ float4 NormalPS(PSIn i) : COLOR0
 	return float4(c.rgb, i.Col.a); // the tint's alpha marks characters (0.5)
 }
 
-// The sprite tint (scale / 4) turns every sprite's own height scale into height / 4.
+// The sprite tint red (scale / 4) turns every sprite's own height scale into height / 4; tint green adds a lift
+// (height / 4) for sprites drawn above the ground, such as a floating banshee.
 float4 HeightPS(PSIn i) : COLOR0
 {
 	float4 c = tex2D(TextureSampler, i.UV);
 	clip(c.a - 0.5);
 	Fade(i.UV);
-	float h = c.r * i.Col.r;
+	float h = c.r * i.Col.r + i.Col.g;
 	return float4(h, h, h, 1);
 }
 

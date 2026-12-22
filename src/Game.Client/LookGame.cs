@@ -24,7 +24,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     Effect _spriteFx = null!, _litFx = null!;
     Sheets _sheets = null!;
     RenderTarget2D _colour = null!, _normal = null!, _height = null!, _lit = null!;
-    Texture2D _tiles = null!, _fireball = null!, _fireballTrail = null!, _flame = null!, _burst = null!, _pixel = null!;
+    Texture2D _tiles = null!, _fireball = null!, _fireballTrail = null!, _flame = null!, _burst = null!, _flash = null!, _pixel = null!;
     int _w = 256, _scale = 4;
     float _ppu = 14f, _k = 14f / 40f; // pixels per world unit (from the sprite JSON); _k scales pixel-sized effects
 
@@ -81,15 +81,16 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
                 td[z * _world.Map.Width + x] = new Color((byte)Math.Min(255, _world.Map.HeightAt(x, z) / 4f * 255f + 0.5f), 0, 0);
         _tiles.SetData(td);
 
-        _fireball = Glow.Blob(GraphicsDevice, FbSize, new[] { new Color(255, 250, 200, 255), new Color(255, 200, 80, 255), new Color(255, 140, 30, 255) });
-        _fireballTrail = Glow.Blob(GraphicsDevice, Math.Max(3, FbSize * 2 / 3), new[] { new Color(255, 200, 80, 255), new Color(220, 110, 30, 255) });
+        _fireball = Glow.Blob(GraphicsDevice, FbSize, new[] { new Color(255, 250, 210, 255), new Color(255, 205, 80, 255), new Color(255, 125, 25, 255), new Color(190, 45, 10, 255) });
+        _fireballTrail = Glow.Blob(GraphicsDevice, Math.Max(3, FbSize * 3 / 4) | 1, new[] { new Color(255, 190, 70, 255), new Color(230, 100, 25, 255), new Color(140, 40, 10, 255) });
+        _flash = Glow.Blob(GraphicsDevice, 33, new[] { new Color(255, 255, 235, 255), new Color(255, 230, 140, 220), new Color(255, 170, 60, 140) });
         _burst = Glow.Blob(GraphicsDevice, BurstSize, new[] { new Color(255, 230, 150, 200), new Color(255, 160, 50, 120), new Color(200, 80, 20, 70) });
         _flame = Glow.Flame(GraphicsDevice, _k);
         _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[] { Color.White });
         CreateTargets();
     }
 
-    int FbSize => Math.Max(5, (int)MathF.Round(11 * _k * 1.4f)) | 1;
+    int FbSize => Math.Max(5, (int)MathF.Round(28 * _k)) | 1; // about 10 px at 22 px characters
     int BurstSize => Math.Max(9, (int)MathF.Round(25 * _k * 1.4f)) | 1;
 
     void CreateTargets()
@@ -117,6 +118,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             if (e.Kind is EventKind.FireballLanded or EventKind.FireballHitWall)
                 _impacts.Add(new Impact(new Vector3(e.Pos.X, e.Pos.Y, e.Pos.Z), e.Tick, e.Kind == EventKind.FireballHitWall));
         }
+        _impacts.RemoveAll(im => _world.TickCount - im.Tick > 10);
     }
 
     protected override void Update(GameTime gameTime)
@@ -170,7 +172,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     struct Item
     {
         public Sheet Sheet; public Rectangle Src; public Point TopLeft; public float Key; public bool IsWall; public int Seq;
-        public bool Fade, IsChar; public Vector2 FadeCentre; public float FadeRadius;
+        public float Lift; public bool Fade, IsChar; public Vector2 FadeCentre; public float FadeRadius;
         public Rectangle Rect => new(TopLeft.X, TopLeft.Y, Src.Width, Src.Height);
     }
 
@@ -225,8 +227,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             else
             {
                 var (sh, src) = _anim.Frame(e, _world, tickF);
-                var ci = MakeItem(sh, src, new Vec3(e.Pos.X, 0, e.Pos.Z), e.Pos.X + e.Pos.Z + 0.3f, false);
-                ci.IsChar = true;
+                var ci = MakeItem(sh, src, new Vec3(e.Pos.X, e.Pos.Y, e.Pos.Z), e.Pos.X + e.Pos.Z + 0.3f, false); // feet at the entity's height (the banshee floats)
+                ci.IsChar = true; ci.Lift = e.Pos.Y;
                 _items.Add(ci);
             }
         }
@@ -284,7 +286,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         var tex = pass == 0 ? it.Sheet.Colour : pass == 1 ? it.Sheet.Normal : it.Sheet.Height;
         var tint = Color.White;
         if (pass == 1 && it.IsChar) tint = new Color((byte)255, (byte)255, (byte)255, (byte)128);
-        if (pass == 2) { byte v = (byte)Math.Clamp((int)MathF.Round(it.Sheet.Scale / 4f * 255f), 0, 255); tint = new Color(v, v, v, (byte)255); }
+        if (pass == 2) { byte v = (byte)Math.Clamp((int)MathF.Round(it.Sheet.Scale / 4f * 255f), 0, 255); byte lift = (byte)Math.Clamp((int)MathF.Round(it.Lift / 4f * 255f), 0, 255); tint = new Color(v, lift, (byte)0, (byte)255); }
         _sb.Draw(tex, new Vector2(it.TopLeft.X, it.TopLeft.Y), it.Src, tint);
     }
 
@@ -371,22 +373,25 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             _sb.Draw(_flame, new Rectangle(p.X - _flame.Width / 2 + sway, p.Y - _flame.Height - stretch, _flame.Width, _flame.Height + stretch), Color.White);
             n++;
         }
-        // fireballs and their trail
+        // fireballs: a short ember trail (positions of the last 6 ticks), then the glowing ball with a flicker
         foreach (var f in _world.Fireballs)
         {
-            for (int k = 3; k >= 1; k--)
+            for (int j = 6; j >= 1; j--)
             {
-                float age = Math.Max(0, f.Age + _alpha - k * 1.6f);
+                float age = Math.Max(0, f.Age + _alpha - j);
                 var tp = PosAt(f, age);
                 var q = ProjI(tp.X, tp.Y, tp.Z);
-                int sz = k == 1 ? _fireballTrail.Width : Math.Max(2, _fireballTrail.Width - k);
-                _sb.Draw(_fireballTrail, new Rectangle(q.X - sz / 2, q.Y - sz / 2, sz, sz), Color.White * (k == 1 ? 0.9f : k == 2 ? 0.6f : 0.35f));
+                int sz = Math.Max(3, (int)MathF.Round(_fireballTrail.Width * (1.15f - j * 0.13f))) | 1;
+                float fade = 0.85f * (1f - (j - 1) / 6f);
+                _sb.Draw(_fireballTrail, new Rectangle(q.X - sz / 2, q.Y - sz / 2, sz, sz), Color.White * fade);
             }
             var fp = PosAt(f, f.Age + _alpha);
             var c = ProjI(fp.X, fp.Y, fp.Z);
-            _sb.Draw(_fireball, new Rectangle(c.X - _fireball.Width / 2, c.Y - _fireball.Height / 2, _fireball.Width, _fireball.Height), Color.White);
+            float flick = 1f + 0.08f * MathF.Sin(tickF * 2.1f) + 0.06f * MathF.Sin(tickF * 5.3f + 1f);
+            int fs = (int)MathF.Round(_fireball.Width * flick);
+            _sb.Draw(_fireball, new Rectangle(c.X - fs / 2, c.Y - fs / 2, fs, fs), Color.White);
         }
-        // impact burst
+        // impact burst and a short bright flash
         foreach (var im in _impacts)
         {
             float age = _world.TickCount + _alpha - im.Tick;
@@ -394,6 +399,11 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             var c = ProjI(im.Map.X, im.Map.Y, im.Map.Z);
             int sz = (int)((10 + age * 4) * _k * 1.4f) + 4;
             _sb.Draw(_burst, new Rectangle(c.X - sz / 2, c.Y - sz / 2, sz, sz), Color.White * (1f - age / 6f));
+            if (age < 2.5f)
+            {
+                int fl = (int)((20 + age * 14) * _k * 1.4f) + 5;
+                _sb.Draw(_flash, new Rectangle(c.X - fl / 2, c.Y - fl / 2, fl, fl), Color.White * (1f - age / 2.5f));
+            }
         }
         _sb.End();
     }

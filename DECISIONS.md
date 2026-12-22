@@ -22,7 +22,7 @@ Added: a height target (own pass), position rebuilt as z = (y*cos a - v)/sin a, 
 - Low-resolution render with a crisp whole-number upscale (M1 renders the light pass at full back-buffer size; the phone frame is stretched, not letterboxed).
 - Other GPUs: the no-MRT finding is from one phone (S24 FE, Xclipse 940) only.
 - Android lifecycle (pause, resume, GL context loss); the activity just creates a game in OnCreate.
-- The --screenshot option plays no command list yet (the brief asks for one); it saves frame 3 and exits.
+- The --screenshot option plays the fixed command list from `DemoScript` and saves the chosen ticks (`--ticks` overrides them) and exits (the old frame-3 behaviour is gone).
 - The GPU name is empty in the Android log (GraphicsAdapter.Description), so the log does not name the renderer.
 
 ## Milestone 2: Core and tests (2026-12-22)
@@ -44,16 +44,16 @@ Added: a height target (own pass), position rebuilt as z = (y*cos a - v)/sin a, 
 ## Milestone 3: style reference and sprite pipeline
 
 - **Gameplay-style reference:** Dungeon Madness (Google Play, com.pancik.android.dungeonmadness): dark mossy dungeon, real-time combat, spell bar at the bottom, floating damage numbers. Kieron: our graphics use a different (lower) resolution, but that is the gameplay style. The visual target stays `reference/banshee-fireball-scene.gif`.
-- **Exporter** `tools/sprites/export_sprites.py` (Blender 5, Cycles CPU, 1 sample, emission only). Renders at 4x supersampling, then reduces; alpha is hard (coverage >= 0.5). Scale is 40 px per world unit horizontally; a character 1.8 units tall is about 62 px, a tile diamond about 57x28 px.
+- **Exporter** `tools/sprites/export_sprites.py` (Blender 5, Cycles CPU, 1 sample, emission only). Renders at 4x supersampling, then reduces; alpha is hard (coverage >= 0.5). Scale is now 14 px per world unit horizontally; a character 1.8 units tall is about 22 px (it was 40 px per unit and 62 px for the first export).
 - Normals are written in scene space (`n*0.5+0.5`), height as 8-bit above ground with the scale in the JSON (2.2 for characters, 4.0 for blocks).
 - Banshee: procedural float/cast/hit/die poses (the model has no animations), texture tinted back toward blue-grey (the material mixes in cyan), dark hair lifted, ring added to close the body/skirt gap. Hero: KayKit Knight with the three Rig_Medium animation packs and the one-handed sword on `handslot.r`.
-- Walls: procedural brick (box-mapped, numpy-generated textures, normals from a bump node) in heights 0.5, 1, 2, 3, flagstone floor tiles (4 variants). Torch and chest still to do.
+- Walls: procedural brick (box-mapped, numpy-generated textures, normals from a bump node) in heights 0.5, 1, 2, 3, flagstone floor tiles (4 variants). Torch and chest: done.
 - Choices from milestone 2 that Kieron saw and did not change when he said "go ahead with milestone 3": SelectWeapon behaviour, rejected-command handling, attack persistence.
 
 ## Milestone 3: the Look renderer (desktop)
 
 What exists (all in `src/Game.Client`, still a source-included folder, not a csproj; Game.Desktop and Game.Android include `..\Game.Client\**\*.cs` and the mgcb, and both now reference Game.Core):
-- `LookGame.cs`: draws floor tiles, then walls, chest, torches and characters sorted by depth key (wx + wz of the ground point, characters +0.3), once per pass into three low-res targets (colour, normal, height; no multiple render targets). The light pass (`Content/Lit.fx`) rebuilds each pixel's scene position from the height target, adds ambient and up to 8 point lights with a tile-height shadow march (runtime loop count, `tex2Dlod`, `break`) and up to 6 character ellipsoid shadows, then steps the brightness. Glow overlays (fireball with trail, impact burst, torch flames) are procedural textures added onto the lit target afterwards. The result is scaled by a whole number with point sampling and letterboxed.
+- `LookGame.cs`: draws floor tiles, then walls, chest, torches and characters sorted by depth key (wx + wz of the ground point, characters +0.3), once per pass into three low-res targets (colour, normal, height; no multiple render targets). The light pass (`Content/Lit.fx`) rebuilds each pixel's scene position from the height target, adds ambient and up to 8 point lights with a tile-height shadow march (runtime loop count, `tex2Dlod`, `break`) and up to 6 character ellipsoid shadows, then steps the brightness. Glow overlays (fireball with a 6-tick ember trail and a flickering core about 10 px across, impact burst plus a short flash, torch flames) are procedural textures added onto the lit target afterwards. The result is scaled by a whole number with point sampling and letterboxed.
 - `Sprite.fx`: pixel-shader-only effect used through SpriteBatch (hard alpha clip; dither fade for walls in front of the hero; height tint scale/4). It works on DesktopGL; not yet tried on Android.
 - `Sheets.cs` reads frame sizes, anchors, frame counts, loops, fps, height scale and PPU from the sprite JSON files (copied by the mgcb with `/copy`; `tools/sprites/gen_mgcb.py` now emits those entries). `Anim.cs` picks frames from Core state and events (hero idle/walk/attack/cast/hit/die, banshee float/cast/hit/die, chest open); time is the Core tick, so screenshots are deterministic. `DemoScript.cs` holds the room and the fixed command list.
 - Screenshot mode: `dotnet run --project src/Game.Desktop -- --screenshot <prefix> [--debug-passes]` writes `<prefix>-tNNN.png` (final upscaled image) at the ticks in `DemoScript.ShotTicks` and exits. Without `--screenshot` the same script plays in real time. `--risk` runs the milestone 1 check.
@@ -65,11 +65,11 @@ Deviations and notes:
 - Wall shadow march starts 0.12 along the surface normal to avoid self-shadowing on faces.
 - Torch direction: the sconce uses direction (face direction index + 1); chosen by looking at all 8 (`--torch-dir`).
 - The lit pass desaturates albedo to 0.6 (the exported bricks are much more orange than the reference); sprites are untouched.
-- Untested: Android (Activity1 still runs RiskGame; Sprite.fx PS-only on GLES not tried; Game.Android not built); everything at PPU 14 (the screenshots so far use the 40 px sprites, the 14 px re-export had not been swapped in).
+- Untested: Android (Activity1 still runs RiskGame; Sprite.fx PS-only on GLES not tried; Game.Android not built); everything at PPU 14 (screenshots use the 14 px sprites, 22 px characters).
 
 ## Milestone 3: look tuning round (2026-12-22, Kieron: keep it dark, flames stay, characters not washed out)
 - Lighting values (LookGame.cs): ambient (0.21,0.24,0.39) (was 0.17,0.19,0.30), torch (3.2,1.6,0.65), fireball (4.0,1.7,0.5), falloff k 0.28 (was 0.55), 8 brightness steps (was 6). Floor and walls read away from the torches; the room is still mostly dark.
-- Characters are marked in the normal pass (tint alpha 0.5 -> normal target alpha) so the light pass can treat them separately: half-lambert (x0.65) instead of max(0, n.l), because sprite normals face the camera and the lights are usually behind or beside them (that is why they stayed blue-grey while the floor went orange); saturation 1.25 and contrast 1.3 (environment saturation stays 0.6). A character no longer shadows a light that sits inside its ellipsoid (a fireball landing on the banshee).
+- Characters are marked in the normal pass (tint alpha 0.5 -> normal target alpha) so the light pass can treat them separately: wrap lighting instead of max(0, n.l) (current formula in the review-fixes section below), because sprite normals face the camera and the lights are usually behind or beside them (that is why they stayed blue-grey while the floor went orange). The shader's character saturation 1.25 and contrast 1.3 were dropped later: the exporter grades characters. A character no longer shadows a light that sits inside its ellipsoid (a fireball landing on the banshee).
 - Faces: tools/sprites/faces.py paints 1 px dark eyes with a 1 px skin margin on the head's skin patch, for directions 0, 1, 7 (not on back views, not in die). The hero shows one eye in the 3/4 views. Hero and banshee re-exported at PPU 14 with this and installed.
 - Floor grout dots: floor tile normals are flattened to straight up (tools/sprites/flat_floor.py, run on the exported sheet); the sloped edge normals lit the 1 px grout differently.
 - Geometry limit: two characters facing each other cannot both show 3/4 faces: direction i faces i+4 the other way (1 vs 5, 0 vs 4), so at best one sees a face. The demo banshee start moved to (7.4, 2.9) so it stands in the torch light.
@@ -77,3 +77,11 @@ Deviations and notes:
 
 ### Character colour grade (milestone 3)
 The 4x4 reduction to 22 px turned the hero and banshee into flat grey. The exporter now grades characters after reduction (`grade()`): saturation 1.6-1.7, contrast 1.2-1.25, and a tint on near-grey pixels (steel-blue for the hero, violet for the banshee). Eyes are painted after the grade. Fallback if still muddy: map each character onto a small hand-picked palette (about 10-12 colours with highlight and shadow shades). The live demo window now pauses while it is not focused.
+
+### Character lighting, contact shadow, caps and tone mapping (review fixes, 2026-12-22)
+- Characters in the light pass: wrap lighting `saturate(n.l * 0.65 + 0.28)` (it was x0.6 + 0.45, which gave at least 45% light from lights behind the sprite and flattened the lit and dark sides; the first tuning round used a half-lambert x0.65). There is no shader saturation or contrast for characters (both set to 1): the exporter already grades them. The environment is desaturated to 0.6 as before.
+- Floating characters: the banshee is drawn at its Core Y (0.5), with the height pass lifted by the same amount (sprite tint green = lift / 4), and her shadow ellipsoid is centred at Y + 0.9, so sprite, shadow and reconstructed position agree. She casts a fainter contact shadow on the ground (strength falls with height).
+- Contact shadow: every character darkens the floor under it (ground pixels with height < 0.3, an ellipse at the character's x/z, down to 45% light).
+- Caps: at most 8 lights (torches first, then fireballs, then impact flashes) and 6 shadow-casting characters; extra ones are dropped silently, in list order. The demo stays under both, but a real fight with many enemies will not.
+- Tone mapping: there was none before this change; the stepped light value times albedo was written straight out and clipped per channel, so near a fireball (light above 4) the colour went pale yellow. Now a hue-preserving soft shoulder is applied to `albedo * light`: below 0.8 of the brightest channel nothing changes, above it that channel rolls off towards 1 and the other channels scale with it, so strongly lit areas stay orange or gold.
+- The shadow march treats positions outside the map as a high wall (the tile texture used clamp sampling, so outside read as the edge tile).

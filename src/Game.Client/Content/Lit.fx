@@ -1,6 +1,6 @@
 // Milestone 3 light pass. Reads the colour, normal and height targets plus a tile-height texture, and
 // lights each pixel: ambient + point lights with wall shadows (tile-height march) and character
-// ellipsoid shadows, then steps the brightness for the posterised look.
+// ellipsoid shadows, steps the brightness for the posterised look, then soft-clips the result (hue-preserving).
 #if OPENGL
 	#define SV_POSITION POSITION
 	#define VS_SHADERMODEL vs_3_0
@@ -33,6 +33,7 @@ float Atten;             // light falloff k
 float Levels;            // brightness steps
 float Saturation;        // albedo saturation, 1 = as drawn
 float CharSaturation, CharContrast; // characters: more colour and contrast than the environment
+#define Knee 0.8
 float Debug;             // 0 lit, 1 colour only, 2 height-rebuilt position
 
 sampler2D ColourTex : register(s0);
@@ -70,7 +71,7 @@ float4 LightPS(VSOut i) : COLOR0
 		float dist = sqrt(dist2);
 		float3 dir = toL / max(dist, 0.001);
 		float lambert = max(0, dot(n, dir));
-		if (isChar) lambert = saturate(dot(n, dir) * 0.6 + 0.45); // wrap lighting: sprites facing the camera still take the colour of lights behind them, with a clear lit and dark side
+		if (isChar) lambert = saturate(dot(n, dir) * 0.65 + 0.28); // wrap lighting: sprites facing the camera still take some warm light from lights behind them, with a clear lit and dark side
 		float3 contrib = LightCol[k] * lambert / (1 + Atten * dist2);
 		if (dot(contrib, float3(1, 1, 1)) < 0.01) continue;
 
@@ -86,6 +87,7 @@ float4 LightPS(VSOut i) : COLOR0
 			float wz = (q.z - q.x) * INVSQRT2;
 			float2 tuv = float2(wx / MapSize.x, wz / MapSize.y);
 			float wall = tex2Dlod(TileTex, float4(tuv, 0, 0)).r * 4;
+			if (any(tuv < 0) || any(tuv > 1)) wall = 99; // outside the map counts as a high wall
 			if (wall > q.y + 0.03) { shadow = 0; break; }
 		}
 		if (shadow > 0)
@@ -120,7 +122,8 @@ float4 LightPS(VSOut i) : COLOR0
 			if (c2 >= (int)CharCount) break;
 			float2 dd = (p.xz - CharPos[c2].xz) / float2(CharRadius.x * 1.5, CharRadius.z * 1.1);
 			float r2 = dot(dd, dd);
-			light *= lerp(0.45, 1.0, smoothstep(0.3, 1.0, r2));
+			float strength = saturate(1 - (CharPos[c2].y - CharRadius.y) * 0.8); // a floating character casts a fainter contact shadow
+			light *= lerp(1.0, lerp(0.45, 1.0, smoothstep(0.3, 1.0, r2)), strength);
 		}
 	}
 	light = floor(light * Levels + 0.5) / Levels;
@@ -128,7 +131,17 @@ float4 LightPS(VSOut i) : COLOR0
 	float sat = isChar ? CharSaturation : Saturation;
 	float3 col = lerp(float3(luma, luma, luma), albedo.rgb, sat);
 	if (isChar) col = saturate((col - 0.4) * CharContrast + 0.4);
-	return float4(col * light, 1);
+	float3 c = col * light;
+	// Hue-preserving soft shoulder: below Knee nothing changes; above it the brightest channel rolls off towards 1
+	// and the other channels scale with it, so strongly lit areas stay orange instead of clipping to pale yellow.
+	float m = max(c.r, max(c.g, c.b));
+	if (m > Knee)
+	{
+		float room = 1 - Knee;
+		float m2 = Knee + room * (1 - exp(-(m - Knee) / room));
+		c *= m2 / m;
+	}
+	return float4(c, 1);
 }
 
 technique Light { pass P0 { VertexShader = compile VS_SHADERMODEL VS(); PixelShader = compile PS_SHADERMODEL LightPS(); } }
