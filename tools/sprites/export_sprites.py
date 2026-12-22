@@ -56,6 +56,10 @@ JOBS = {
                         "cast": dict(action="Throw", loop=False),
                         "hit": dict(action="Hit_A", loop=False), "die": dict(action="Death_A", loop=False)}),
 }
+JOBS["chest"] = dict(kind="prop", source=A("assets", "dungeon", "chest.gltf"), size=(64, 64), anchor=(32, 46),
+                     width=0.85, lift=0.0, directions=8, height_scale=1.0, states=["closed", "open"], lid="chest_lid")
+JOBS["torch"] = dict(kind="prop", source=A("assets", "dungeon", "torch_mounted.gltf"), size=(48, 96), anchor=(24, 78),
+                     width=0.0, scale=0.9, lift=1.5, directions=8, height_scale=2.2, states=["lit"], lid=None)
 for _h in (0.5, 1.0, 2.0, 3.0):
     JOBS[f"wall_{int(_h * 100):03d}"] = dict(kind="block", height=_h, texture="brick", variants=1)
 JOBS["floor"] = dict(kind="block", height=0.0, texture="flagstone", variants=4)
@@ -568,8 +572,69 @@ def run_character(job, sc, ss, out_dir, name, only=None):
         arm.rotation_euler.z = base_rot
         write_sheets(out_dir, name, anim, frames_passes, job["directions"], n, size)
         meta["animations"][anim] = {"file_prefix": f"{name}_{anim}", "frames": n, "fps": FPS, "loop": spec["loop"],
-                                    "layout": "columns = frames, rows = directions"}
+                                    "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"}
         print(f"exported {name}/{anim}: {n} frames x {job['directions']} directions", flush=True)
+    with open(os.path.join(out_dir, f"{name}.json"), "w") as fh:
+        json.dump(meta, fh, indent=2)
+
+
+def run_prop(job, sc, ss, out_dir, name):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=job["source"])
+    new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == "MESH"]
+    root = bpy.data.objects.new("prop_root", None)
+    bpy.context.collection.objects.link(root)
+    for o in new:
+        if o.parent is None:
+            o.parent = root
+    for m in bpy.data.materials:
+        if m.users and m.name not in ("pass_normal", "pass_height"):
+            to_emission(m)
+    bpy.context.view_layer.update()
+    lo, hi = mesh_bounds(meshes)
+    k = job["scale"] if "scale" in job else job["width"] / max(hi.x - lo.x, hi.y - lo.y)
+    root.scale = (k, k, k)
+    bpy.context.view_layer.update()
+    lo, hi = mesh_bounds(meshes)
+    if job["lift"] == 0.0:                      # stands on the ground: centre it and sit it on z = 0
+        root.location = (-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)
+    else:                                       # hangs on a wall: the model's origin is the wall contact point
+        root.location = (0, 0, job["lift"])
+    bpy.context.view_layer.update()
+    lid = next((o for o in meshes if job["lid"] and o.name.startswith(job["lid"])), None)
+    lid_rest = lid.rotation_euler.copy() if lid else None
+    size = job["size"]
+    add_camera(size, job["anchor"])
+    nmat, hmat = normal_material(), height_material(job["height_scale"])
+    tmp = tempfile.mkdtemp()
+    meta = {"name": name, "frame_size": list(size), "anchor": list(job["anchor"]), "ppu": PPU, "elevation_deg": 30.0,
+            "height_scale": job["height_scale"], "directions": job["directions"],
+            "direction_note": "direction i faces scene angle i*45 deg, as for characters",
+            "layout": "one sheet per state: columns = 1, rows = directions", "states": job["states"]}
+    root_pos = root.location.copy()
+    for state in job["states"]:
+        if lid:
+            lid.rotation_euler = lid_rest.copy()
+            if state == "open":
+                lid.rotation_mode = "XYZ"
+                lid.rotation_euler.x = lid_rest.x + math.radians(-105)
+        frames = []
+        for d in range(job["directions"]):
+            root.rotation_euler.z = math.radians(d * 360 / job["directions"])
+            bpy.context.view_layer.update()
+            bpy.context.view_layer.material_override = None
+            col, cov = reduce_pass(render_to_array(sc, os.path.join(tmp, "c.png"), "Standard"), ss, "colour")
+            bpy.context.view_layer.material_override = nmat
+            nor, _ = reduce_pass(render_to_array(sc, os.path.join(tmp, "n.png"), "Raw"), ss, "normal")
+            bpy.context.view_layer.material_override = hmat
+            hei, _ = reduce_pass(render_to_array(sc, os.path.join(tmp, "h.png"), "Raw"), ss, "height")
+            bpy.context.view_layer.material_override = None
+            mask = cov >= 0.5
+            col, nor, hei, mask = add_outline(col, nor, hei, mask)
+            frames.append(dict(colour=col, normal=nor, height=hei, mask=mask, d=d, fi=0))
+        write_sheets(out_dir, name, state, frames, job["directions"], 1, size)
+        print(f"exported {name}/{state}", flush=True)
     with open(os.path.join(out_dir, f"{name}.json"), "w") as fh:
         json.dump(meta, fh, indent=2)
 
@@ -735,15 +800,21 @@ def run_block(job, sc, ss, out_dir, name):
     print(f"exported {name}: {job['variants']} variant(s), {W}x{H}", flush=True)
 
 
+MAX_COLUMNS = 12        # a sheet wraps after this many frames, so no texture is wider than 2048 px (Reach profile)
+
+
 def write_sheets(out_dir, name, anim, frames, ndirs, n, size, colors=0):
+    """One PNG per pass. Frame fi of direction d sits at column fi % cols, row d * rows_per_dir + fi // cols."""
     if colors:
         kmeans_palette(frames, colors)
     W, H = size
+    cols = min(n, MAX_COLUMNS)
+    rows = (n + cols - 1) // cols
     for pas in ("colour", "normal", "height"):
-        sheet = np.zeros((ndirs * H, n * W, 3), dtype=np.float32)
-        smask = np.zeros((ndirs * H, n * W), dtype=bool)
+        sheet = np.zeros((ndirs * rows * H, cols * W, 3), dtype=np.float32)
+        smask = np.zeros((ndirs * rows * H, cols * W), dtype=bool)
         for f in frames:
-            y, x = f["d"] * H, f["fi"] * W
+            y, x = (f["d"] * rows + f["fi"] // cols) * H, (f["fi"] % cols) * W
             sheet[y:y + H, x:x + W] = f[pas]
             smask[y:y + H, x:x + W] = f["mask"]
         to_png(os.path.join(out_dir, f"{name}_{anim}_{pas}.png"), sheet, smask)
@@ -764,6 +835,8 @@ def main():
     sc = setup_render(job.get("size", (64, 64)), a.ss)
     if job["kind"] == "character":
         run_character(job, sc, a.ss, a.out, a.job, a.only)
+    elif job["kind"] == "prop":
+        run_prop(job, sc, a.ss, a.out, a.job)
     elif job["kind"] == "block":
         run_block(job, sc, a.ss, a.out, a.job)
 
