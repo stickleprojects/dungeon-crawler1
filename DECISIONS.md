@@ -156,3 +156,6 @@ Weapons and armour could be layered sprites: each item rendered once, attached t
 
 ## Walk animation left as is (22 Dec 2026)
 - Kieron: the walk animation speed is fine for the prototype; no speed-up and no Running re-export.
+
+## Left as is (22 Dec 2026)
+- Kieron: leave the red cape colour, the off-centre room on the phone, and the reference GIFs and spellbound models in the public repo as they are for now.
