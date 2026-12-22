@@ -88,3 +88,4 @@ The 4x4 reduction to 22 px turned the hero and banshee into flat grey. The expor
 
 ### Character baseline (milestone 3)
 Characters are tuned in the room light, one frame (tick 0), no fireball, no animation: the knight alone first (`tools/sprites/lift.py` post-processes finished sheets without Blender; gain 1.35 and gamma 0.85 on top of the charcoal grade was the right level, 1.7/0.75 went pale steel-blue). The same lift was then applied to the banshee. The values are baked into the exporter grade (`gamma`, `post_gain`) so a re-export reproduces them. Current baseline stills: `screenshots/m3p/base-t000.png`, `base-t006.png`.
+Banshee final lift chosen by Kieron (option 3 of four): gamma 0.95, gain 1.15, saturation 1.5 on top of her grade, baked into the exporter as `gamma`, `post_gain`, `post_sat`. The sprites in Content were made with `lift.py` from the pre-lift export; a Blender re-export should give the same look (not re-run yet).

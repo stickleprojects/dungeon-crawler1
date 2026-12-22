@@ -45,7 +45,7 @@ JOBS = {
     "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(36, 34), anchor=(18, 26),
                     height_scale=2.2, outline=True, faces=True, lighten_dark=True, procedural="banshee", directions=8,
                     texture_tint=(0.62, 0.80, 0.95, 0.18),
-                    grade=dict(sat=1.3, contrast=1.35, grey_tint=(0.80, 0.92, 1.25), gain=0.92, gamma=0.85, post_gain=1.35), lift=0.3,
+                    grade=dict(sat=1.3, contrast=1.35, grey_tint=(0.80, 0.92, 1.25), gain=0.92, gamma=0.95, post_gain=1.15, post_sat=1.5), lift=0.3,
                     anims={"float": dict(frames=12, loop=True), "cast": dict(frames=8, loop=False),
                            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False)}),
     "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(48, 40), anchor=(24, 31),
@@ -261,6 +261,9 @@ def grade(colour, mask, spec):
     c = c * (1.0 + (tint - 1.0) * greyness)
     c = np.clip(c * spec.get("gain", 1.0), 0.0, 1.0)
     c = np.clip(np.power(c, spec.get("gamma", 1.0)) * spec.get("post_gain", 1.0), 0.0, 1.0)   # the final lift, tuned in the room light
+    if "post_sat" in spec:
+        l2 = (c * np.array([0.299, 0.587, 0.114], np.float32)).sum(-1, keepdims=True)
+        c = np.clip(l2 + (c - l2) * spec["post_sat"], 0.0, 1.0)
     out = colour.copy()
     out[mask] = c[mask]
     return out
