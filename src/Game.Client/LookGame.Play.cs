@@ -57,7 +57,7 @@ public sealed partial class LookGame
     void RestartPlay()
     {
         _clockOffset += _world.TickCount;
-        _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear(); _acc = 0;
+        _world = NewWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear(); _acc = 0;
         _input = new PlayInput(ButtonAt, Pick);
         _heroDeadTick = -1; _chestOpenedTick = -1000; _markTick = -1000; _touchId = -1;
     }
@@ -128,6 +128,7 @@ public sealed partial class LookGame
 
     void PlayTick()
     {
+        if (StressMode) { foreach (var c in _bot.Next(_world)) _world.Submit(c); return; }
         if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
         foreach (var c in _input.Process(_world.TickCount, _world.Hero.Weapon))
         {

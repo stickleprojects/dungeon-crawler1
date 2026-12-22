@@ -13,6 +13,8 @@ using System;
 //                           tick 0, through the same PlayInput path as a finger. Actions: tap (down now, up next tick), down, up, move.
 //                           Targets: banshee, chest, floor@x,z (world units), btn:sword, btn:fire. Use --ticks to choose the shots.
 //   --tune                  live tuning mode: frozen scene, parameter overlay (keys in DECISIONS.md)
+//   --stress L:E            stress run: L moving lights (0..8), E enemies (0..60) in a 30x30 room, hero immortal and driven by a bot; prints STRESS_SUMMARY after the run (needs --fps or DC_LOG=1 to see FRAMES lines)
+//   --load N / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe); measured seconds (60); warm-up seconds (5)
 //   --risk [--screenshot p] [--show-height]   the milestone 1 shader check
 string? shot = null;
 bool showHeight = false, risk = false, passes = false;
@@ -33,6 +35,10 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--fps") Game.Client.LookGame.ShowFps = true;
     if (args[i] == "--no-flicker") Game.Client.LookGame.NoFlicker = true;
     if (args[i] == "--internal-height" && i + 1 < args.Length) Game.Client.LookGame.InternalHeight = Math.Clamp(int.Parse(args[i + 1]), 64, 1080);
+    if (args[i] == "--stress" && i + 1 < args.Length && Game.Client.StressSpec.TryParse(args[i + 1], out var sp)) Game.Client.LookGame.Stress = sp;
+    if (args[i] == "--load" && i + 1 < args.Length) Game.Client.LookGame.StressLoad = Math.Clamp(int.Parse(args[i + 1]), 1, 64);
+    if (args[i] == "--stress-seconds" && i + 1 < args.Length) Game.Client.LookGame.StressSeconds = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+    if (args[i] == "--stress-warmup" && i + 1 < args.Length) Game.Client.LookGame.StressWarmup = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
     if (args[i] == "--demo") Game.Client.LookGame.Demo = true;
     if (args[i] == "--density" && i + 1 < args.Length) Game.Client.LookGame.Density = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
     if (args[i] == "--window" && i + 1 < args.Length) { var wh = args[i + 1].Split(','); Game.Client.LookGame.WindowSize = new Microsoft.Xna.Framework.Point(int.Parse(wh[0]), int.Parse(wh[1])); }

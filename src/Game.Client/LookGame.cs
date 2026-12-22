@@ -90,6 +90,16 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     readonly record struct Torch(int TileX, int TileZ, Vector2 FaceDir); // FaceDir: map direction the torch faces
 
+    /// <summary>Milestone 5: stress mode (intent extra stress=L:E, desktop --stress L:E). Null = the normal game.</summary>
+    public static StressSpec? Stress;
+    /// <summary>Stress mode: how many times the light pass is drawn (extra load=N, --load N); 1 = normal. Extra passes show how much spare GPU time there is.</summary>
+    public static int StressLoad = 1;
+    /// <summary>Stress mode: seconds measured (after the warm-up) before the summary line.</summary>
+    public static double StressSeconds = 60, StressWarmup = 5;
+    static bool StressMode => Stress != null;
+    static readonly Torch[] NoTorches = Array.Empty<Torch>();
+    static Torch[] ActiveTorches => StressMode ? NoTorches : Torches;
+
     static readonly Torch[] Torches =
     {
         new(4, 0, new Vector2(0, 1)),   // on the z = 0 wall, facing +z
@@ -134,7 +144,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _litFx = Content.Load<Effect>("Lit");
         _sheets = new Sheets(Content);
         _ppu = _sheets.Ppu; _k = _ppu / 40f;
-        _world = DemoScript.CreateWorld();
+        _world = NewWorld();
         _anim = new Anim(_sheets);
         if (TuneMode) IsFixedTimeStep = true;
 
@@ -224,9 +234,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
             _kbPrev = _kb; _kb = Keyboard.GetState();
             if (Pressed(Keys.R)) RestartPlay();
-            if (Playing) PollPointer();
+            if (Playing && !StressMode) PollPointer();
             _acc += gameTime.ElapsedGameTime.TotalSeconds;
+            long tk0 = System.Diagnostics.Stopwatch.GetTimestamp();
             while (_acc >= GameConfig.TickSeconds) { StepWorld(); _acc -= GameConfig.TickSeconds; }
+            _tickMsAcc += (System.Diagnostics.Stopwatch.GetTimestamp() - tk0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             _alpha = (float)(_acc / GameConfig.TickSeconds);
         }
         base.Update(gameTime);
@@ -415,7 +427,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
                 }
             }
 
-        foreach (var t in Torches)
+        foreach (var t in ActiveTorches)
         {
             // the torch hangs on the room-side face of its wall tile
             float gx = t.TileX + 0.5f + t.FaceDir.X * 0.5f, gz = t.TileZ + 0.5f + t.FaceDir.Y * 0.5f;
@@ -514,7 +526,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (NoFlicker) flick = 1f;
         float torchFlick = Smooth ? 1f : flick; // smooth modes: the flicker is applied after quantisation, in the shader
         int torchCount = 0;
-        foreach (var t in Torches)
+        if (StressMode) AddStressLights(pos, col, tickF);
+        foreach (var t in ActiveTorches)
         {
             if (_t["torches_on"] < 0.5f) break;
             float lx = t.TileX + 0.5f + t.FaceDir.X * (0.5f + 0.35f), lz = t.TileZ + 0.5f + t.FaceDir.Y * (0.5f + 0.35f);
@@ -571,8 +584,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         GraphicsDevice.Clear(Color.Black);
         for (int i = 0; i < 4; i++) GraphicsDevice.SamplerStates[i] = SamplerState.PointClamp;
         GraphicsDevice.BlendState = BlendState.Opaque;
-        _litFx.CurrentTechnique.Passes[0].Apply();
-        GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, Quad, 0, 2);
+        for (int pass = 0; pass < Math.Max(1, StressMode ? StressLoad : 1); pass++) // extra passes redraw the same picture: spare-capacity probe
+        {
+            _litFx.CurrentTechnique.Passes[0].Apply();
+            GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, Quad, 0, 2);
+        }
     }
 
     void Overlays(float tickF)
@@ -580,7 +596,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp);
         // torch flames
         int n = 0;
-        foreach (var t in Torches)
+        foreach (var t in ActiveTorches)
         {
             if (_t["torches_on"] < 0.5f) break;
             float gx = t.TileX + 0.5f + t.FaceDir.X * 0.5f, gz = t.TileZ + 0.5f + t.FaceDir.Y * 0.5f;
@@ -658,7 +674,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         float tickF = _world.TickCount + _alpha;
         PlaceCamera();
         RecordFrame(drawStart);
+        long sceneStart = System.Diagnostics.Stopwatch.GetTimestamp();
         BuildScene(tickF);
+        _sceneMs = (System.Diagnostics.Stopwatch.GetTimestamp() - sceneStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (Playing) BuildHitBoxes();
         DrawPass(_colour, "Colour", 0);
         DrawPass(_normal, "Normal", 1);
@@ -671,7 +689,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         Present(null, pp.BackBufferWidth, pp.BackBufferHeight);
         if (Playing) DrawHud(pp.BackBufferWidth, pp.BackBufferHeight);
         if (ShowFps && _fpsText.Length > 0) DrawFps(pp.BackBufferWidth);
-        if (_stats != null) _lastDrawMs = (System.Diagnostics.Stopwatch.GetTimestamp() - drawStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (_stats != null || StressMode) _lastDrawMs = (System.Diagnostics.Stopwatch.GetTimestamp() - drawStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (TuneMode)
         {
             _frames++;
@@ -726,6 +744,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     void RecordFrame(long drawStart)
     {
         if (_shotPrefix != null || TuneMode) return;
+        if (StressMode) RecordStress(drawStart);
         if (CamLog)
         {
             var hr = RenderPos(_world.Hero); var hpi = ProjI(hr.X, 0, hr.Z);
@@ -749,6 +768,50 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             }
         }
         _lastStamp = now; _ticksSince = 0; _prevEffOx = _effOx; _prevEffOy = _effOy; _haveEff = true; _prevDrawMs = _lastDrawMs;
+    }
+
+    // ---- stress run ----
+    readonly RunSummary _run = new();
+    long _stressStart, _stressLast; bool _stressDone;
+    double _tickMsAcc, _sceneMs;
+    string _stressInfo => $"lights={Stress!.Value.Lights} enemies={Stress!.Value.Enemies} height={InternalHeight} load={StressLoad} scale={_scale} shadowCasters={Math.Min(6, _world.Entities.Count(e => e.Kind != EntityKind.Chest && e.IsAlive))}/{_world.Entities.Count(e => e.Kind != EntityKind.Chest && e.IsAlive)} warmup={StressWarmup.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+    /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after StressSeconds print the STRESS_SUMMARY line once.</summary>
+    void RecordStress(long now)
+    {
+        double toMs = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (_stressStart == 0) { _stressStart = now; Console.WriteLine("STRESS_START " + _stressInfo); }
+        else if (!_stressDone)
+        {
+            double sinceStart = (now - _stressStart) * toMs / 1000.0;
+            if (sinceStart >= StressWarmup)
+            {
+                _run.Add((now - _stressLast) * toMs, _prevDrawMs, _tickMsAcc, _sceneMs);
+                if (sinceStart >= StressWarmup + StressSeconds)
+                {
+                    _stressDone = true;
+                    var r = _run.Compute();
+                    Console.WriteLine(r.Line(_stressInfo));
+                    _fpsText = string.Format(System.Globalization.CultureInfo.InvariantCulture, "DONE AVG {0:F1} WORST {1:F1}", r.AvgMs, r.WorstMs);
+                }
+            }
+        }
+        _stressLast = now; _tickMsAcc = 0;
+    }
+
+    World NewWorld() => Stress is { } sp ? StressWorld.Create(sp) : DemoScript.CreateWorld();
+    readonly StressBot _bot = new();
+
+    void AddStressLights(List<Vector3> pos, List<Vector3> col, float tickF)
+    {
+        var hero = RenderPos(_world.Hero);
+        float t = tickF * GameConfig.TickSeconds;
+        for (int i = 0; i < Stress!.Value.Lights; i++)
+        {
+            var (x, y, z) = StressLights.Position(i, Stress!.Value.Lights, hero.X, hero.Z, t);
+            var (r, g, b) = StressLights.Colour(i);
+            pos.Add(ToScene(x, y, z)); col.Add(new Vector3(r, g, b));
+        }
     }
 
     void DrawFps(int bw)
