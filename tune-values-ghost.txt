@@ -1,0 +1,2 @@
+# banshee-ghost-best banshee_sat=0 banshee_tint=0.7 banshee_gamma=0.8 banshee_rim_self=0.4 banshee_gain=2.1 banshee_contrast=0.5 banshee_min_self=0.8 banshee_rim_gain=1.5 banshee_inner_dark=0.6
+# Use: --tune-values tune-values.txt --tune-set "banshee_sat=0,banshee_tint=0.7,banshee_gamma=0.8,banshee_rim_self=0.4,banshee_gain=2.1,banshee_contrast=0.5,banshee_min_self=0.8,banshee_rim_gain=1.5,banshee_inner_dark=0.6"

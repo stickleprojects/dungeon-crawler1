@@ -43,6 +43,7 @@ public sealed class Tune
             Add(who + "_rim_self", 0f, 0.02f, 0f, 2f);
             Add(who + "_inner_dark", 0f, 0.05f, 0f, 1f);
         }
+        Add("banshee_tint", 0f, 0.05f, 0f, 1f); // 0 = as sampled, 1 = full cool blue-white tint on the (desaturated) colour
         Add("rim_hthr", 0.5f, 0.05f, 0f, 3f);
         Add("inner_hthr", 0.15f, 0.01f, 0f, 3f);
         Add("inner_nthr", 0.5f, 0.05f, -1f, 1f);
@@ -66,7 +67,7 @@ public sealed class Tune
             string w = i == 0 ? "hero" : "banshee";
             grade[i] = new Vector4(this[w + "_gain"], this[w + "_gamma"], this[w + "_sat"], this[w + "_contrast"]);
             light[i] = new Vector4(this[w + "_wrap_scale"], this[w + "_wrap_off"], this[w + "_min_self"], this[w + "_inner_dark"]);
-            rim[i] = new Vector4(this[w + "_rim_on"], this[w + "_rim_gain"], this[w + "_rim_self"], 0);
+            rim[i] = new Vector4(this[w + "_rim_on"], this[w + "_rim_gain"], this[w + "_rim_self"], i == 1 ? this["banshee_tint"] : 0);
         }
         p["CGrade"].SetValue(grade); p["CLight"].SetValue(light); p["CRim"].SetValue(rim);
         p["CEdge"].SetValue(new Vector4(this["rim_hthr"], this["inner_hthr"], this["inner_nthr"], 0));

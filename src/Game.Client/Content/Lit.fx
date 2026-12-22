@@ -37,7 +37,7 @@ float Knee;              // tone-map knee (default 0.8)
 // Live tuning, index 0 = hero, 1 = banshee (defaults reproduce the baseline look exactly)
 float4 CGrade[2];        // gain, gamma, saturation, contrast
 float4 CLight[2];        // wrap scale, wrap offset, minimum self-light, inner-line darken
-float4 CRim[2];          // rim on (0/1), rim gain, rim self-light, 0
+float4 CRim[2];          // rim on (0/1), rim gain, rim self-light, tint amount (cool blue-white)
 float4 CEdge;            // rim height threshold, inner height threshold, inner normal dot threshold, 0
 float Debug;             // 0 lit, 1 colour only, 2 height-rebuilt position
 
@@ -140,6 +140,7 @@ float4 LightPS(VSOut i) : COLOR0
 	float rim = 0, inner = 0;
 	if (isChar)
 	{
+		col = col * lerp(float3(1, 1, 1), float3(0.82, 0.93, 1.1), CRim[ci].w); // optional cool tint (0 = off)
 		col = saturate((col - 0.4) * CGrade[ci].w + 0.4);
 		col = col * CGrade[ci].x;
 		if (CGrade[ci].y != 1) col = pow(saturate(col), CGrade[ci].y);
