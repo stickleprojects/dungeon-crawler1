@@ -153,3 +153,6 @@ Weapons and armour could be layered sprites: each item rendered once, attached t
 
 ## Hero die animation left as is (22 Dec 2026)
 - The hero die animation clips its 60x50 frame in some directions. Kieron: the hero death is never shown in this prototype, so the animations stay unchanged and no frame enlargement or re-export is planned.
+
+## Walk animation left as is (22 Dec 2026)
+- Kieron: the walk animation speed is fine for the prototype; no speed-up and no Running re-export.
