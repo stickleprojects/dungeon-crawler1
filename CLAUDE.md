@@ -1,0 +1,28 @@
+# Project guidance for Claude
+
+This repo is PUBLIC on purpose: it uses GitHub's public build agents. A second, PRIVATE repo (`dungeon-crawler1-private`) is cloned into `private/` inside this folder; this repo ignores that folder. Manage both from here: commit to this repo with plain `git`, to the private one with `git -C private ...`.
+
+## What goes where
+
+Put it in `private/` (never in the public repo) if it is:
+- copyrighted or from a commercial game: screenshots, art, sounds, text, extracted assets, HUD or UI captures (for example the Dungeon Madness material);
+- art or code whose licence is unclear or not confirmed (no licence file means private only);
+- personal, secret or sensitive: tokens, keys, account details, device identifiers, private notes about people;
+- design notes the owner has asked to keep private.
+
+Safe for the public repo: our own code, tests, tools and DECISIONS/README; assets whose licence allows redistribution and ships a licence file (KayKit is CC0; keep the licence files next to them); anything we generated ourselves from those.
+
+If unsure, put it in `private/` and ask. A written description of a copyrighted thing is fine in public; the thing itself is not. Git history is permanent: never commit something private and rely on deleting it later.
+
+## Rules for working with two repos
+
+- Before every public commit, check that nothing from `private/` is staged (`git status` should show no `private` path) and that no file you are adding is on the private list above.
+- The public repo must build, test and run without `private/`. CI runs on public build agents that never see it. Private content is optional: code that reads it must cope with it being absent. No public file may require, import or link to a path under `private/`.
+- Do not name private files, their contents or the private repo's secrets in public commit messages, issues or PRs.
+- Reference screenshots for the look stay in `private/reference/`; the public repo has only our own screenshots (`screenshots/`) and the lighting target GIF in `reference/`.
+
+## Project basics
+
+- The brief is `PROMPT.md`; running decisions are in `DECISIONS.md`; the overview is `README.md`.
+- Units: 1 world unit = one floor tile. Use units, not feet or metres, when talking about sizes.
+- Core (`src/Game.Core`) has no MonoGame and no wall-clock; run its tests after every change to it.
