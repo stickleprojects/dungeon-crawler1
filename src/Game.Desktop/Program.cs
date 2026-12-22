@@ -3,6 +3,7 @@ using System;
 //   --screenshot <prefix>   play the fixed command list, save <prefix>-tNNN.png at the chosen ticks, exit
 //   --debug-passes          with --screenshot: also save the colour, normal and height targets
 //   --focus wx,wz           look at a map point; --ticks a,b,c  only these ticks (trial aids)
+//   --jitter-trace <csv>    with --screenshot: replay at 60 Hz frames, write scroll measurements (trial aid); --no-flicker holds the torch flicker
 //   --torch-dir <n>         torch direction offset (trial aid)
 //   --tune                  live tuning mode: frozen scene, parameter overlay (keys in DECISIONS.md)
 //   --risk [--screenshot p] [--show-height]   the milestone 1 shader check
@@ -16,6 +17,9 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--debug-passes") passes = true;
     if (args[i] == "--focus" && i + 1 < args.Length) { var f = args[i + 1].Split(','); Game.Client.LookGame.FocusOverride = new Microsoft.Xna.Framework.Vector2(float.Parse(f[0]), float.Parse(f[1])); }
     if (args[i] == "--ticks" && i + 1 < args.Length) Game.Client.LookGame.ShotTickOverride = Array.ConvertAll(args[i + 1].Split(','), int.Parse);
+    if (args[i] == "--jitter-trace" && i + 1 < args.Length) Game.Client.LookGame.JitterTrace = args[i + 1];
+    if (args[i] == "--legacy-look") Game.Client.LookGame.LegacyLook = true;
+    if (args[i] == "--no-flicker") Game.Client.LookGame.NoFlicker = true;
     if (args[i] == "--tune") Game.Client.LookGame.TuneMode = true;
     if (args[i] == "--tune-factory") Game.Client.Tune.Factory = true;
     if (args[i] == "--tune-tick" && i + 1 < args.Length) Game.Client.LookGame.TuneStartTick = int.Parse(args[i + 1]);

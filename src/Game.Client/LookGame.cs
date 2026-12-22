@@ -38,6 +38,23 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     int _shotIndex;
     float _alpha;
     float _ox, _oy;
+    /// <summary>Trial aid (--jitter-trace &lt;csv&gt;, screenshot mode): replay the demo at 60 Hz display frames (two per tick) from tick 100 to 340 and write per-frame camera and scroll measurements.</summary>
+    public static string? JitterTrace;
+    /// <summary>Trial aid, with --jitter-trace: hold the torch flicker at 1 (to compare band edges with and without it).</summary>
+    public static bool NoFlicker;
+    // Smooth presentation (live demo and the jitter trace): interpolated entity positions, a float smoothed camera and the
+    // torch flicker applied after the brightness quantisation. Screenshot and tune modes keep the old look (pixel-identical).
+    bool Smooth => !LegacyLook && ((_shotPrefix == null && !TuneMode) || JitterTrace != null);
+    /// <summary>Trial aid, with --jitter-trace: measure the old behaviour (midpoint camera, tick positions, flicker before quantisation).</summary>
+    public static bool LegacyLook;
+    readonly Dictionary<int, Vec3> _prevPos = new();
+    float _camX, _camZ; bool _camInit;
+    float _frameDt = 1f / 60f;
+    int _traceFrame;
+    System.IO.StreamWriter? _traceOut;
+    Color[]? _prevStrip;
+    const float CamTau = 0.18f;     // seconds: camera smoothing time constant
+    const float EnemyBias = 0.2f;   // camera pull towards a living enemy (at most 25%)
 
     record struct Impact(Vector3 Map, int Tick, bool Wall);
 
@@ -135,6 +152,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     void StepWorld()
     {
         foreach (var c in DemoScript.CommandsAt(_world.TickCount)) _world.Submit(c);
+        _prevPos.Clear();
+        foreach (var e in _world.Entities) _prevPos[e.Id] = e.Pos;
         _world.Tick();
         foreach (var e in _world.DrainEvents())
         {
@@ -151,8 +170,17 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         if (TuneMode) { UpdateTune(gameTime); base.Update(gameTime); return; }
         if (_shotPrefix != null)
         {
-            if (_drawn) { StepWorld(); _drawn = false; } // one tick per drawn frame; the first frame shows tick 0
-            _alpha = 0;
+            if (JitterTrace != null)
+            {
+                // two display frames per tick, like a 60 Hz window on a 30 Hz Core
+                if (_drawn) { _traceFrame++; if (_traceFrame % 2 == 0) StepWorld(); _drawn = false; }
+                _alpha = (_traceFrame % 2) * 0.5f;
+            }
+            else
+            {
+                if (_drawn) { StepWorld(); _drawn = false; } // one tick per drawn frame; the first frame shows tick 0
+                _alpha = 0;
+            }
         }
         else
         {
@@ -160,7 +188,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             if (!IsActive) { _alpha = (float)(_acc / GameConfig.TickSeconds); base.Update(gameTime); return; }
             // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
             _kbPrev = _kb; _kb = Keyboard.GetState();
-            if (Pressed(Keys.R)) { _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _acc = 0; }
+            if (Pressed(Keys.R)) { _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear(); _acc = 0; }
             _acc += gameTime.ElapsedGameTime.TotalSeconds;
             while (_acc >= GameConfig.TickSeconds) { StepWorld(); _acc -= GameConfig.TickSeconds; }
             _alpha = (float)(_acc / GameConfig.TickSeconds);
@@ -172,7 +200,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     void SetTick(int n)
     {
-        _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear();
+        _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear();
         while (_world.TickCount < n) StepWorld();
         _tuneTick = n;
     }
@@ -253,13 +281,44 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         return new Point((int)MathF.Round(p.X), (int)MathF.Round(p.Y));
     }
 
+    /// <summary>Where an entity is drawn: between its previous and current tick position in the smooth modes, else its tick position.</summary>
+    Vec3 RenderPos(Entity e)
+    {
+        if (!Smooth || !_prevPos.TryGetValue(e.Id, out var a)) return e.Pos;
+        var b = e.Pos;
+        float dx = b.X - a.X, dz = b.Z - a.Z;
+        if (dx * dx + dz * dz > 4f) return b; // a jump (teleport), not a walk
+        return new Vec3(a.X + dx * _alpha, a.Y + (b.Y - a.Y) * _alpha, a.Z + dz * _alpha);
+    }
+
     void PlaceCamera()
     {
-        var hero = _world.Hero.Pos;
-        Vec3 other = hero;
-        foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { other = e.Pos; break; }
-        float fx = (hero.X + other.X) / 2, fz = (hero.Z + other.Z) / 2;
-        if (FocusOverride is { } fo) { fx = fo.X; fz = fo.Y; }
+        float fx, fz;
+        if (!Smooth)
+        {
+            var hero = _world.Hero.Pos;
+            Vec3 other = hero;
+            foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { other = e.Pos; break; }
+            fx = (hero.X + other.X) / 2; fz = (hero.Z + other.Z) / 2;
+            if (FocusOverride is { } fo) { fx = fo.X; fz = fo.Y; }
+        }
+        else
+        {
+            // follow the hero, leaning a little towards a living enemy; smooth in float, round once at the end
+            var h = RenderPos(_world.Hero);
+            fx = h.X; fz = h.Z;
+            foreach (var e in _world.Entities)
+                if (e.Kind == EntityKind.Banshee && e.IsAlive)
+                {
+                    var q = RenderPos(e);
+                    fx += (q.X - h.X) * EnemyBias; fz += (q.Z - h.Z) * EnemyBias;
+                    break;
+                }
+            if (FocusOverride is { } fo) { fx = fo.X; fz = fo.Y; }
+            if (!_camInit) { _camX = fx; _camZ = fz; _camInit = true; }
+            else { float k = 1f - MathF.Exp(-_frameDt / CamTau); _camX += (fx - _camX) * k; _camZ += (fz - _camZ) * k; }
+            fx = _camX; fz = _camZ;
+        }
         var f = ToScene(fx, 0, fz);
         _ox = MathF.Round(_w / 2f - f.X * _ppu);
         _oy = MathF.Round(TargetH * 0.64f - f.Z * Sin30 * _ppu);
@@ -325,7 +384,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             else
             {
                 var (sh, src) = _anim.Frame(e, _world, tickF);
-                var ci = MakeItem(sh, src, new Vec3(e.Pos.X, e.Pos.Y, e.Pos.Z), e.Pos.X + e.Pos.Z + 0.3f, false); // feet at the entity's height (the banshee floats)
+                var rp = RenderPos(e);
+                var ci = MakeItem(sh, src, rp, rp.X + rp.Z + 0.3f, false); // feet at the entity's height (the banshee floats)
                 ci.IsChar = true; ci.IsBanshee = e.Kind == EntityKind.Banshee; ci.Lift = e.Pos.Y;
                 _items.Add(ci);
             }
@@ -334,9 +394,10 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
         // walls in front of the hero that overlap him fade out
         var hero = _world.Hero;
-        var hp = ProjI(hero.Pos.X, 0, hero.Pos.Z);
+        var hrp = RenderPos(hero);
+        var hp = ProjI(hrp.X, 0, hrp.Z);
         var heroRect = new Rectangle(hp.X - (int)(0.45f * _ppu), hp.Y - (int)(1.8f * _ppu * Cos30) - 2, (int)(0.9f * _ppu) + 1, (int)(1.8f * _ppu * Cos30) + 3);
-        float heroKey = hero.Pos.X + hero.Pos.Z + 0.3f;
+        float heroKey = hrp.X + hrp.Z + 0.3f;
         for (int i = 0; i < _items.Count; i++)
         {
             var it = _items[i];
@@ -400,11 +461,14 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     {
         var pos = new List<Vector3>(); var col = new List<Vector3>();
         float flick = 1f + 0.06f * MathF.Sin(tickF * 0.9f) + 0.04f * MathF.Sin(tickF * 2.3f + 1f);
+        if (NoFlicker) flick = 1f;
+        float torchFlick = Smooth ? 1f : flick; // smooth modes: the flicker is applied after quantisation, in the shader
+        int torchCount = 0;
         foreach (var t in Torches)
         {
             if (_t["torches_on"] < 0.5f) break;
             float lx = t.TileX + 0.5f + t.FaceDir.X * (0.5f + 0.35f), lz = t.TileZ + 0.5f + t.FaceDir.Y * (0.5f + 0.35f);
-            pos.Add(ToScene(lx, 1.9f, lz)); col.Add(TorchCol * flick * _t["torch_mul"]);
+            pos.Add(ToScene(lx, 1.9f, lz)); col.Add(TorchCol * torchFlick * _t["torch_mul"]); torchCount++;
         }
         var fireCol = FireCol;
         foreach (var f in _world.Fireballs) { var p = f.Position; pos.Add(ToScene(p.X, p.Y, p.Z)); col.Add(fireCol); }
@@ -427,7 +491,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
         var chars = new List<Vector3>();
         foreach (var e in _world.Entities)
-            if (e.Kind != EntityKind.Chest && e.IsAlive) chars.Add(ToScene(e.Pos.X, e.Pos.Y + 0.9f, e.Pos.Z));
+            if (e.Kind != EntityKind.Chest && e.IsAlive) { var rp = RenderPos(e); chars.Add(ToScene(rp.X, rp.Y + 0.9f, rp.Z)); }
         var charA = new Vector3[6];
         int cc = Math.Min(6, chars.Count);
         for (int i = 0; i < cc; i++) charA[i] = chars[i];
@@ -441,6 +505,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         p_["CharPos"].SetValue(charA); p_["CharCount"].SetValue((float)cc);
         p_["CharRadius"].SetValue(new Vector3(0.35f, 0.9f, 0.35f));
         p_["Steps"].SetValue(16f);
+        p_["TorchCount"]?.SetValue((float)torchCount);
+        p_["Flicker"]?.SetValue(Smooth ? flick : 1f);
         p_["Ambient"].SetValue(new Vector3(_t["amb_r"], _t["amb_g"], _t["amb_b"]));
         p_["Atten"].SetValue(_t["atten"]);
         p_["Levels"].SetValue(MathF.Round(_t["levels"]));
@@ -531,6 +597,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         var pp = GraphicsDevice.PresentationParameters;
         if (pp.BackBufferHeight / TargetH != _scale || pp.BackBufferWidth / _scale != _w) CreateTargets();
         _drawn = true;
+        _frameDt = JitterTrace != null ? 1f / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 1f / 240f, 0.1f);
         float tickF = _world.TickCount + _alpha;
         PlaceCamera();
         BuildScene(tickF);
@@ -566,6 +633,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             return;
         }
 
+        if (JitterTrace != null) { Trace(gameTime); return; }
         if (_shotPrefix != null && _shotIndex < ShotTicks.Length && _world.TickCount == ShotTicks[_shotIndex])
         {
             int sw = _w * _scale, sh = TargetH * _scale;
@@ -586,6 +654,61 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         }
         base.Draw(gameTime);
     }
+
+    // Trial aid: per display frame, the camera origin, the hero's screen position, the measured scroll of the far wall
+    // (best whole-pixel shift of the top rows of the colour target against the previous frame) and the torch-pool pixels.
+    void Trace(GameTime gameTime)
+    {
+        if (_traceOut == null)
+        {
+            _traceOut = new System.IO.StreamWriter(JitterTrace!);
+            _traceOut.WriteLine("frame,tick,alpha,ox,oy,hero_x,hero_y,scroll_dx,scroll_dy,torch_edge_moved_px");
+        }
+        int tick = _world.TickCount;
+        const int rows = 36;
+        var strip = new Color[_w * rows];
+        _colour.GetData(0, new Rectangle(0, 0, _w, rows), strip, 0, strip.Length);
+        int bdx = 0, bdy = 0;
+        if (_prevStrip != null)
+        {
+            long best = long.MaxValue;
+            for (int dy = -4; dy <= 4; dy++)
+                for (int dx = -4; dx <= 4; dx++)
+                {
+                    long err = 0;
+                    for (int y = 6; y < rows - 6; y++)
+                        for (int x = 6; x < _w - 6; x++)
+                            if (strip[y * _w + x] != _prevStrip[(y - dy) * _w + (x - dx)]) err++;
+                    if (err < best) { best = err; bdx = dx; bdy = dy; }
+                }
+        }
+        _prevStrip = strip;
+        // torch-pool pixels: a window on the lit target around the first torch flame, compared with the previous frame
+        var tp = ProjI(Torches[0].TileX + 0.5f, 1.85f, Torches[0].TileZ + 1f);
+        var win = Rectangle.Intersect(new Rectangle(tp.X - 36, tp.Y - 24, 72, 48), new Rectangle(0, 0, _w, TargetH));
+        var lit = new Color[win.Width * win.Height];
+        _lit.GetData(0, win, lit, 0, lit.Length);
+        // band edges: pixels whose right or lower neighbour differs by more than 8% in luma; count edge pixels that appear or vanish
+        var edge = new bool[lit.Length];
+        static float Lum(Color c) => 0.3f * c.R + 0.59f * c.G + 0.11f * c.B + 1f;
+        for (int y = 0; y < win.Height - 1; y++)
+            for (int x = 0; x < win.Width - 1; x++)
+            {
+                float l0 = Lum(lit[y * win.Width + x]), l1 = Lum(lit[y * win.Width + x + 1]), l2 = Lum(lit[(y + 1) * win.Width + x]);
+                edge[y * win.Width + x] = MathF.Max(l0, l1) / MathF.Min(l0, l1) > 1.08f || MathF.Max(l0, l2) / MathF.Min(l0, l2) > 1.08f;
+            }
+        int changed = 0;
+        if (_prevEdge != null && _prevEdge.Length == edge.Length)
+            for (int i = 0; i < edge.Length; i++) if (edge[i] != _prevEdge[i]) changed++;
+        _prevEdge = edge;
+        var hp = Proj(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z);
+        if (tick >= 100 && tick <= 340)
+            _traceOut.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_ox:F0},{_oy:F0},{hp.X:F2},{hp.Y:F2},{bdx},{bdy},{changed}");
+        if (tick > 340) { _traceOut.Dispose(); Exit(); }
+        GraphicsDevice.SetRenderTarget(null);
+        base.Draw(gameTime);
+    }
+    bool[]? _prevEdge;
 
     static void Save(RenderTarget2D rt, string path)
     {

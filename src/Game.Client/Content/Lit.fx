@@ -31,6 +31,8 @@ float Steps;             // shadow march steps, 1..MAXSTEPS
 float3 Ambient;
 float Atten;             // light falloff k
 float Levels;            // brightness steps
+float TorchCount;        // the first lights are torches
+float Flicker;           // torch flicker multiplier, applied after the quantisation (1 = off)
 float Saturation;        // albedo saturation, 1 = as drawn
 float CharSaturation, CharContrast; // unused since the exporter grades characters (kept for the old call sites)
 float Knee;              // tone-map knee (default 0.8)
@@ -68,6 +70,7 @@ float4 LightPS(VSOut i) : COLOR0
 	if (Debug > 0.5) return float4(albedo.rgb, 1);
 
 	float3 light = Ambient;
+	float3 tl = float3(0, 0, 0); // torch part of the light
 	float3 pOff = p + n * 0.12;
 	for (int k = 0; k < LIGHTS; k++)
 	{
@@ -118,6 +121,7 @@ float4 LightPS(VSOut i) : COLOR0
 			}
 		}
 		light += contrib * shadow;
+		if (k < (int)TorchCount) tl += contrib * shadow;
 	}
 	// A soft contact shadow under each character ties it to the floor.
 	if (!isChar && h < 0.3)
@@ -133,7 +137,10 @@ float4 LightPS(VSOut i) : COLOR0
 		}
 	}
 	if (isChar) light = max(light, CLight[ci].zzz); // minimum self-light (0 = off)
+	float lumTot = max(dot(light, float3(1, 1, 1)), 0.0001);
+	float tShare = round(saturate(dot(tl, float3(1, 1, 1)) / lumTot) * 3) / 3; // torch share in thirds: no band edge moves with the flicker
 	light = floor(light * Levels + 0.5) / Levels;
+	light *= 1 + (Flicker - 1) * tShare;
 	float luma = dot(albedo.rgb, float3(0.3, 0.59, 0.11));
 	float sat = isChar ? CGrade[ci].z : Saturation;
 	float3 col = lerp(float3(luma, luma, luma), albedo.rgb, sat);
