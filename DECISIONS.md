@@ -24,3 +24,17 @@ Added: a height target (own pass), position rebuilt as z = (y*cos a - v)/sin a, 
 - Android lifecycle (pause, resume, GL context loss); the activity just creates a game in OnCreate.
 - The --screenshot option plays no command list yet (the brief asks for one); it saves frame 3 and exits.
 - The GPU name is empty in the Android log (GraphicsAdapter.Description), so the log does not name the renderer.
+
+## Milestone 2: Core and tests (2026-12-22)
+- Core is src/Game.Core (net10.0, no package references at all, so no MonoGame). Tests are tests/Game.Core.Tests: xunit 2.9.3, Microsoft.NET.Test.Sdk 18.13.0, xunit.runner.visualstudio 3.1.5 (current on NuGet; v2 line chosen because it runs under `dotnet test` and Rider with no extra setup). 30 tests run in under 1 s.
+- Units are tiles. Scene space as in the brief: X right, Y up (height), Z along the ground towards the viewer. A tile covers x in [tx, tx+1), z in [tz, tz+1). 30 ticks per second.
+- Randomness: our own SplitMix64 (Rng), seeded from the world's seed. Only damage rolls use it. No clock, no System.Random. Positions are `float`: the same-seed test runs in one process; bit-identical results between x64 and the phone's ARM are not guaranteed and not tested.
+- Entity ids: hero 0, chest 1 (if any), then the banshees in order.
+- A command that Core rejects (no path, melee at the floor, chest already open, and so on) leaves the current order running. Only an accepted command replaces it. The brief does not say; this avoids a bad tap stopping the hero.
+- SelectWeapon is instant and does not replace the current order, so the weapon can be swapped while running. This is my reading of the brief's "a new command replaces the current one"; flagged for Kieron.
+- An attack on an enemy keeps going until she dies (melee swings and fireballs repeat on their cooldowns). A fireball at empty floor is one shot. Both walk into range first. Fireball range is 9 tiles, melee 1.3, chest 1.3.
+- Fireball: the ground path is straight; height is the line from launch (1.2) to target plus a parabola of height `apex` (0.3 x distance, clamped 1..3). Walls on the way are found by walking the grid tiles in order. It hits a wall tile if its height is below the wall's where it enters, or drops below it before it leaves (the height is concave, so the ends are the lowest points). Outside the map counts as a very high wall. The outcome is decided at launch; flight time only delays it. `World.PreviewFireball` gives the client the arc and the outcome for the aiming display.
+- Fireball splash (1.2 tiles) hurts banshees only, not the hero.
+- Pathfinding: A* over 8 directions, costs 10 and 14, no corner cutting (a diagonal needs both side tiles free), ties broken by (f, h, index) so results are repeatable. An unreachable, blocked or out-of-map goal returns Found = false.
+- The banshee: idle until the hero is within 6 tiles, then approaches by A* (re-planning every 10 ticks), attacks at 1.2 tiles every 40 ticks, floats at a constant 0.5 (the bob is the client's job), dies at 0 HP. The hero has 30 HP and a dead hero just stops; there is no game-over rule, as the brief adds no features.
+- Game.Client is still not a class library: Core does not need it. It becomes one at the start of milestone 3, when it first takes Core as a reference.
