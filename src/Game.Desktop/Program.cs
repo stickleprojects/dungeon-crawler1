@@ -19,6 +19,7 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--tune") Game.Client.LookGame.TuneMode = true;
     if (args[i] == "--tune-tick" && i + 1 < args.Length) Game.Client.LookGame.TuneStartTick = int.Parse(args[i + 1]);
     if (args[i] == "--tune-set" && i + 1 < args.Length) Game.Client.LookGame.TuneSet = args[i + 1];
+    if (args[i] == "--tune-values" && i + 1 < args.Length) Game.Client.LookGame.TuneValues = args[i + 1];
     if (args[i] == "--tune-shot" && i + 1 < args.Length) Game.Client.LookGame.TuneAutoShot = args[i + 1];
     if (args[i] == "--torch-dir" && i + 1 < args.Length) Game.Client.LookGame.TorchDirOffset = int.Parse(args[i + 1]);
 }

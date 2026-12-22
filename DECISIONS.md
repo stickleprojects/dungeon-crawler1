@@ -101,4 +101,5 @@ Machine-readable list (key=default; `<who>` is `hero` and `banshee`; same keys a
 rim_hthr=0.5 inner_hthr=0.15 inner_nthr=0.5
 amb_r=0.21 amb_g=0.24 amb_b=0.39 torch_mul=1 atten=0.28 levels=8 knee=0.8
 ```
+Start from saved values: `--tune-values <path>` (or `--tune-set file`, which means `tune-values.txt`) loads the LAST key=value line of that file (the format P writes; `#` lines skipped) as the starting values, before any `--tune-set key=v` overrides. Works with `--tune` and `--tune-shot`. `torches_on` (key L toggles 1/0, R resets) switches torch lights and flame glows off; the sconce sprite stays.
 Trial aids (headless checks): `--tune-shot <png>` (save on the third frame, also `<png>-overlay.png`, then exit), `--tune-tick <n>`, `--tune-set key=v,key=v`. Gain, gamma, sat and contrast act on the sprite colour as sampled, so baking into the exporter means applying the same operations in the same order to the sheets (the shader's gamma is applied after gain).

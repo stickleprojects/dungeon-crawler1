@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.IO;
 using Game.Core;
@@ -60,6 +61,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     public static int TuneStartTick;
     /// <summary>Trial aid: start values, e.g. "hero_rim_gain=2,banshee_inner_dark=0.5".</summary>
     public static string? TuneSet;
+    /// <summary>--tune-values &lt;path&gt;: start from the last key=value line of that file (as written by the P key).</summary>
+    public static string? TuneValues;
     int _sel, _frames, _tuneTick, _tuneShots;
     KeyboardState _kb, _kbPrev;
     double _repeat;
@@ -102,6 +105,12 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _flame = Glow.Flame(GraphicsDevice, _k);
         _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[] { Color.White });
         CreateTargets();
+        if (TuneSet == "file" && TuneValues == null) { TuneValues = "tune-values.txt"; TuneSet = null; }
+        if (TuneValues != null && File.Exists(TuneValues))
+        {
+            var last = File.ReadAllLines(TuneValues).LastOrDefault(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("#"));
+            if (last != null) foreach (var kv in last.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries)) { var q = kv.Split('='); if (q.Length == 2) foreach (var a in _t.All) if (a.Name == q[0]) a.Value = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture); }
+        }
         if (TuneSet != null) foreach (var kv in TuneSet.Split(',')) { var q = kv.Split('='); foreach (var a in _t.All) if (a.Name == q[0]) a.Value = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture); }
         if (TuneMode && TuneStartTick > 0) SetTick(TuneStartTick);
     }
@@ -199,6 +208,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             File.AppendAllText("tune-values.txt", $"# {DateTime.Now:s} tick={_tuneTick}\n{line}\n");
         }
         if (Pressed(Keys.S)) _wantShot = true;
+        if (Pressed(Keys.L)) _t.All.First(x => x.Name == "torches_on").Value = _t["torches_on"] < 0.5f ? 1f : 0f;
         if (Pressed(Keys.F) && _tuneTick != 6) SetTick(6);
         if (Pressed(Keys.T) && _tuneTick != 0) SetTick(0);
     }
@@ -389,6 +399,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         float flick = 1f + 0.06f * MathF.Sin(tickF * 0.9f) + 0.04f * MathF.Sin(tickF * 2.3f + 1f);
         foreach (var t in Torches)
         {
+            if (_t["torches_on"] < 0.5f) break;
             float lx = t.TileX + 0.5f + t.FaceDir.X * (0.5f + 0.35f), lz = t.TileZ + 0.5f + t.FaceDir.Y * (0.5f + 0.35f);
             pos.Add(ToScene(lx, 1.9f, lz)); col.Add(TorchCol * flick * _t["torch_mul"]);
         }
@@ -452,6 +463,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         int n = 0;
         foreach (var t in Torches)
         {
+            if (_t["torches_on"] < 0.5f) break;
             float gx = t.TileX + 0.5f + t.FaceDir.X * 0.5f, gz = t.TileZ + 0.5f + t.FaceDir.Y * 0.5f;
             var p = ProjI(gx, 1.85f, gz);
             int sway = (int)MathF.Round(MathF.Sin(tickF * 0.7f + n * 2f));

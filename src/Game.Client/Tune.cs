@@ -50,6 +50,7 @@ public sealed class Tune
         Add("amb_g", 0.24f, 0.01f, 0f, 2f);
         Add("amb_b", 0.39f, 0.01f, 0f, 2f);
         Add("torch_mul", 1f, 0.05f, 0f, 4f);
+        Add("torches_on", 1f, 1f, 0f, 1f);   // 1 = torch lights and flames, 0 = dark room (key L toggles)
         Add("atten", 0.28f, 0.02f, 0f, 3f);
         Add("levels", 8f, 1f, 2f, 64f);
         Add("knee", 0.8f, 0.02f, 0.2f, 1f);
