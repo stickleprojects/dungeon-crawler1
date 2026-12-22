@@ -74,3 +74,6 @@ Deviations and notes:
 - Floor grout dots: floor tile normals are flattened to straight up (tools/sprites/flat_floor.py, run on the exported sheet); the sloped edge normals lit the 1 px grout differently.
 - Geometry limit: two characters facing each other cannot both show 3/4 faces: direction i faces i+4 the other way (1 vs 5, 0 vs 4), so at best one sees a face. The demo banshee start moved to (7.4, 2.9) so it stands in the torch light.
 - Not done (Kieron asked to pause): --gif, the wall fade moment, fireball-hits-wall check, demo geometry for faces during the fight.
+
+### Character colour grade (milestone 3)
+The 4x4 reduction to 22 px turned the hero and banshee into flat grey. The exporter now grades characters after reduction (`grade()`): saturation 1.6-1.7, contrast 1.2-1.25, and a tint on near-grey pixels (steel-blue for the hero, violet for the banshee). Eyes are painted after the grade. Fallback if still muddy: map each character onto a small hand-picked palette (about 10-12 colours with highlight and shadow shades). The live demo window now pauses while it is not focused.

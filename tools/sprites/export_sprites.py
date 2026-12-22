@@ -45,10 +45,12 @@ JOBS = {
     "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(36, 34), anchor=(18, 26),
                     height_scale=2.2, outline=True, faces=True, lighten_dark=True, procedural="banshee", directions=8,
                     texture_tint=(0.62, 0.80, 0.95, 0.18),
+                    grade=dict(sat=1.6, contrast=1.2, grey_tint=(1.0, 0.82, 1.35), gain=1.05),
                     anims={"float": dict(frames=12, loop=True), "cast": dict(frames=8, loop=False),
                            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False)}),
     "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(48, 40), anchor=(24, 31),
                  height_scale=2.2, outline=True, faces=True, lighten_dark=False, target_height=1.8, directions=8,
+                 grade=dict(sat=1.7, contrast=1.25, grey_tint=(0.78, 0.95, 1.30), gain=1.0),
                  attach=[(A("assets", "weapons", "sword_1handed.gltf"), "handslot.r")],
                  anim_files=[A("assets", "animations", "Rig_Medium_General.glb"),
                              A("assets", "animations", "Rig_Medium_MovementBasic.glb"),
@@ -244,6 +246,23 @@ def lighten_dark(colour, mask):
     target = np.array([0.26, 0.25, 0.34])
     out = colour + (target - colour) * t[..., None]
     return np.where(mask[..., None], out, colour)
+
+
+def grade(colour, mask, spec):
+    """Colour grade for small characters: the 4x4 averaging turns detail into grey, so push saturation and contrast back,
+    and tint the nearly grey pixels (steel, stone, shroud) so they read as a material and not as grey."""
+    c = colour.copy()
+    luma_ = (c * np.array([0.299, 0.587, 0.114], np.float32)).sum(-1, keepdims=True)
+    c = luma_ + (c - luma_) * spec.get("sat", 1.0)
+    c = (c - 0.42) * spec.get("contrast", 1.0) + 0.42
+    mx, mn = c.max(-1, keepdims=True), c.min(-1, keepdims=True)
+    greyness = np.clip(1.0 - (mx - mn) / 0.22, 0.0, 1.0)            # 1 = no colour, 0 = clearly coloured
+    tint = np.array(spec.get("grey_tint", (1, 1, 1)), np.float32)
+    c = c * (1.0 + (tint - 1.0) * greyness)
+    c = np.clip(c * spec.get("gain", 1.0), 0.0, 1.0)
+    out = colour.copy()
+    out[mask] = c[mask]
+    return out
 
 
 def add_outline(colour, normal, height, mask):
@@ -568,6 +587,8 @@ def run_character(job, sc, ss, out_dir, name, only=None):
                 mask = cov >= 0.5
                 if job.get("lighten_dark"):
                     col = lighten_dark(col, mask)
+                if job.get("grade"):
+                    col = grade(col, mask, job["grade"])
                 if job.get("faces") and anim != "die":
                     col = faces.paint_eyes(col, mask, d)
                 if job.get("outline"):
