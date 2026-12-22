@@ -17,13 +17,16 @@ public sealed partial class LookGame
     /// <summary>--demo: keep the old scripted demo in the live window instead of playing.</summary>
     public static bool Demo;
     /// <summary>Env DC_LOG=1: print accepted and rejected commands in the live window too (trial aid).</summary>
-    internal static readonly bool LogCommands = Environment.GetEnvironmentVariable("DC_LOG") == "1";
+    /// <summary>Trial aid: print commands and touch events (desktop DC_LOG=1; Android: intent extra --es log 1, read with adb logcat -s mono-stdout).</summary>
+    public static bool LogCommands = Environment.GetEnvironmentVariable("DC_LOG") == "1";
     /// <summary>Pixels per dp (Android: Resources.DisplayMetrics.Density; desktop --density). Sizes in dp are multiplied by it.</summary>
     public static float Density = 1f;
     /// <summary>--play-script "tick,action,target;...": drives the pointer from a list in screenshot mode (see Program.cs).</summary>
     public static string? PlayScript;
     /// <summary>--window w,h: backbuffer size (default 1024 x a whole multiple of the internal height).</summary>
     public static Point? WindowSize;
+    /// <summary>Android: pixels the HUD keeps clear of the camera cutout and system bars (0 on desktop).</summary>
+    public static int SafeLeft, SafeTop, SafeRight, SafeBottom;
 
     bool UseDemoScript => TuneMode || Demo || (_shotPrefix != null && PlayScript == null);
     bool Playing => !UseDemoScript;
@@ -117,6 +120,7 @@ public sealed partial class LookGame
     void Feed(PointerPhase phase, int x, int y)
     {
         if (phase == PointerPhase.Down && HeroDead && _world.TickCount - _heroDeadTick >= GameConfig.TickRate) { RestartPlay(); return; }
+        if (LogCommands && phase != PointerPhase.Move) { var (vw, vh) = ViewSize(); Console.WriteLine($"PTR {phase} at {x},{y} view {vw}x{vh} density {Density}"); }
         _input.OnPointer(phase, x, y);
     }
 
@@ -321,7 +325,7 @@ public sealed partial class LookGame
     Rectangle[] ButtonRects(int bw, int bh)
     {
         int s = (int)MathF.Round(ButtonDp * Density), gap = (int)MathF.Round(ButtonGapDp * Density), bot = (int)MathF.Round(ButtonBottomDp * Density);
-        int total = s * 2 + gap, x0 = (bw - total) / 2, y = bh - bot - s;
+        int total = s * 2 + gap, x0 = (bw - total) / 2, y = bh - SafeBottom - bot - s;
         return new[] { new Rectangle(x0, y, s, s), new Rectangle(x0 + s + gap, y, s, s) };
     }
 
@@ -407,15 +411,15 @@ public sealed partial class LookGame
         }
         // hero HP top left
         var hero = _world.Hero;
-        Bar(new Rectangle(pad, pad, barW, barH), hero.MaxHp > 0 ? (float)hero.Hp / hero.MaxHp : 0, new Color(200, 40, 40));
-        Text($"HP {Math.Max(0, hero.Hp)}/{hero.MaxHp}", pad, pad + barH + pad / 2, fs, Color.White);
+        Bar(new Rectangle(pad + SafeLeft, pad + SafeTop, barW, barH), hero.MaxHp > 0 ? (float)hero.Hp / hero.MaxHp : 0, new Color(200, 40, 40));
+        Text($"HP {Math.Max(0, hero.Hp)}/{hero.MaxHp}", pad + SafeLeft, pad + SafeTop + barH + pad / 2, fs, Color.White);
         // first living banshee top right
         foreach (var e in _world.Entities)
             if (e.Kind == EntityKind.Banshee && e.IsAlive)
             {
-                Bar(new Rectangle(bw - pad - barW, pad, barW, barH), (float)e.Hp / e.MaxHp, new Color(150, 120, 230));
+                Bar(new Rectangle(bw - SafeRight - pad - barW, pad + SafeTop, barW, barH), (float)e.Hp / e.MaxHp, new Color(150, 120, 230));
                 string t = $"BANSHEE {e.Hp}/{e.MaxHp}";
-                Text(t, bw - pad - TextW(t, fs), pad + barH + pad / 2, fs, Color.White);
+                Text(t, bw - SafeRight - pad - TextW(t, fs), pad + SafeTop + barH + pad / 2, fs, Color.White);
                 break;
             }
         if (_world.TickCount - _chestOpenedTick < 90)
