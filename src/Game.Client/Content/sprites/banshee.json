@@ -1,14 +1,14 @@
 {
   "name": "banshee",
   "frame_size": [
-    96,
-    96
+    36,
+    34
   ],
   "anchor": [
-    48,
-    72
+    18,
+    26
   ],
-  "ppu": 40.0,
+  "ppu": 14.0,
   "elevation_deg": 30.0,
   "height_scale": 2.2,
   "directions": 8,

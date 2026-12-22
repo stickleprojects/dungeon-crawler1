@@ -66,3 +66,11 @@ Deviations and notes:
 - Torch direction: the sconce uses direction (face direction index + 1); chosen by looking at all 8 (`--torch-dir`).
 - The lit pass desaturates albedo to 0.6 (the exported bricks are much more orange than the reference); sprites are untouched.
 - Untested: Android (Activity1 still runs RiskGame; Sprite.fx PS-only on GLES not tried; Game.Android not built); everything at PPU 14 (the screenshots so far use the 40 px sprites, the 14 px re-export had not been swapped in).
+
+## Milestone 3: look tuning round (2026-12-22, Kieron: keep it dark, flames stay, characters not washed out)
+- Lighting values (LookGame.cs): ambient (0.21,0.24,0.39) (was 0.17,0.19,0.30), torch (3.2,1.6,0.65), fireball (4.0,1.7,0.5), falloff k 0.28 (was 0.55), 8 brightness steps (was 6). Floor and walls read away from the torches; the room is still mostly dark.
+- Characters are marked in the normal pass (tint alpha 0.5 -> normal target alpha) so the light pass can treat them separately: half-lambert (x0.65) instead of max(0, n.l), because sprite normals face the camera and the lights are usually behind or beside them (that is why they stayed blue-grey while the floor went orange); saturation 1.25 and contrast 1.3 (environment saturation stays 0.6). A character no longer shadows a light that sits inside its ellipsoid (a fireball landing on the banshee).
+- Faces: tools/sprites/faces.py paints 1 px dark eyes with a 1 px skin margin on the head's skin patch, for directions 0, 1, 7 (not on back views, not in die). The hero shows one eye in the 3/4 views. Hero and banshee re-exported at PPU 14 with this and installed.
+- Floor grout dots: floor tile normals are flattened to straight up (tools/sprites/flat_floor.py, run on the exported sheet); the sloped edge normals lit the 1 px grout differently.
+- Geometry limit: two characters facing each other cannot both show 3/4 faces: direction i faces i+4 the other way (1 vs 5, 0 vs 4), so at best one sees a face. The demo banshee start moved to (7.4, 2.9) so it stands in the torch light.
+- Not done (Kieron asked to pause): --gif, the wall fade moment, fireball-hits-wall check, demo geometry for faces during the fight.

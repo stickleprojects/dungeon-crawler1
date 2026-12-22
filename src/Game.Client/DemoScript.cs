@@ -23,7 +23,7 @@ public static class DemoScript
             "mmmmmmmmmmmmmm"),
         Seed: 7,
         HeroStart: new Vec3(5.5f, 0, 4.5f),
-        Banshees: new[] { new Vec3(8.5f, 0, 2.5f) },
+        Banshees: new[] { new Vec3(7.4f, 0, 2.9f) },
         Chest: new Vec3(1.8f, 0, 7.0f)));
 
     /// <summary>Commands to submit when the world is at this tick (before the tick runs).</summary>

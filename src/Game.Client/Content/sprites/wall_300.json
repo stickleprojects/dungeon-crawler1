@@ -1,14 +1,14 @@
 {
   "name": "wall_300",
   "frame_size": [
-    64,
-    137
+    22,
+    51
   ],
   "anchor": [
-    32,
-    121
+    11,
+    44
   ],
-  "ppu": 40.0,
+  "ppu": 14.0,
   "elevation_deg": 30.0,
   "height_scale": 4.0,
   "variants": 1,

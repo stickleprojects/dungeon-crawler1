@@ -48,6 +48,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     };
     /// <summary>Which of the 8 torch directions faces the room; found by looking at screenshots.</summary>
     public static int TorchDirOffset = 1;
+    // lighting: light = ambient + sum(colour * max(0, n.l) / (1 + Atten * d^2) * shadow), then stepped to Levels
+    static readonly Vector3 AmbientCol = new(0.21f, 0.24f, 0.39f), TorchCol = new(3.2f, 1.6f, 0.65f), FireCol = new(4.0f, 1.7f, 0.5f);
+    const float Atten = 0.28f, Levels = 8f;
     /// <summary>Trial aids: look at this map point instead of following the action; stop after these ticks.</summary>
     public static Vector2? FocusOverride;
     public static int[]? ShotTickOverride;
@@ -165,7 +168,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     struct Item
     {
         public Sheet Sheet; public Rectangle Src; public Point TopLeft; public float Key; public bool IsWall; public int Seq;
-        public bool Fade; public Vector2 FadeCentre; public float FadeRadius;
+        public bool Fade, IsChar; public Vector2 FadeCentre; public float FadeRadius;
         public Rectangle Rect => new(TopLeft.X, TopLeft.Y, Src.Width, Src.Height);
     }
 
@@ -220,7 +223,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             else
             {
                 var (sh, src) = _anim.Frame(e, _world, tickF);
-                _items.Add(MakeItem(sh, src, new Vec3(e.Pos.X, 0, e.Pos.Z), e.Pos.X + e.Pos.Z + 0.3f, false));
+                var ci = MakeItem(sh, src, new Vec3(e.Pos.X, 0, e.Pos.Z), e.Pos.X + e.Pos.Z + 0.3f, false);
+                ci.IsChar = true;
+                _items.Add(ci);
             }
         }
         _items.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Seq.CompareTo(b.Seq));
@@ -276,6 +281,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     {
         var tex = pass == 0 ? it.Sheet.Colour : pass == 1 ? it.Sheet.Normal : it.Sheet.Height;
         var tint = Color.White;
+        if (pass == 1 && it.IsChar) tint = new Color((byte)255, (byte)255, (byte)255, (byte)128);
         if (pass == 2) { byte v = (byte)Math.Clamp((int)MathF.Round(it.Sheet.Scale / 4f * 255f), 0, 255); tint = new Color(v, v, v, (byte)255); }
         _sb.Draw(tex, new Vector2(it.TopLeft.X, it.TopLeft.Y), it.Src, tint);
     }
@@ -295,9 +301,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         foreach (var t in Torches)
         {
             float lx = t.TileX + 0.5f + t.FaceDir.X * (0.5f + 0.35f), lz = t.TileZ + 0.5f + t.FaceDir.Y * (0.5f + 0.35f);
-            pos.Add(ToScene(lx, 1.9f, lz)); col.Add(new Vector3(1.5f, 0.8f, 0.35f) * flick);
+            pos.Add(ToScene(lx, 1.9f, lz)); col.Add(TorchCol * flick);
         }
-        var fireCol = new Vector3(3.2f, 1.35f, 0.4f);
+        var fireCol = FireCol;
         foreach (var f in _world.Fireballs) { var p = f.Position; pos.Add(ToScene(p.X, p.Y, p.Z)); col.Add(fireCol); }
         var hero = _world.Hero.Pos;
         foreach (var im in _impacts)
@@ -332,10 +338,12 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         p_["CharPos"].SetValue(charA); p_["CharCount"].SetValue((float)cc);
         p_["CharRadius"].SetValue(new Vector3(0.35f, 0.9f, 0.35f));
         p_["Steps"].SetValue(16f);
-        p_["Ambient"].SetValue(new Vector3(0.17f, 0.19f, 0.30f));
-        p_["Levels"].SetValue(6f);
+        p_["Ambient"].SetValue(AmbientCol);
+        p_["Atten"].SetValue(Atten);
+        p_["Levels"].SetValue(Levels);
         p_["Debug"].SetValue(0f);
-        p_["Saturation"].SetValue(0.6f);
+        p_["CharSaturation"]?.SetValue(1.25f); p_["CharContrast"]?.SetValue(1.3f);
+        p_["Saturation"]?.SetValue(0.6f);
         p_["ColourTex"].SetValue(_colour); p_["NormalTex"].SetValue(_normal);
         p_["HeightTex"].SetValue(_height); p_["TileTex"].SetValue(_tiles);
 

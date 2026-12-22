@@ -21,6 +21,8 @@ Direction i faces scene angle i * 45 degrees: 0 faces the viewer (scene +z), 90 
 import argparse, json, math, os, sys, tempfile
 import bpy
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import faces
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,12 +43,12 @@ def A(*p):
 # ----------------------------------------------------------------------------------------------------------
 JOBS = {
     "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(36, 34), anchor=(18, 26),
-                    height_scale=2.2, outline=True, lighten_dark=True, procedural="banshee", directions=8,
+                    height_scale=2.2, outline=True, faces=True, lighten_dark=True, procedural="banshee", directions=8,
                     texture_tint=(0.62, 0.80, 0.95, 0.18),
                     anims={"float": dict(frames=12, loop=True), "cast": dict(frames=8, loop=False),
                            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False)}),
     "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(48, 40), anchor=(24, 31),
-                 height_scale=2.2, outline=True, lighten_dark=False, target_height=1.8, directions=8,
+                 height_scale=2.2, outline=True, faces=True, lighten_dark=False, target_height=1.8, directions=8,
                  attach=[(A("assets", "weapons", "sword_1handed.gltf"), "handslot.r")],
                  anim_files=[A("assets", "animations", "Rig_Medium_General.glb"),
                              A("assets", "animations", "Rig_Medium_MovementBasic.glb"),
@@ -566,6 +568,8 @@ def run_character(job, sc, ss, out_dir, name, only=None):
                 mask = cov >= 0.5
                 if job.get("lighten_dark"):
                     col = lighten_dark(col, mask)
+                if job.get("faces") and anim != "die":
+                    col = faces.paint_eyes(col, mask, d)
                 if job.get("outline"):
                     col, nor, hei, mask = add_outline(col, nor, hei, mask)
                 frames_passes.append(dict(colour=col, normal=nor, height=hei, mask=mask, d=d, fi=fi))
@@ -649,10 +653,10 @@ def make_texture(kind, seed, px=256):
     bump = np.zeros((px, px), np.float32)
     if kind == "brick":
         nx, ny, mortar = 2, 3, 0.05           # bricks across and rows per unit
-        base = np.array([0.50, 0.24, 0.17]); mortar_col = np.array([0.09, 0.07, 0.08])
+        base = np.array([0.40, 0.22, 0.21]); mortar_col = np.array([0.08, 0.06, 0.09])
     else:
         nx, ny, mortar = 2, 2, 0.05
-        base = np.array([0.36, 0.36, 0.46]); mortar_col = np.array([0.07, 0.07, 0.10])
+        base = np.array([0.30, 0.32, 0.44]); mortar_col = np.array([0.06, 0.06, 0.10])
     yy, xx = np.mgrid[0:px, 0:px] / px
     row = np.floor(yy * ny).astype(int)
     xs = (xx * nx + 0.5 * (row % 2)) % nx if kind == "brick" else (xx * nx + 0.37 * row) % nx
@@ -661,7 +665,8 @@ def make_texture(kind, seed, px=256):
     fy = (yy * ny) % 1.0
     mx = mortar * nx; my = mortar * ny
     inside = (fx > mx) & (fx < 1 - mx) & (fy > my) & (fy < 1 - my)
-    jitter = rng.uniform(0.80, 1.18, (ny, nx + 1)); hue = rng.uniform(-0.05, 0.05, (ny, nx + 1, 3))
+    spread = 0.12 if kind == "flagstone" else 0.19; hs = 0.015 if kind == "flagstone" else 0.05
+    jitter = rng.uniform(1 - spread, 1 + spread, (ny, nx + 1)); hue = rng.uniform(-hs, hs, (ny, nx + 1, 3))
     cj = jitter[row, cell % nx][..., None]
     ch = hue[row, cell % nx]
     noise = rng.normal(0, 0.035, (px // 4, px // 4))

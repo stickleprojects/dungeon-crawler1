@@ -29,8 +29,10 @@ float CharCount;
 float3 CharRadius;
 float Steps;             // shadow march steps, 1..MAXSTEPS
 float3 Ambient;
+float Atten;             // light falloff k
 float Levels;            // brightness steps
 float Saturation;        // albedo saturation, 1 = as drawn
+float CharSaturation, CharContrast; // characters: more colour and contrast than the environment
 float Debug;             // 0 lit, 1 colour only, 2 height-rebuilt position
 
 sampler2D ColourTex : register(s0);
@@ -46,7 +48,9 @@ VSOut VS(VSIn i) { VSOut o; o.Pos = i.Pos; o.Col = i.Col; o.UV = i.UV; return o;
 float4 LightPS(VSOut i) : COLOR0
 {
 	float4 albedo = tex2D(ColourTex, i.UV);
-	float3 n = normalize(tex2D(NormalTex, i.UV).xyz * 2 - 1);
+	float4 nt = tex2D(NormalTex, i.UV);
+	float3 n = normalize(nt.xyz * 2 - 1);
+	bool isChar = nt.a < 0.75; // the normal pass marks characters with alpha 0.5
 	float h = tex2D(HeightTex, i.UV).r * 4;
 	float2 px = i.UV * Res;
 	float sx = (px.x - Origin.x) / Ppu;
@@ -66,7 +70,8 @@ float4 LightPS(VSOut i) : COLOR0
 		float dist = sqrt(dist2);
 		float3 dir = toL / max(dist, 0.001);
 		float lambert = max(0, dot(n, dir));
-		float3 contrib = LightCol[k] * lambert / (1 + 0.55 * dist2);
+		if (isChar) lambert = 0.65 * saturate(dot(n, dir) * 0.5 + 0.5); // half-lambert: sprites facing the camera still take the colour of lights behind them
+		float3 contrib = LightCol[k] * lambert / (1 + Atten * dist2);
 		if (dot(contrib, float3(1, 1, 1)) < 0.01) continue;
 
 		float shadow = 1;
@@ -89,6 +94,8 @@ float4 LightPS(VSOut i) : COLOR0
 			for (int c = 0; c < CHARS; c++)
 			{
 				if (c >= (int)CharCount) break;
+				float3 ol = (LightPos[k] - CharPos[c]) / CharRadius;
+				if (dot(ol, ol) < 6.0) continue; // a light inside this caster (a fireball hitting it) is not blocked by it
 				float3 o = (p - CharPos[c]) / CharRadius;
 				if (dot(o, o) < 1.5) continue; // inside or touching this caster: it does not shadow itself
 				float3 d = dir / CharRadius;
@@ -106,7 +113,9 @@ float4 LightPS(VSOut i) : COLOR0
 	}
 	light = floor(light * Levels + 0.5) / Levels;
 	float luma = dot(albedo.rgb, float3(0.3, 0.59, 0.11));
-	float3 col = lerp(float3(luma, luma, luma), albedo.rgb, Saturation);
+	float sat = isChar ? CharSaturation : Saturation;
+	float3 col = lerp(float3(luma, luma, luma), albedo.rgb, sat);
+	if (isChar) col = saturate((col - 0.4) * CharContrast + 0.4);
 	return float4(col * light, 1);
 }
 

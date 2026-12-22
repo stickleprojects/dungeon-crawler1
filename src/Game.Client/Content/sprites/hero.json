@@ -1,14 +1,14 @@
 {
   "name": "hero",
   "frame_size": [
-    128,
-    112
+    48,
+    40
   ],
   "anchor": [
-    64,
-    88
+    24,
+    31
   ],
-  "ppu": 40.0,
+  "ppu": 14.0,
   "elevation_deg": 30.0,
   "height_scale": 2.2,
   "directions": 8,

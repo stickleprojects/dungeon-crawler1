@@ -1,14 +1,14 @@
 {
   "name": "chest",
   "frame_size": [
-    64,
-    64
+    24,
+    24
   ],
   "anchor": [
-    32,
-    46
+    12,
+    16
   ],
-  "ppu": 40.0,
+  "ppu": 14.0,
   "elevation_deg": 30.0,
   "height_scale": 1.0,
   "directions": 8,

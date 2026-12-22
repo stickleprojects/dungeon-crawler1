@@ -1,14 +1,14 @@
 {
   "name": "floor",
   "frame_size": [
-    64,
-    33
+    22,
+    14
   ],
   "anchor": [
-    32,
-    17
+    11,
+    7
   ],
-  "ppu": 40.0,
+  "ppu": 14.0,
   "elevation_deg": 30.0,
   "height_scale": 4.0,
   "variants": 4,

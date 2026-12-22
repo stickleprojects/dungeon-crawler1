@@ -1,14 +1,14 @@
 {
   "name": "torch",
   "frame_size": [
-    48,
-    96
+    18,
+    34
   ],
   "anchor": [
-    24,
-    78
+    9,
+    27
   ],
-  "ppu": 40.0,
+  "ppu": 14.0,
   "elevation_deg": 30.0,
   "height_scale": 2.2,
   "directions": 8,

@@ -1,14 +1,14 @@
 {
   "name": "wall_050",
   "frame_size": [
-    64,
-    50
+    22,
+    20
   ],
   "anchor": [
-    32,
-    34
+    11,
+    13
   ],
-  "ppu": 40.0,
+  "ppu": 14.0,
   "elevation_deg": 30.0,
   "height_scale": 4.0,
   "variants": 1,

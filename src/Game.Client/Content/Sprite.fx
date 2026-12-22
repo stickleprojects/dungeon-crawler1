@@ -42,7 +42,7 @@ float4 NormalPS(PSIn i) : COLOR0
 	float4 c = tex2D(TextureSampler, i.UV);
 	clip(c.a - 0.5);
 	Fade(i.UV);
-	return float4(c.rgb, 1);
+	return float4(c.rgb, i.Col.a); // the tint's alpha marks characters (0.5)
 }
 
 // The sprite tint (scale / 4) turns every sprite's own height scale into height / 4.
