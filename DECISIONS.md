@@ -89,3 +89,16 @@ The 4x4 reduction to 22 px turned the hero and banshee into flat grey. The expor
 ### Character baseline (milestone 3)
 Characters are tuned in the room light, one frame (tick 0), no fireball, no animation: the knight alone first (`tools/sprites/lift.py` post-processes finished sheets without Blender; gain 1.35 and gamma 0.85 on top of the charcoal grade was the right level, 1.7/0.75 went pale steel-blue). The same lift was then applied to the banshee. The values are baked into the exporter grade (`gamma`, `post_gain`) so a re-export reproduces them. Current baseline stills: `screenshots/m3p/base-t000.png`, `base-t006.png`.
 Banshee final lift chosen by Kieron (option 3 of four): gamma 0.95, gain 1.15, saturation 1.5 on top of her grade, baked into the exporter as `gamma`, `post_gain`, `post_sat`. The sprites in Content were made with `lift.py` from the pre-lift export; a Blender re-export should give the same look (not re-run yet).
+
+### Live tuning mode (milestone 3, 2026-12-22)
+`dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --tune` opens a frozen scene (Core tick 0 of the demo; F = tick 6 with the fireball, T = back to tick 0) with a pixel-font overlay (drawn over the upscaled image, not in the low-res target). Keys: Up/Down select, Left/Right change (Shift x0.1, Ctrl x10, hold repeats), R reset one, Shift+R reset all, P print one paste-able line to the console and append it to `tune-values.txt`, S save the clean final image (no overlay) to `screenshots/m3p/tune-<n>.png`, Esc exit. All values are uniforms (`Lit.fx`) or CPU constants applied every frame; nothing is read from disk. Code: `src/Game.Client/Tune.cs` (parameters, defaults, font), `Lit.fx`, `LookGame.cs`. Normal mode uses the same defaults and is pixel-identical to the look before this change (max pixel difference 0 at ticks 0 and 6).
+Characters are marked in the normal pass alpha: 0.5 = hero, 0.4 = banshee (`isChar = a < 0.75`, banshee if a < 0.45). Rim = a character pixel with a non-character or much lower (by `rim_hthr`) 4-neighbour; inner line = a non-rim character pixel whose character neighbour differs in height by more than `inner_hthr` or whose normal dot is below `inner_nthr`.
+Order in the shader for characters: saturation, contrast `(c-0.4)*k+0.4`, gain, gamma (`pow(c, gamma)`), x rim gain at rim pixels, x (1 - inner_dark) at inner lines, times light, plus albedo*rim_self at rim pixels. Light for characters = `saturate(n.l*wrap_scale + wrap_off)` per light, floored at `min_self`, then stepped to `levels`.
+Machine-readable list (key=default; `<who>` is `hero` and `banshee`; same keys as printed by P):
+```
+<who>_gain=1 <who>_gamma=1 <who>_sat=1 <who>_contrast=1 <who>_wrap_scale=0.65 <who>_wrap_off=0.28 <who>_min_self=0
+<who>_rim_on=1 <who>_rim_gain=1 <who>_rim_self=0 <who>_inner_dark=0
+rim_hthr=0.5 inner_hthr=0.15 inner_nthr=0.5
+amb_r=0.21 amb_g=0.24 amb_b=0.39 torch_mul=1 atten=0.28 levels=8 knee=0.8
+```
+Trial aids (headless checks): `--tune-shot <png>` (save on the third frame, also `<png>-overlay.png`, then exit), `--tune-tick <n>`, `--tune-set key=v,key=v`. Gain, gamma, sat and contrast act on the sprite colour as sampled, so baking into the exporter means applying the same operations in the same order to the sheets (the shader's gamma is applied after gain).

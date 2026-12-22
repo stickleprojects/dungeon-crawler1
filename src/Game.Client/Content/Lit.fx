@@ -32,8 +32,13 @@ float3 Ambient;
 float Atten;             // light falloff k
 float Levels;            // brightness steps
 float Saturation;        // albedo saturation, 1 = as drawn
-float CharSaturation, CharContrast; // characters: more colour and contrast than the environment
-#define Knee 0.8
+float CharSaturation, CharContrast; // unused since the exporter grades characters (kept for the old call sites)
+float Knee;              // tone-map knee (default 0.8)
+// Live tuning, index 0 = hero, 1 = banshee (defaults reproduce the baseline look exactly)
+float4 CGrade[2];        // gain, gamma, saturation, contrast
+float4 CLight[2];        // wrap scale, wrap offset, minimum self-light, inner-line darken
+float4 CRim[2];          // rim on (0/1), rim gain, rim self-light, 0
+float4 CEdge;            // rim height threshold, inner height threshold, inner normal dot threshold, 0
 float Debug;             // 0 lit, 1 colour only, 2 height-rebuilt position
 
 sampler2D ColourTex : register(s0);
@@ -51,7 +56,8 @@ float4 LightPS(VSOut i) : COLOR0
 	float4 albedo = tex2D(ColourTex, i.UV);
 	float4 nt = tex2D(NormalTex, i.UV);
 	float3 n = normalize(nt.xyz * 2 - 1);
-	bool isChar = nt.a < 0.75; // the normal pass marks characters with alpha 0.5
+	bool isChar = nt.a < 0.75; // the normal pass marks characters with alpha 0.5 (hero) or 0.4 (banshee)
+	int ci = nt.a < 0.45 ? 1 : 0;
 	float h = tex2D(HeightTex, i.UV).r * 4;
 	float2 px = i.UV * Res;
 	float sx = (px.x - Origin.x) / Ppu;
@@ -71,7 +77,7 @@ float4 LightPS(VSOut i) : COLOR0
 		float dist = sqrt(dist2);
 		float3 dir = toL / max(dist, 0.001);
 		float lambert = max(0, dot(n, dir));
-		if (isChar) lambert = saturate(dot(n, dir) * 0.65 + 0.28); // wrap lighting: sprites facing the camera still take some warm light from lights behind them, with a clear lit and dark side
+		if (isChar) lambert = saturate(dot(n, dir) * CLight[ci].x + CLight[ci].y); // wrap lighting: sprites facing the camera still take some warm light from lights behind them, with a clear lit and dark side
 		float3 contrib = LightCol[k] * lambert / (1 + Atten * dist2);
 		if (dot(contrib, float3(1, 1, 1)) < 0.01) continue;
 
@@ -126,12 +132,38 @@ float4 LightPS(VSOut i) : COLOR0
 			light *= lerp(1.0, lerp(0.45, 1.0, smoothstep(0.3, 1.0, r2)), strength);
 		}
 	}
+	if (isChar) light = max(light, CLight[ci].zzz); // minimum self-light (0 = off)
 	light = floor(light * Levels + 0.5) / Levels;
 	float luma = dot(albedo.rgb, float3(0.3, 0.59, 0.11));
-	float sat = isChar ? CharSaturation : Saturation;
+	float sat = isChar ? CGrade[ci].z : Saturation;
 	float3 col = lerp(float3(luma, luma, luma), albedo.rgb, sat);
-	if (isChar) col = saturate((col - 0.4) * CharContrast + 0.4);
+	float rim = 0, inner = 0;
+	if (isChar)
+	{
+		col = saturate((col - 0.4) * CGrade[ci].w + 0.4);
+		col = col * CGrade[ci].x;
+		if (CGrade[ci].y != 1) col = pow(saturate(col), CGrade[ci].y);
+		// neighbours (4): a non-character or much lower neighbour makes a rim pixel; a character neighbour at a different height or normal makes an inner line
+		float2 du[4] = { float2(1, 0), float2(-1, 0), float2(0, 1), float2(0, -1) };
+		for (int q = 0; q < 4; q++)
+		{
+			float2 uv = i.UV + du[q] / Res;
+			float4 nn = tex2Dlod(NormalTex, float4(uv, 0, 0));
+			float hn = tex2Dlod(HeightTex, float4(uv, 0, 0)).r * 4;
+			if (nn.a >= 0.75 || hn < h - CEdge.x) rim = 1;
+			else
+			{
+				float3 n2 = normalize(nn.xyz * 2 - 1);
+				if (abs(hn - h) > CEdge.y || dot(n, n2) < CEdge.z) inner = 1;
+			}
+		}
+		rim *= CRim[ci].x;
+		if (rim > 0.5) inner = 0;
+		col *= lerp(1, CRim[ci].y, rim);
+		col *= 1 - CLight[ci].w * inner;
+	}
 	float3 c = col * light;
+	if (rim > 0.5) c += col * CRim[ci].z; // light-independent minimum at rim pixels, tinted by the albedo
 	// Hue-preserving soft shoulder: below Knee nothing changes; above it the brightest channel rolls off towards 1
 	// and the other channels scale with it, so strongly lit areas stay orange instead of clipping to pale yellow.
 	float m = max(c.r, max(c.g, c.b));

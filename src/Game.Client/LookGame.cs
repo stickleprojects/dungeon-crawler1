@@ -4,6 +4,7 @@ using System.IO;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 
 namespace Game.Client;
 
@@ -49,8 +50,20 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     /// <summary>Which of the 8 torch directions faces the room; found by looking at screenshots.</summary>
     public static int TorchDirOffset = 1;
     // lighting: light = ambient + sum(colour * max(0, n.l) / (1 + Atten * d^2) * shadow), then stepped to Levels
-    static readonly Vector3 AmbientCol = new(0.21f, 0.24f, 0.39f), TorchCol = new(3.2f, 1.6f, 0.65f), FireCol = new(4.0f, 1.7f, 0.5f);
-    const float Atten = 0.28f, Levels = 8f;
+    static readonly Vector3 TorchCol = new(3.2f, 1.6f, 0.65f), FireCol = new(4.0f, 1.7f, 0.5f);
+    // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
+    readonly Tune _t = new();
+    /// <summary>Live tuning mode (--tune): frozen scene, parameter overlay, keyboard control.</summary>
+    public static bool TuneMode;
+    /// <summary>Trial aid for checking tune mode headless: save the final image here on the third frame and exit.</summary>
+    public static string? TuneAutoShot;
+    public static int TuneStartTick;
+    /// <summary>Trial aid: start values, e.g. "hero_rim_gain=2,banshee_inner_dark=0.5".</summary>
+    public static string? TuneSet;
+    int _sel, _frames, _tuneTick, _tuneShots;
+    KeyboardState _kb, _kbPrev;
+    double _repeat;
+    bool _wantShot;
     /// <summary>Trial aids: look at this map point instead of following the action; stop after these ticks.</summary>
     public static Vector2? FocusOverride;
     public static int[]? ShotTickOverride;
@@ -73,6 +86,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _ppu = _sheets.Ppu; _k = _ppu / 40f;
         _world = DemoScript.CreateWorld();
         _anim = new Anim(_sheets);
+        if (TuneMode) IsFixedTimeStep = true;
 
         _tiles = new Texture2D(GraphicsDevice, _world.Map.Width, _world.Map.Depth);
         var td = new Color[_world.Map.Width * _world.Map.Depth];
@@ -88,6 +102,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _flame = Glow.Flame(GraphicsDevice, _k);
         _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[] { Color.White });
         CreateTargets();
+        if (TuneSet != null) foreach (var kv in TuneSet.Split(',')) { var q = kv.Split('='); foreach (var a in _t.All) if (a.Name == q[0]) a.Value = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture); }
+        if (TuneMode && TuneStartTick > 0) SetTick(TuneStartTick);
     }
 
     int FbSize => Math.Max(5, (int)MathF.Round(28 * _k)) | 1; // about 10 px at 22 px characters
@@ -123,6 +139,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     protected override void Update(GameTime gameTime)
     {
+        if (TuneMode) { UpdateTune(gameTime); base.Update(gameTime); return; }
         if (_shotPrefix != null)
         {
             if (_drawn) { StepWorld(); _drawn = false; } // one tick per drawn frame; the first frame shows tick 0
@@ -137,6 +154,74 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             _alpha = (float)(_acc / GameConfig.TickSeconds);
         }
         base.Update(gameTime);
+    }
+
+    // ---------------- live tuning ----------------
+
+    void SetTick(int n)
+    {
+        _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear();
+        while (_world.TickCount < n) StepWorld();
+        _tuneTick = n;
+    }
+
+    bool Pressed(Keys k) => _kb.IsKeyDown(k) && _kbPrev.IsKeyUp(k);
+
+    void UpdateTune(GameTime gt)
+    {
+        _alpha = 0;
+        _kbPrev = _kb; _kb = Keyboard.GetState();
+        if (!IsActive) return;
+        bool shift = _kb.IsKeyDown(Keys.LeftShift) || _kb.IsKeyDown(Keys.RightShift), ctrl = _kb.IsKeyDown(Keys.LeftControl) || _kb.IsKeyDown(Keys.RightControl);
+        if (Pressed(Keys.Escape)) { Exit(); return; }
+        if (Pressed(Keys.Up)) _sel = (_sel + _t.All.Count - 1) % _t.All.Count;
+        if (Pressed(Keys.Down)) _sel = (_sel + 1) % _t.All.Count;
+        var p = _t.All[_sel];
+        int dir = (_kb.IsKeyDown(Keys.Right) ? 1 : 0) - (_kb.IsKeyDown(Keys.Left) ? 1 : 0);
+        bool fresh = Pressed(Keys.Right) || Pressed(Keys.Left);
+        if (dir == 0) _repeat = 0;
+        else
+        {
+            if (fresh) _repeat = -0.35; // wait before auto-repeat
+            else _repeat += gt.ElapsedGameTime.TotalSeconds;
+            if (fresh || _repeat >= 0.06)
+            {
+                if (!fresh) _repeat = 0;
+                float mul = shift ? 0.1f : ctrl ? 10f : 1f;
+                p.Value = Math.Clamp(MathF.Round((p.Value + dir * p.Step * mul) * 10000f) / 10000f, p.Min, p.Max);
+            }
+        }
+        if (Pressed(Keys.R)) { if (shift) foreach (var a in _t.All) a.Value = a.Default; else p.Value = p.Default; }
+        if (Pressed(Keys.P))
+        {
+            string line = _t.Line();
+            Console.WriteLine("TUNE " + line);
+            File.AppendAllText("tune-values.txt", $"# {DateTime.Now:s} tick={_tuneTick}\n{line}\n");
+        }
+        if (Pressed(Keys.S)) _wantShot = true;
+        if (Pressed(Keys.F) && _tuneTick != 6) SetTick(6);
+        if (Pressed(Keys.T) && _tuneTick != 0) SetTick(0);
+    }
+
+    void DrawTuneOverlay(int bw, int bh)
+    {
+        const int sc = 2, rowH = (PixelFont.H + 1) * sc;
+        int n = _t.All.Count;
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        _sb.Draw(_pixel, new Rectangle(0, 0, 34 * PixelFont.W * sc + 8, n * rowH + 2 * rowH + 8), new Color(0, 0, 0, 170));
+        PixelFont.Draw(_sb, _pixel, $"TICK {_tuneTick}  UP/DN SEL  L/R CHANGE  SHIFT FINE CTRL COARSE", 4, 4, 1, Color.White);
+        PixelFont.Draw(_sb, _pixel, "R RESET  SHIFT+R ALL  P PRINT  S SHOT  F/T TICK 6/0  ESC", 4, 4 + 9, 1, Color.White);
+        for (int i = 0; i < n; i++)
+        {
+            var a = _t.All[i];
+            int y = 4 + 2 * 9 + i * rowH;
+            bool sel = i == _sel;
+            if (sel) _sb.Draw(_pixel, new Rectangle(2, y - 2, 34 * PixelFont.W * sc + 4, rowH), new Color(200, 140, 20, 220));
+            string val = a.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            string mark = Math.Abs(a.Value - a.Default) > 1e-5f ? "*" : " ";
+            PixelFont.Draw(_sb, _pixel, (sel ? ">" : " ") + a.Name.PadRight(17) + val.PadLeft(7) + mark, 4, y, sc, sel ? Color.White : new Color(230, 230, 200));
+        }
+        _sb.End();
     }
 
     // ---------------- projection ----------------
@@ -172,7 +257,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     struct Item
     {
         public Sheet Sheet; public Rectangle Src; public Point TopLeft; public float Key; public bool IsWall; public int Seq;
-        public float Lift; public bool Fade, IsChar; public Vector2 FadeCentre; public float FadeRadius;
+        public float Lift; public bool Fade, IsChar, IsBanshee; public Vector2 FadeCentre; public float FadeRadius;
         public Rectangle Rect => new(TopLeft.X, TopLeft.Y, Src.Width, Src.Height);
     }
 
@@ -228,7 +313,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             {
                 var (sh, src) = _anim.Frame(e, _world, tickF);
                 var ci = MakeItem(sh, src, new Vec3(e.Pos.X, e.Pos.Y, e.Pos.Z), e.Pos.X + e.Pos.Z + 0.3f, false); // feet at the entity's height (the banshee floats)
-                ci.IsChar = true; ci.Lift = e.Pos.Y;
+                ci.IsChar = true; ci.IsBanshee = e.Kind == EntityKind.Banshee; ci.Lift = e.Pos.Y;
                 _items.Add(ci);
             }
         }
@@ -285,7 +370,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     {
         var tex = pass == 0 ? it.Sheet.Colour : pass == 1 ? it.Sheet.Normal : it.Sheet.Height;
         var tint = Color.White;
-        if (pass == 1 && it.IsChar) tint = new Color((byte)255, (byte)255, (byte)255, (byte)128);
+        if (pass == 1 && it.IsChar) tint = new Color((byte)255, (byte)255, (byte)255, (byte)(it.IsBanshee ? 102 : 128)); // character mark: alpha 0.5 hero, 0.4 banshee
         if (pass == 2) { byte v = (byte)Math.Clamp((int)MathF.Round(it.Sheet.Scale / 4f * 255f), 0, 255); byte lift = (byte)Math.Clamp((int)MathF.Round(it.Lift / 4f * 255f), 0, 255); tint = new Color(v, lift, (byte)0, (byte)255); }
         _sb.Draw(tex, new Vector2(it.TopLeft.X, it.TopLeft.Y), it.Src, tint);
     }
@@ -305,7 +390,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         foreach (var t in Torches)
         {
             float lx = t.TileX + 0.5f + t.FaceDir.X * (0.5f + 0.35f), lz = t.TileZ + 0.5f + t.FaceDir.Y * (0.5f + 0.35f);
-            pos.Add(ToScene(lx, 1.9f, lz)); col.Add(TorchCol * flick);
+            pos.Add(ToScene(lx, 1.9f, lz)); col.Add(TorchCol * flick * _t["torch_mul"]);
         }
         var fireCol = FireCol;
         foreach (var f in _world.Fireballs) { var p = f.Position; pos.Add(ToScene(p.X, p.Y, p.Z)); col.Add(fireCol); }
@@ -342,9 +427,10 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         p_["CharPos"].SetValue(charA); p_["CharCount"].SetValue((float)cc);
         p_["CharRadius"].SetValue(new Vector3(0.35f, 0.9f, 0.35f));
         p_["Steps"].SetValue(16f);
-        p_["Ambient"].SetValue(AmbientCol);
-        p_["Atten"].SetValue(Atten);
-        p_["Levels"].SetValue(Levels);
+        p_["Ambient"].SetValue(new Vector3(_t["amb_r"], _t["amb_g"], _t["amb_b"]));
+        p_["Atten"].SetValue(_t["atten"]);
+        p_["Levels"].SetValue(MathF.Round(_t["levels"]));
+        _t.Apply(_litFx);
         p_["Debug"].SetValue(0f);
         p_["CharSaturation"]?.SetValue(1.0f); p_["CharContrast"]?.SetValue(1.0f); // the exporter already grades characters
         p_["Saturation"]?.SetValue(0.6f);
@@ -441,6 +527,29 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         Overlays(tickF);
 
         Present(null, pp.BackBufferWidth, pp.BackBufferHeight);
+        if (TuneMode)
+        {
+            _frames++;
+            bool auto = TuneAutoShot != null && _frames == 3;
+            if (_wantShot || auto)
+            {
+                _wantShot = false;
+                int sw = _w * _scale, sh = TargetH * _scale;
+                using (var rt = new RenderTarget2D(GraphicsDevice, sw, sh, false, SurfaceFormat.Color, DepthFormat.None))
+                {
+                    Present(rt, sw, sh);
+                    string path = TuneAutoShot ?? "";
+                    if (!auto) { do { path = $"screenshots/m3p/tune-{++_tuneShots}.png"; } while (File.Exists(path)); }
+                    Save(rt, path);
+                    if (auto) { GraphicsDevice.SetRenderTarget(rt); DrawTuneOverlay(sw, sh); Save(rt, path.Replace(".png", "-overlay.png")); } // trial aid: the overlay as drawn
+                }
+                GraphicsDevice.SetRenderTarget(null);
+                if (auto) Exit();
+            }
+            DrawTuneOverlay(pp.BackBufferWidth, pp.BackBufferHeight);
+            base.Draw(gameTime);
+            return;
+        }
 
         if (_shotPrefix != null && _shotIndex < ShotTicks.Length && _world.TickCount == ShotTicks[_shotIndex])
         {

@@ -4,6 +4,7 @@ using System;
 //   --debug-passes          with --screenshot: also save the colour, normal and height targets
 //   --focus wx,wz           look at a map point; --ticks a,b,c  only these ticks (trial aids)
 //   --torch-dir <n>         torch direction offset (trial aid)
+//   --tune                  live tuning mode: frozen scene, parameter overlay (keys in DECISIONS.md)
 //   --risk [--screenshot p] [--show-height]   the milestone 1 shader check
 string? shot = null;
 bool showHeight = false, risk = false, passes = false;
@@ -15,6 +16,10 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--debug-passes") passes = true;
     if (args[i] == "--focus" && i + 1 < args.Length) { var f = args[i + 1].Split(','); Game.Client.LookGame.FocusOverride = new Microsoft.Xna.Framework.Vector2(float.Parse(f[0]), float.Parse(f[1])); }
     if (args[i] == "--ticks" && i + 1 < args.Length) Game.Client.LookGame.ShotTickOverride = Array.ConvertAll(args[i + 1].Split(','), int.Parse);
+    if (args[i] == "--tune") Game.Client.LookGame.TuneMode = true;
+    if (args[i] == "--tune-tick" && i + 1 < args.Length) Game.Client.LookGame.TuneStartTick = int.Parse(args[i + 1]);
+    if (args[i] == "--tune-set" && i + 1 < args.Length) Game.Client.LookGame.TuneSet = args[i + 1];
+    if (args[i] == "--tune-shot" && i + 1 < args.Length) Game.Client.LookGame.TuneAutoShot = args[i + 1];
     if (args[i] == "--torch-dir" && i + 1 < args.Length) Game.Client.LookGame.TorchDirOffset = int.Parse(args[i + 1]);
 }
 if (risk)
