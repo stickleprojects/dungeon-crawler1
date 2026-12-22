@@ -28,6 +28,7 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--legacy-look") Game.Client.LookGame.LegacyLook = true;
     if (args[i] == "--no-subpixel") Game.Client.LookGame.NoSubpixel = true;
     if (args[i] == "--cam-tau" && i + 1 < args.Length) Game.Client.LookGame.CamTau = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
+    if (args[i] == "--lean" && i + 1 < args.Length) Game.Client.LookGame.EnemyBias = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
     if (args[i] == "--camlog") Game.Client.LookGame.CamLog = true;
     if (args[i] == "--fps") Game.Client.LookGame.ShowFps = true;
     if (args[i] == "--no-flicker") Game.Client.LookGame.NoFlicker = true;

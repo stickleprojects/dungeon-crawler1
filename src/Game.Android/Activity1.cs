@@ -24,6 +24,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         LookGame.Density = Resources?.DisplayMetrics?.Density ?? 1f; // pixels per dp, for tap and button sizes
         if (Intent?.GetStringExtra("log") != null) LookGame.LogCommands = true;
         if (float.TryParse(Intent?.GetStringExtra("camtau"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ct)) LookGame.CamTau = ct;
+        if (float.TryParse(Intent?.GetStringExtra("lean"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ln)) LookGame.EnemyBias = ln;
         if (Intent?.GetStringExtra("camlog") != null) LookGame.CamLog = true;
         if (Intent?.GetStringExtra("fps") != null) LookGame.ShowFps = true;
         if (Intent?.GetStringExtra("nosub") != null) LookGame.NoSubpixel = true; // trial aid: the old whole-pixel camera, for comparing

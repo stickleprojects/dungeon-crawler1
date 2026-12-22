@@ -83,7 +83,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// <summary>Trial aid (--cam-tau s, intent extra camtau): ease the camera towards its target with this time constant (the old behaviour used 0.18); 0 = locked on the hero (default).</summary>
     public static float CamTau;
     const float LeanSeconds = 0.4f; // seconds for the enemy lean to fade in or out
-    const float EnemyBias = 0.2f;   // camera pull towards a living enemy (at most 25%)
+    /// <summary>Camera pull towards a living banshee as a share of the distance (--lean, intent extra "lean"). Default 0: with the camera locked on the hero, any lean makes him drift on screen at that share of his speed while he walks (measured on the phone: up to 30 physical px offset with 0.2).</summary>
+    public static float EnemyBias = 0f;
 
     record struct Impact(Vector3 Map, int Tick, bool Wall);
 
