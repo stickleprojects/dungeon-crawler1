@@ -128,6 +128,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         }
         else
         {
+            // Pause the demo while the window is not in focus (it also stops burning CPU on a shared laptop).
+            if (!IsActive) { _alpha = (float)(_acc / GameConfig.TickSeconds); base.Update(gameTime); return; }
             _acc += gameTime.ElapsedGameTime.TotalSeconds;
             while (_acc >= GameConfig.TickSeconds) { StepWorld(); _acc -= GameConfig.TickSeconds; }
             _alpha = (float)(_acc / GameConfig.TickSeconds);
