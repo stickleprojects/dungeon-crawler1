@@ -49,3 +49,17 @@ Added: a height target (own pass), position rebuilt as z = (y*cos a - v)/sin a, 
 - Banshee: procedural float/cast/hit/die poses (the model has no animations), texture tinted back toward blue-grey (the material mixes in cyan), dark hair lifted, ring added to close the body/skirt gap. Hero: KayKit Knight with the three Rig_Medium animation packs and the one-handed sword on `handslot.r`.
 - Walls: procedural brick (box-mapped, numpy-generated textures, normals from a bump node) in heights 0.5, 1, 2, 3, flagstone floor tiles (4 variants). Torch and chest still to do.
 - Choices from milestone 2 that Kieron saw and did not change when he said "go ahead with milestone 3": SelectWeapon behaviour, rejected-command handling, attack persistence.
+
+## Milestone 3: the Look renderer (desktop)
+
+What exists (all in `src/Game.Client`, still a source-included folder, not a csproj; Game.Desktop and Game.Android include `..\Game.Client\**\*.cs` and the mgcb, and both now reference Game.Core):
+- `LookGame.cs`: draws floor tiles, then walls, chest, torches and characters sorted by depth key (wx + wz of the ground point, characters +0.3), once per pass into three low-res targets (colour, normal, height; no multiple render targets). The light pass (`Content/Lit.fx`) rebuilds each pixel's scene position from the height target, adds ambient and up to 8 point lights with a tile-height shadow march (runtime loop count, `tex2Dlod`, `break`) and up to 6 character ellipsoid shadows, then steps the brightness. Glow overlays (fireball with trail, impact burst, torch flames) are procedural textures added onto the lit target afterwards. The result is scaled by a whole number with point sampling and letterboxed.
+- `Sprite.fx`: pixel-shader-only effect used through SpriteBatch (hard alpha clip; dither fade for walls in front of the hero; height tint scale/4). It works on DesktopGL; not yet tried on Android.
+- `Sheets.cs` reads frame sizes, anchors, frame counts, loops, fps, height scale and PPU from the sprite JSON files (copied by the mgcb with `/copy`; `tools/sprites/gen_mgcb.py` now emits those entries). `Anim.cs` picks frames from Core state and events (hero idle/walk/attack/cast/hit/die, banshee float/cast/hit/die, chest open); time is the Core tick, so screenshots are deterministic. `DemoScript.cs` holds the room and the fixed command list.
+- Screenshot mode: `dotnet run --project src/Game.Desktop -- --screenshot <prefix> [--debug-passes]` writes `<prefix>-tNNN.png` (final upscaled image) at the ticks in `DemoScript.ShotTicks` and exits. Without `--screenshot` the same script plays in real time. `--risk` runs the milestone 1 check.
+- Fixed ticks: the screenshot mode advances exactly one Core tick per drawn frame; the normal mode accumulates real time at 30 Hz.
+
+Deviations and notes:
+- PPU is read from the JSON (Kieron's change: characters about 1/8 of the screen height, so 14 px per unit). Pixel-sized effects scale with PPU / 40.
+- A fireball that hits a wall lights from 0.45 tiles towards the hero, otherwise the light would sit inside the wall tile and be shadowed by it.
+- Wall shadow march starts 0.12 along the surface normal to avoid self-shadowing on faces.
