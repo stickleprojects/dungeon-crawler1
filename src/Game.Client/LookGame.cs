@@ -193,7 +193,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         {
             // Pause the demo while the window is not in focus (it also stops burning CPU on a shared laptop).
             if (LogCommands && _frames++ % 60 == 0) Console.WriteLine($"ACTIVE {IsActive} touches {TouchPanel.GetState().Count} mouse {Mouse.GetState().LeftButton}");
-            if (!IsActive) { _alpha = (float)(_acc / GameConfig.TickSeconds); base.Update(gameTime); return; }
+            if (!IsActive) { if (Playing) CancelPointer(); _alpha = (float)(_acc / GameConfig.TickSeconds); base.Update(gameTime); return; }
             // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
             _kbPrev = _kb; _kb = Keyboard.GetState();
             if (Pressed(Keys.R)) RestartPlay();
@@ -646,19 +646,19 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         }
 
         if (JitterTrace != null) { Trace(gameTime); return; }
-        if (_shotPrefix != null && _shotIndex < ShotTicks.Length && _world.TickCount == ShotTicks[_shotIndex])
+        if (_shotPrefix != null && _shotIndex < ShotTicks.Length && ShotClock == ShotTicks[_shotIndex])
         {
             int sw = _w * _scale, sh = TargetH * _scale;
             using (var rt = new RenderTarget2D(GraphicsDevice, sw, sh, false, SurfaceFormat.Color, DepthFormat.None))
             {
                 Present(rt, sw, sh);
                 if (Playing) DrawHud(sw, sh);
-                Save(rt, $"{_shotPrefix}-t{_world.TickCount:D3}.png");
+                Save(rt, $"{_shotPrefix}-t{ShotClock:D3}.png");
                 if (_debugPasses)
                 {
-                    Save(_colour, $"{_shotPrefix}-t{_world.TickCount:D3}-colour.png");
-                    Save(_normal, $"{_shotPrefix}-t{_world.TickCount:D3}-normal.png");
-                    Save(_height, $"{_shotPrefix}-t{_world.TickCount:D3}-height.png");
+                    Save(_colour, $"{_shotPrefix}-t{ShotClock:D3}-colour.png");
+                    Save(_normal, $"{_shotPrefix}-t{ShotClock:D3}-normal.png");
+                    Save(_height, $"{_shotPrefix}-t{ShotClock:D3}-height.png");
                 }
             }
             GraphicsDevice.SetRenderTarget(null);

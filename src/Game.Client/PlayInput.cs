@@ -35,6 +35,24 @@ public static class Iso
         return (ox + sx * ppu, oy - (y * Cos30 - sz * Sin30) * ppu);
     }
 
+    /// <summary>
+    /// What the pixel shows: walks the view ray from above down to the floor and returns the first point inside a wall
+    /// (Wall = true: X and Z are in the wall's tile, so a move there is rejected and a fireball there hits the wall),
+    /// else the floor point (height 0). Floor hidden behind a wall sprite therefore picks the wall, not the floor behind it.
+    /// </summary>
+    public static (float X, float Z, bool Wall) ToWorldVisible(float ix, float iy, float ox, float oy, float ppu, Func<int, int, float> heightAt, float maxY)
+    {
+        float sx = (ix - ox) / ppu;
+        for (float y = maxY; y > 0f; y -= 0.05f)
+        {
+            float sz = ((iy - oy) / ppu + y * Cos30) / Sin30;
+            float wx = (sx + sz) * Inv2, wz = (sz - sx) * Inv2;
+            if (heightAt((int)MathF.Floor(wx), (int)MathF.Floor(wz)) >= y) return (wx, wz, true);
+        }
+        var (fx, fz) = ToWorld(ix, iy, ox, oy, ppu);
+        return (fx, fz, false);
+    }
+
     /// <summary>The floor point (height 0) under an internal pixel.</summary>
     public static (float X, float Z) ToWorld(float ix, float iy, float ox, float oy, float ppu)
     {
@@ -70,7 +88,8 @@ public static class HitTester
     static int Rank(PickKind k) => k == PickKind.Enemy ? 2 : k == PickKind.Chest ? 1 : 0;
 }
 
-public enum PointerPhase { Down, Move, Up }
+/// <summary>Cancel: the finger vanished or the app lost focus. Clears the pointer mode and issues no command.</summary>
+public enum PointerPhase { Down, Move, Up, Cancel }
 
 /// <summary>
 /// One finger: weapon buttons, tap, hold to run, hold to aim. Events are queued by OnPointer and handled in Process
@@ -89,6 +108,7 @@ public sealed class PlayInput
     Mode _mode = Mode.None;
     int _downTick, _x, _y, _lastMoveTick; int _lastTileX = int.MinValue, _lastTileZ = int.MinValue;
     PickResult _downPick;
+    bool _moved; // melee hold: the finger moved since the last re-pick (a still finger keeps its world target)
 
     public bool Aiming { get; private set; }
     /// <summary>While aiming: the finger position (physical px) and what is under it.</summary>
@@ -109,7 +129,8 @@ public sealed class PlayInput
             switch (phase)
             {
                 case PointerPhase.Down: Down(tick, x, y, ref weapon, cmds); break;
-                case PointerPhase.Move: _x = x; _y = y; break;
+                case PointerPhase.Move: _x = x; _y = y; _moved = true; break;
+                case PointerPhase.Cancel: _mode = Mode.None; Aiming = false; break;
                 case PointerPhase.Up: _x = x; _y = y; Up(tick, weapon, cmds); break;
             }
         }
@@ -134,7 +155,7 @@ public sealed class PlayInput
         if (weapon == WeaponKind.Melee)
         {
             if (_downPick.Kind == PickKind.Enemy) { cmds.Add(new Attack(_downPick.Id)); _mode = Mode.ChestOrEnemyDone; return; }
-            _mode = Mode.MeleeRun; _lastMoveTick = tick;
+            _mode = Mode.MeleeRun; _lastMoveTick = tick; _moved = false;
             _lastTileX = (int)Math.Floor(_downPick.X); _lastTileZ = (int)Math.Floor(_downPick.Z);
             cmds.Add(new MoveTo(new Vec3(_downPick.X, 0f, _downPick.Z)));
             return;
@@ -144,7 +165,8 @@ public sealed class PlayInput
 
     void HoldRun(int tick, List<Command> cmds)
     {
-        if (tick - _lastMoveTick < RepathTicks) return;
+        if (!_moved || tick - _lastMoveTick < RepathTicks) return;
+        _moved = false;
         var p = _pick(_x, _y);
         int tx = (int)Math.Floor(p.X), tz = (int)Math.Floor(p.Z);
         if (tx == _lastTileX && tz == _lastTileZ) return;
@@ -158,6 +180,7 @@ public sealed class PlayInput
         {
             if (Aiming || tick - _downTick >= HoldTicks)
             {
+                if (_buttonAt(_x, _y) != null) { _mode = Mode.None; Aiming = false; return; } // released over a weapon button: cancel the aim
                 var p = _pick(_x, _y);
                 cmds.Add(p.Kind == PickKind.Enemy ? new Attack(p.Id) : new Attack(new Vec3(p.X, 0f, p.Z)));
             }

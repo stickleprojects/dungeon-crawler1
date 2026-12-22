@@ -16,7 +16,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
     protected override void OnCreate(Bundle? bundle)
     {
         base.OnCreate(bundle);
-        // The lit demo (the fixed command list, as the desktop runs without options). RiskGame is still in Game.Client (desktop --risk).
+        // LookGame in play mode (tap controls; no scripted demo here). RiskGame is still in Game.Client (desktop --risk).
         // Internal render height from the launch intent, e.g. adb shell am start -n <activity> --es height 264 (default 176).
         var h = Intent?.GetStringExtra("height");
         if (int.TryParse(h, out int ih)) LookGame.InternalHeight = Math.Clamp(ih, 64, 1080);

@@ -46,6 +46,46 @@ public class IsoTests
     }
 }
 
+public class IsoWallTests
+{
+    // a 3-high wall on tile (5,5), floor elsewhere
+    static float H(int x, int z) => x == 5 && z == 5 ? 3f : 0f;
+    const float Ox = 120f, Oy = 70f, Ppu = 14f;
+
+    [Fact]
+    public void Open_floor_resolves_to_itself()
+    {
+        var (ix, iy) = Iso.ToInternal(3.5f, 0f, 7.5f, Ox, Oy, Ppu);
+        var (x, z, wall) = Iso.ToWorldVisible(ix, iy, Ox, Oy, Ppu, H, 4f);
+        Assert.False(wall); Assert.Equal(3.5f, x, 2); Assert.Equal(7.5f, z, 2);
+    }
+
+    [Fact]
+    public void A_pixel_on_the_wall_face_picks_the_wall_tile_not_the_floor_behind_it()
+    {
+        var (ix, iy) = Iso.ToInternal(5.5f, 1.5f, 5.5f, Ox, Oy, Ppu); // middle of the wall's height
+        var (x, z, wall) = Iso.ToWorldVisible(ix, iy, Ox, Oy, Ppu, H, 4f);
+        Assert.True(wall); Assert.Equal(5, (int)System.MathF.Floor(x)); Assert.Equal(5, (int)System.MathF.Floor(z));
+        // the old floor-only mapping lands on another tile (behind the wall)
+        var (fx, fz) = Iso.ToWorld(ix, iy, Ox, Oy, Ppu);
+        Assert.False((int)System.MathF.Floor(fx) == 5 && (int)System.MathF.Floor(fz) == 5);
+    }
+
+    [Fact]
+    public void Floor_hidden_behind_the_wall_is_not_pickable()
+    {
+        var (ix, iy) = Iso.ToInternal(4.5f, 0f, 4.5f, Ox, Oy, Ppu); // directly behind the wall, covered by its sprite
+        Assert.True(Iso.ToWorldVisible(ix, iy, Ox, Oy, Ppu, H, 4f).Wall);
+    }
+
+    [Fact]
+    public void Floor_in_front_of_the_wall_is_still_floor()
+    {
+        var (ix, iy) = Iso.ToInternal(6.5f, 0f, 6.5f, Ox, Oy, Ppu);
+        Assert.False(Iso.ToWorldVisible(ix, iy, Ox, Oy, Ppu, H, 4f).Wall);
+    }
+}
+
 public class HitTesterTests
 {
     [Fact]
@@ -211,5 +251,54 @@ public class PlayInputTests
         var c = Run(p, 0, WeaponKind.Melee);
         Assert.Single(c); // only the select; the floor press waits (fireball) for release
         Assert.IsType<SelectWeapon>(c[0]);
+    }
+}
+
+public class PlayInputRobustnessTests
+{
+    static PlayInput Make(System.Func<int, int, PickResult> pick) => new((x, y) => x >= 1000 ? WeaponKind.Melee : null, pick);
+
+    [Fact]
+    public void Still_finger_keeps_its_world_target_while_the_camera_moves()
+    {
+        float cam = 0f; // the floor point under a fixed pixel drifts as the camera follows the hero
+        var p = Make((x, y) => new PickResult(PickKind.Floor, -1, x / 10f + cam, y / 10f));
+        p.OnPointer(PointerPhase.Down, 30, 20);
+        Assert.Single(p.Process(0, WeaponKind.Melee));
+        for (int t = 1; t < 40; t++) { cam += 0.2f; Assert.Empty(p.Process(t, WeaponKind.Melee)); }
+        p.OnPointer(PointerPhase.Move, 80, 20); // the finger really moved
+        var c = p.Process(40, WeaponKind.Melee);
+        Assert.IsType<MoveTo>(Assert.Single(c));
+    }
+
+    [Fact]
+    public void Cancel_while_aiming_fires_nothing()
+    {
+        var p = Make((x, y) => new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
+        p.OnPointer(PointerPhase.Down, 30, 20); p.Process(0, WeaponKind.Fireball);
+        Assert.Empty(p.Process(9, WeaponKind.Fireball)); Assert.True(p.Aiming);
+        p.OnPointer(PointerPhase.Cancel, 30, 20);
+        Assert.Empty(p.Process(10, WeaponKind.Fireball)); Assert.False(p.Aiming);
+        p.OnPointer(PointerPhase.Up, 30, 20);
+        Assert.Empty(p.Process(11, WeaponKind.Fireball));
+    }
+
+    [Fact]
+    public void Cancel_stops_a_melee_hold()
+    {
+        var p = Make((x, y) => new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
+        p.OnPointer(PointerPhase.Down, 30, 20); Assert.Single(p.Process(0, WeaponKind.Melee));
+        p.OnPointer(PointerPhase.Cancel, 30, 20); p.OnPointer(PointerPhase.Move, 60, 20);
+        Assert.Empty(p.Process(8, WeaponKind.Melee));
+    }
+
+    [Fact]
+    public void Releasing_an_aim_over_a_weapon_button_cancels_it()
+    {
+        var p = Make((x, y) => new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
+        p.OnPointer(PointerPhase.Down, 30, 20); p.Process(0, WeaponKind.Fireball); p.Process(8, WeaponKind.Fireball);
+        p.OnPointer(PointerPhase.Move, 1050, 20); p.OnPointer(PointerPhase.Up, 1050, 20);
+        Assert.Empty(p.Process(9, WeaponKind.Fireball));
+        Assert.False(p.Aiming);
     }
 }

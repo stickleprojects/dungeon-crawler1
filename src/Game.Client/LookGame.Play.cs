@@ -34,6 +34,9 @@ public sealed partial class LookGame
     (int X, int Y)? _scriptPx;
     int _scriptUpTick = -1;
     float _markX, _markZ; int _markTick = -1000;
+    /// <summary>Screenshot clock: world ticks plus the ticks of earlier worlds, so a play script and --ticks keep counting across a restart.</summary>
+    int _clockOffset;
+    int ShotClock => _world.TickCount + _clockOffset;
     int _heroDeadTick = -1, _chestOpenedTick = -1000;
     int _touchId = -1; int _lastTx, _lastTy;
     readonly List<(string Name, string Line)> _log = new();
@@ -50,6 +53,7 @@ public sealed partial class LookGame
 
     void RestartPlay()
     {
+        _clockOffset += _world.TickCount;
         _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear(); _acc = 0;
         _input = new PlayInput(ButtonAt, Pick);
         _heroDeadTick = -1; _chestOpenedTick = -1000; _markTick = -1000; _touchId = -1;
@@ -78,18 +82,28 @@ public sealed partial class LookGame
         }
         if (mine is null && _touchId < 0 && ts.Count == 0) { PollMouse(); return; } // desktop: the TouchPanel mouse point did not report in trials, so the mouse is read directly
         if (_touchId < 0) return;
-        if (mine is null) { Feed(PointerPhase.Up, _lastTx, _lastTy); _touchId = -1; return; } // the finger vanished
+        // one source per press: a touch is in charge, so the mouse must not start a second press from the same click
+        _mouseDown = Microsoft.Xna.Framework.Input.Mouse.GetState().LeftButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed;
+        if (mine is null) { Feed(PointerPhase.Cancel, _lastTx, _lastTy); _touchId = -1; return; } // the finger vanished without a real Up
         var m = mine.Value;
         _lastTx = (int)m.Position.X; _lastTy = (int)m.Position.Y;
         switch (m.State)
         {
             case TouchLocationState.Pressed: Feed(PointerPhase.Down, _lastTx, _lastTy); break;
             case TouchLocationState.Moved: Feed(PointerPhase.Move, _lastTx, _lastTy); break;
-            default: Feed(PointerPhase.Up, _lastTx, _lastTy); _touchId = -1; break;
+            case TouchLocationState.Released: Feed(PointerPhase.Up, _lastTx, _lastTy); _touchId = -1; break;
+            default: Feed(PointerPhase.Cancel, _lastTx, _lastTy); _touchId = -1; break; // Invalid: the touch was cancelled
         }
     }
 
     bool _mouseDown;
+    /// <summary>Focus lost (or similar): drop any press in progress without firing anything.</summary>
+    void CancelPointer()
+    {
+        if (_touchId >= 0 || _mouseDown) _input.OnPointer(PointerPhase.Cancel, _lastTx, _lastTy);
+        _touchId = -1; _mouseDown = false;
+    }
+
     void PollMouse()
     {
         var m = Microsoft.Xna.Framework.Input.Mouse.GetState();
@@ -139,7 +153,8 @@ public sealed partial class LookGame
     {
         var vm = View();
         var (ix, iy) = vm.ToInternal(px, py);
-        var (fx, fz) = Iso.ToWorld(ix, iy, _ox, _oy, _ppu);
+        var map = _world.Map;
+        var (fx, fz, _) = Iso.ToWorldVisible(ix, iy, _ox, _oy, _ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
         var hit = HitTester.Pick(_boxes, ix, iy, MinHitDp * Density / vm.Scale);
         return hit is { } h ? new PickResult(h.Kind, h.Id, fx, fz) : new PickResult(PickKind.Floor, -1, fx, fz);
     }
@@ -180,8 +195,8 @@ public sealed partial class LookGame
 
     void RunScript()
     {
-        int t = _world.TickCount;
-        if (_scriptUpTick == t && _scriptPx is { } up) { _input.OnPointer(PointerPhase.Up, up.X, up.Y); _scriptUpTick = -1; }
+        int t = ShotClock;
+        if (_scriptUpTick == t && _scriptPx is { } up) { Feed(PointerPhase.Up, up.X, up.Y); _scriptUpTick = -1; }
         foreach (var (tick, action, target) in _script)
         {
             if (tick != t) continue;
@@ -191,10 +206,11 @@ public sealed partial class LookGame
             Console.WriteLine($"SCRIPT t={t} {action} {target} -> screen ({px.Value.X},{px.Value.Y})");
             switch (action)
             {
-                case "tap": _input.OnPointer(PointerPhase.Down, px.Value.X, px.Value.Y); _scriptUpTick = t + 1; break;
-                case "down": _input.OnPointer(PointerPhase.Down, px.Value.X, px.Value.Y); break;
-                case "move": _input.OnPointer(PointerPhase.Move, px.Value.X, px.Value.Y); break;
-                case "up": _input.OnPointer(PointerPhase.Up, px.Value.X, px.Value.Y); break;
+                case "tap": Feed(PointerPhase.Down, px.Value.X, px.Value.Y); _scriptUpTick = t + 1; break;
+                case "down": Feed(PointerPhase.Down, px.Value.X, px.Value.Y); break;
+                case "move": Feed(PointerPhase.Move, px.Value.X, px.Value.Y); break;
+                case "up": Feed(PointerPhase.Up, px.Value.X, px.Value.Y); break;
+                case "cancel": Feed(PointerPhase.Cancel, px.Value.X, px.Value.Y); break;
                 default: throw new ArgumentException("unknown play-script action: " + action);
             }
         }

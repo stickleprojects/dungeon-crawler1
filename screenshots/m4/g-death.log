@@ -25,3 +25,8 @@ EVENT t=410 EntityDamaged e=0 amount=3 pos=(6.6,0.0,3.8)
 EVENT t=450 BansheeAttack e=2 amount=3 pos=(6.6,0.0,3.8)
 EVENT t=450 EntityDamaged e=0 amount=3 pos=(6.6,0.0,3.8)
 EVENT t=450 EntityDied e=0 amount=0 pos=(6.6,0.0,3.8)
+SCRIPT t=490 tap floor@3.5,6.5 -> screen (267,448)
+SCRIPT t=510 tap floor@8.5,6.5 -> screen (521,551)
+CMD t=20 MoveTo { Target = Vec3 { X = 8.573669, Y = 0, Z = 6.528111, TileX = 8, TileZ = 6 } } -> ok
+EVENT t=21 BansheeAttack e=2 amount=2 pos=(5.6,0.0,4.6)
+EVENT t=21 EntityDamaged e=0 amount=2 pos=(5.6,0.0,4.6)
