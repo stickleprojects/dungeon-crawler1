@@ -32,6 +32,55 @@ public class ViewMapTests
     }
 }
 
+public class ViewMapShiftTests
+{
+    [Fact]
+    public void Shift_and_margin_map_a_tap_back_to_the_drawn_target_pixel()
+    {
+        // 6x, target has a 1 px margin, picture shifted 3 px right and 2 px up on the screen
+        var m = new ViewMap(2340, 1080, 390, 176, 3, -2, 1);
+        // target pixel (11, 21) is drawn at screen x = (11-1)*6 + 0 + 3 = 63 .. 68, y = (21-1)*6 + 12 - 2 = 130 .. 135
+        var (ix, iy) = m.ToInternal(63.5f, 130.5f);
+        Assert.Equal(11, (int)ix); Assert.Equal(21, (int)iy);
+        var (ix2, _) = m.ToInternal(62.5f, 130.5f); // one physical pixel left of it is the previous target pixel
+        Assert.Equal(10, (int)ix2);
+        var (px, py) = m.ToPhysical(11f, 21f);
+        Assert.Equal(63f, px, 3); Assert.Equal(130f, py, 3);
+    }
+
+    [Fact]
+    public void No_shift_no_margin_is_the_old_mapping()
+    {
+        var a = new ViewMap(2340, 1080, 390, 176); var b = new ViewMap(2340, 1080, 390, 176, 0, 0, 0);
+        Assert.Equal(a.ToInternal(500, 300), b.ToInternal(500, 300));
+    }
+}
+
+public class FrameStatsTests
+{
+    [Fact]
+    public void Counts_and_resets_per_window()
+    {
+        var s = new FrameStats();
+        s.Add(16, 1, 0.5f); s.Add(25, 2, 1.5f); s.Add(40, 1, 0.2f);
+        Assert.Equal(3, s.Frames); Assert.Equal(40, s.WorstMs); Assert.Equal(2, s.Over20); Assert.Equal(1, s.Over33);
+        Assert.Equal(2, s.MaxTicks); Assert.Equal(1.5f, s.MaxCamDelta); Assert.Equal(27, s.AvgMs, 3);
+        var line = s.TakeLine("x");
+        Assert.Contains("FRAMES 3", line); Assert.Contains("over33 1", line);
+        Assert.Equal(0, s.Frames);
+    }
+
+    [Fact]
+    public void Due_after_a_second_and_nearest_torch()
+    {
+        var s = new FrameStats();
+        for (int i = 0; i < 59; i++) s.Add(16.6, 1, 0);
+        Assert.False(s.Due); s.Add(16.6, 1, 0); Assert.True(s.Due);
+        Assert.Equal(5f, FrameStats.NearestDistance(0f, 0f, new[] { (3f, 4f), (10f, 0f) }), 3);
+        Assert.Equal("AVG 16.7 WORST 24.1", FrameStats.Overlay(16.66, 24.1));
+    }
+}
+
 public class IsoTests
 {
     [Theory]

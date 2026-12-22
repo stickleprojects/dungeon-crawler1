@@ -23,6 +23,8 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         if (int.TryParse(h, out int ih)) LookGame.InternalHeight = Math.Clamp(ih, 64, 1080);
         LookGame.Density = Resources?.DisplayMetrics?.Density ?? 1f; // pixels per dp, for tap and button sizes
         if (Intent?.GetStringExtra("log") != null) LookGame.LogCommands = true;
+        if (Intent?.GetStringExtra("fps") != null) LookGame.ShowFps = true;
+        if (Intent?.GetStringExtra("nosub") != null) LookGame.NoSubpixel = true; // trial aid: the old whole-pixel camera, for comparing
         // The back buffer must be the real screen. MonoGame Android keeps the aspect of PreferredBackBuffer (1024x704 on desktop)
         // and fits it to the screen height (1570x1080 on a 2340x1080 phone): the picture then fills 2/3 of the width and the
         // touch positions are scaled into that buffer, so taps land far from what is drawn. Landscape, so long edge is the width.

@@ -51,6 +51,19 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     bool Smooth => !LegacyLook && ((_shotPrefix == null && !TuneMode) || JitterTrace != null);
     /// <summary>Trial aid, with --jitter-trace: measure the old behaviour (midpoint camera, tick positions, flicker before quantisation).</summary>
     public static bool LegacyLook;
+    /// <summary>Trial aid (--no-subpixel, intent extra "nosub"): keep the margin but do not shift the picture by the camera's sub-pixel remainder (the old whole-pixel stepping), to compare.</summary>
+    public static bool NoSubpixel;
+    /// <summary>--fps / intent extra "fps": show average and worst frame time of the last second at the top centre.</summary>
+    public static bool ShowFps;
+    // Sub-pixel camera: in the smooth modes the targets have a 1 px margin on every side; the scene is drawn with the whole-pixel
+    // origin as before and Present shifts the picture by the remainder, rounded to whole PHYSICAL pixels (0..scale/2), so every
+    // internal pixel stays scale px wide and crisp. Screenshot and tune modes have no margin and no shift.
+    int Margin => Smooth ? 1 : 0;
+    int RtW => _w + 2 * Margin;
+    int RtH => TargetH + 2 * Margin;
+    int _shiftX, _shiftY;      // physical px
+    float _effOx, _effOy;      // the camera origin as shown, in target px (whole origin plus shift / scale)
+    FrameStats? _stats; long _lastStamp; int _ticksSince; string _fpsText = "";
     readonly Dictionary<int, Vec3> _prevPos = new();
     float _camX, _camZ; bool _camInit;
     float _frameDt = 1f / 60f;
@@ -146,10 +159,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _scale = Math.Max(1, bh / TargetH);
         _w = Math.Max(64, bw / _scale);
         _colour?.Dispose(); _normal?.Dispose(); _height?.Dispose(); _lit?.Dispose();
-        _colour = new RenderTarget2D(GraphicsDevice, _w, TargetH, false, SurfaceFormat.Color, DepthFormat.None);
-        _normal = new RenderTarget2D(GraphicsDevice, _w, TargetH, false, SurfaceFormat.Color, DepthFormat.None);
-        _height = new RenderTarget2D(GraphicsDevice, _w, TargetH, false, SurfaceFormat.Color, DepthFormat.None);
-        _lit = new RenderTarget2D(GraphicsDevice, _w, TargetH, false, SurfaceFormat.Color, DepthFormat.None);
+        _colour = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
+        _normal = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
+        _height = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
+        _lit = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
     }
 
     // ---------------- simulation ----------------
@@ -159,6 +172,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (UseDemoScript) { foreach (var c in DemoScript.CommandsAt(_world.TickCount)) _world.Submit(c); }
         else PlayTick();
         _prevPos.Clear();
+        _ticksSince++;
         foreach (var e in _world.Entities) _prevPos[e.Id] = e.Pos;
         _world.Tick();
         foreach (var e in _world.DrainEvents())
@@ -329,8 +343,15 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             fx = _camX; fz = _camZ;
         }
         var f = ToScene(fx, 0, fz);
-        _ox = MathF.Round(_w / 2f - f.X * _ppu);
-        _oy = MathF.Round(TargetH * 0.64f - f.Z * Sin30 * _ppu);
+        float oxf = _w / 2f - f.X * _ppu + Margin, oyf = TargetH * 0.64f - f.Z * Sin30 * _ppu + Margin;
+        _ox = MathF.Round(oxf); _oy = MathF.Round(oyf);
+        _shiftX = _shiftY = 0;
+        if (Smooth && !NoSubpixel && _scale > 0)
+        {
+            _shiftX = (int)MathF.Round((oxf - _ox) * _scale);
+            _shiftY = (int)MathF.Round((oyf - _oy) * _scale);
+        }
+        _effOx = _ox + _shiftX / (float)Math.Max(1, _scale); _effOy = _oy + _shiftY / (float)Math.Max(1, _scale);
     }
 
     // ---------------- draw list ----------------
@@ -350,7 +371,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         return new Item { Sheet = s, Src = src, TopLeft = new Point(p.X - s.AnchorX, p.Y - s.AnchorY), Key = key, IsWall = wall, Seq = _items.Count };
     }
 
-    bool Visible(Rectangle r) => r.Right > 0 && r.Bottom > 0 && r.X < _w && r.Y < TargetH;
+    bool Visible(Rectangle r) => r.Right > 0 && r.Bottom > 0 && r.X < RtW && r.Y < RtH;
 
     void BuildScene(float tickF)
     {
@@ -507,7 +528,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
         var p_ = _litFx.Parameters;
         p_["Ppu"].SetValue(_ppu);
-        p_["Res"].SetValue(new Vector2(_w, TargetH));
+        p_["Res"].SetValue(new Vector2(RtW, RtH));
         p_["Origin"].SetValue(new Vector2(_ox, _oy));
         p_["MapSize"].SetValue(new Vector2(_world.Map.Width, _world.Map.Depth));
         p_["LightPos"].SetValue(posA); p_["LightCol"].SetValue(colA); p_["LightCount"].SetValue((float)lightCount);
@@ -590,13 +611,19 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         return new Vec3(f.Start.X + (f.Target.X - f.Start.X) * s, FireballTrace.HeightAt(f.Start, f.Target, f.Apex, s), f.Start.Z + (f.Target.Z - f.Start.Z) * s);
     }
 
+    static readonly RasterizerState ScissorRaster = new() { ScissorTestEnable = true, CullMode = CullMode.None };
+
     void Present(RenderTarget2D? target, int bw, int bh)
     {
         GraphicsDevice.SetRenderTarget(target);
         GraphicsDevice.Clear(Color.Black);
         int sc = Math.Max(1, Math.Min(bw / _w, bh / TargetH));
-        var dest = new Rectangle((bw - _w * sc) / 2, (bh - TargetH * sc) / 2, _w * sc, TargetH * sc);
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp);
+        var vis = new Rectangle((bw - _w * sc) / 2, (bh - TargetH * sc) / 2, _w * sc, TargetH * sc);
+        int m = Margin;
+        // the whole target (with its margin) is drawn, shifted by the sub-pixel remainder; the margin is cut off at the visible rectangle
+        var dest = new Rectangle(vis.X + _shiftX - m * sc, vis.Y + _shiftY - m * sc, RtW * sc, RtH * sc);
+        if (m > 0) GraphicsDevice.ScissorRectangle = vis;
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, m > 0 ? ScissorRaster : RasterizerState.CullCounterClockwise);
         _sb.Draw(_lit, dest, Color.White);
         _sb.End();
     }
@@ -606,9 +633,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         var pp = GraphicsDevice.PresentationParameters;
         if (pp.BackBufferHeight / TargetH != _scale || pp.BackBufferWidth / _scale != _w) CreateTargets();
         _drawn = true;
+        long drawStart = System.Diagnostics.Stopwatch.GetTimestamp();
         _frameDt = JitterTrace != null ? 1f / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 1f / 240f, 0.1f);
         float tickF = _world.TickCount + _alpha;
         PlaceCamera();
+        RecordFrame(drawStart);
         BuildScene(tickF);
         if (Playing) BuildHitBoxes();
         DrawPass(_colour, "Colour", 0);
@@ -621,6 +650,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
         Present(null, pp.BackBufferWidth, pp.BackBufferHeight);
         if (Playing) DrawHud(pp.BackBufferWidth, pp.BackBufferHeight);
+        if (ShowFps && _fpsText.Length > 0) DrawFps(pp.BackBufferWidth);
+        if (_stats != null) _lastDrawMs = (System.Diagnostics.Stopwatch.GetTimestamp() - drawStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (TuneMode)
         {
             _frames++;
@@ -668,6 +699,43 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         base.Draw(gameTime);
     }
 
+    double _lastDrawMs, _prevDrawMs; float _prevEffOx, _prevEffOy; bool _haveEff;
+    static readonly (float X, float Z)[] TorchPts = Torches.Select(t => (t.TileX + 0.5f, t.TileZ + 0.5f)).ToArray();
+
+    /// <summary>Frame statistics (intent extra log / DC_LOG=1, and the fps overlay): once per second one FRAMES line.</summary>
+    void RecordFrame(long drawStart)
+    {
+        if (_shotPrefix != null || TuneMode || !(LogCommands || ShowFps)) return;
+        _stats ??= new FrameStats();
+        long now = drawStart;
+        if (_lastStamp != 0)
+        {
+            double ms = (now - _lastStamp) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            float cd = _haveEff ? MathF.Max(MathF.Abs(_effOx - _prevEffOx), MathF.Abs(_effOy - _prevEffOy)) : 0f;
+            _stats.Add(ms, _ticksSince, cd, _prevDrawMs);
+            if (_stats.Due)
+            {
+                var h = _world.Hero.Pos;
+                float nd = FrameStats.NearestDistance(h.X, h.Z, TorchPts);
+                string extra = string.Format(System.Globalization.CultureInfo.InvariantCulture, "hero ({0:F1},{1:F1}) torchDist {2:F1} fireball {3} shift {4},{5}", h.X, h.Z, nd, _world.Fireballs.Count > 0 ? 1 : 0, _shiftX, _shiftY);
+                _fpsText = FrameStats.Overlay(_stats.AvgMs, _stats.WorstMs);
+                if (LogCommands) Console.WriteLine(_stats.TakeLine(extra)); else _stats.TakeLine(extra);
+            }
+        }
+        _lastStamp = now; _ticksSince = 0; _prevEffOx = _effOx; _prevEffOy = _effOy; _haveEff = true; _prevDrawMs = _lastDrawMs;
+    }
+
+    void DrawFps(int bw)
+    {
+        int sc = Math.Max(2, (int)MathF.Round(Density));
+        int tw = _fpsText.Length * (PixelFont.W + 1) * sc;
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        int x = (bw - tw) / 2, y = SafeTop + 2;
+        _sb.Draw(_pixel, new Rectangle(x - sc, y - sc, tw + 2 * sc, (PixelFont.H + 2) * sc), new Color(0, 0, 0, 150));
+        PixelFont.Draw(_sb, _pixel, _fpsText, x, y, sc, Color.White);
+        _sb.End();
+    }
+
     // Trial aid: per display frame, the camera origin, the hero's screen position, the measured scroll of the far wall
     // (best whole-pixel shift of the top rows of the colour target against the previous frame) and the torch-pool pixels.
     void Trace(GameTime gameTime)
@@ -675,7 +743,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (_traceOut == null)
         {
             _traceOut = new System.IO.StreamWriter(JitterTrace!);
-            _traceOut.WriteLine("frame,tick,alpha,ox,oy,hero_x,hero_y,scroll_dx,scroll_dy,torch_edge_moved_px");
+            _traceOut.WriteLine("frame,tick,alpha,ox,oy,hero_x,hero_y,scroll_dx,scroll_dy,torch_edge_moved_px,origin_phys_x,origin_phys_y,hero_phys_x,hero_phys_y");
         }
         int tick = _world.TickCount;
         const int rows = 36;
@@ -716,12 +784,15 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _prevEdge = edge;
         var hp = Proj(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z);
         if (tick >= 100 && tick <= 340)
-            _traceOut.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_ox:F0},{_oy:F0},{hp.X:F2},{hp.Y:F2},{bdx},{bdy},{changed}");
+            _traceOut.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_ox:F0},{_oy:F0},{hp.X:F2},{hp.Y:F2},{bdx},{bdy},{changed},{PhysX(_ox):F0},{PhysY(_oy):F0},{PhysX(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).X):F0},{PhysY(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).Y):F0}");
         if (tick > 340) { _traceOut.Dispose(); Exit(); }
         GraphicsDevice.SetRenderTarget(null);
         base.Draw(gameTime);
     }
     bool[]? _prevEdge;
+    // where a target pixel column / row is drawn on the screen (physical px, relative to the visible rectangle)
+    int PhysX(float tx) => (int)((tx - Margin) * _scale) + _shiftX;
+    int PhysY(float ty) => (int)((ty - Margin) * _scale) + _shiftY;
 
     static void Save(RenderTarget2D rt, string path)
     {

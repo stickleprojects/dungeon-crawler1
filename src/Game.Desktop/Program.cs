@@ -26,6 +26,8 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--ticks" && i + 1 < args.Length) Game.Client.LookGame.ShotTickOverride = Array.ConvertAll(args[i + 1].Split(','), int.Parse);
     if (args[i] == "--jitter-trace" && i + 1 < args.Length) Game.Client.LookGame.JitterTrace = args[i + 1];
     if (args[i] == "--legacy-look") Game.Client.LookGame.LegacyLook = true;
+    if (args[i] == "--no-subpixel") Game.Client.LookGame.NoSubpixel = true;
+    if (args[i] == "--fps") Game.Client.LookGame.ShowFps = true;
     if (args[i] == "--no-flicker") Game.Client.LookGame.NoFlicker = true;
     if (args[i] == "--internal-height" && i + 1 < args.Length) Game.Client.LookGame.InternalHeight = Math.Clamp(int.Parse(args[i + 1]), 64, 1080);
     if (args[i] == "--demo") Game.Client.LookGame.Demo = true;

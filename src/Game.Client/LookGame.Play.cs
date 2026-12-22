@@ -69,7 +69,7 @@ public sealed partial class LookGame
         return (pp.BackBufferWidth, pp.BackBufferHeight);
     }
 
-    ViewMap View() { var (w, h) = ViewSize(); return new ViewMap(w, h, _w, TargetH); }
+    ViewMap View() { var (w, h) = ViewSize(); return new ViewMap(w, h, _w, TargetH, _shiftX, _shiftY, Margin); }
 
     // ---------------- pointer ----------------
 

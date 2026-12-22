@@ -14,6 +14,7 @@
     <!-- Game.Client is a source folder linked into the Desktop and Android projects, not a library. The pure input logic
          (no MonoGame types) is linked here so it can be tested without a graphics device. -->
     <Compile Include="..\..\src\Game.Client\PlayInput.cs" Link="PlayInput.cs" />
+    <Compile Include="..\..\src\Game.Client\FrameStats.cs" Link="FrameStats.cs" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
   </ItemGroup>
 </Project>
