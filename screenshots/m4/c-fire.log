@@ -1,0 +1,8 @@
+SCRIPT t=3 tap btn:fire -> screen (544,664)
+CMD t=3 SelectWeapon { Weapon = Fireball } -> ok
+SCRIPT t=10 down floor@9.5,6.5 -> screen (541,571)
+EVENT t=21 BansheeAttack e=2 amount=2 pos=(5.5,0.0,4.5)
+EVENT t=21 EntityDamaged e=0 amount=2 pos=(5.5,0.0,4.5)
+SCRIPT t=34 up  -> screen (541,571)
+CMD t=34 Attack { TargetId = , TargetPoint = Vec3 { X = 9.3312845, Y = 0, Z = 6.7806487, TileX = 9, TileZ = 6 } } -> ok
+EVENT t=35 FireballLaunched e=0 amount=0 pos=(5.5,1.2,4.5)

@@ -1,0 +1,7 @@
+SCRIPT t=5 tap floor@3.5,6.5 -> screen (295,452)
+CMD t=5 MoveTo { Target = Vec3 { X = 3.5734148, Y = 0, Z = 6.5281105, TileX = 3, TileZ = 6 } } -> ok
+SCRIPT t=40 down floor@8.5,8.5 -> screen (562,591)
+CMD t=40 MoveTo { Target = Vec3 { X = 8.586296, Y = 0, Z = 8.535789, TileX = 8, TileZ = 8 } } -> ok
+CMD t=45 MoveTo { Target = Vec3 { X = 8.485281, Y = 0, Z = 9.040866, TileX = 8, TileZ = 9 } } -> ok
+CMD t=56 MoveTo { Target = Vec3 { X = 8.131728, Y = 0, Z = 10.000509, TileX = 8, TileZ = 10 } } -> rejected: target is not floor
+SCRIPT t=70 up  -> screen (562,591)

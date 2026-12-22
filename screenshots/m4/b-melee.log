@@ -1,0 +1,13 @@
+SCRIPT t=5 tap banshee -> screen (576,388)
+CMD t=5 Attack { TargetId = 2, TargetPoint =  } -> ok
+EVENT t=11 MeleeSwing e=0 amount=0 pos=(6.9,0.5,3.3)
+EVENT t=11 EntityDamaged e=2 amount=3 pos=(6.9,0.5,3.3)
+EVENT t=12 BansheeAttack e=2 amount=2 pos=(6.0,0.0,4.0)
+EVENT t=12 EntityDamaged e=0 amount=2 pos=(6.0,0.0,4.0)
+EVENT t=23 MeleeSwing e=0 amount=0 pos=(6.9,0.5,3.3)
+EVENT t=23 EntityDamaged e=2 amount=3 pos=(6.9,0.5,3.3)
+EVENT t=35 MeleeSwing e=0 amount=0 pos=(6.9,0.5,3.3)
+EVENT t=35 EntityDamaged e=2 amount=3 pos=(6.9,0.5,3.3)
+EVENT t=47 MeleeSwing e=0 amount=0 pos=(6.9,0.5,3.3)
+EVENT t=47 EntityDamaged e=2 amount=4 pos=(6.9,0.5,3.3)
+EVENT t=47 EntityDied e=2 amount=0 pos=(6.9,0.5,3.3)

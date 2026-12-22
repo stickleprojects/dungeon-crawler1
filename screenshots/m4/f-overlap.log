@@ -1,0 +1,4 @@
+SCRIPT t=3 tap floor@1.15,7.47 -> screen (642,637)
+CMD t=3 MoveTo { Target = Vec3 { X = 1.2290189, Y = 0, Z = 7.4919643, TileX = 1, TileZ = 7 } } -> ok
+SCRIPT t=100 tap chest -> screen (1194,637)
+CMD t=100 Attack { TargetId = 2, TargetPoint =  } -> ok

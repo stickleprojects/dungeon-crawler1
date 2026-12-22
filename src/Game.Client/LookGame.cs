@@ -6,6 +6,7 @@ using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using Microsoft.Xna.Framework.Input.Touch;
 
 namespace Game.Client;
 
@@ -191,6 +192,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         else
         {
             // Pause the demo while the window is not in focus (it also stops burning CPU on a shared laptop).
+            if (LogCommands && _frames++ % 60 == 0) Console.WriteLine($"ACTIVE {IsActive} touches {TouchPanel.GetState().Count} mouse {Mouse.GetState().LeftButton}");
             if (!IsActive) { _alpha = (float)(_acc / GameConfig.TickSeconds); base.Update(gameTime); return; }
             // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
             _kbPrev = _kb; _kb = Keyboard.GetState();

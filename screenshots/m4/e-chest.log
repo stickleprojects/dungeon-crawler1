@@ -1,0 +1,3 @@
+SCRIPT t=5 tap chest -> screen (208,409)
+CMD t=5 OpenChest { ChestId = 1 } -> ok
+EVENT t=32 ChestOpened e=1 amount=0 pos=(1.8,0.0,7.0)

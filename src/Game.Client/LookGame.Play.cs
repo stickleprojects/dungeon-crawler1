@@ -16,6 +16,8 @@ public sealed partial class LookGame
 {
     /// <summary>--demo: keep the old scripted demo in the live window instead of playing.</summary>
     public static bool Demo;
+    /// <summary>Env DC_LOG=1: print accepted and rejected commands in the live window too (trial aid).</summary>
+    internal static readonly bool LogCommands = Environment.GetEnvironmentVariable("DC_LOG") == "1";
     /// <summary>Pixels per dp (Android: Resources.DisplayMetrics.Density; desktop --density). Sizes in dp are multiplied by it.</summary>
     public static float Density = 1f;
     /// <summary>--play-script "tick,action,target;...": drives the pointer from a list in screenshot mode (see Program.cs).</summary>
@@ -74,6 +76,7 @@ public sealed partial class LookGame
             if (_touchId < 0 && t.State == TouchLocationState.Pressed) { _touchId = t.Id; mine = t; break; }
             if (t.Id == _touchId) { mine = t; break; }
         }
+        if (mine is null && _touchId < 0 && ts.Count == 0) { PollMouse(); return; } // desktop: the TouchPanel mouse point did not report in trials, so the mouse is read directly
         if (_touchId < 0) return;
         if (mine is null) { Feed(PointerPhase.Up, _lastTx, _lastTy); _touchId = -1; return; } // the finger vanished
         var m = mine.Value;
@@ -84,6 +87,17 @@ public sealed partial class LookGame
             case TouchLocationState.Moved: Feed(PointerPhase.Move, _lastTx, _lastTy); break;
             default: Feed(PointerPhase.Up, _lastTx, _lastTy); _touchId = -1; break;
         }
+    }
+
+    bool _mouseDown;
+    void PollMouse()
+    {
+        var m = Microsoft.Xna.Framework.Input.Mouse.GetState();
+        bool down = m.LeftButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed;
+        if (down && !_mouseDown) Feed(PointerPhase.Down, m.X, m.Y);
+        else if (down) Feed(PointerPhase.Move, m.X, m.Y);
+        else if (_mouseDown) Feed(PointerPhase.Up, m.X, m.Y);
+        _mouseDown = down;
     }
 
     void Feed(PointerPhase phase, int x, int y)
@@ -101,7 +115,7 @@ public sealed partial class LookGame
         {
             var r = _world.Submit(c);
             if (c is MoveTo mt && r.Accepted) { _markX = mt.Target.X; _markZ = mt.Target.Z; _markTick = _world.TickCount; }
-            if (_shotPrefix != null) Console.WriteLine($"CMD t={_world.TickCount} {c} -> {(r.Accepted ? "ok" : "rejected: " + r.Reason)}");
+            if (_shotPrefix != null || LogCommands) Console.WriteLine($"CMD t={_world.TickCount} {c} -> {(r.Accepted ? "ok" : "rejected: " + r.Reason)}");
         }
     }
 
@@ -312,18 +326,18 @@ public sealed partial class LookGame
     };
     static readonly string[] FireballIcon =
     {
+        "........o...",
+        ".......##o..",
+        "......###...",
+        "....#.###o..",
+        "...#######..",
+        "..###oo####.",
+        ".####ooo###.",
+        ".###ooooo##.",
+        ".###ooooo##.",
+        ".####ooo###.",
+        "..#########.",
         "....####....",
-        "..########..",
-        ".####oo####.",
-        ".###oooo###.",
-        "####oooo####",
-        "####oooo####",
-        "####oooo####",
-        ".###oooo###.",
-        ".####oo####.",
-        "..########..",
-        "....####....",
-        "............",
     };
 
     void Icon(string[] bmp, Rectangle box, Color main, Color second)
@@ -397,7 +411,9 @@ public sealed partial class LookGame
         {
             string t = "YOU DIED - TAP TO RESTART";
             int bs = Math.Max(1, Math.Min(fs * 2, (int)(bw * 0.9f) / (t.Length * PixelFont.W)));
-            Text(t, (bw - TextW(t, bs)) / 2, bh / 3, bs, new Color(235, 60, 50));
+            int ty = bh / 3, padB = bs * 4;
+            _sb.Draw(_pixel, new Rectangle(0, ty - padB, bw, PixelFont.H * bs + padB * 2), new Color(0, 0, 0, 190));
+            Text(t, (bw - TextW(t, bs)) / 2, ty, bs, new Color(255, 90, 70));
         }
         _sb.End();
     }
