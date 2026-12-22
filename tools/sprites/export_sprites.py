@@ -45,12 +45,12 @@ JOBS = {
     "banshee": dict(kind="character", source=A("assets", "characters", "banshee.blend"), size=(36, 34), anchor=(18, 26),
                     height_scale=2.2, outline=True, faces=True, lighten_dark=True, procedural="banshee", directions=8,
                     texture_tint=(0.62, 0.80, 0.95, 0.18),
-                    grade=dict(sat=1.3, contrast=1.35, grey_tint=(0.80, 0.92, 1.25), gain=0.92), lift=0.3,
+                    grade=dict(sat=1.3, contrast=1.35, grey_tint=(0.80, 0.92, 1.25), gain=0.92, gamma=0.85, post_gain=1.35), lift=0.3,
                     anims={"float": dict(frames=12, loop=True), "cast": dict(frames=8, loop=False),
                            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False)}),
     "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(48, 40), anchor=(24, 31),
                  height_scale=2.2, outline=True, faces=True, lighten_dark=False, target_height=1.8, directions=8,
-                 grade=dict(sat=1.4, contrast=1.3, grey_tint=(0.92, 0.96, 1.08), gain=0.55),   # charcoal armour, not light grey
+                 grade=dict(sat=1.4, contrast=1.3, grey_tint=(0.92, 0.96, 1.08), gain=0.55, gamma=0.85, post_gain=1.35),   # charcoal armour, lifted so it reads in the room light
                  attach=[(A("assets", "weapons", "sword_1handed.gltf"), "handslot.r")],
                  anim_files=[A("assets", "animations", "Rig_Medium_General.glb"),
                              A("assets", "animations", "Rig_Medium_MovementBasic.glb"),
@@ -260,6 +260,7 @@ def grade(colour, mask, spec):
     tint = np.array(spec.get("grey_tint", (1, 1, 1)), np.float32)
     c = c * (1.0 + (tint - 1.0) * greyness)
     c = np.clip(c * spec.get("gain", 1.0), 0.0, 1.0)
+    c = np.clip(np.power(c, spec.get("gamma", 1.0)) * spec.get("post_gain", 1.0), 0.0, 1.0)   # the final lift, tuned in the room light
     out = colour.copy()
     out[mask] = c[mask]
     return out
