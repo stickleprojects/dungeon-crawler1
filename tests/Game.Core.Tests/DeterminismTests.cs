@@ -57,15 +57,33 @@ public class DeterminismTests
             w.Tick();
         }
         var events = w.DrainEvents();
-        Assert.Contains(events, e => e.Kind == EventKind.EntityDamaged);
+        Assert.Contains(events, e => e.Kind == EventKind.EntityDamaged && e.EntityId != 0 && e.OtherId == 0); // the hero hurt a banshee
+        Assert.Contains(events, e => e.Kind == EventKind.EntityDamaged && e.EntityId == 0);                  // and a banshee hurt the hero
         Assert.Contains(events, e => e.Kind == EventKind.ChestOpened);
         Assert.Contains(events, e => e.Kind == EventKind.FireballLaunched);
     }
 
-    [Fact]
-    public void A_different_seed_gives_a_different_result()
+    static List<int> DamageRolls(ulong seed)
     {
-        Assert.NotEqual(Play(42, 900)[^1], Play(43, 900)[^1]);
+        var w = Make(seed);
+        var rolls = new List<int>();
+        for (int t = 0; t < 900; t++)
+        {
+            foreach (var s in Script.Where(s => s.Tick == t)) w.Submit(s.Cmd);
+            w.Tick();
+            rolls.AddRange(w.DrainEvents().Where(e => e.Kind == EventKind.EntityDamaged).Select(e => e.Amount));
+        }
+        return rolls;
+    }
+
+    [Fact]
+    public void A_different_seed_changes_the_damage_dealt()
+    {
+        // Compares what happened in the fight, not the hash (the hash contains the seed itself).
+        var a = DamageRolls(42);
+        Assert.True(a.Count >= 8, "the script should produce a real fight");
+        Assert.Equal(a, DamageRolls(42));
+        Assert.NotEqual(a, DamageRolls(43));
     }
 
     [Fact]

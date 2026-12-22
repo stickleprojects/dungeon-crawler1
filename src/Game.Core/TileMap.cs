@@ -22,6 +22,10 @@ public sealed class TileMap
 
     public float WallHeightAt(float x, float z) => HeightAt((int)MathF.Floor(x), (int)MathF.Floor(z));
 
+    /// <summary>True if no wall tile lies on the straight ground line between the two points (used so melee, chests and banshee attacks do not reach through walls).</summary>
+    public bool LineClear(float x0, float z0, float x1, float z1) =>
+        FireballTrace.Trace(this, new Vec3(x0, 0f, z0), new Vec3(x1, 0f, z1), 0f).Outcome == FireballOutcome.Landed;
+
     public bool IsFloor(int x, int z) => InBounds(x, z) && _heights[z * Width + x] <= 0f;
 
     /// <summary>Rows of text, one per z: '.' floor, 'l' 0.5, 'm' 1.0, '#' 2.0, 'H' 3.0, 'T' 6.0.</summary>

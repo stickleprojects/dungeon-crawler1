@@ -112,7 +112,7 @@ public sealed class World
         var c = Find(oc.ChestId);
         if (c is null || c.Kind != EntityKind.Chest) return CommandResult.Reject("not a chest");
         if (c.Opened) return CommandResult.Reject("already open");
-        if (Hero.Pos.GroundDistanceTo(c.Pos) > GameConfig.ChestRange && !CanReach(c.Pos)) return CommandResult.Reject("no path");
+        if (!InReach(Hero.Pos, c.Pos, GameConfig.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
         ClearOrder(Hero);
         Hero.Order = CommandOrder.OpenChest;
         Hero.OrderTargetId = oc.ChestId;
@@ -154,7 +154,7 @@ public sealed class World
             {
                 var c = Find(h.OrderTargetId);
                 if (c is null || c.Opened) { ClearOrder(h); break; }
-                if (h.Pos.GroundDistanceTo(c.Pos) <= GameConfig.ChestRange)
+                if (InReach(h.Pos, c.Pos, GameConfig.ChestRange))
                 {
                     c.Opened = true;
                     Emit(EventKind.ChestOpened, c.Id, h.Id, c.Pos, 0);
@@ -252,11 +252,11 @@ public sealed class World
                 if (d <= GameConfig.BansheeAggroRange) b.State = EnemyState.Approach;
                 break;
             case EnemyState.Approach:
-                if (d <= GameConfig.BansheeAttackRange) { b.State = EnemyState.Attack; break; }
+                if (InReach(b.Pos, hero.Pos, GameConfig.BansheeAttackRange)) { b.State = EnemyState.Attack; break; }
                 Chase(b, hero.Pos, GameConfig.BansheeSpeed);
                 break;
             case EnemyState.Attack:
-                if (d > GameConfig.BansheeAttackRange * 1.25f) { b.State = EnemyState.Approach; break; }
+                if (!InReach(b.Pos, hero.Pos, GameConfig.BansheeAttackRange * 1.25f)) { b.State = EnemyState.Approach; break; }
                 Face(b, hero.Pos);
                 if (b.Cooldown == 0)
                 {
@@ -285,8 +285,13 @@ public sealed class World
 
     // ---- movement ----
 
-    bool InAttackRange(Vec3 p) =>
-        Hero.Pos.GroundDistanceTo(p) <= (Hero.Weapon == WeaponKind.Melee ? GameConfig.MeleeRange : GameConfig.FireballRange);
+    bool InAttackRange(Vec3 p) => Hero.Weapon == WeaponKind.Melee
+        ? InReach(Hero.Pos, p, GameConfig.MeleeRange)
+        : Hero.Pos.GroundDistanceTo(p) <= GameConfig.FireballRange;
+
+    /// <summary>Close enough for a touch-range action, and no wall in between.</summary>
+    bool InReach(Vec3 a, Vec3 b, float range) =>
+        a.GroundDistanceTo(b) <= range && Map.LineClear(a.X, a.Z, b.X, b.Z);
 
     bool CanReach(Vec3 p) =>
         Map.IsFloor(p.TileX, p.TileZ) && Pathfinder.FindPath(Map, (Hero.Pos.TileX, Hero.Pos.TileZ), (p.TileX, p.TileZ)).Found;
