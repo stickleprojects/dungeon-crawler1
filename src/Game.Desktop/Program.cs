@@ -17,6 +17,7 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--focus" && i + 1 < args.Length) { var f = args[i + 1].Split(','); Game.Client.LookGame.FocusOverride = new Microsoft.Xna.Framework.Vector2(float.Parse(f[0]), float.Parse(f[1])); }
     if (args[i] == "--ticks" && i + 1 < args.Length) Game.Client.LookGame.ShotTickOverride = Array.ConvertAll(args[i + 1].Split(','), int.Parse);
     if (args[i] == "--tune") Game.Client.LookGame.TuneMode = true;
+    if (args[i] == "--tune-factory") Game.Client.Tune.Factory = true;
     if (args[i] == "--tune-tick" && i + 1 < args.Length) Game.Client.LookGame.TuneStartTick = int.Parse(args[i + 1]);
     if (args[i] == "--tune-set" && i + 1 < args.Length) Game.Client.LookGame.TuneSet = args[i + 1];
     if (args[i] == "--tune-values" && i + 1 < args.Length) Game.Client.LookGame.TuneValues = args[i + 1];

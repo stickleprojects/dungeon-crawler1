@@ -7,10 +7,11 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client;
 
-/// <summary>One live-tunable value. Defaults are the milestone 3 baseline.</summary>
+/// <summary>One live-tunable value. Defaults are the tuned look (see Tune.Tuned); Tune.Factory starts from the neutral values.</summary>
 public sealed class TuneParam
 {
-    public readonly string Name; public readonly float Default, Step, Min, Max;
+    public readonly string Name; public readonly float Step, Min, Max;
+    public float Default;
     public float Value;
     public TuneParam(string name, float def, float step, float min, float max) { Name = name; Default = Value = def; Step = step; Min = min; Max = max; }
 }
@@ -26,6 +27,47 @@ public sealed class Tune
 
     TuneParam Add(string n, float d, float step, float min, float max) { var p = new TuneParam(n, d, step, min, max); All.Add(p); _by[n] = p; return p; }
     public float this[string n] => _by[n].Value;
+
+    /// <summary>Start from the old neutral values instead of the tuned look (--tune-factory).</summary>
+    public static bool Factory;
+
+    /// <summary>The tuned look (Kieron, 2026-12-22): last line of tune-values.txt plus the H3 ghost values for the banshee.</summary>
+    static readonly Dictionary<string, float> Tuned = new()
+    {
+        ["hero_gain"] = 1.25f,
+        ["hero_gamma"] = 2.6f,
+        ["hero_sat"] = 1f,
+        ["hero_contrast"] = 1.45f,
+        ["hero_wrap_scale"] = 0.65f,
+        ["hero_wrap_off"] = 0.28f,
+        ["hero_min_self"] = 0.44f,
+        ["hero_rim_on"] = 0f,
+        ["hero_rim_gain"] = 1f,
+        ["hero_rim_self"] = 0f,
+        ["hero_inner_dark"] = 0.15f,
+        ["banshee_gain"] = 2.1f,
+        ["banshee_gamma"] = 0.8f,
+        ["banshee_sat"] = 0f,
+        ["banshee_contrast"] = 0.5f,
+        ["banshee_wrap_scale"] = 0.65f,
+        ["banshee_wrap_off"] = 0.28f,
+        ["banshee_min_self"] = 0.8f,
+        ["banshee_rim_on"] = 1f,
+        ["banshee_rim_gain"] = 1.5f,
+        ["banshee_rim_self"] = 0.4f,
+        ["banshee_inner_dark"] = 0.6f,
+        ["rim_hthr"] = 0.5f,
+        ["inner_hthr"] = 0.15f,
+        ["inner_nthr"] = 0.5f,
+        ["amb_r"] = 0.21f,
+        ["amb_g"] = 0.24f,
+        ["amb_b"] = 0.39f,
+        ["torch_mul"] = 1.45f,
+        ["atten"] = 0.08f,
+        ["levels"] = 8f,
+        ["knee"] = 0.8f,
+        ["banshee_tint"] = 0.7f
+    };
 
     public Tune()
     {
@@ -55,6 +97,7 @@ public sealed class Tune
         Add("atten", 0.28f, 0.02f, 0f, 3f);
         Add("levels", 8f, 1f, 2f, 64f);
         Add("knee", 0.8f, 0.02f, 0.2f, 1f);
+        if (!Factory) foreach (var kv in Tuned) { var p = _by[kv.Key]; p.Default = p.Value = kv.Value; }
     }
 
     /// <summary>Applies the parameters to the light effect.</summary>
