@@ -16,6 +16,7 @@
     <Compile Include="..\..\src\Game.Client\PlayInput.cs" Link="PlayInput.cs" />
     <Compile Include="..\..\src\Game.Client\CameraFollow.cs" Link="CameraFollow.cs" />
     <Compile Include="..\..\src\Game.Client\FrameStats.cs" Link="FrameStats.cs" />
+    <Compile Include="..\..\src\Game.Client\Stress.cs" Link="Stress.cs" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
   </ItemGroup>
 </Project>
