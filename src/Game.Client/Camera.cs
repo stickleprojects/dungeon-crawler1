@@ -23,7 +23,7 @@ public sealed class Camera
     /// <summary>The whole-pixel origin the scene is drawn with, in target px.</summary>
     public float Ox, Oy;
     /// <summary>The exact (unrounded) origin in target px.</summary>
-    public float Oxf, Oyf;
+    public float ExactOx, ExactOy;
     /// <summary>Present's shift in physical px (0 outside the smooth modes).</summary>
     public int ShiftX, ShiftY;
     /// <summary>The origin as shown, in target px (whole origin plus shift / scale).</summary>
@@ -107,8 +107,8 @@ public sealed class Camera
         var focus = ToScene(focusX, 0, focusZ);
         float exactOx = Width / 2f - focus.X * Ppu + Margin;
         float exactOy = Height * FocusHeightShare - focus.Z * Sin30 * Ppu + Margin;
-        Oxf = exactOx;
-        Oyf = exactOy;
+        ExactOx = exactOx;
+        ExactOy = exactOy;
         Ox = MathF.Round(exactOx);
         Oy = MathF.Round(exactOy);
         ShiftX = 0;
@@ -127,7 +127,7 @@ public sealed class Camera
     public (float X, float Y) Lag(float heroWx, float heroWz)
     {
         var scene = ToScene(heroWx, 0, heroWz);
-        return (Oxf + scene.X * Ppu - (Width / 2f + Margin), Oyf + (scene.Z * Sin30) * Ppu - (Height * FocusHeightShare + Margin));
+        return (ExactOx + scene.X * Ppu - (Width / 2f + Margin), ExactOy + (scene.Z * Sin30) * Ppu - (Height * FocusHeightShare + Margin));
     }
 
     /// <summary>Where a target pixel column / row is drawn on the screen (physical px, relative to the visible rectangle).</summary>

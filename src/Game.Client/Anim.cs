@@ -19,9 +19,9 @@ public sealed class Anim
 
     /// <summary>The scene directions: 8 of 45 degrees each. The sprite sheets hold one row block per direction, so changing it breaks every sheet.</summary>
     const int DirectionCount = 8;
-    const float DegreesPerDirection = 360f / DirectionCount;
     const float FullTurnDegrees = 360f;
-    const float HalfTurnDegrees = 180f;
+    const float HalfTurnDegrees = FullTurnDegrees / 2;
+    const float DegreesPerDirection = FullTurnDegrees / DirectionCount;
 
     readonly Sheets _sheets;
     /// <summary>Entity id to the action it last started (animation name and start tick).</summary>

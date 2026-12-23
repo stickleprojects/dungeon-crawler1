@@ -28,10 +28,10 @@ public class CameraTests
     {
         var c = Make(scale: 6);
         c.Place(5.37f, 7.91f, subpixel: true);
-        Assert.Equal(MathF.Round(c.Oxf), c.Ox);
+        Assert.Equal(MathF.Round(c.ExactOx), c.Ox);
         Assert.True(Math.Abs(c.ShiftX) <= 3 && Math.Abs(c.ShiftY) <= 3); // at most half an internal pixel, in physical px
-        Assert.Equal(c.Oxf, c.EffOx, 1f / 6f);
-        Assert.Equal(c.Oyf, c.EffOy, 1f / 6f);
+        Assert.Equal(c.ExactOx, c.EffOx, 1f / 6f);
+        Assert.Equal(c.ExactOy, c.EffOy, 1f / 6f);
     }
 
     [Fact]
