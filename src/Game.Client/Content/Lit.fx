@@ -11,7 +11,7 @@
 #endif
 
 #define LIGHTS 8
-#define CHARS 6
+#define CHARS 12
 #define MAXSTEPS 24
 #define COSA 0.8660254
 #define SINA 0.5
@@ -26,7 +26,7 @@ float3 LightCol[LIGHTS];
 float LightCount;
 float3 CharPos[CHARS];   // ellipsoid centres, scene space
 float CharCount;
-float3 CharRadius;
+float3 CharRadius[CHARS]; // per-caster ellipsoid radii
 float Steps;             // shadow march steps, 1..MAXSTEPS
 float3 Ambient;
 float Atten;             // light falloff k
@@ -105,11 +105,12 @@ float4 LightPS(VSOut i) : COLOR0
 			for (int c = 0; c < CHARS; c++)
 			{
 				if (c >= (int)CharCount) break;
-				float3 ol = (LightPos[k] - CharPos[c]) / CharRadius;
+				float3 cr = CharRadius[c];
+				float3 ol = (LightPos[k] - CharPos[c]) / cr;
 				if (dot(ol, ol) < 6.0) continue; // a light inside this caster (a fireball hitting it) is not blocked by it
-				float3 o = (p - CharPos[c]) / CharRadius;
+				float3 o = (p - CharPos[c]) / cr;
 				if (dot(o, o) < 1.5) continue; // inside or touching this caster: it does not shadow itself
-				float3 d = dir / CharRadius;
+				float3 d = dir / cr;
 				float a = dot(d, d);
 				float b = dot(o, d);
 				float disc = b * b - a * (dot(o, o) - 1);
@@ -130,9 +131,9 @@ float4 LightPS(VSOut i) : COLOR0
 		for (int c2 = 0; c2 < CHARS; c2++)
 		{
 			if (c2 >= (int)CharCount) break;
-			float2 dd = (p.xz - CharPos[c2].xz) / float2(CharRadius.x * 1.5, CharRadius.z * 1.1);
+			float2 dd = (p.xz - CharPos[c2].xz) / float2(CharRadius[c2].x * 1.5, CharRadius[c2].z * 1.1);
 			float r2 = dot(dd, dd);
-			float strength = saturate(1 - (CharPos[c2].y - CharRadius.y) * 0.8); // a floating character casts a fainter contact shadow
+			float strength = saturate(1 - (CharPos[c2].y - CharRadius[c2].y) * 0.8); // a floating character casts a fainter contact shadow
 			light *= lerp(1.0, lerp(0.45, 1.0, smoothstep(0.3, 1.0, r2)), strength);
 		}
 	}

@@ -71,6 +71,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         var h = RenderPos(_world.Hero); var s = ToScene(h.X, 0, h.Z);
         return new Vector2(_oxf + s.X * _ppu - (_w / 2f + Margin), _oyf + (s.Z * Sin30) * _ppu - (TargetH * 0.64f + Margin));
     }
+    int _shadowCasterCount;    // casters sent to the shader this frame
     int _shiftX, _shiftY;      // physical px
     float _effOx, _effOy;      // the camera origin as shown, in target px (whole origin plus shift / scale)
     FrameStats? _stats; long _lastStamp; int _ticksSince; string _fpsText = "";
@@ -552,12 +553,18 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         var posA = new Vector3[8]; var colA = new Vector3[8];
         for (int i = 0; i < lightCount; i++) { posA[i] = pos[i]; colA[i] = col[i]; }
 
-        var chars = new List<Vector3>();
+        var cands = new List<CasterCandidate>();
         foreach (var e in _world.Entities)
-            if (e.Kind != EntityKind.Chest && e.IsAlive) { var rp = RenderPos(e); chars.Add(ToScene(rp.X, rp.Y + 0.9f, rp.Z)); }
-        var charA = new Vector3[6];
-        int cc = Math.Min(6, chars.Count);
-        for (int i = 0; i < cc; i++) charA[i] = chars[i];
+        {
+            if (!e.IsAlive) continue;
+            var rp = RenderPos(e); var sp = Proj(rp.X, rp.Y, rp.Z);
+            cands.Add(new CasterCandidate(e.Id, e.Kind, rp.X, rp.Y, rp.Z, sp.X, sp.Y));
+        }
+        var casters = ShadowCasters.Select(cands, _world.Hero.Id, RtW, RtH, 3f * _ppu); // a shadow reaches about 3 tiles
+        var charA = new Vector3[ShadowCasters.Max]; var radA = new Vector3[ShadowCasters.Max];
+        int cc = casters.Count;
+        for (int i = 0; i < cc; i++) { charA[i] = ToScene(casters[i].X, casters[i].Y, casters[i].Z); var rr = casters[i].Radius; radA[i] = new Vector3(rr.X, rr.Y, rr.Z); }
+        _shadowCasterCount = cc;
 
         var p_ = _litFx.Parameters;
         p_["Ppu"].SetValue(_ppu);
@@ -566,7 +573,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         p_["MapSize"].SetValue(new Vector2(_world.Map.Width, _world.Map.Depth));
         p_["LightPos"].SetValue(posA); p_["LightCol"].SetValue(colA); p_["LightCount"].SetValue((float)lightCount);
         p_["CharPos"].SetValue(charA); p_["CharCount"].SetValue((float)cc);
-        p_["CharRadius"].SetValue(new Vector3(0.35f, 0.9f, 0.35f));
+        p_["CharRadius"].SetValue(radA);
         p_["Steps"].SetValue(16f);
         p_["TorchCount"]?.SetValue((float)torchCount);
         p_["Flicker"]?.SetValue(Smooth ? flick : 1f);
@@ -774,7 +781,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly RunSummary _run = new();
     long _stressStart, _stressLast; bool _stressDone;
     double _tickMsAcc, _sceneMs;
-    string _stressInfo => $"lights={Stress!.Value.Lights} enemies={Stress!.Value.Enemies} height={InternalHeight} load={StressLoad} scale={_scale} shadowCasters={Math.Min(6, _world.Entities.Count(e => e.Kind != EntityKind.Chest && e.IsAlive))}/{_world.Entities.Count(e => e.Kind != EntityKind.Chest && e.IsAlive)} warmup={StressWarmup.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+    string _stressInfo => $"lights={Stress!.Value.Lights} enemies={Stress!.Value.Enemies} height={InternalHeight} load={StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_world.Entities.Count(e => e.IsAlive)} warmup={StressWarmup.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
     /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after StressSeconds print the STRESS_SUMMARY line once.</summary>
     void RecordStress(long now)
