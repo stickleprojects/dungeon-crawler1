@@ -341,6 +341,20 @@ def import_model(path):
     return arm, keep
 
 
+def import_static(path):
+    """Imports a .glb/.gltf or .blend with no armature; returns the new objects."""
+    before = set(bpy.data.objects)
+    if path.endswith(".blend"):
+        with bpy.data.libraries.load(path, link=False) as (src, dst):
+            dst.objects = list(src.objects)
+        for o in dst.objects:
+            if o is not None:
+                bpy.context.collection.objects.link(o)
+    else:
+        bpy.ops.import_scene.gltf(filepath=path)
+    return [o for o in bpy.data.objects if o not in before]
+
+
 def load_actions(files):
     actions = {}
     for f in files:
@@ -610,9 +624,7 @@ def run_character(job, sc, ss, out_dir, name, only=None):
 
 
 def run_prop(job, sc, ss, out_dir, name):
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=job["source"])
-    new = [o for o in bpy.data.objects if o not in before]
+    new = import_static(job["source"])
     meshes = [o for o in new if o.type == "MESH"]
     root = bpy.data.objects.new("prop_root", None)
     bpy.context.collection.objects.link(root)
@@ -780,6 +792,39 @@ def block_materials(kind, seed):
     return cm, nm
 
 
+def run_block_model(job, fh, top, sc, tmp, hmat, frames, v, ss):
+    """A block made from a model file (.blend, .glb, .gltf): fitted to a 1 x 1 footprint and the given height, then turned 45 degrees like the procedural block."""
+    for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+        bpy.data.objects.remove(o)
+    new = import_static(job["source"])
+    meshes = [o for o in new if o.type == "MESH"]
+    root = bpy.data.objects.new("block_root", None)
+    bpy.context.collection.objects.link(root)
+    for o in new:
+        if o.parent is None:
+            o.parent = root
+    for m in bpy.data.materials:
+        if m.users and m.name not in ("pass_normal", "pass_height"):
+            to_emission(m)
+    bpy.context.view_layer.update()
+    lo, hi = mesh_bounds(meshes)
+    root.scale = (1.0 / (hi.x - lo.x), 1.0 / (hi.y - lo.y), fh / (hi.z - lo.z))
+    bpy.context.view_layer.update()
+    lo, hi = mesh_bounds(meshes)
+    root.location = (-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, top - fh - lo.z)
+    bpy.context.view_layer.update()
+    root.rotation_euler.z = math.radians(45.0)
+    bpy.context.view_layer.update()
+    bpy.context.view_layer.material_override = None
+    col, cov = reduce_pass(render_to_array(sc, os.path.join(tmp, "c.png"), "Standard"), ss, "colour")
+    bpy.context.view_layer.material_override = normal_material()
+    nor, _ = reduce_pass(render_to_array(sc, os.path.join(tmp, "n.png"), "Raw"), ss, "normal")
+    bpy.context.view_layer.material_override = hmat
+    hei, _ = reduce_pass(render_to_array(sc, os.path.join(tmp, "h.png"), "Raw"), ss, "height")
+    bpy.context.view_layer.material_override = None
+    frames.append(dict(colour=col, normal=nor, height=hei, mask=cov >= 0.5, d=0, fi=v))
+
+
 def run_block(job, sc, ss, out_dir, name):
     h = job["height"]
     top = max(h, 0.0)
@@ -804,6 +849,9 @@ def run_block(job, sc, ss, out_dir, name):
     for v in range(job["variants"]):
         for o in [o for o in bpy.data.objects if o.type == "MESH"]:
             bpy.data.objects.remove(o)
+        if job.get("source"):
+            run_block_model(job, fh, top, sc, tmp, hmat, frames, v, ss)
+            continue
         bpy.ops.mesh.primitive_cube_add(size=1.0)
         ob = bpy.context.active_object
         ob.scale = (1.0, 1.0, fh)
@@ -861,7 +909,8 @@ def write_sheets(out_dir, name, anim, frames, ndirs, n, size, colors=None):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
-    ap.add_argument("--job", required=True, choices=sorted(JOBS))
+    ap.add_argument("--job", default=None, choices=sorted(JOBS))
+    ap.add_argument("--spec", default=None, help="a JSON job description (one JOBS entry plus a name) instead of a built-in --job; used by tools/tiled/build.py")
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "sprites"))
     ap.add_argument("--ss", type=int, default=4, help="supersampling factor")
     ap.add_argument("--only", default=None, help="export only this animation")
@@ -869,7 +918,13 @@ def main():
     a = ap.parse_args(argv)
     global COLORS
     COLORS = a.colors
-    job = JOBS[a.job]
+    if a.spec:
+        job = json.load(open(a.spec))
+        a.job = job.pop("name")
+    elif a.job:
+        job = JOBS[a.job]
+    else:
+        ap.error("give --job or --spec")
     os.makedirs(a.out, exist_ok=True)
     reset()
     sc = setup_render(job.get("size", (64, 64)), a.ss)

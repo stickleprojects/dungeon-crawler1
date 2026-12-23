@@ -1,0 +1,37 @@
+# Tiled tileset and maps
+
+Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in `assets/tiled/`:
+
+- `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
+- `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
+- `sample-room.tmj`: the current hard-coded room in `DemoScript.cs`, plus a second banshee and a third torch.
+
+## Map conventions
+
+- Isometric map, 20 x 10 px grid (the game's 2:1 diamond at 14 px per world unit). One map cell is one world unit; map x is world x, map y is world z.
+- Tile layer `walls`: wall tiles; an empty cell is floor (height 0). Tile layer `floor` is looks only (the future loader ignores it).
+- Object layer `objects`: tile objects. In an isometric map Tiled stores object x and y in tiles times the grid height (10), so world position = value / 10. The object's bottom centre is its ground point.
+- `height` to `TileMap.FromRows` legend: 0 `.`, 0.5 `l`, 1 `m`, 2 `#`, 3 `H`, 6 `T` (the legend letters are listed per tile in the manifest).
+
+## Build
+
+    python3 tools/tiled/build.py        # on the shared laptop: ~/.local/bin/heavy python3 tools/tiled/build.py
+
+Needs Blender (`blender` on PATH, or set `$BLENDER`) and Pillow. It renders every tile with `tools/sprites/export_sprites.py` (the same look as the game's sprites: 30 degree camera, 14 px per unit, hard-edged, supersampled) and packs `assets/tiled/*.png` and `*.tsx`. Output is byte-identical on a rerun. Commit the result so Tiled works without Blender.
+
+Check a map (prints the wall grid in the FromRows legend, then the objects in world units):
+
+    python3 tools/tiled/check_map.py assets/tiled/sample-room.tmj
+
+## The manifest: `tileset.json`
+
+One entry per tile: `name`, `id` (stable; it is the tile id in the .tsx, so do not renumber), `kind` (`floor`, `wall`, `object`), `height`, optional `legend` letter, and the source:
+
+- `model`: path to our own `.blend`, `.glb` or `.gltf` (relative to the repo root). Walls and floors are fitted to one tile's footprint and the given height; props use the `render` settings (size, anchor, lift, and so on, as in `tools/sprites/export_sprites.py`).
+- no `model`: wall and floor are drawn procedurally (brick, flagstone); objects with `marker` are drawn glyphs.
+
+To use our own art, change the `model` path. Names, ids and heights do not change, so existing maps keep working. Nothing in the build, the `.tsx` or the sample map refers to a model's file name or structure.
+
+## Licences
+
+Every tile with a `model` needs an `origin` (for example `ours`, `KayKit Dungeon Remastered, CC0`, `KayKit-derived`) and, if it is third-party or derived, a `license_file`; the build stops on a missing model or licence file and warns when a third-party tile has none. Keep the licence file next to any third-party source model. Derived-from-KayKit art stays public only while its licence file ships with it; anything whose licence is unclear goes to `private/` (see `CLAUDE.md`). The chest and torch currently come from KayKit (CC0, `assets/dungeon/KayKit_Dungeon_License.txt`); everything else is ours.

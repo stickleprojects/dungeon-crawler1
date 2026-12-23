@@ -1,0 +1,23 @@
+{
+  "_comment": "Tile manifest: the one place that says which model makes which tile. Swap a `model` path (.blend, .glb or .gltf, relative to the repo root) for our own source; names, ids and heights stay ours and stable. A tile with no `model` is drawn procedurally by the exporter (wall: brick, floor: flagstone). Every tile with a `model` needs `origin`; third-party ones also need `license_file`.",
+  "map": { "tile_width": 20, "tile_height": 10 },
+  "tiles": [
+    { "name": "floor_a", "id": 0, "kind": "floor", "height": 0.0, "texture": "flagstone", "variant": 0, "origin": "ours (procedural)" },
+    { "name": "floor_b", "id": 1, "kind": "floor", "height": 0.0, "texture": "flagstone", "variant": 1, "origin": "ours (procedural)" },
+    { "name": "floor_c", "id": 2, "kind": "floor", "height": 0.0, "texture": "flagstone", "variant": 2, "origin": "ours (procedural)" },
+    { "name": "floor_d", "id": 3, "kind": "floor", "height": 0.0, "texture": "flagstone", "variant": 3, "origin": "ours (procedural)" },
+    { "name": "wall_low",    "id": 4, "kind": "wall", "height": 0.5, "legend": "l", "texture": "brick", "origin": "ours (procedural)" },
+    { "name": "wall_1",      "id": 5, "kind": "wall", "height": 1.0, "legend": "m", "texture": "brick", "origin": "ours (procedural)" },
+    { "name": "wall_2",      "id": 6, "kind": "wall", "height": 2.0, "legend": "#", "texture": "brick", "origin": "ours (procedural)" },
+    { "name": "wall_3",      "id": 7, "kind": "wall", "height": 3.0, "legend": "H", "texture": "brick", "origin": "ours (procedural)" },
+    { "name": "wall_6",      "id": 8, "kind": "wall", "height": 6.0, "legend": "T", "texture": "brick", "origin": "ours (procedural)" },
+    { "name": "hero_start", "id": 0, "kind": "object", "marker": "hero_start", "origin": "ours (drawn marker)" },
+    { "name": "banshee",    "id": 1, "kind": "object", "marker": "banshee", "origin": "ours (drawn marker)" },
+    { "name": "chest",      "id": 2, "kind": "object", "state": "closed",
+      "model": "assets/dungeon/chest.gltf", "origin": "KayKit Dungeon Remastered, CC0", "license_file": "assets/dungeon/KayKit_Dungeon_License.txt",
+      "render": { "size": [24, 24], "anchor": [12, 16], "width": 0.85, "lift": 0.0, "directions": 8, "height_scale": 1.0, "states": ["closed", "open"], "lid": "chest_lid" } },
+    { "name": "torch",      "id": 3, "kind": "object", "state": "lit", "properties": { "facing": "S" },
+      "model": "assets/dungeon/torch_mounted.gltf", "origin": "KayKit Dungeon Remastered, CC0", "license_file": "assets/dungeon/KayKit_Dungeon_License.txt",
+      "render": { "size": [18, 34], "anchor": [9, 27], "width": 0.0, "scale": 0.9, "lift": 1.5, "directions": 8, "height_scale": 2.2, "states": ["lit"], "lid": null } }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+ "propertyTypes": [
+  {
+   "id": 1,
+   "name": "Facing",
+   "type": "enum",
+   "storageType": "string",
+   "valuesAsFlags": false,
+   "values": [
+    "N",
+    "E",
+    "S",
+    "W"
+   ]
+  }
+ ],
+ "folders": [
+  "."
+ ],
+ "extensions": [
+  "tiled"
+ ]
+}
