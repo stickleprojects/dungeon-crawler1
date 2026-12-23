@@ -7,13 +7,27 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client;
 
-/// <summary>One live-tunable value. Defaults are the tuned look (see Tune.Tuned); Tune.Factory starts from the neutral values.</summary>
+/// <summary>One live-tunable value. Defaults are the tuned look (see Tune._tuned); Tune.Factory starts from the neutral values.</summary>
 public sealed class TuneParam
 {
-    public readonly string Name; public readonly float Step, Min, Max;
-    public float Default;
-    public float Value;
-    public TuneParam(string name, float def, float step, float min, float max) { Name = name; Default = Value = def; Step = step; Min = min; Max = max; }
+    public string Name { get; }
+    public float Step { get; }
+    public float Min { get; }
+    public float Max { get; }
+    /// <summary>The value the reset keys go back to.</summary>
+    public float Default { get; internal set; }
+    /// <summary>The live value; the tune overlay and the start settings write it, the renderer reads it.</summary>
+    public float Value { get; set; }
+
+    public TuneParam(string name, float defaultValue, float step, float min, float max)
+    {
+        Name = name;
+        Default = defaultValue;
+        Value = defaultValue;
+        Step = step;
+        Min = min;
+        Max = max;
+    }
 }
 
 /// <summary>
@@ -22,17 +36,34 @@ public sealed class TuneParam
 /// </summary>
 public sealed class Tune
 {
-    public readonly List<TuneParam> All = new();
-    readonly Dictionary<string, TuneParam> _by = new();
+    // Shader parameter names in Lit.fx and the array slots of the two character kinds (hero, banshee); a mismatch leaves the look unset or swapped.
+    const string GradeParameter = "CGrade";
+    const string LightParameter = "CLight";
+    const string RimParameter = "CRim";
+    const string EdgeParameter = "CEdge";
+    const string KneeParameter = "Knee";
+    const int CharacterKinds = 2;
+    const int HeroIndex = 0;
+    const int BansheeIndex = 1;
+    const string ValueFormat = "0.###";
 
-    TuneParam Add(string n, float d, float step, float min, float max) { var p = new TuneParam(n, d, step, min, max); All.Add(p); _by[n] = p; return p; }
-    public float this[string n] => _by[n].Value;
+    public readonly List<TuneParam> All = new();
+    readonly Dictionary<string, TuneParam> _paramsByName = new();
+
+    void Add(string name, float defaultValue, float step, float min, float max)
+    {
+        var param = new TuneParam(name, defaultValue, step, min, max);
+        All.Add(param);
+        _paramsByName[name] = param;
+    }
+
+    public float this[string name] => _paramsByName[name].Value;
 
     /// <summary>Start from the old neutral values instead of the tuned look (--tune-factory).</summary>
     public static bool Factory;
 
     /// <summary>The tuned look (Kieron, 2026-12-22): last line of tools/tune/tune-values.txt plus the H3 ghost values for the banshee.</summary>
-    static readonly Dictionary<string, float> Tuned = new()
+    static readonly Dictionary<string, float> _tuned = new()
     {
         [TuneNames.HeroGain] = 1.25f,
         [TuneNames.HeroGamma] = 2.6f,
@@ -71,19 +102,19 @@ public sealed class Tune
 
     public Tune()
     {
-        foreach (var who in new[] { TuneNames.Hero, TuneNames.Banshee })
+        foreach (var character in new[] { TuneNames.Hero, TuneNames.Banshee })
         {
-            Add(who.Gain, 1f, 0.05f, 0f, 4f);
-            Add(who.Gamma, 1f, 0.05f, 0.2f, 3f);
-            Add(who.Sat, 1f, 0.05f, 0f, 4f);
-            Add(who.Contrast, 1f, 0.05f, 0f, 4f);
-            Add(who.WrapScale, 0.65f, 0.05f, 0f, 2f);
-            Add(who.WrapOff, 0.28f, 0.02f, -1f, 1.5f);
-            Add(who.MinSelf, 0f, 0.02f, 0f, 2f);
-            Add(who.RimOn, 1f, 1f, 0f, 1f);
-            Add(who.RimGain, 1f, 0.05f, 0f, 4f);
-            Add(who.RimSelf, 0f, 0.02f, 0f, 2f);
-            Add(who.InnerDark, 0f, 0.05f, 0f, 1f);
+            Add(character.Gain, 1f, 0.05f, 0f, 4f);
+            Add(character.Gamma, 1f, 0.05f, 0.2f, 3f);
+            Add(character.Sat, 1f, 0.05f, 0f, 4f);
+            Add(character.Contrast, 1f, 0.05f, 0f, 4f);
+            Add(character.WrapScale, 0.65f, 0.05f, 0f, 2f);
+            Add(character.WrapOff, 0.28f, 0.02f, -1f, 1.5f);
+            Add(character.MinSelf, 0f, 0.02f, 0f, 2f);
+            Add(character.RimOn, 1f, 1f, 0f, 1f);
+            Add(character.RimGain, 1f, 0.05f, 0f, 4f);
+            Add(character.RimSelf, 0f, 0.02f, 0f, 2f);
+            Add(character.InnerDark, 0f, 0.05f, 0f, 1f);
         }
         Add(TuneNames.BansheeTint, 0f, 0.05f, 0f, 1f); // 0 = as sampled, 1 = full cool blue-white tint on the (desaturated) colour
         Add(TuneNames.RimHeightThreshold, 0.5f, 0.05f, 0f, 3f);
@@ -97,105 +128,134 @@ public sealed class Tune
         Add(TuneNames.Attenuation, 0.28f, 0.02f, 0f, 3f);
         Add(TuneNames.Levels, 8f, 1f, 2f, 64f);
         Add(TuneNames.Knee, 0.8f, 0.02f, 0.2f, 1f);
-        if (!Factory) foreach (var kv in Tuned) { var p = _by[kv.Key]; p.Default = p.Value = kv.Value; }
+        if (Factory) return;
+        foreach (var tuned in _tuned)
+        {
+            var param = _paramsByName[tuned.Key];
+            param.Default = tuned.Value;
+            param.Value = tuned.Value;
+        }
     }
 
     /// <summary>Applies the parameters to the light effect.</summary>
-    public void Apply(Effect fx)
+    public void Apply(Effect effect)
     {
-        var p = fx.Parameters;
-        var grade = new Vector4[2]; var light = new Vector4[2]; var rim = new Vector4[2];
-        for (int i = 0; i < 2; i++)
+        var parameters = effect.Parameters;
+        var grade = new Vector4[CharacterKinds];
+        var light = new Vector4[CharacterKinds];
+        var rim = new Vector4[CharacterKinds];
+        for (int i = 0; i < CharacterKinds; i++)
         {
-            var w = i == 0 ? TuneNames.Hero : TuneNames.Banshee;
-            grade[i] = new Vector4(this[w.Gain], this[w.Gamma], this[w.Sat], this[w.Contrast]);
-            light[i] = new Vector4(this[w.WrapScale], this[w.WrapOff], this[w.MinSelf], this[w.InnerDark]);
-            rim[i] = new Vector4(this[w.RimOn], this[w.RimGain], this[w.RimSelf], i == 1 ? this[TuneNames.BansheeTint] : 0);
+            var character = i == HeroIndex ? TuneNames.Hero : TuneNames.Banshee;
+            float tint = i == BansheeIndex ? this[TuneNames.BansheeTint] : 0;
+            grade[i] = new Vector4(this[character.Gain], this[character.Gamma], this[character.Sat], this[character.Contrast]);
+            light[i] = new Vector4(this[character.WrapScale], this[character.WrapOff], this[character.MinSelf], this[character.InnerDark]);
+            rim[i] = new Vector4(this[character.RimOn], this[character.RimGain], this[character.RimSelf], tint);
         }
-        p["CGrade"].SetValue(grade); p["CLight"].SetValue(light); p["CRim"].SetValue(rim);
-        p["CEdge"].SetValue(new Vector4(this[TuneNames.RimHeightThreshold], this[TuneNames.InnerHeightThreshold], this[TuneNames.InnerNormalThreshold], 0));
-        p["Knee"].SetValue(this[TuneNames.Knee]);
+        parameters[GradeParameter].SetValue(grade);
+        parameters[LightParameter].SetValue(light);
+        parameters[RimParameter].SetValue(rim);
+        var edge = new Vector4(this[TuneNames.RimHeightThreshold], this[TuneNames.InnerHeightThreshold], this[TuneNames.InnerNormalThreshold], 0);
+        parameters[EdgeParameter].SetValue(edge);
+        parameters[KneeParameter].SetValue(this[TuneNames.Knee]);
     }
 
-    public string Line() => string.Join(" ", All.Select(a => a.Name + "=" + a.Value.ToString("0.###", CultureInfo.InvariantCulture)));
+    public string Line() => string.Join(" ", All.Select(param => param.Name + "=" + param.Value.ToString(ValueFormat, CultureInfo.InvariantCulture)));
 }
 
 /// <summary>A tiny 5x7 pixel font made in code (upper case, digits, a few symbols); lower case is shown as upper case.</summary>
 public static class PixelFont
 {
-    // 7 rows of 5 bits each, top row first, most significant bit on the left
-    static readonly Dictionary<char, byte[]> G = Build();
+    const int GlyphRows = 7;
+    const int GlyphColumns = 5;
+    const char GlyphOnPixel = '#';
+    const char GlyphOffPixel = '.';
+    const int BinaryBase = 2;
 
-    static Dictionary<char, byte[]> Build()
+    /// <summary>Per character, GlyphRows rows of GlyphColumns bits each, top row first, most significant bit on the left.</summary>
+    static readonly Dictionary<char, byte[]> _glyphs = BuildGlyphs();
+
+    static Dictionary<char, byte[]> BuildGlyphs()
     {
-        var d = new Dictionary<char, byte[]>();
-        void A(char c, params string[] rows) => d[c] = rows.Select(r => Convert.ToByte(r.Replace('#', '1').Replace('.', '0'), 2)).ToArray();
-        A(' ', ".....", ".....", ".....", ".....", ".....", ".....", ".....");
-        A('A', ".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#");
-        A('B', "####.", "#...#", "#...#", "####.", "#...#", "#...#", "####.");
-        A('C', ".###.", "#...#", "#....", "#....", "#....", "#...#", ".###.");
-        A('D', "####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####.");
-        A('E', "#####", "#....", "#....", "####.", "#....", "#....", "#####");
-        A('F', "#####", "#....", "#....", "####.", "#....", "#....", "#....");
-        A('G', ".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".###.");
-        A('H', "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#");
-        A('I', ".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###.");
-        A('J', "..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##..");
-        A('K', "#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#");
-        A('L', "#....", "#....", "#....", "#....", "#....", "#....", "#####");
-        A('M', "#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#");
-        A('N', "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#");
-        A('O', ".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###.");
-        A('P', "####.", "#...#", "#...#", "####.", "#....", "#....", "#....");
-        A('Q', ".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#");
-        A('R', "####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#");
-        A('S', ".####", "#....", "#....", ".###.", "....#", "....#", "####.");
-        A('T', "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..");
-        A('U', "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###.");
-        A('V', "#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#..");
-        A('W', "#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#");
-        A('X', "#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#");
-        A('Y', "#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#..");
-        A('Z', "#####", "....#", "...#.", "..#..", ".#...", "#....", "#####");
-        A('0', ".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###.");
-        A('1', "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###.");
-        A('2', ".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####");
-        A('3', "#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###.");
-        A('4', "...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#.");
-        A('5', "#####", "#....", "####.", "....#", "....#", "#...#", ".###.");
-        A('6', "..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###.");
-        A('7', "#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#...");
-        A('8', ".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###.");
-        A('9', ".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##..");
-        A('.', ".....", ".....", ".....", ".....", ".....", ".##..", ".##..");
-        A(',', ".....", ".....", ".....", ".....", ".##..", "..#..", ".#...");
-        A('-', ".....", ".....", ".....", "#####", ".....", ".....", ".....");
-        A('+', ".....", "..#..", "..#..", "#####", "..#..", "..#..", ".....");
-        A('_', ".....", ".....", ".....", ".....", ".....", ".....", "#####");
-        A(':', ".....", ".##..", ".##..", ".....", ".##..", ".##..", ".....");
-        A('=', ".....", ".....", "#####", ".....", "#####", ".....", ".....");
-        A('>', "#....", ".#...", "..#..", "...#.", "..#..", ".#...", "#....");
-        A('<', "...#.", "..#..", ".#...", "#....", ".#...", "..#..", "...#.");
-        A('/', "....#", "....#", "...#.", "..#..", ".#...", "#....", "#....");
-        A('(', "...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#.");
-        A(')', ".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#...");
-        A('?', ".###.", "#...#", "....#", "..##.", "..#..", ".....", "..#..");
-        return d;
+        var glyphs = new Dictionary<char, byte[]>();
+        void AddGlyph(char character, params string[] rows) => glyphs[character] = rows.Select(RowBits).ToArray();
+        AddGlyph(' ', ".....", ".....", ".....", ".....", ".....", ".....", ".....");
+        AddGlyph('A', ".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#");
+        AddGlyph('B', "####.", "#...#", "#...#", "####.", "#...#", "#...#", "####.");
+        AddGlyph('C', ".###.", "#...#", "#....", "#....", "#....", "#...#", ".###.");
+        AddGlyph('D', "####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####.");
+        AddGlyph('E', "#####", "#....", "#....", "####.", "#....", "#....", "#####");
+        AddGlyph('F', "#####", "#....", "#....", "####.", "#....", "#....", "#....");
+        AddGlyph('G', ".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".###.");
+        AddGlyph('H', "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#");
+        AddGlyph('I', ".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###.");
+        AddGlyph('J', "..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##..");
+        AddGlyph('K', "#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#");
+        AddGlyph('L', "#....", "#....", "#....", "#....", "#....", "#....", "#####");
+        AddGlyph('M', "#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#");
+        AddGlyph('N', "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#");
+        AddGlyph('O', ".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###.");
+        AddGlyph('P', "####.", "#...#", "#...#", "####.", "#....", "#....", "#....");
+        AddGlyph('Q', ".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#");
+        AddGlyph('R', "####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#");
+        AddGlyph('S', ".####", "#....", "#....", ".###.", "....#", "....#", "####.");
+        AddGlyph('T', "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#..");
+        AddGlyph('U', "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###.");
+        AddGlyph('V', "#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#..");
+        AddGlyph('W', "#...#", "#...#", "#...#", "#.#.#", "#.#.#", "##.##", "#...#");
+        AddGlyph('X', "#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#");
+        AddGlyph('Y', "#...#", "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#..");
+        AddGlyph('Z', "#####", "....#", "...#.", "..#..", ".#...", "#....", "#####");
+        AddGlyph('0', ".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", ".###.");
+        AddGlyph('1', "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###.");
+        AddGlyph('2', ".###.", "#...#", "....#", "...#.", "..#..", ".#...", "#####");
+        AddGlyph('3', "#####", "...#.", "..#..", "...#.", "....#", "#...#", ".###.");
+        AddGlyph('4', "...#.", "..##.", ".#.#.", "#..#.", "#####", "...#.", "...#.");
+        AddGlyph('5', "#####", "#....", "####.", "....#", "....#", "#...#", ".###.");
+        AddGlyph('6', "..##.", ".#...", "#....", "####.", "#...#", "#...#", ".###.");
+        AddGlyph('7', "#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#...");
+        AddGlyph('8', ".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###.");
+        AddGlyph('9', ".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##..");
+        AddGlyph('.', ".....", ".....", ".....", ".....", ".....", ".##..", ".##..");
+        AddGlyph(',', ".....", ".....", ".....", ".....", ".##..", "..#..", ".#...");
+        AddGlyph('-', ".....", ".....", ".....", "#####", ".....", ".....", ".....");
+        AddGlyph('+', ".....", "..#..", "..#..", "#####", "..#..", "..#..", ".....");
+        AddGlyph('_', ".....", ".....", ".....", ".....", ".....", ".....", "#####");
+        AddGlyph(':', ".....", ".##..", ".##..", ".....", ".##..", ".##..", ".....");
+        AddGlyph('=', ".....", ".....", "#####", ".....", "#####", ".....", ".....");
+        AddGlyph('>', "#....", ".#...", "..#..", "...#.", "..#..", ".#...", "#....");
+        AddGlyph('<', "...#.", "..#..", ".#...", "#....", ".#...", "..#..", "...#.");
+        AddGlyph('/', "....#", "....#", "...#.", "..#..", ".#...", "#....", "#....");
+        AddGlyph('(', "...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#.");
+        AddGlyph(')', ".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#...");
+        AddGlyph('?', ".###.", "#...#", "....#", "..##.", "..#..", ".....", "..#..");
+        return glyphs;
     }
 
-    public const int W = 6, H = 8; // advance and line height at scale 1 (5x7 glyph plus spacing)
+    static byte RowBits(string row) => Convert.ToByte(row.Replace(GlyphOnPixel, '1').Replace(GlyphOffPixel, '0'), BinaryBase);
 
-    public static void Draw(SpriteBatch sb, Texture2D pixel, string text, int x, int y, int scale, Color col)
+    /// <summary>Advance and line height at scale 1 (the 5x7 glyph plus one pixel of spacing).</summary>
+    public const int W = 6, H = 8;
+
+    public static void Draw(SpriteBatch spriteBatch, Texture2D pixel, string text, int x, int y, int scale, Color colour)
     {
-        int cx = x;
-        foreach (char ch in text)
+        int cursorX = x;
+        foreach (char character in text)
         {
-            if (G.TryGetValue(char.ToUpperInvariant(ch), out var rows))
-                for (int r = 0; r < 7; r++)
-                    for (int c = 0; c < 5; c++)
-                        if ((rows[r] & (1 << (4 - c))) != 0)
-                            sb.Draw(pixel, new Rectangle(cx + c * scale, y + r * scale, scale, scale), col);
-            cx += W * scale;
+            if (_glyphs.TryGetValue(char.ToUpperInvariant(character), out var rows)) DrawGlyph(spriteBatch, pixel, rows, cursorX, y, scale, colour);
+            cursorX += W * scale;
+        }
+    }
+
+    static void DrawGlyph(SpriteBatch spriteBatch, Texture2D pixel, byte[] rows, int x, int y, int scale, Color colour)
+    {
+        for (int row = 0; row < GlyphRows; row++)
+        {
+            for (int column = 0; column < GlyphColumns; column++)
+            {
+                bool lit = (rows[row] & (1 << (GlyphColumns - 1 - column))) != 0;
+                if (lit) spriteBatch.Draw(pixel, new Rectangle(x + column * scale, y + row * scale, scale, scale), colour);
+            }
         }
     }
 }

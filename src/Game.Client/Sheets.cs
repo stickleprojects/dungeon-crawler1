@@ -10,121 +10,244 @@ namespace Game.Client;
 /// <summary>One sprite sheet: the same layout in three passes (colour, normal, height).</summary>
 public sealed class Sheet
 {
-    public Texture2D Colour = null!, Normal = null!, Height = null!;
-    public int FrameW, FrameH, AnchorX, AnchorY;
+    public required Texture2D Colour { get; init; }
+    public required Texture2D Normal { get; init; }
+    public required Texture2D Height { get; init; }
+    public required int FrameW { get; init; }
+    public required int FrameH { get; init; }
+    public required int AnchorX { get; init; }
+    public required int AnchorY { get; init; }
     /// <summary>The sheet's height scale (world units per stored value); the height pass tints by Scale / 4.</summary>
-    public float Scale;
-    public int Frames = 1;
+    public required float Scale { get; init; }
+    public required int Frames { get; init; }
 
+    /// <summary>The source rectangle of one frame: the frames of a direction fill rows of <see cref="Sheets.Cols"/>, one row block per direction.</summary>
     public Rectangle Frame(int direction, int frame)
     {
-        int cols = Math.Min(Frames, 12), rows = (Frames + cols - 1) / cols;
-        return new Rectangle((frame % cols) * FrameW, (direction * rows + frame / cols) * FrameH, FrameW, FrameH);
+        int columns = Math.Min(Frames, Sheets.Cols);
+        int rowsPerDirection = (Frames + columns - 1) / columns;
+        int column = frame % columns;
+        int row = direction * rowsPerDirection + frame / columns;
+        return new Rectangle(column * FrameW, row * FrameH, FrameW, FrameH);
     }
 }
 
 /// <summary>Loads the sprite sheets. Sizes, anchors, frame counts, loops and the pixels-per-unit all come from the exporter's JSON files (copied to the content folder).</summary>
 public sealed class Sheets
 {
+    /// <summary>Frames per row in a sheet. Must match the exporter (tools/sprites); a different value shifts every frame.</summary>
     public const int Cols = 12;
-    public readonly Dictionary<string, Sheet> Hero = new(), Banshee = new();
-    public readonly Dictionary<string, bool> Loops = new();
-    public float Fps = 12f;
+
+    // Names of the exporter's files and content items (tools/sprites); a name that is missing fails at load.
+    const string SpriteJsonFolder = "Content/sprites/";
+    const string SpriteContentFolder = "sprites/";
+    const string JsonExtension = ".json";
+    const string ColourSuffix = "_colour";
+    const string NormalSuffix = "_normal";
+    const string HeightSuffix = "_height";
+    const string HeroName = "hero";
+    const string BansheeName = "banshee";
+    const string ChestName = "chest";
+    const string ChestClosedName = "chest_closed";
+    const string ChestOpenName = "chest_open";
+    const string TorchName = "torch";
+    const string TorchLitName = "torch_lit";
+    const string FloorName = "floor";
+    const string FloorBlockName = "floor_block";
+    const string WallNameFormat = "wall_{0:D3}";
+    const string BlockSuffix = "_block";
+
+    // Keys of the JSON files.
+    const string AnimationsKey = "animations";
+    const string FramesKey = "frames";
+    const string LoopKey = "loop";
+    const string FpsKey = "fps";
+    const string FrameSizeKey = "frame_size";
+    const string AnchorKey = "anchor";
+    const string PpuKey = "ppu";
+    const string HeightScaleKey = "height_scale";
+    const string FloorVariantsKey = "variants";
+
+    /// <summary>The wall sprites, as wall height in units times 100 (0.5, 1, 2 and 3 units): the exporter's file names use this number.</summary>
+    static readonly int[] _wallHeightsCentiunits = { 50, 100, 200, 300 };
+    const float CentiunitsPerUnit = 100f;
+    /// <summary>Starting value of the nearest-wall search; the first wall always replaces it.</summary>
+    const int TallestWallCentiunits = 300;
+    const int SingleFrame = 1;
+    /// <summary>Used until an animation file gives its own fps.</summary>
+    const float DefaultFps = 12f;
+    const string AnimationNameSeparator = "_";
+
+    readonly Dictionary<string, Sheet> _hero = new();
+    readonly Dictionary<string, Sheet> _banshee = new();
+    readonly Dictionary<string, bool> _loops = new();
+    readonly Dictionary<int, Sheet> _walls = new();
+
+    public IReadOnlyDictionary<string, Sheet> Hero => _hero;
+    public IReadOnlyDictionary<string, Sheet> Banshee => _banshee;
+    /// <summary>Animation name to whether it loops. The hero and the banshee share names, so one table serves both.</summary>
+    public IReadOnlyDictionary<string, bool> Loops => _loops;
+    /// <summary>Frames per second of the animations (the exporter writes the same value into every animation).</summary>
+    public float Fps { get; private set; } = DefaultFps;
     /// <summary>Pixels per world unit, from the sprite JSON (the exporter writes the same value into every file).</summary>
-    public float Ppu;
-    public Sheet ChestClosed = null!, ChestOpen = null!, Torch = null!, Floor = null!;
-    public int FloorVariants = 1;
-    public readonly Dictionary<int, Sheet> Walls = new(); // key: height * 100
+    public float Ppu { get; private set; }
+    public Sheet ChestClosed { get; }
+    public Sheet ChestOpen { get; }
+    public Sheet Torch { get; }
+    public Sheet Floor { get; }
+    public int FloorVariants { get; }
 
     public Sheets(ContentManager content)
     {
-        LoadCharacter(content, "hero", Hero);
-        LoadCharacter(content, "banshee", Banshee);
-        var chest = Json("chest"); ChestClosed = Load(content, "chest_closed", chest, 1); ChestOpen = Load(content, "chest_open", chest, 1);
-        Torch = Load(content, "torch_lit", Json("torch"), 1);
-        var floor = Json("floor"); Floor = Load(content, "floor_block", floor, 1);
-        FloorVariants = floor.GetProperty("variants").GetInt32();
-        foreach (var h in new[] { 50, 100, 200, 300 })
+        LoadCharacter(content, HeroName, _hero);
+        LoadCharacter(content, BansheeName, _banshee);
+        var chest = Json(ChestName);
+        ChestClosed = Load(content, ChestClosedName, chest, SingleFrame);
+        ChestOpen = Load(content, ChestOpenName, chest, SingleFrame);
+        Torch = Load(content, TorchLitName, Json(TorchName), SingleFrame);
+        var floor = Json(FloorName);
+        Floor = Load(content, FloorBlockName, floor, SingleFrame);
+        FloorVariants = floor.GetProperty(FloorVariantsKey).GetInt32();
+        foreach (int heightCentiunits in _wallHeightsCentiunits)
         {
-            string n = $"wall_{h:D3}";
-            var j = Json(n); Walls[h] = Load(content, n + "_block", j, 1);
+            string wallName = string.Format(WallNameFormat, heightCentiunits);
+            _walls[heightCentiunits] = Load(content, wallName + BlockSuffix, Json(wallName), SingleFrame);
         }
     }
 
     static JsonElement Json(string name)
     {
-        using var s = TitleContainer.OpenStream("Content/sprites/" + name + ".json");
-        using var doc = JsonDocument.Parse(s);
-        return doc.RootElement.Clone();
+        using var stream = TitleContainer.OpenStream(SpriteJsonFolder + name + JsonExtension);
+        using var document = JsonDocument.Parse(stream);
+        return document.RootElement.Clone();
     }
 
-    void LoadCharacter(ContentManager c, string name, Dictionary<string, Sheet> into)
+    void LoadCharacter(ContentManager content, string name, Dictionary<string, Sheet> into)
     {
-        var j = Json(name);
-        foreach (var a in j.GetProperty("animations").EnumerateObject())
+        var json = Json(name);
+        foreach (var animation in json.GetProperty(AnimationsKey).EnumerateObject())
         {
-            into[a.Name] = Load(c, name + "_" + a.Name, j, a.Value.GetProperty("frames").GetInt32());
-            Loops[a.Name] = a.Value.GetProperty("loop").GetBoolean();
-            Fps = (float)a.Value.GetProperty("fps").GetDouble();
+            int frames = animation.Value.GetProperty(FramesKey).GetInt32();
+            into[animation.Name] = Load(content, name + AnimationNameSeparator + animation.Name, json, frames);
+            _loops[animation.Name] = animation.Value.GetProperty(LoopKey).GetBoolean();
+            Fps = (float)animation.Value.GetProperty(FpsKey).GetDouble();
         }
     }
 
-    Sheet Load(ContentManager c, string name, JsonElement j, int frames)
+    Sheet Load(ContentManager content, string name, JsonElement json, int frames)
     {
-        var fs = j.GetProperty("frame_size"); var an = j.GetProperty("anchor");
-        Ppu = (float)j.GetProperty("ppu").GetDouble();
+        var frameSize = json.GetProperty(FrameSizeKey);
+        var anchor = json.GetProperty(AnchorKey);
+        Ppu = (float)json.GetProperty(PpuKey).GetDouble();
         return new Sheet
         {
-            Colour = c.Load<Texture2D>("sprites/" + name + "_colour"),
-            Normal = c.Load<Texture2D>("sprites/" + name + "_normal"),
-            Height = c.Load<Texture2D>("sprites/" + name + "_height"),
-            FrameW = fs[0].GetInt32(), FrameH = fs[1].GetInt32(), AnchorX = an[0].GetInt32(), AnchorY = an[1].GetInt32(),
-            Scale = (float)j.GetProperty("height_scale").GetDouble(), Frames = frames,
+            Colour = content.Load<Texture2D>(SpriteContentFolder + name + ColourSuffix),
+            Normal = content.Load<Texture2D>(SpriteContentFolder + name + NormalSuffix),
+            Height = content.Load<Texture2D>(SpriteContentFolder + name + HeightSuffix),
+            FrameW = frameSize[0].GetInt32(),
+            FrameH = frameSize[1].GetInt32(),
+            AnchorX = anchor[0].GetInt32(),
+            AnchorY = anchor[1].GetInt32(),
+            Scale = (float)json.GetProperty(HeightScaleKey).GetDouble(),
+            Frames = frames,
         };
     }
 
     /// <summary>The wall sprite for a tile height (nearest of 0.5, 1, 2, 3).</summary>
     public Sheet WallFor(float height)
     {
-        int best = 300; float bd = float.MaxValue;
-        foreach (var k in Walls.Keys) { float d = Math.Abs(k / 100f - height); if (d < bd) { bd = d; best = k; } }
-        return Walls[best];
+        int nearest = TallestWallCentiunits;
+        float nearestDistance = float.MaxValue;
+        foreach (int centiunits in _walls.Keys)
+        {
+            float distance = Math.Abs(centiunits / CentiunitsPerUnit - height);
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = centiunits;
+            }
+        }
+        return _walls[nearest];
     }
 }
 
 /// <summary>Procedural glow textures (radial blobs with posterised rings). Alpha is the additive strength.</summary>
 public static class Glow
 {
-    public static Texture2D Blob(GraphicsDevice gd, int size, Color[] rings)
+    // Flame shape. Sizes are in texture pixels for a flame scale of 1; the shape numbers are fractions of the flame's height or width.
+    const int FlameBaseWidthPx = 9;
+    const int FlameBaseHeightPx = 14;
+    const float FlameSizeFactor = 1.3f;     // sizes were tuned for a scale of 1.3 times the nominal one; a smaller value shrinks every flame
+    const int FlameMinWidthPx = 3;
+    const int FlameMinHeightPx = 5;
+    const float FlameWidthDivisor = 2.1f;   // the widest half-width is width / this, so the flame never touches the edge
+    const float FlameBellyEnd = 0.85f;      // down to this share of the height the flame widens like t^FlameBellyExponent, then it rounds off
+    const float FlameBellyExponent = 0.8f;
+    const float FlameRoundingLength = 0.15f;  // the rounded base takes this last share of the height
+    const float FlameRoundingStrength = 0.9f; // 1 would close the base to a point
+    const float FlameMinHalfWidthForCore = 0.5f;
+    const float FlameCoreHot = 0.6f;        // core value above this (and in the lower 60% of the height) is the white-yellow centre
+    const float FlameCoreHotMinHeightShare = 0.4f;
+    const float FlameCoreMid = 0.25f;       // above this the orange middle, below it the dark red rim
+    static readonly Color _flameHotColour = new(255, 230, 140, 255);
+    static readonly Color _flameMidColour = new(255, 170, 60, 255);
+    static readonly Color _flameRimColour = new(200, 80, 20, 255);
+
+    public static Texture2D Blob(GraphicsDevice device, int size, Color[] rings)
     {
         var data = new Color[size * size];
-        float r = size / 2f;
+        float radius = size / 2f;
         for (int y = 0; y < size; y++)
+        {
             for (int x = 0; x < size; x++)
             {
-                float d = MathF.Sqrt((x + 0.5f - r) * (x + 0.5f - r) + (y + 0.5f - r) * (y + 0.5f - r)) / r;
-                if (d >= 1f) continue;
-                int ring = Math.Min(rings.Length - 1, (int)(d * rings.Length));
+                float offsetX = x + 0.5f - radius;
+                float offsetY = y + 0.5f - radius;
+                float distance = MathF.Sqrt(offsetX * offsetX + offsetY * offsetY) / radius;
+                if (distance >= 1f) continue;
+                int ring = Math.Min(rings.Length - 1, (int)(distance * rings.Length));
                 data[y * size + x] = rings[ring];
             }
-        var t = new Texture2D(gd, size, size); t.SetData(data); return t;
+        }
+        var texture = new Texture2D(device, size, size);
+        texture.SetData(data);
+        return texture;
     }
 
     /// <summary>A small teardrop flame, pointing up.</summary>
-    public static Texture2D Flame(GraphicsDevice gd, float k)
+    public static Texture2D Flame(GraphicsDevice device, float scale)
     {
-        int w = Math.Max(3, (int)MathF.Round(9 * k * 1.3f)) | 1, h = Math.Max(5, (int)MathF.Round(14 * k * 1.3f));
-        var data = new Color[w * h];
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
+        int width = Math.Max(FlameMinWidthPx, (int)MathF.Round(FlameBaseWidthPx * scale * FlameSizeFactor)) | 1; // odd, so there is a centre column
+        int height = Math.Max(FlameMinHeightPx, (int)MathF.Round(FlameBaseHeightPx * scale * FlameSizeFactor));
+        var data = new Color[width * height];
+        for (int y = 0; y < height; y++)
+        {
+            float down = y / (float)(height - 1); // 0 at the top, 1 at the bottom
+            float halfWidth = FlameHalfWidth(width, down);
+            for (int x = 0; x < width; x++)
             {
-                float t = y / (float)(h - 1);                 // 0 top .. 1 bottom
-                float half = t < 0.85f ? (w / 2.1f) * MathF.Pow(t, 0.8f) : (w / 2.1f) * MathF.Sqrt(Math.Max(0, 1 - (t - 0.85f) / 0.15f * 0.9f));
-                float dx = MathF.Abs(x + 0.5f - w / 2f);
-                if (dx >= half) continue;
-                float core = 1f - dx / Math.Max(0.5f, half);
-                data[y * w + x] = core > 0.6f && t > 0.4f ? new Color(255, 230, 140, 255) : core > 0.25f ? new Color(255, 170, 60, 255) : new Color(200, 80, 20, 255);
+                float fromCentre = MathF.Abs(x + 0.5f - width / 2f);
+                if (fromCentre >= halfWidth) continue;
+                float core = 1f - fromCentre / Math.Max(FlameMinHalfWidthForCore, halfWidth);
+                data[y * width + x] = FlameColour(core, down);
             }
-        var tex = new Texture2D(gd, w, h); tex.SetData(data); return tex;
+        }
+        var texture = new Texture2D(device, width, height);
+        texture.SetData(data);
+        return texture;
+    }
+
+    static float FlameHalfWidth(int width, float down)
+    {
+        float widest = width / FlameWidthDivisor;
+        if (down < FlameBellyEnd) return widest * MathF.Pow(down, FlameBellyExponent);
+        float intoRounding = (down - FlameBellyEnd) / FlameRoundingLength * FlameRoundingStrength;
+        return widest * MathF.Sqrt(Math.Max(0, 1 - intoRounding));
+    }
+
+    static Color FlameColour(float core, float down)
+    {
+        if (core > FlameCoreHot && down > FlameCoreHotMinHeightShare) return _flameHotColour;
+        return core > FlameCoreMid ? _flameMidColour : _flameRimColour;
     }
 }

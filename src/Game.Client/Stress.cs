@@ -12,17 +12,18 @@ namespace Game.Client;
 /// <summary>How many moving lights and enemies a stress run uses.</summary>
 public readonly record struct StressSpec(int Lights, int Enemies)
 {
+    /// <summary>The shader's light array size (Lit.fx) and the most enemies the stress room is sized for; a bigger spec is clamped.</summary>
     public const int MaxLights = 8, MaxEnemies = 60;
 
     /// <summary>"8:30" gives 8 lights and 30 enemies. Lights are clamped to the shader's 8, enemies to 60.</summary>
     public static bool TryParse(string? s, out StressSpec spec)
     {
         spec = default;
-        var p = s?.Split(':');
-        if (p == null || p.Length != 2) return false;
-        if (!int.TryParse(p[0], NumberStyles.None, CultureInfo.InvariantCulture, out int l)) return false;
-        if (!int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out int e)) return false;
-        spec = new StressSpec(Math.Min(l, MaxLights), Math.Min(e, MaxEnemies));
+        var parts = s?.Split(':');
+        if (parts == null || parts.Length != 2) return false;
+        if (!int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int lights)) return false;
+        if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int enemies)) return false;
+        spec = new StressSpec(Math.Min(lights, MaxLights), Math.Min(enemies, MaxEnemies));
         return true;
     }
 }
@@ -34,6 +35,15 @@ public readonly record struct StressSpec(int Lights, int Enemies)
 public static class StressWorld
 {
     public const ulong Seed = 11;
+
+    // Enemy ring round the hero, in tiles. A ring that is too small for the count is widened by RingGrowthTiles after every FullRingAttempts tries.
+    const float RingInnerTiles = 2.5f;
+    const float RingStartOuterTiles = 6.5f;
+    const float RingGrowthTiles = 1f;
+    const int FullRingAttempts = 400;
+    const float MinSpawnDistanceToHeroTiles = 2.4f;
+    const int AngleSteps = 3600;      // angle resolution of the seeded ring, so the draw is an integer from the Rng
+    const int DistanceSteps = 1000;   // the same for the distance
 
     /// <summary>The loaded room (Core's WorldSetup takes at most one chest, so the map has one).</summary>
     public static LoadedMap Room => _room ??= Rooms.Load(Rooms.StressMap);
@@ -49,21 +59,27 @@ public static class StressWorld
     public static List<Vec3> Spawns(TileMap map, Vec3 hero, Vec3 chest, int count, ulong seed)
     {
         var rng = new Rng(seed);
-        var used = new HashSet<(int, int)> { ((int)chest.X, (int)chest.Z) }; // nobody spawns on the chest
+        var usedTiles = new HashSet<(int, int)> { ((int)chest.X, (int)chest.Z) }; // nobody spawns on the chest
         var result = new List<Vec3>();
-        float outer = 6.5f;
+        float outerTiles = RingStartOuterTiles;
         int attempts = 0;
         while (result.Count < count)
         {
-            if (++attempts % 400 == 0) outer += 1f; // ring full: widen
-            float ang = rng.NextInt(0, 3600) / 3600f * MathF.PI * 2f;
-            float r = 2.5f + rng.NextInt(0, 1000) / 1000f * (outer - 2.5f);
-            float x = hero.X + MathF.Cos(ang) * r, z = hero.Z + MathF.Sin(ang) * r;
-            int tx = (int)MathF.Floor(x), tz = (int)MathF.Floor(z);
-            if (!map.IsFloor(tx, tz) || !used.Add((tx, tz))) continue;
-            var p = new Vec3(tx + 0.5f, 0f, tz + 0.5f);
-            if (p.GroundDistanceTo(hero) < 2.4f) { used.Remove((tx, tz)); continue; }
-            result.Add(p);
+            if (++attempts % FullRingAttempts == 0) outerTiles += RingGrowthTiles;
+            float angle = rng.NextInt(0, AngleSteps) / (float)AngleSteps * MathF.PI * 2f;
+            float distance = RingInnerTiles + rng.NextInt(0, DistanceSteps) / (float)DistanceSteps * (outerTiles - RingInnerTiles);
+            float x = hero.X + MathF.Cos(angle) * distance;
+            float z = hero.Z + MathF.Sin(angle) * distance;
+            int tileX = (int)MathF.Floor(x);
+            int tileZ = (int)MathF.Floor(z);
+            if (!map.IsFloor(tileX, tileZ) || !usedTiles.Add((tileX, tileZ))) continue;
+            var spawn = new Vec3(tileX + 0.5f, 0f, tileZ + 0.5f);
+            if (spawn.GroundDistanceTo(hero) < MinSpawnDistanceToHeroTiles)
+            {
+                usedTiles.Remove((tileX, tileZ));
+                continue;
+            }
+            result.Add(spawn);
         }
         return result;
     }
@@ -71,40 +87,50 @@ public static class StressWorld
     public static World Create(StressSpec spec)
     {
         var setup = Room.ToSetup(Seed);
-        var w = new World(setup with { Banshees = Spawns(setup.Map, setup.HeroStart, setup.Chest!.Value, spec.Enemies, Seed) });
-        w.Immortal = true;
-        return w;
+        var world = new World(setup with { Banshees = Spawns(setup.Map, setup.HeroStart, setup.Chest!.Value, spec.Enemies, Seed) });
+        world.Immortal = true;
+        return world;
     }
 }
 
 /// <summary>Plays the hero in a stress run: a fixed loop (patrol, fireball at the nearest, melee the nearest). Same world, same commands.</summary>
 public sealed class StressBot
 {
-    const int Cycle = 270, Walk = 120, Fire = 180; // ticks: 0..119 walk, 120..179 fireball, 180..269 melee
-    int _leg;
-    int _lastPatrolTick = -1000;
-    readonly IReadOnlyList<Vec3> patrol = StressWorld.Patrol;
+    // One loop of CycleTicks: ticks 0..119 walk, 120..179 fireball, 180..269 melee.
+    const int CycleTicks = 270;
+    const int FireballStartTick = 120;
+    const int MeleeStartTick = 180;
+    /// <summary>The patrol sets a new target at least this often, so a hero who stopped is sent on.</summary>
+    const int RepatrolTicks = 60;
+    /// <summary>"Long ago": the first patrol command is never held back by the repatrol interval.</summary>
+    const int LongAgoTick = -1000;
+    int _patrolLeg;
+    int _lastPatrolTick = LongAgoTick;
+    readonly IReadOnlyList<Vec3> _patrolPoints = StressWorld.Patrol;
 
-    public IEnumerable<Command> Next(World w)
+    public IEnumerable<Command> Next(World world)
     {
-        int t = w.TickCount, phase = t % Cycle;
-        bool enemies = w.Entities.Any(e => e.Kind == EntityKind.Banshee && e.IsAlive);
-        if (!enemies || phase < Walk)
+        int tick = world.TickCount;
+        int tickInCycle = tick % CycleTicks;
+        bool enemiesAlive = world.Entities.Any(e => e.Kind == EntityKind.Banshee && e.IsAlive);
+        if (!enemiesAlive || tickInCycle < FireballStartTick)
         {
-            if (t - _lastPatrolTick >= 60 || (phase == 0 && t > 0))
+            bool dueAgain = tick - _lastPatrolTick >= RepatrolTicks;
+            bool cycleStart = tickInCycle == 0 && tick > 0;
+            if (dueAgain || cycleStart)
             {
-                _lastPatrolTick = t;
-                yield return new MoveTo(patrol[_leg++ % patrol.Count]);
+                _lastPatrolTick = tick;
+                yield return new MoveTo(_patrolPoints[_patrolLeg++ % _patrolPoints.Count]);
             }
             yield break;
         }
-        if (phase == Walk || phase == Fire)
+        if (tickInCycle == FireballStartTick || tickInCycle == MeleeStartTick)
         {
-            yield return new SelectWeapon(phase == Walk ? WeaponKind.Fireball : WeaponKind.Melee);
-            var target = w.Entities.Where(e => e.Kind == EntityKind.Banshee && e.IsAlive)
-                .OrderBy(e => e.Pos.GroundDistanceTo(w.Hero.Pos)).ThenBy(e => e.Id).First();
+            yield return new SelectWeapon(tickInCycle == FireballStartTick ? WeaponKind.Fireball : WeaponKind.Melee);
+            var target = world.Entities.Where(e => e.Kind == EntityKind.Banshee && e.IsAlive)
+                .OrderBy(e => e.Pos.GroundDistanceTo(world.Hero.Pos)).ThenBy(e => e.Id).First();
             yield return new Attack(target.Id);
-            _lastPatrolTick = t;
+            _lastPatrolTick = tick;
         }
     }
 }
@@ -114,23 +140,38 @@ public static class StressLights
 {
     public const float MaxRadius = 4.5f;
 
+    // Orbit shape: radii spread over MinRadius..MinRadius + RadiusSpread (units), speed in rad/s (alternating direction), height in units.
+    // RadiusSlots and RadiusStride spread the lights over the radii without two neighbours sharing one.
+    const float MinRadius = 1.5f;
+    const float RadiusSpread = 3.0f;
+    const int RadiusStride = 5;
+    const int RadiusSlots = 8;
+    const float BaseSpeed = 0.35f;
+    const float SpeedStep = 0.06f;
+    const float BaseHeight = 1.5f;
+    const float HeightSwing = 0.6f;
+    const float HeightRate = 0.8f;
+    const float HeightPhaseStep = 1.3f;
+
     /// <summary>Scene-independent world position (x, height, z) of light <paramref name="index"/> of <paramref name="count"/> at <paramref name="seconds"/>.</summary>
     public static (float X, float Y, float Z) Position(int index, int count, float cx, float cz, float seconds)
     {
         float phase = MathF.PI * 2f * index / Math.Max(1, count);
-        float radius = 1.5f + 3.0f * ((index * 5) % 8) / 7f;           // 1.5 .. 4.5, spread over the lights
-        float speed = (index % 2 == 0 ? 1f : -1f) * (0.35f + 0.06f * index); // rad/s, alternate directions
-        float a = phase + speed * seconds;
-        float y = 1.5f + 0.6f * MathF.Sin(seconds * 0.8f + index * 1.3f);
-        return (cx + MathF.Cos(a) * radius, y, cz + MathF.Sin(a) * radius);
+        float radius = MinRadius + RadiusSpread * ((index * RadiusStride) % RadiusSlots) / (RadiusSlots - 1);
+        float speed = (index % 2 == 0 ? 1f : -1f) * (BaseSpeed + SpeedStep * index);
+        float angle = phase + speed * seconds;
+        float height = BaseHeight + HeightSwing * MathF.Sin(seconds * HeightRate + index * HeightPhaseStep);
+        return (cx + MathF.Cos(angle) * radius, height, cz + MathF.Sin(angle) * radius);
     }
 
-    static readonly (float, float, float)[] Cols =
+    // 0.35 x the first stress set: 8 stacked lights whited the hero out; a torch is (3.2, 1.6, 0.65).
+    static readonly (float, float, float)[] _colours =
     {
         (1.05f, 0.63f, 0.28f), (0.32f, 0.63f, 1.05f), (1.05f, 0.32f, 0.56f), (0.42f, 1.05f, 0.42f),
-        (1.05f, 0.84f, 0.35f), (0.63f, 0.42f, 1.05f), (1.05f, 0.42f, 0.21f), (0.42f, 0.91f, 0.91f), // 0.35 x the first stress set: 8 stacked lights whited the hero out; a torch is (3.2, 1.6, 0.65)
+        (1.05f, 0.84f, 0.35f), (0.63f, 0.42f, 1.05f), (1.05f, 0.42f, 0.21f), (0.42f, 0.91f, 0.91f),
     };
-    public static (float R, float G, float B) Colour(int index) => Cols[index % Cols.Length];
+
+    public static (float R, float G, float B) Colour(int index) => _colours[index % _colours.Length];
 }
 
 /// <summary>Which room a stress run used, as key=value pairs for the summary line, computed from the loaded map so old and new runs are never confused when the room changes.</summary>
@@ -164,15 +205,20 @@ public sealed class RunSummary
         _ms.Add(frameMs); _draw.Add(drawCpuMs); _tick.Add(tickMs); _scene.Add(sceneMs);
     }
 
-    static double Pct(List<double> sorted, double p) => sorted.Count == 0 ? 0 : sorted[Math.Max(0, (int)Math.Ceiling(p * sorted.Count) - 1)];
+    const double Median = 0.5, P95 = 0.95, P99 = 0.99;
+    /// <summary>A dropped frame at 60 Hz (1000 / 60 = 16.67 ms, rounded down so a frame on time is not counted).</summary>
+    const double OverSixtyHertzFrameMs = 16.7;
+
+    /// <summary>Nearest-rank percentile of an ascending list.</summary>
+    static double Percentile(List<double> sorted, double fraction) => sorted.Count == 0 ? 0 : sorted[Math.Max(0, (int)Math.Ceiling(fraction * sorted.Count) - 1)];
 
     public RunResult Compute()
     {
-        int n = _ms.Count;
-        if (n == 0) return new RunResult(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        var s = _ms.OrderBy(x => x).ToList();
-        return new RunResult(n, _ms.Average(), s[^1], Pct(s, 0.5), Pct(s, 0.95), Pct(s, 0.99),
-            _ms.Count(x => x > 16.7), _ms.Count(x => x > 20), _ms.Count(x => x > 33),
+        int frames = _ms.Count;
+        if (frames == 0) return new RunResult(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        var sorted = _ms.OrderBy(ms => ms).ToList();
+        return new RunResult(frames, _ms.Average(), sorted[^1], Percentile(sorted, Median), Percentile(sorted, P95), Percentile(sorted, P99),
+            _ms.Count(ms => ms > OverSixtyHertzFrameMs), _ms.Count(ms => ms > FrameStats.SlowFrameMs), _ms.Count(ms => ms > FrameStats.VerySlowFrameMs),
             _draw.Average(), _draw.Max(), _tick.Average(), _tick.Max(), _scene.Average());
     }
 }

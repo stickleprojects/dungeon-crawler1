@@ -21,7 +21,9 @@ public readonly struct ViewMap
     public int Margin { get; }
     public ViewMap(int backW, int backH, int internalW, int internalH, int shiftX = 0, int shiftY = 0, int margin = 0)
     {
-        ShiftX = shiftX; ShiftY = shiftY; Margin = margin;
+        ShiftX = shiftX;
+        ShiftY = shiftY;
+        Margin = margin;
         Scale = Math.Max(1, Math.Min(backW / internalW, backH / internalH));
         DestX = (backW - internalW * Scale) / 2;
         DestY = (backH - internalH * Scale) / 2;
@@ -33,7 +35,10 @@ public readonly struct ViewMap
 /// <summary>The projection of LookGame (ToScene and Proj) and its inverse for the floor (height 0).</summary>
 public static class Iso
 {
-    const float Cos30 = 0.8660254f, Sin30 = 0.5f, Inv2 = 0.70710678f;
+    // The projection numbers are Camera's, so there is one definition.
+    const float Cos30 = Camera.Cos30, Sin30 = Camera.Sin30, Inv2 = Camera.Inv2;
+    /// <summary>Height step of the view-ray walk in <see cref="ToWorldVisible"/>, in world units; a coarser step can skip a thin wall top.</summary>
+    const float WallScanStepUnits = 0.05f;
 
     public static (float X, float Y) ToInternal(float wx, float y, float wz, float ox, float oy, float ppu)
     {
@@ -49,7 +54,7 @@ public static class Iso
     public static (float X, float Z, bool Wall) ToWorldVisible(float ix, float iy, float ox, float oy, float ppu, Func<int, int, float> heightAt, float maxY)
     {
         float sx = (ix - ox) / ppu;
-        for (float y = maxY; y > 0f; y -= 0.05f)
+        for (float y = maxY; y > 0f; y -= WallScanStepUnits)
         {
             float sz = ((iy - oy) / ppu + y * Cos30) / Sin30;
             float wx = (sx + sz) * Inv2, wz = (sz - sx) * Inv2;
@@ -80,18 +85,40 @@ public static class HitTester
     /// <summary>Each box is grown to at least minSide square around its centre. Enemy beats chest; among equals the nearest centre wins.</summary>
     public static HitBox? Pick(IReadOnlyList<HitBox> boxes, float ix, float iy, float minSide)
     {
-        HitBox? best = null; float bestD = float.MaxValue;
-        foreach (var b in boxes)
+        HitBox? best = null;
+        float bestDistanceSquared = float.MaxValue;
+        foreach (var box in boxes)
         {
-            float cx = b.X + b.W / 2, cy = b.Y + b.H / 2;
-            float hw = Math.Max(b.W, minSide) / 2, hh = Math.Max(b.H, minSide) / 2;
-            if (Math.Abs(ix - cx) > hw || Math.Abs(iy - cy) > hh) continue;
-            float d = (ix - cx) * (ix - cx) + (iy - cy) * (iy - cy);
-            if (best is null || Rank(b.Kind) > Rank(best.Value.Kind) || (Rank(b.Kind) == Rank(best.Value.Kind) && d < bestD)) { best = b; bestD = d; }
+            float centreX = box.X + box.W / 2;
+            float centreY = box.Y + box.H / 2;
+            float halfWidth = Math.Max(box.W, minSide) / 2;
+            float halfHeight = Math.Max(box.H, minSide) / 2;
+            if (Math.Abs(ix - centreX) > halfWidth || Math.Abs(iy - centreY) > halfHeight) continue;
+            float distanceSquared = (ix - centreX) * (ix - centreX) + (iy - centreY) * (iy - centreY);
+            if (best is null || IsBetter(box, distanceSquared, best.Value, bestDistanceSquared))
+            {
+                best = box;
+                bestDistanceSquared = distanceSquared;
+            }
         }
         return best;
     }
-    static int Rank(PickKind k) => k == PickKind.Enemy ? 2 : k == PickKind.Chest ? 1 : 0;
+
+    static bool IsBetter(HitBox box, float distanceSquared, HitBox best, float bestDistanceSquared)
+    {
+        if (Rank(box.Kind) != Rank(best.Kind)) return Rank(box.Kind) > Rank(best.Kind);
+        return distanceSquared < bestDistanceSquared;
+    }
+
+    const int EnemyRank = 2, ChestRank = 1, FloorRank = 0;
+
+    /// <summary>Priority of what a tap hits: an enemy beats a chest, which beats the floor.</summary>
+    static int Rank(PickKind kind) => kind switch
+    {
+        PickKind.Enemy => EnemyRank,
+        PickKind.Chest => ChestRank,
+        _ => FloorRank,
+    };
 }
 
 /// <summary>Cancel: the finger vanished or the app lost focus. Clears the pointer mode and issues no command.</summary>
@@ -103,8 +130,10 @@ public enum PointerPhase { Down, Move, Up, Cancel }
 /// </summary>
 public sealed class PlayInput
 {
-    public const int HoldTicks = 8;      // fireball: held this long = aiming, not a tap
-    public const int RepathTicks = 4;    // melee hold: new MoveTo at most this often
+    /// <summary>Fireball: held this many ticks counts as aiming, not a tap; a smaller value turns quick taps into aims.</summary>
+    public const int HoldTicks = 8;
+    /// <summary>Melee hold: a new MoveTo at most this often (ticks); a smaller value floods Core with commands.</summary>
+    public const int RepathTicks = 4;
 
     readonly Func<int, int, WeaponKind?> _buttonAt;
     readonly Func<int, int, PickResult> _pick;
@@ -112,7 +141,12 @@ public sealed class PlayInput
 
     enum Mode { None, Consumed, MeleeRun, FireballPending, ChestOrEnemyDone }
     Mode _mode = Mode.None;
-    int _downTick, _x, _y, _lastMoveTick; int _lastTileX = int.MinValue, _lastTileZ = int.MinValue;
+    int _downTick;
+    int _x;
+    int _y;
+    int _lastMoveTick;
+    int _lastTileX = int.MinValue;
+    int _lastTileZ = int.MinValue;
     PickResult _downPick;
     bool _moved; // melee hold: the finger moved since the last re-pick (a still finger keeps its world target)
 
@@ -122,78 +156,128 @@ public sealed class PlayInput
     public int AimY => _y;
     public PickResult AimPick { get; private set; }
 
-    public PlayInput(Func<int, int, WeaponKind?> buttonAt, Func<int, int, PickResult> pick) { _buttonAt = buttonAt; _pick = pick; }
+    public PlayInput(Func<int, int, WeaponKind?> buttonAt, Func<int, int, PickResult> pick)
+    {
+        _buttonAt = buttonAt;
+        _pick = pick;
+    }
 
     public void OnPointer(PointerPhase phase, int x, int y) => _events.Enqueue((phase, x, y));
 
     public List<Command> Process(int tick, WeaponKind weapon)
     {
-        var cmds = new List<Command>();
+        var commands = new List<Command>();
         while (_events.Count > 0)
         {
             var (phase, x, y) = _events.Dequeue();
-            switch (phase)
-            {
-                case PointerPhase.Down: Down(tick, x, y, ref weapon, cmds); break;
-                case PointerPhase.Move: _x = x; _y = y; _moved = true; break;
-                case PointerPhase.Cancel: _mode = Mode.None; Aiming = false; break;
-                case PointerPhase.Up: _x = x; _y = y; Up(tick, cmds); break;
-            }
+            HandleEvent(phase, x, y, tick, ref weapon, commands);
         }
-        if (_mode == Mode.MeleeRun) HoldRun(tick, cmds);
-        if (_mode == Mode.FireballPending)
-        {
-            if (tick - _downTick >= HoldTicks) Aiming = true;
-            if (Aiming) AimPick = _pick(_x, _y);
-        }
-        return cmds;
+        if (_mode == Mode.MeleeRun) HoldRun(tick, commands);
+        if (_mode == Mode.FireballPending) UpdateAim(tick);
+        return commands;
     }
 
-    void Down(int tick, int x, int y, ref WeaponKind weapon, List<Command> cmds)
+    void HandleEvent(PointerPhase phase, int x, int y, int tick, ref WeaponKind weapon, List<Command> commands)
     {
-        _x = x; _y = y; _downTick = tick; Aiming = false;
+        switch (phase)
+        {
+            case PointerPhase.Down:
+                Down(tick, x, y, ref weapon, commands);
+                break;
+            case PointerPhase.Move:
+                _x = x;
+                _y = y;
+                _moved = true;
+                break;
+            case PointerPhase.Cancel:
+                _mode = Mode.None;
+                Aiming = false;
+                break;
+            case PointerPhase.Up:
+                _x = x;
+                _y = y;
+                Up(tick, commands);
+                break;
+        }
+    }
+
+    void UpdateAim(int tick)
+    {
+        if (tick - _downTick >= HoldTicks) Aiming = true;
+        if (Aiming) AimPick = _pick(_x, _y);
+    }
+
+    void Down(int tick, int x, int y, ref WeaponKind weapon, List<Command> commands)
+    {
+        _x = x;
+        _y = y;
+        _downTick = tick;
+        Aiming = false;
         var button = _buttonAt(x, y);
         if (button.HasValue)
         {
-            weapon = button.Value; cmds.Add(new SelectWeapon(button.Value)); _mode = Mode.Consumed; return;
-        }
-        _downPick = _pick(x, y);
-        if (_downPick.Kind == PickKind.Chest) { cmds.Add(new OpenChest(_downPick.Id)); _mode = Mode.ChestOrEnemyDone; return; }
-        if (weapon == WeaponKind.Melee)
-        {
-            if (_downPick.Kind == PickKind.Enemy) { cmds.Add(new Attack(_downPick.Id)); _mode = Mode.ChestOrEnemyDone; return; }
-            _mode = Mode.MeleeRun; _lastMoveTick = tick; _moved = false;
-            _lastTileX = (int)Math.Floor(_downPick.X); _lastTileZ = (int)Math.Floor(_downPick.Z);
-            cmds.Add(new MoveTo(new Vec3(_downPick.X, 0f, _downPick.Z)));
+            weapon = button.Value;
+            commands.Add(new SelectWeapon(button.Value));
+            _mode = Mode.Consumed;
             return;
         }
-        _mode = Mode.FireballPending;
+        _downPick = _pick(x, y);
+        if (_downPick.Kind == PickKind.Chest)
+        {
+            commands.Add(new OpenChest(_downPick.Id));
+            _mode = Mode.ChestOrEnemyDone;
+            return;
+        }
+        if (weapon != WeaponKind.Melee)
+        {
+            _mode = Mode.FireballPending;
+            return;
+        }
+        if (_downPick.Kind == PickKind.Enemy)
+        {
+            commands.Add(new Attack(_downPick.Id));
+            _mode = Mode.ChestOrEnemyDone;
+            return;
+        }
+        _mode = Mode.MeleeRun;
+        _lastMoveTick = tick;
+        _moved = false;
+        _lastTileX = (int)Math.Floor(_downPick.X);
+        _lastTileZ = (int)Math.Floor(_downPick.Z);
+        commands.Add(new MoveTo(new Vec3(_downPick.X, 0f, _downPick.Z)));
     }
 
-    void HoldRun(int tick, List<Command> cmds)
+    void HoldRun(int tick, List<Command> commands)
     {
         if (!_moved || tick - _lastMoveTick < RepathTicks) return;
         _moved = false;
-        var p = _pick(_x, _y);
-        int tx = (int)Math.Floor(p.X), tz = (int)Math.Floor(p.Z);
-        if (tx == _lastTileX && tz == _lastTileZ) return;
-        _lastTileX = tx; _lastTileZ = tz; _lastMoveTick = tick;
-        cmds.Add(new MoveTo(new Vec3(p.X, 0f, p.Z)));
+        var picked = _pick(_x, _y);
+        int tileX = (int)Math.Floor(picked.X);
+        int tileZ = (int)Math.Floor(picked.Z);
+        if (tileX == _lastTileX && tileZ == _lastTileZ) return;
+        _lastTileX = tileX;
+        _lastTileZ = tileZ;
+        _lastMoveTick = tick;
+        commands.Add(new MoveTo(new Vec3(picked.X, 0f, picked.Z)));
     }
 
-    void Up(int tick, List<Command> cmds)
+    void Up(int tick, List<Command> commands)
     {
-        if (_mode == Mode.FireballPending)
+        if (_mode == Mode.FireballPending) ReleaseFireball(tick, commands);
+        _mode = Mode.None;
+        Aiming = false;
+    }
+
+    void ReleaseFireball(int tick, List<Command> commands)
+    {
+        bool wasAiming = Aiming || tick - _downTick >= HoldTicks;
+        if (wasAiming)
         {
-            if (Aiming || tick - _downTick >= HoldTicks)
-            {
-                if (_buttonAt(_x, _y) != null) { _mode = Mode.None; Aiming = false; return; } // released over a weapon button: cancel the aim
-                var p = _pick(_x, _y);
-                cmds.Add(p.Kind == PickKind.Enemy ? new Attack(p.Id) : new Attack(new Vec3(p.X, 0f, p.Z)));
-            }
-            else if (_downPick.Kind == PickKind.Enemy) cmds.Add(new Attack(_downPick.Id));
-            else cmds.Add(new MoveTo(new Vec3(_downPick.X, 0f, _downPick.Z)));
+            if (_buttonAt(_x, _y) != null) return; // released over a weapon button: cancel the aim
+            var picked = _pick(_x, _y);
+            commands.Add(picked.Kind == PickKind.Enemy ? new Attack(picked.Id) : new Attack(new Vec3(picked.X, 0f, picked.Z)));
         }
-        _mode = Mode.None; Aiming = false;
+        else if (_downPick.Kind == PickKind.Enemy) commands.Add(new Attack(_downPick.Id));
+        else commands.Add(new MoveTo(new Vec3(_downPick.X, 0f, _downPick.Z)));
     }
 }

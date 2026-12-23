@@ -31,11 +31,11 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--camlog") Game.Client.Options.CamLog = true;
     if (args[i] == "--fps") Game.Client.Options.ShowFps = true;
     if (args[i] == "--no-flicker") Game.Client.Options.NoFlicker = true;
-    if (args[i] == "--internal-height" && i + 1 < args.Length) Game.Client.Options.InternalHeight = Math.Clamp(int.Parse(args[i + 1]), 64, 1080);
+    if (args[i] == "--internal-height" && i + 1 < args.Length) Game.Client.Options.InternalHeight = Math.Clamp(int.Parse(args[i + 1]), Game.Client.Options.MinInternalHeight, Game.Client.Options.MaxInternalHeight);
     if (args[i] == "--stress" && i + 1 < args.Length && Game.Client.StressSpec.TryParse(args[i + 1], out var sp)) Game.Client.Options.Stress = sp;
     if (args[i] == "--map" && i + 1 < args.Length) Game.Client.Options.MapFile = args[i + 1];
     if (args[i] == "--loadadd") Game.Client.Options.LoadAdditive = true;
-    if (args[i] == "--load" && i + 1 < args.Length) Game.Client.Options.StressLoad = Math.Clamp(int.Parse(args[i + 1]), 1, 64);
+    if (args[i] == "--load" && i + 1 < args.Length) Game.Client.Options.StressLoad = Math.Clamp(int.Parse(args[i + 1]), Game.Client.Options.MinStressLoad, Game.Client.Options.MaxStressLoad);
     if (args[i] == "--stress-seconds" && i + 1 < args.Length) Game.Client.Options.StressSeconds = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
     if (args[i] == "--stress-warmup" && i + 1 < args.Length) Game.Client.Options.StressWarmup = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
     if (args[i] == "--density" && i + 1 < args.Length) Game.Client.Options.Density = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
