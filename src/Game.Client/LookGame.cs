@@ -67,7 +67,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         return _cam.Lag(heroPos.X, heroPos.Z);
     }
 
-    static readonly Torch[] NoTorches = Array.Empty<Torch>();
+    static readonly Torch[] _noTorches = Array.Empty<Torch>();
     static Torch[] TorchesOf(LoadedMap map) => map.Objects
         .Where(o => o.Type == MapObjectTypes.Torch)
         .Select(TorchOf)
@@ -83,7 +83,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     // LookGame is the composition root: it creates the real file system here and hands it to the code that reads files.
     readonly IFileSystem _fileSystem = new FileSystem();
     readonly Torch[] _torches;
-    Torch[] ActiveTorches => Options.StressMode ? NoTorches : _torches;
+    Torch[] ActiveTorches => Options.StressMode ? _noTorches : _torches;
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
     readonly Tune _tune = new();
     TuneController _tuneController = null!; // made in LoadContent, in tune mode only

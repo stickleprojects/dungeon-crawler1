@@ -397,7 +397,7 @@ sealed class FramePainter
         return new Color(spriteHeight, lift, (byte)0, FullAlpha);
     }
 
-    static readonly VertexPositionColorTexture[] Quad =
+    static readonly VertexPositionColorTexture[] _quad =
     {
         new(new Vector3(-1, 1, 0), Color.White, new Vector2(0, 0)),
         new(new Vector3(1, 1, 0), Color.White, new Vector2(1, 0)),
@@ -553,7 +553,7 @@ sealed class FramePainter
         for (int pass = 0; pass < Math.Max(1, _stress.HasValue ? _stressLoad : 1); pass++)
         {
             _litEffect.CurrentTechnique.Passes[0].Apply();
-            _graphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, Quad, 0, QuadTriangleCount);
+            _graphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, _quad, 0, QuadTriangleCount);
         }
     }
 
@@ -627,7 +627,7 @@ sealed class FramePainter
         return new Vec3(fireball.Start.X + (fireball.Target.X - fireball.Start.X) * s, FireballTrace.HeightAt(fireball.Start, fireball.Target, fireball.Apex, s), fireball.Start.Z + (fireball.Target.Z - fireball.Start.Z) * s);
     }
 
-    static readonly RasterizerState ScissorRaster = new() { ScissorTestEnable = true, CullMode = CullMode.None };
+    static readonly RasterizerState _scissorRaster = new() { ScissorTestEnable = true, CullMode = CullMode.None };
 
     void Present(RenderTarget2D? target, int targetWidth, int targetHeight)
     {
@@ -639,7 +639,7 @@ sealed class FramePainter
         // The whole target (with its margin) is drawn, shifted by the sub-pixel remainder; the margin is cut off at the visible rectangle.
         var destination = new Rectangle(visible.X + _camera.ShiftX - margin * presentScale, visible.Y + _camera.ShiftY - margin * presentScale, RenderTargetWidth * presentScale, RenderTargetHeight * presentScale);
         if (margin > 0) _graphicsDevice.ScissorRectangle = visible;
-        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, margin > 0 ? ScissorRaster : RasterizerState.CullCounterClockwise);
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, margin > 0 ? _scissorRaster : RasterizerState.CullCounterClockwise);
         _spriteBatch.Draw(_lit, destination, Color.White);
         _spriteBatch.End();
     }
