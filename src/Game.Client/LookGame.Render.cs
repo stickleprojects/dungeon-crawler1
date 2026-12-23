@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using static Game.Client.SceneMetrics;
 
 namespace Game.Client;
 
@@ -214,7 +216,7 @@ public sealed partial class LookGame
     {
         var heroPos = RenderPos(_session.World.Hero);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
-        int bodyHeightPx = (int)BodyHeightPx(Ppu);
+        int bodyHeightPx = (int)SceneMetrics.BodyHeightPx(Ppu);
         var heroRect = new Rectangle(heroFeet.X - (int)(BodyHalfWidthUnits * Ppu), heroFeet.Y - bodyHeightPx - FadeBoxTopPaddingPx, (int)(BodyWidthUnits * Ppu) + FadeBoxWidthPaddingPx, bodyHeightPx + FadeBoxHeightPaddingPx);
         float heroKey = heroPos.X + heroPos.Z + StandingSortOffset;
         for (int i = 0; i < _standingItems.Count; i++)
@@ -543,6 +545,106 @@ public sealed partial class LookGame
     }
 
     static void ReportShot(string path) => Console.WriteLine("SHOT " + path);
+
+    // The move mark: a ring that appears where a move was accepted, grows and fades over MoveMarkTicks.
+    const float MoveMarkTicks = 15f;
+    const float MoveMarkStartRadiusUnits = 0.3f;
+    const float MoveMarkGrowthUnits = 0.35f;
+    static readonly Color _moveMarkColour = new(255, 245, 190);
+
+    // Aim preview, in internal px unless stated.
+    const int RingDotSizePx = 1;
+    const int ArcDotSizePx = 2;
+    const int ArcDotSpacingPx = 6; // the walking (Manhattan) distance between drawn arc dots
+    const int CrossOutlineDotSizePx = 4; // the black outline is drawn first with bigger dots
+    const int CrossDotSizePx = 2;
+    const float InnerSplashRingShare = 0.5f; // the inner landing ring is half the splash radius
+    static readonly Color _arcColour = new(255, 235, 150);
+    static readonly Color _splashRingColour = new(255, 250, 200);
+    static readonly Color _innerSplashRingColour = new(255, 235, 140);
+    static readonly Color _wallHitCrossColour = new(255, 40, 40);
+
+    // ---------------- overlay in internal pixels (after Overlays) ----------------
+
+    void PlayOverlay(float fractionalTick)
+    {
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        float age = fractionalTick - _play.MoveMark.Tick;
+        if (age >= 0 && age < MoveMarkTicks)
+        {
+            var colour = _moveMarkColour * (1f - age / MoveMarkTicks);
+            DrawFloorRing(_play.MoveMark.X, _play.MoveMark.Z, MoveMarkStartRadiusUnits + MoveMarkGrowthUnits * age / MoveMarkTicks, colour);
+        }
+        if (_play.Aiming && _session.World.Hero.IsAlive) DrawAim();
+        _spriteBatch.End();
+    }
+
+    void DrawDot(int x, int y, int size, Color colour) => _spriteBatch.Draw(_pixel, new Rectangle(x - size / 2, y - size / 2, size, size), colour);
+
+    /// <summary>A ring on the floor: a circle of this radius in world units, seen in the isometric view.</summary>
+    void DrawFloorRing(float wx, float wz, float radius, Color colour)
+    {
+        var centre = _cam.Proj(wx, 0, wz);
+        const int dotCount = 32; // enough dots that the ring reads as a smooth ellipse at the largest mark and splash radius
+        for (int i = 0; i < dotCount; i++)
+        {
+            float angle = i * MathF.Tau / dotCount;
+            DrawDot((int)MathF.Round(centre.X + MathF.Cos(angle) * radius * Ppu), (int)MathF.Round(centre.Y + MathF.Sin(angle) * radius * Ppu * Camera.Sin30), RingDotSizePx, colour);
+        }
+    }
+
+    void DrawAim()
+    {
+        var pick = _play.AimPick;
+        Entity? enemy = pick.Kind == PickKind.Enemy ? _session.World.Entities.FirstOrDefault(entity => entity.Id == pick.Id) : null;
+        Vec3 target = enemy != null
+            ? new Vec3(enemy.Pos.X, enemy.Pos.Y + GameConfig.BansheeAimHeight, enemy.Pos.Z)
+            : new Vec3(pick.X, 0f, pick.Z);
+        var preview = _session.World.PreviewFireball(target);
+        DrawAimArc(target, preview);
+        if (preview.Outcome == FireballOutcome.Landed) DrawLandingRings(preview);
+        else DrawWallHitCross(preview);
+    }
+
+    /// <summary>A dotted arc from the launch point to where the fireball ends (a landing or the wall).</summary>
+    void DrawAimArc(Vec3 target, FireballResult preview)
+    {
+        var heroPos = _session.World.Hero.Pos;
+        var from = new Vec3(heroPos.X, GameConfig.FireballLaunchHeight, heroPos.Z);
+        float distance = heroPos.GroundDistanceTo(target);
+        float apex = GameConfig.FireballApex(distance);
+        (int X, int Y) lastDot = (int.MinValue, int.MinValue);
+        const int arcSegments = 80; // enough points that the dot spacing rule below, not the segment length, normally decides where dots fall
+        for (int i = 0; i <= arcSegments; i++)
+        {
+            float s = preview.S * i / arcSegments;
+            var point = _cam.ProjI(from.X + (target.X - from.X) * s, FireballTrace.HeightAt(from, target, apex, s), from.Z + (target.Z - from.Z) * s);
+            if (i != 0 && MathF.Abs(point.X - lastDot.X) + MathF.Abs(point.Y - lastDot.Y) < ArcDotSpacingPx) continue;
+            DrawDot(point.X, point.Y, ArcDotSizePx, _arcColour);
+            lastDot = point;
+        }
+    }
+
+    void DrawLandingRings(FireballResult preview)
+    {
+        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash, _splashRingColour);
+        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash * InnerSplashRingShare, _innerSplashRingColour);
+    }
+
+    /// <summary>A red cross with a black outline where the fireball would hit the wall.</summary>
+    void DrawWallHitCross(FireballResult preview)
+    {
+        var centre = _cam.ProjI(preview.Impact.X, preview.Impact.Y, preview.Impact.Z);
+        const int crossArm = 5; // dots from the centre along each diagonal
+        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, CrossOutlineDotSizePx, Color.Black);
+        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, CrossDotSizePx, _wallHitCrossColour);
+    }
+
+    void DrawCrossDots((int X, int Y) centre, int offset, int dotSize, Color colour)
+    {
+        DrawDot(centre.X + offset, centre.Y + offset, dotSize, colour);
+        DrawDot(centre.X + offset, centre.Y - offset, dotSize, colour);
+    }
 
     // ---------------- tune overlay ----------------
 

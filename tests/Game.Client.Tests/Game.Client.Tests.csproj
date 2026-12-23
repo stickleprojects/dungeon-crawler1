@@ -37,6 +37,9 @@
     <Compile Include="..\..\src\Game.Client\FrameRecorder.cs" Link="FrameRecorder.cs" />
     <Compile Include="..\..\src\Game.Client\JitterRow.cs" Link="JitterRow.cs" />
     <Compile Include="..\..\src\Game.Client\JitterAnalysis.cs" Link="JitterAnalysis.cs" />
+    <Compile Include="..\..\src\Game.Client\SceneMetrics.cs" Link="SceneMetrics.cs" />
+    <Compile Include="..\..\src\Game.Client\PointerState.cs" Link="PointerState.cs" />
+    <Compile Include="..\..\src\Game.Client\PlayController.cs" Link="PlayController.cs" />
     <EmbeddedResource Include="..\..\assets\tiled\*.tmj;..\..\assets\tiled\*.tsx" LogicalName="tiled/%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Game.Client\ShadowCasters.cs" Link="ShadowCasters.cs" />
     <EmbeddedResource Include="..\..\screenshots\reference-room.hash" LogicalName="reference-room.hash" />

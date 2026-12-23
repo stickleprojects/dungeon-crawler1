@@ -4,6 +4,7 @@ using System.Linq;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using static Game.Client.SceneMetrics;
 
 namespace Game.Client;
 
@@ -21,7 +22,6 @@ public sealed partial class LookGame
 
     JitterAnalysis? _jitter; // made on the first trace frame, after that frame is drawn, as the trace file always was
     World NewWorld() => Options.Stress.HasValue ? StressWorld.Create(Options.Stress.Value) : new World(_loadedMap.ToSetup(Rooms.Seed));
-    readonly StressBot _stressBot = new();
 
     void AddStressLights(List<Vector3> positions, List<Vector3> colours, float fractionalTick)
     {

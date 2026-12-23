@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.IO.Abstractions;
 using Game.Core;
@@ -6,6 +7,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
+using static Game.Client.SceneMetrics;
 
 namespace Game.Client;
 
@@ -18,24 +20,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 {
     // ---------------- constants ----------------
 
-    // Heights travel through textures as bytes: units / MaxWallHeightUnits * MaxTexelValue. The shaders decode with "* 4"
-    // (Lit.fx:63, 98, 161; Sprite.fx gets heights already divided by 4 through the sprite tint), so changing MaxWallHeightUnits alone makes every shadow and height wrong.
-    const float MaxWallHeightUnits = 4f;
     const float MaxTexelValue = 255f; // largest value of one 8-bit channel
     const float RoundHalfUp = 0.5f; // added before the byte cast so the cast rounds half up
 
-    // The hero and banshee body box, in world units. The wall fade, the hit boxes and the script targets must agree on it,
-    // or a tap that looks like a hit misses. The two meanings of 0.9 are two names so that changing one cannot move the other.
-    const float BodyHeightUnits = 1.8f;
-    const float BodyWidthUnits = 0.9f;
-    const float BodyHalfWidthUnits = BodyWidthUnits / 2f; // kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2
-    const float BodyHalfHeightUnits = BodyHeightUnits / 2f; // body centre height, for the fade centre and the script targets
-
-    /// <summary>Height of the body box on screen in internal px (it stands on the floor plane, so Cos30 foreshortens it).</summary>
-    static float BodyHeightPx(float ppu) => BodyHeightUnits * ppu * Camera.Cos30;
-
     // Torches hang on the room-side face of their wall tile: half a tile from the tile centre. The light sits a bit further out.
-    const float TileCentreUnits = 0.5f; // map tile corner to tile centre
     const float TorchMountOffsetUnits = 0.5f;
     const float TorchFlameHeightUnits = 1.85f; // above the floor; the flame sprite and the jitter trace window sit here
 
@@ -99,6 +87,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly StepCadence _cadence;
     FrameRecorder _recorder = null!; // made in LoadContent, once the session exists
     Hud _hud = null!;
+    PlayController _play = null!; // made in LoadContent, once the session exists
+    readonly List<PointerState> _touches = new(); // one frame's touches, reused
     /// <summary>Pixels per world unit; the sprite JSON sets it, and the camera holds it.</summary>
     float Ppu => _cam.Ppu;
     // Scales effects whose size is given in pixels (glows, flames) to the sprite scale; set in LoadContent.
@@ -290,6 +280,50 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     // ---------------- simulation ----------------
 
+    bool UseFixedScene => Options.TuneMode || (_shotPrefix != null && Options.PlayScript == null);
+    bool Playing => !UseFixedScene;
+    readonly StressBot _stressBot = new();
+
+    void InitPlay()
+    {
+        if (_shotPrefix == null) TouchPanel.EnableMouseTouchPoint = true;
+        IReadOnlyList<ScriptStep> script = Options.PlayScript != null ? PlayScriptParser.Parse(Options.PlayScript) : Array.Empty<ScriptStep>();
+        _play = new PlayController(_session, _cam, ViewSize, Options.Density, () => Options.SafeBottom, () => _cadence.Alpha, script, RestartPlay, Console.Out,
+            logPointer: Options.LogCommands, logCommands: _shotPrefix != null || Options.LogCommands);
+    }
+
+    void RestartPlay()
+    {
+        _session.Restart();
+        _anim = new Anim(_sheets);
+        _cadence.ResetAccumulator();
+        _play.ResetAfterRestart();
+    }
+
+    (int Width, int Height) ViewSize()
+    {
+        if (_shotPrefix != null) return (_internalWidth * _scale, InternalHeight * _scale);
+        var presentation = GraphicsDevice.PresentationParameters;
+        return (presentation.BackBufferWidth, presentation.BackBufferHeight);
+    }
+
+    /// <summary>Live: hand this frame's touches and the mouse to the play controller.</summary>
+    void PollPointer()
+    {
+        _touches.Clear();
+        foreach (var touch in TouchPanel.GetState()) _touches.Add(new PointerState(touch.Id, PhaseOf(touch.State), (int)touch.Position.X, (int)touch.Position.Y));
+        var mouse = Mouse.GetState();
+        _play.Poll(_touches, mouse.LeftButton == ButtonState.Pressed, mouse.X, mouse.Y);
+    }
+
+    static PointerPhase PhaseOf(TouchLocationState state) => state switch
+    {
+        TouchLocationState.Pressed => PointerPhase.Down,
+        TouchLocationState.Moved => PointerPhase.Move,
+        TouchLocationState.Released => PointerPhase.Up,
+        _ => PointerPhase.Cancel, // Invalid: the touch was cancelled
+    };
+
     /// <summary>Tune mode: a new world stepped to the tick. The anim is replaced first, so the rebuild's events feed the new one.</summary>
     void SetTick(int tick)
     {
@@ -340,16 +374,26 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         if (!UseFixedScene)
         {
-            PlayTick();
+            SubmitPlayCommands();
             return;
         }
         foreach (var command in FixedScene.CommandsAt(_session.World.TickCount)) _session.World.Submit(command);
     }
 
+    void SubmitPlayCommands()
+    {
+        if (!Options.StressMode)
+        {
+            _play.Tick();
+            return;
+        }
+        foreach (var command in _stressBot.Next(_session.World)) _session.World.Submit(command);
+    }
+
     void HandleWorldEvent(WorldEvent worldEvent)
     {
         _anim.OnEvent(worldEvent);
-        if (Playing) PlayEvent(worldEvent);
+        if (Playing) _play.OnWorldEvent(worldEvent);
     }
 
     protected override void Update(GameTime gameTime)
@@ -392,7 +436,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (Options.LogCommands) LogActiveOncePerInterval();
         if (!IsActive)
         {
-            if (Playing) CancelPointer();
+            if (Playing) _play.CancelPointer();
             _cadence.HoldAlpha();
             return;
         }
@@ -496,7 +540,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         long sceneStart = _time.GetTimestamp();
         BuildScene(fractionalTick);
         _recorder.SceneBuilt(ElapsedMs(sceneStart, _time.GetTimestamp()));
-        if (Playing) BuildHitBoxes();
+        if (Playing) _play.BuildHitBoxes();
     }
 
     /// <summary>Colour, normal and height passes, the light pass, then the glows and the aim overlay, all in the low-res targets.</summary>
@@ -514,7 +558,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     void PresentToBackBuffer(PresentationParameters presentation)
     {
         Present(null, presentation.BackBufferWidth, presentation.BackBufferHeight);
-        if (Playing) _hud.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight, _session.World, HeroDead, ChestBanner);
+        if (Playing) _hud.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight, _session.World, _play.HeroDead, _play.ChestBanner);
         if (Options.ShowFps && _recorder.FpsText.Length > 0) DrawFps(presentation.BackBufferWidth);
     }
 
@@ -568,7 +612,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         using (var shotTarget = new RenderTarget2D(GraphicsDevice, shotWidth, shotHeight, false, SurfaceFormat.Color, DepthFormat.None))
         {
             Present(shotTarget, shotWidth, shotHeight);
-            if (Playing) _hud.Draw(shotWidth, shotHeight, _session.World, HeroDead, ChestBanner);
+            if (Playing) _hud.Draw(shotWidth, shotHeight, _session.World, _play.HeroDead, _play.ChestBanner);
             string shotPath = $"{_shotPrefix}-t{_session.ShotClock:D3}{ShotFiles.PngExtension}";
             Save(shotTarget, shotPath);
             ReportShot(shotPath);
