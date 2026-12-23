@@ -14,20 +14,9 @@ namespace Game.Client;
 // the HUD at physical resolution. Core is not touched.
 public sealed partial class LookGame
 {
-    /// <summary>Env DC_LOG=1: print accepted and rejected commands in the live window too (trial aid).</summary>
-    /// <summary>Trial aid: print commands and touch events (desktop DC_LOG=1; Android: intent extra --es log 1, read with adb logcat -s mono-stdout).</summary>
-    public static bool LogCommands = Environment.GetEnvironmentVariable("DC_LOG") == "1";
-    /// <summary>Pixels per dp (Android: Resources.DisplayMetrics.Density; desktop --density). Sizes in dp are multiplied by it.</summary>
-    public static float Density = 1f;
-    /// <summary>--play-script "tick,action,target;...": drives the pointer from a list in screenshot mode (see Program.cs).</summary>
-    public static string? PlayScript;
-    /// <summary>--window w,h: backbuffer size (default 1024 x a whole multiple of the internal height).</summary>
-    public static Point? WindowSize;
-    /// <summary>Android: pixels the HUD keeps clear of the camera cutout and system bars (0 on desktop).</summary>
-    public static int SafeLeft, SafeTop, SafeRight, SafeBottom;
 
-    bool UseDemoScript => TuneMode || (_shotPrefix != null && PlayScript == null);
-    bool Playing => !UseDemoScript;
+    bool UseFixedScene => Options.TuneMode || (_shotPrefix != null && Options.PlayScript == null);
+    bool Playing => !UseFixedScene;
 
     PlayInput _input = null!;
     readonly List<HitBox> _boxes = new();
@@ -42,14 +31,12 @@ public sealed partial class LookGame
     int _touchId = -1; int _lastTx, _lastTy;
     readonly List<(string Name, string Line)> _log = new();
 
-    // layout in dp
-    const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
 
     void InitPlay()
     {
         _input = new PlayInput(ButtonAt, Pick);
         if (_shotPrefix == null) TouchPanel.EnableMouseTouchPoint = true;
-        if (PlayScript != null) ParseScript(PlayScript);
+        if (Options.PlayScript != null) ParseScript(Options.PlayScript);
     }
 
     void RestartPlay()
@@ -67,7 +54,7 @@ public sealed partial class LookGame
         return (pp.BackBufferWidth, pp.BackBufferHeight);
     }
 
-    ViewMap View() { var (w, h) = ViewSize(); return new ViewMap(w, h, _w, TargetH, _shiftX, _shiftY, Margin); }
+    ViewMap View() { var (w, h) = ViewSize(); return new ViewMap(w, h, _w, TargetH, _cam.ShiftX, _cam.ShiftY, Margin); }
 
     // ---------------- pointer ----------------
 
@@ -118,21 +105,22 @@ public sealed partial class LookGame
     void Feed(PointerPhase phase, int x, int y)
     {
         if (phase == PointerPhase.Down && HeroDead && _world.TickCount - _heroDeadTick >= GameConfig.TickRate) { RestartPlay(); return; }
-        if (LogCommands && phase != PointerPhase.Move) { var (vw, vh) = ViewSize(); Console.WriteLine($"PTR {phase} at {x},{y} view {vw}x{vh} density {Density}"); }
+        if (Options.LogCommands && phase != PointerPhase.Move) { var (vw, vh) = ViewSize(); Console.WriteLine($"PTR {phase} at {x},{y} view {vw}x{vh} density {Options.Density}"); }
         _input.OnPointer(phase, x, y);
     }
 
     bool HeroDead => !_world.Hero.IsAlive;
+    bool ChestBanner => _world.TickCount - _chestOpenedTick < 90;
 
     void PlayTick()
     {
-        if (StressMode) { foreach (var c in _bot.Next(_world)) _world.Submit(c); return; }
+        if (Options.StressMode) { foreach (var c in _bot.Next(_world)) _world.Submit(c); return; }
         if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
         foreach (var c in _input.Process(_world.TickCount, _world.Hero.Weapon))
         {
             var r = _world.Submit(c);
             if (c is MoveTo mt && r.Accepted) { _markX = mt.Target.X; _markZ = mt.Target.Z; _markTick = _world.TickCount; }
-            if (_shotPrefix != null || LogCommands) Console.WriteLine($"CMD t={_world.TickCount} {c} -> {(r.Accepted ? "ok" : "rejected: " + r.Reason)}");
+            if (_shotPrefix != null || Options.LogCommands) Console.WriteLine($"CMD t={_world.TickCount} {c} -> {(r.Accepted ? "ok" : "rejected: " + r.Reason)}");
         }
     }
 
@@ -147,8 +135,8 @@ public sealed partial class LookGame
     WeaponKind? ButtonAt(int px, int py)
     {
         var (w, h) = ViewSize();
-        var r = ButtonRects(w, h);
-        for (int i = 0; i < r.Length; i++) if (r[i].Contains(px, py)) return i == 0 ? WeaponKind.Melee : WeaponKind.Fireball;
+        for (int i = 0; i < HudLayout.ButtonCount; i++)
+            if (HudLayout.ButtonRect(i, w, h, Options.Density, Options.SafeBottom).Contains(px, py)) return i == 0 ? WeaponKind.Melee : WeaponKind.Fireball;
         return null;
     }
 
@@ -157,8 +145,8 @@ public sealed partial class LookGame
         var vm = View();
         var (ix, iy) = vm.ToInternal(px, py);
         var map = _world.Map;
-        var (fx, fz, _) = Iso.ToWorldVisible(ix, iy, _ox, _oy, _ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
-        var hit = HitTester.Pick(_boxes, ix, iy, MinHitDp * Density / vm.Scale);
+        var (fx, fz, _) = Iso.ToWorldVisible(ix, iy, _cam.Ox, _cam.Oy, _ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
+        var hit = HitTester.Pick(_boxes, ix, iy, HudLayout.MinHitDp * Options.Density / vm.Scale);
         return hit is { } h ? new PickResult(h.Kind, h.Id, fx, fz) : new PickResult(PickKind.Floor, -1, fx, fz);
     }
 
@@ -166,7 +154,7 @@ public sealed partial class LookGame
     void BuildHitBoxes()
     {
         _boxes.Clear();
-        float bh = 1.8f * _ppu * Cos30;
+        float bh = 1.8f * _ppu * Camera.Cos30;
         foreach (var e in _world.Entities)
         {
             if (e.Kind == EntityKind.Banshee && e.IsAlive)
@@ -178,7 +166,7 @@ public sealed partial class LookGame
             else if (e.Kind == EntityKind.Chest && !e.Opened)
             {
                 var c = ProjI(e.Pos.X, e.Pos.Y, e.Pos.Z);
-                float h = 0.8f * _ppu * Cos30;
+                float h = 0.8f * _ppu * Camera.Cos30;
                 _boxes.Add(new HitBox(PickKind.Chest, e.Id, c.X - 0.5f * _ppu, c.Y - h, _ppu, h));
             }
         }
@@ -225,10 +213,10 @@ public sealed partial class LookGame
         var (w, h) = ViewSize();
         if (target.StartsWith("btn:"))
         {
-            var r = ButtonRects(w, h)[target == "btn:sword" ? 0 : 1];
-            return (r.Center.X, r.Center.Y);
+            var r = HudLayout.ButtonRect(target == "btn:sword" ? 0 : 1, w, h, Options.Density, Options.SafeBottom);
+            return (r.CenterX, r.CenterY);
         }
-        Vector2 ip;
+        (float X, float Y) ip;
         if (target == "banshee" || target == "chest")
         {
             Entity? ent = null;
@@ -273,7 +261,7 @@ public sealed partial class LookGame
         for (int i = 0; i < n; i++)
         {
             float a = i * MathF.Tau / n;
-            Dot((int)MathF.Round(o.X + MathF.Cos(a) * r * _ppu), (int)MathF.Round(o.Y + MathF.Sin(a) * r * _ppu * Sin30), 1, c);
+            Dot((int)MathF.Round(o.X + MathF.Cos(a) * r * _ppu), (int)MathF.Round(o.Y + MathF.Sin(a) * r * _ppu * Camera.Sin30), 1, c);
         }
     }
 
@@ -289,7 +277,7 @@ public sealed partial class LookGame
         float d = h.GroundDistanceTo(target);
         float apex = GameConfig.FireballApex(d);
         // dotted arc from the launch point to where it ends (a landing or the wall)
-        Point last = new(int.MinValue, int.MinValue);
+        (int X, int Y) last = (int.MinValue, int.MinValue);
         const int steps = 80;
         for (int i = 0; i <= steps; i++)
         {
@@ -317,123 +305,5 @@ public sealed partial class LookGame
                 foreach (var (dx, dy) in new[] { (k, k), (k, -k) })
                     Dot(c.X + dx, c.Y + dy, 2, new Color(255, 40, 40));
         }
-    }
-
-    // ---------------- HUD at physical resolution ----------------
-
-    Rectangle[] ButtonRects(int bw, int bh)
-    {
-        int s = (int)MathF.Round(ButtonDp * Density), gap = (int)MathF.Round(ButtonGapDp * Density), bot = (int)MathF.Round(ButtonBottomDp * Density);
-        int total = s * 2 + gap, x0 = (bw - total) / 2, y = bh - SafeBottom - bot - s;
-        return new[] { new Rectangle(x0, y, s, s), new Rectangle(x0 + s + gap, y, s, s) };
-    }
-
-    static readonly string[] SwordIcon =
-    {
-        "..........##",
-        ".........###",
-        "........###.",
-        ".......###..",
-        "......###...",
-        ".....###....",
-        ".o..###.....",
-        "..o###......",
-        "..ooo.......",
-        ".oo.oo......",
-        "oo...o......",
-        "o...........",
-    };
-    static readonly string[] FireballIcon =
-    {
-        "........o...",
-        ".......##o..",
-        "......###...",
-        "....#.###o..",
-        "...#######..",
-        "..###oo####.",
-        ".####ooo###.",
-        ".###ooooo##.",
-        ".###ooooo##.",
-        ".####ooo###.",
-        "..#########.",
-        "....####....",
-    };
-
-    void Icon(string[] bmp, Rectangle box, Color main, Color second)
-    {
-        int sc = Math.Max(1, (box.Width - 8) / 12);
-        int x0 = box.X + (box.Width - 12 * sc) / 2, y0 = box.Y + (box.Height - 12 * sc) / 2;
-        for (int r = 0; r < 12; r++)
-            for (int c = 0; c < 12; c++)
-            {
-                char ch = bmp[r][c];
-                if (ch == '.') continue;
-                _sb.Draw(_pixel, new Rectangle(x0 + c * sc, y0 + r * sc, sc, sc), ch == '#' ? main : second);
-            }
-    }
-
-    void Text(string s, int x, int y, int scale, Color col)
-    {
-        PixelFont.Draw(_sb, _pixel, s, x + scale, y + scale, scale, Color.Black);
-        PixelFont.Draw(_sb, _pixel, s, x, y, scale, col);
-    }
-
-    static int TextW(string s, int scale) => s.Length * PixelFont.W * scale;
-
-    void Bar(Rectangle r, float frac, Color fill)
-    {
-        _sb.Draw(_pixel, new Rectangle(r.X - 2, r.Y - 2, r.Width + 4, r.Height + 4), new Color(0, 0, 0, 200));
-        _sb.Draw(_pixel, r, new Color(50, 20, 20));
-        _sb.Draw(_pixel, new Rectangle(r.X, r.Y, (int)MathF.Round(r.Width * Math.Clamp(frac, 0f, 1f)), r.Height), fill);
-    }
-
-    /// <summary>Weapon buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size.</summary>
-    void DrawHud(int bw, int bh)
-    {
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        int fs = Math.Max(2, (int)MathF.Round(Density * 1.3f));
-        int pad = (int)MathF.Round(8 * Density), barW = (int)MathF.Round(120 * Density), barH = (int)MathF.Round(10 * Density);
-        // weapon buttons
-        var rects = ButtonRects(bw, bh);
-        for (int i = 0; i < 2; i++)
-        {
-            bool sel = (_world.Hero.Weapon == WeaponKind.Melee) == (i == 0);
-            var r = rects[i];
-            _sb.Draw(_pixel, r, new Color(15, 12, 20, 200));
-            int bd = Math.Max(2, (int)MathF.Round(2 * Density));
-            var bc = sel ? new Color(255, 230, 120) : new Color(110, 100, 110);
-            _sb.Draw(_pixel, new Rectangle(r.X, r.Y, r.Width, bd), bc); _sb.Draw(_pixel, new Rectangle(r.X, r.Bottom - bd, r.Width, bd), bc);
-            _sb.Draw(_pixel, new Rectangle(r.X, r.Y, bd, r.Height), bc); _sb.Draw(_pixel, new Rectangle(r.Right - bd, r.Y, bd, r.Height), bc);
-            if (i == 0) Icon(SwordIcon, r, new Color(215, 225, 240), new Color(160, 100, 50));
-            else Icon(FireballIcon, r, new Color(255, 140, 30), new Color(255, 235, 150));
-            if (!sel) _sb.Draw(_pixel, r, new Color(0, 0, 0, 90));
-        }
-        // hero HP top left
-        var hero = _world.Hero;
-        Bar(new Rectangle(pad + SafeLeft, pad + SafeTop, barW, barH), hero.MaxHp > 0 ? (float)hero.Hp / hero.MaxHp : 0, new Color(200, 40, 40));
-        Text($"HP {Math.Max(0, hero.Hp)}/{hero.MaxHp}", pad + SafeLeft, pad + SafeTop + barH + pad / 2, fs, Color.White);
-        // first living banshee top right
-        foreach (var e in _world.Entities)
-            if (e.Kind == EntityKind.Banshee && e.IsAlive)
-            {
-                Bar(new Rectangle(bw - SafeRight - pad - barW, pad + SafeTop, barW, barH), (float)e.Hp / e.MaxHp, new Color(150, 120, 230));
-                string t = $"BANSHEE {e.Hp}/{e.MaxHp}";
-                Text(t, bw - SafeRight - pad - TextW(t, fs), pad + SafeTop + barH + pad / 2, fs, Color.White);
-                break;
-            }
-        if (_world.TickCount - _chestOpenedTick < 90)
-        {
-            string t = "CHEST OPENED";
-            Text(t, (bw - TextW(t, fs)) / 2, pad, fs, new Color(255, 230, 120));
-        }
-        if (HeroDead)
-        {
-            string t = "YOU DIED - TAP TO RESTART";
-            int bs = Math.Max(1, Math.Min(fs * 2, (int)(bw * 0.9f) / (t.Length * PixelFont.W)));
-            int ty = bh / 3, padB = bs * 4;
-            _sb.Draw(_pixel, new Rectangle(0, ty - padB, bw, PixelFont.H * bs + padB * 2), new Color(0, 0, 0, 190));
-            Text(t, (bw - TextW(t, bs)) / 2, ty, bs, new Color(255, 90, 70));
-        }
-        _sb.End();
     }
 }
