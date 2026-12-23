@@ -222,7 +222,7 @@ public class JitterAnalysisTests : IDisposable
         Assert.Equal(PxRect.Empty, Make().TorchWindow(10 * Width, 10 * Height));
     }
 
-    static readonly PxRect Window = new(0, 0, WindowEdge, WindowEdge);
+    static readonly PxRect _window = new(0, 0, WindowEdge, WindowEdge);
 
     /// <summary>A window with a bright band whose left edge is at <paramref name="bandStart"/>.</summary>
     static uint[] Band(int bandStart)
@@ -238,15 +238,15 @@ public class JitterAnalysisTests : IDisposable
     [Fact]
     public void TheFirstWindowHasNoPreviousEdgesToCompareWith()
     {
-        Assert.Equal(0, Make().CountTorchEdgesMoved(Band(WindowEdge / 2), Window));
+        Assert.Equal(0, Make().CountTorchEdgesMoved(Band(WindowEdge / 2), _window));
     }
 
     [Fact]
     public void AnUnchangedWindowMovesNoEdges()
     {
         var analysis = Make();
-        analysis.CountTorchEdgesMoved(Band(WindowEdge / 2), Window);
-        Assert.Equal(0, analysis.CountTorchEdgesMoved(Band(WindowEdge / 2), Window));
+        analysis.CountTorchEdgesMoved(Band(WindowEdge / 2), _window);
+        Assert.Equal(0, analysis.CountTorchEdgesMoved(Band(WindowEdge / 2), _window));
     }
 
     [Fact]
@@ -254,16 +254,16 @@ public class JitterAnalysisTests : IDisposable
     {
         var analysis = Make();
         int bandStart = _any.AnyCount(WindowEdge - 3) + 1;
-        analysis.CountTorchEdgesMoved(Band(bandStart), Window);
+        analysis.CountTorchEdgesMoved(Band(bandStart), _window);
         int rowsExamined = WindowEdge - 1; // the last row has no row below it and is not examined
-        Assert.Equal(2 * rowsExamined, analysis.CountTorchEdgesMoved(Band(bandStart + 1), Window));
+        Assert.Equal(2 * rowsExamined, analysis.CountTorchEdgesMoved(Band(bandStart + 1), _window));
     }
 
     [Fact]
     public void AWindowOfAnotherSizeIsNotComparedWithThePreviousOne()
     {
         var analysis = Make();
-        analysis.CountTorchEdgesMoved(Band(WindowEdge / 2), Window);
+        analysis.CountTorchEdgesMoved(Band(WindowEdge / 2), _window);
         var smaller = new PxRect(0, 0, WindowEdge - 1, WindowEdge);
         Assert.Equal(0, analysis.CountTorchEdgesMoved(new uint[smaller.W * smaller.H], smaller));
     }
@@ -271,7 +271,7 @@ public class JitterAnalysisTests : IDisposable
     [Fact]
     public void PixelsThatDoNotFillTheWindowAreRejectedByName()
     {
-        var thrown = Assert.Throws<ArgumentException>(() => Make().CountTorchEdgesMoved(new uint[WindowEdge * WindowEdge - 1], Window));
+        var thrown = Assert.Throws<ArgumentException>(() => Make().CountTorchEdgesMoved(new uint[WindowEdge * WindowEdge - 1], _window));
         Assert.Equal("pixels", thrown.ParamName);
     }
 

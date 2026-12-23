@@ -11,7 +11,7 @@ sealed class FakeClock : TimeProvider
     /// <summary>A frequency that is not the real one, so a test fails if code assumes Stopwatch.Frequency or milliseconds.</summary>
     public const long TicksPerSecond = 2_000_000;
 
-    DateTimeOffset _utcNow;
+    readonly DateTimeOffset _utcNow;
 
     public FakeClock(DateTimeOffset utcNow) => _utcNow = utcNow;
 

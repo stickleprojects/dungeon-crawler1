@@ -44,10 +44,8 @@ public class TuneControllerTests
     TuneController Make(int startTick = 0, IReadOnlyList<TuneParam>? parameters = null) =>
         new(parameters ?? _parameters, () => ValuesLine, startTick, _files, _clock, _log);
 
-    static TuneKeys Keys(Func<TuneKeys, TuneKeys> set) => set(default);
-
-    static readonly TuneKeys PressRight = new() { RightPressed = true, RightHeld = true };
-    static readonly TuneKeys HoldRight = new() { RightHeld = true };
+    static readonly TuneKeys _pressRight = new() { RightPressed = true, RightHeld = true };
+    static readonly TuneKeys _holdRight = new() { RightHeld = true };
 
     int SelectedIndex(TuneController controller) => controller.OverlayText().Rows.Select((row, index) => (row, index)).Single(pair => pair.row.IsSelected).index;
 
@@ -56,7 +54,7 @@ public class TuneControllerTests
     {
         var controller = Make();
         float start = _parameters[0].Value;
-        controller.Update(PressRight, AnyFrameSeconds);
+        controller.Update(_pressRight, AnyFrameSeconds);
         Assert.Equal(start + AnyStep, _parameters[0].Value, FineStepTolerance);
         controller.Update(new TuneKeys { LeftPressed = true, LeftHeld = true }, AnyFrameSeconds);
         Assert.Equal(start, _parameters[0].Value, FineStepTolerance);
@@ -66,9 +64,9 @@ public class TuneControllerTests
     public void HoldingRightDoesNotRepeatBeforeTheDelayHasPassed()
     {
         var controller = Make();
-        controller.Update(PressRight, AnyFrameSeconds);
+        controller.Update(_pressRight, AnyFrameSeconds);
         float afterPress = _parameters[0].Value;
-        controller.Update(HoldRight, TuneController.KeyRepeatDelaySeconds * _any.AnyFraction());
+        controller.Update(_holdRight, TuneController.KeyRepeatDelaySeconds * _any.AnyFraction());
         Assert.Equal(afterPress, _parameters[0].Value);
     }
 
@@ -76,13 +74,13 @@ public class TuneControllerTests
     public void HoldingRightRepeatsOncePerIntervalAfterTheDelay()
     {
         var controller = Make();
-        controller.Update(PressRight, AnyFrameSeconds);
+        controller.Update(_pressRight, AnyFrameSeconds);
         float afterPress = _parameters[0].Value;
-        controller.Update(HoldRight, TuneController.KeyRepeatDelaySeconds + TuneController.KeyRepeatIntervalSeconds);
+        controller.Update(_holdRight, TuneController.KeyRepeatDelaySeconds + TuneController.KeyRepeatIntervalSeconds);
         Assert.Equal(afterPress + AnyStep, _parameters[0].Value, FineStepTolerance);
-        controller.Update(HoldRight, TuneController.KeyRepeatIntervalSeconds * _any.AnyFraction());
+        controller.Update(_holdRight, TuneController.KeyRepeatIntervalSeconds * _any.AnyFraction());
         Assert.Equal(afterPress + AnyStep, _parameters[0].Value, FineStepTolerance); // not due yet
-        controller.Update(HoldRight, TuneController.KeyRepeatIntervalSeconds);
+        controller.Update(_holdRight, TuneController.KeyRepeatIntervalSeconds);
         Assert.Equal(afterPress + 2 * AnyStep, _parameters[0].Value, FineStepTolerance);
     }
 
@@ -90,12 +88,12 @@ public class TuneControllerTests
     public void ReleasingTheArrowRestartsTheRepeatDelayOnTheNextPress()
     {
         var controller = Make();
-        controller.Update(PressRight, AnyFrameSeconds);
-        controller.Update(HoldRight, TuneController.KeyRepeatDelaySeconds);
+        controller.Update(_pressRight, AnyFrameSeconds);
+        controller.Update(_holdRight, TuneController.KeyRepeatDelaySeconds);
         controller.Update(default, AnyFrameSeconds);
-        controller.Update(PressRight, AnyFrameSeconds);
+        controller.Update(_pressRight, AnyFrameSeconds);
         float afterSecondPress = _parameters[0].Value;
-        controller.Update(HoldRight, TuneController.KeyRepeatDelaySeconds * _any.AnyFraction());
+        controller.Update(_holdRight, TuneController.KeyRepeatDelaySeconds * _any.AnyFraction());
         Assert.Equal(afterSecondPress, _parameters[0].Value);
     }
 
@@ -113,10 +111,10 @@ public class TuneControllerTests
     {
         var controller = Make();
         float start = _parameters[0].Value;
-        controller.Update(PressRight with { ShiftHeld = true }, AnyFrameSeconds);
+        controller.Update(_pressRight with { ShiftHeld = true }, AnyFrameSeconds);
         Assert.Equal(start + AnyStep * TuneController.FineStepMultiplier, _parameters[0].Value, FineStepTolerance);
         _parameters[0].Value = start;
-        controller.Update(PressRight with { CtrlHeld = true }, AnyFrameSeconds);
+        controller.Update(_pressRight with { CtrlHeld = true }, AnyFrameSeconds);
         Assert.Equal(start + AnyStep * TuneController.CoarseStepMultiplier, _parameters[0].Value, FineStepTolerance);
     }
 
@@ -128,7 +126,7 @@ public class TuneControllerTests
         const int steps = 10;
         var drifting = Param("drifting", 0f, step);
         var controller = Make(parameters: new[] { drifting });
-        for (int i = 0; i < steps; i++) controller.Update(PressRight, AnyFrameSeconds);
+        for (int i = 0; i < steps; i++) controller.Update(_pressRight, AnyFrameSeconds);
         Assert.Equal(1f, drifting.Value);
     }
 
@@ -137,7 +135,7 @@ public class TuneControllerTests
     {
         var bounded = Param("bounded", 0f, step: 1f, min: -1f, max: 1f);
         var controller = Make(parameters: new[] { bounded });
-        for (int i = 0; i < ParameterCount; i++) controller.Update(PressRight, AnyFrameSeconds);
+        for (int i = 0; i < ParameterCount; i++) controller.Update(_pressRight, AnyFrameSeconds);
         Assert.Equal(bounded.Max, bounded.Value);
         for (int i = 0; i < 2 * ParameterCount; i++) controller.Update(new TuneKeys { LeftPressed = true, LeftHeld = true }, AnyFrameSeconds);
         Assert.Equal(bounded.Min, bounded.Value);
@@ -168,7 +166,7 @@ public class TuneControllerTests
         var controller = Make();
         controller.Update(new TuneKeys { DownPressed = true }, AnyFrameSeconds);
         var before = _parameters.Select(param => param.Value).ToList();
-        controller.Update(PressRight, AnyFrameSeconds);
+        controller.Update(_pressRight, AnyFrameSeconds);
         for (int i = 0; i < ParameterCount; i++)
         {
             if (i == 1) Assert.NotEqual(before[i], _parameters[i].Value);

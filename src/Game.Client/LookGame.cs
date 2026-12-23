@@ -1,7 +1,5 @@
 using System;
 using System.Linq;
-using System.Collections.Generic;
-using System.IO;
 using System.IO.Abstractions;
 using Game.Core;
 using Microsoft.Xna.Framework;
