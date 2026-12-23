@@ -125,6 +125,50 @@ Each milestone is one or a few small commits that each build. The developer send
 
 Done when: two identical baselines (or the differences listed), plan amended.
 
+### M0 results (done 23 Dec 2026, about 40 minutes)
+
+`origin/main` was still `57fb09b` (full hash `57fb09bf50f3fd34bc901eb341b3320e201ab488`). Baseline kept in `~/.local/share/dungeon-crawler1/lookgame-baseline/57fb09bf50f3fd34bc901eb341b3320e201ab488/`: `run1/` and `run2/` (88 artefact files each, `SHA256SUMS` and a `MANIFEST` in each), `COMPARE.txt`, `CHECKS.txt` (+ `.format`), and a worktree `wt-57fb09b` beside it (detached; `git worktree remove` it when the baseline is no longer needed).
+
+**Run one command:** `tools/verify/lookgame-artefacts.sh baseline 57fb09b` (worktree, build, record twice, compare, A8 and A9; about 4 minutes in all). Other modes: `record <worktree> <outdir>`, `checks <worktree> <outfile>`, `compare <dirA> <dirB>`, `verify <worktree>` (records the worktree and compares with the baseline of its merge-base with `origin/main`; if `src`, `assets` or `tools/tune` changed since the pinned commit and no baseline exists for that merge-base it stops and asks for `baseline <merge-base>`).
+
+**Result: the two baseline runs are identical** (every PNG byte for byte, every text file line for line). **Nothing was dropped as non-deterministic.** Each run is a fresh directory holding only `tools/tune/tune-values.txt`; each runs through `heavy` under `xvfb-run -a -s "-screen 0 1920x1080x24"` with `env -u DC_LOG LC_ALL=C.UTF-8`, `MGFXC_WINE_PATH=$HOME/.winemonogame`, Debug build (0 warnings, 0 errors). The Desktop build takes 25 s; A1 runs in 7 s.
+
+**Exact commands** (prefix `dotnet <worktree>/src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll`, each in its own fresh run directory, `out/` created first):
+
+| Case | Arguments | Files, exit |
+|---|---|---|
+| A1 | `--screenshot out/ref` | 23 PNGs (1024 x 704), 33 stdout lines, exit 0 |
+| A2 | `--screenshot out/dbg --debug-passes --ticks 0,6,30` | 3 shots (1024 x 704) and 9 pass PNGs (256 x 176), exit 0 |
+| A3 | `--screenshot out/play --play-script "<A3_SCRIPT>" --ticks <A3_TICKS>` (below) | 16 PNGs, 113 stdout lines, exit 0 |
+| A4 | `--screenshot out/jt --jitter-trace out/jitter.csv` | `jitter.csv` (482 rows), exit 0 |
+| A5a | `--tune --tune-shot out/tune.png` | `tune.png` and `tune-overlay.png` (1560 x 704), exit 0 |
+| A5b | `--tune --tune-shot out/tune.png --tune-tick 6 --tune-set amb_r=0.3,torches_on=0` | as A5a |
+| A5c | `--tune --tune-shot out/tune.png --tune-values out/values.txt` | `values.txt` is `# tune values ...`, `amb_r=0.3,amb_g=0.2 torches_on=0`, a blank line |
+| A5d | as A5c plus `--tune-set amb_r=0.5` | as A5a |
+| A5e | `--tune --tune-shot out/tune.png --tune-set file` | reads the copied `tools/tune/tune-values.txt` |
+| A6 | `--screenshot out/stress --stress 8:30 --ticks 0,30` | 2 PNGs, exit 0 (runs and is deterministic, so it stays in the gate) |
+| A7 | `--stress 8:30 --stress-warmup 1 --stress-seconds 1` under `heavy --timeout 20` | exit 124 as expected; only the `STRESS_START` line is kept |
+
+The five A5 images all differ from each other (so each option changes the picture); A5 prints only two `SHOT` lines.
+
+**A3 script and ticks** (screenshot clock, which keeps counting across the restart):
+`0,tap,btn:fire;2,tap,floor@3.5,5.5;10,down,floor@3.5,3.5;12,move,floor@4.5,3.5;14,UP,floor@4.5,3.5;16,tap,btn:sword;18,down,floor@6.5,5.5;20,move,floor@7.5,5.5;24,move,floor@8.5,5.5;26,up;28,down,floor@5.5,4.5;29,cancel;30,tap,banshee;31,tap,chest;40,tap,btn:fire;40,tap,banshee;50,down,banshee;60,up,banshee;430,tap,floor@5.5,4.5;430,tap,btn:fire;434,tap,banshee;480,tap,banshee;526,tap,banshee;572,tap,banshee;620,tap,chest`
+with `--ticks 0,14,31,41,50,60,91,150,397,399,430,431,440,484,576,640`. It covers every action (`tap`, `down`, `move`, `up`, `cancel`, `UP` in upper case), every target kind (`banshee`, `chest`, `floor@x,z`, `btn:sword`, `btn:fire`, and an empty target after `26,up` and `29,cancel`), two steps on one tick (40 and 430), a held fireball aim (50 to 60), a melee hold-and-drag run (18 to 26), the hero's death and, after it, a restart tap with a further step on the same tick (430). The log has no "target not found" line (the script checks this on every run and fails if one appears).
+- **The reference map has two banshees:** `e2` from the start and `e3`, which appears at about tick 64 (the reference map has one `banshee` object; I did not trace where the second comes from, only that it is deterministic). An idle hero is killed at tick 261 (world 1 here dies at 398 because he fights first).
+- **World 1:** `e2` dies at tick 91; the hero dies at tick 398 (`EntityDied e=0`).
+- **World 2** (after the restart tap at clock 430): `e2` dies at world tick 54 = clock 484; **the last banshee `e3` dies at world tick 146 = clock 576.** Event lines print the world's own tick (`EVENT t=` restarts at 0), `SCRIPT` lines and `--ticks` use the clock. The D1 runtime check therefore uses clock 576: a `banshee` target at any clock after 576 (for example `618,tap,banshee`, which I tried) prints "target not found", and that is the line that becomes a throw.
+- Two steps on one tick print both `SCRIPT` lines first, then the `CMD` lines from the next tick's `Process`.
+
+**Renderer:** `llvmpipe (LLVM 22.1.2, 256 bits)`, Mesa 26.2.4, OpenGL 4.6 compatibility profile, not accelerated (`glxinfo -B` under the same xvfb). `dotnet --version` 10.0.116. PNG sizes: screenshots 1024 x 704 (`scale=4`, `_w` 256), tune images 1560 x 704, debug passes 256 x 176. The tune log's last values line has no duplicate names (re-checked, D11 passes today).
+
+**A8 at the baseline:** Game.Core.Tests 118 passed; Game.Client.Tests 87 passed; Client line coverage 98.66% (branch 95.07%, method 94.68%).
+
+**A9 at the baseline: `main` is not format-clean.** `dotnet format DungeonCrawler.sln --verify-no-changes` exits 2 with 52 `WHITESPACE` errors in 9 files (`src/Game.Client/LookGame.cs` 3, `Sheets.cs` 4, `src/Game.Core/TiledMap.cs` 3, `TileMap.cs` 5, `World.cs` 14, and four test files) plus 76 IDE0005, IDE0052 and IDE1006 warnings. The solution loads (it includes `Game.Android`). `LookGame.cs` is one of the files this work touches, so a whole-solution pass is impossible: after each milestone the check is that the sorted error and warning lines (full baseline list in `CHECKS.txt.format`, paths relative to the worktree) contain **no line that is new**; the three `LookGame.cs` whitespace errors stay unless a milestone rewrites those lines, and the PR says so. The script's `checks` mode writes this list for any worktree.
+
+**Other findings:**
+- `heavy` exit 75 (refused) aborts the script with the stderr text; exit codes other than the expected one abort it with the last stderr lines. Stderr is kept as `stderr.log` but never compared.
+- Not covered by this baseline, as the plan already says: the live loop, live `R` restart, `--fps`, `--camlog`, `DC_LOG`, timings, Android.
+
 ### M1a Names and shape (1.5 h)
 
 - Field and local names from finding 8, **all** of them (the lists in findings 8 and 12 are examples, not limits); `_ppu` becomes `Ppu`, `_stressInfo` becomes `StressInfoText()`; `_frames` split into `_liveLogFrames` (Update, live only) and `_tuneFrames` (Draw, tune only): today the two uses never run in the same mode, so splitting cannot change either count.
