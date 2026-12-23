@@ -11,4 +11,4 @@
 - [ ] `docs/testing-guidance.md`: each test states how it would break; no values chosen that the test does not care about
 
 ## Not verified, and why
-(for example the Android build or a phone timing; write "nothing" if everything was run)
+(name the exact step not run and why, for example a real-device frame time; the Android build and the virtual phone (AVD `S24`) can be run here, so do not list "Android" as untestable; write "nothing" if everything was run)

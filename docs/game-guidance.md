@@ -30,6 +30,6 @@ Rules that apply to this project only. `CLAUDE.md` imports this file and the cod
 - The decision log is `DECISIONS.md` and the backlog is `ROADMAP.md`. Update README, ROADMAP and DECISIONS in the same PR as the change.
 - Design decisions are Kieron's: ask him.
 - **Check before you build:** fetch and read `git log origin/main` (PR #8 duplicated step 3).
-- **State what you did not verify** (the Android build, a phone timing) in the PR, with the reason.
+- **State what you did not verify** in the PR, with the reason. Android is testable here: build it (`dotnet build src/Game.Android -p:EmbedAssembliesIntoApk=true`) and run it on the virtual phone (AVD `S24`, headless; see `tools/emulator-scroll-check.sh`). Do not write "Android cannot be tested"; say exactly which Android step you did not run (for example a real-device frame time) and why.
 - **Known debt:** the hand-rolled argument parser in `Program.cs`. Do not extend it; replace it with a NuGet package.
 - Sub-agents send the parent session a status update at each milestone and at least every 15 minutes: what is done, what is next, the time left.
