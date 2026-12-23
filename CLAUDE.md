@@ -23,6 +23,6 @@ If unsure, put it in `private/` and ask. A written description of a copyrighted 
 
 ## Project basics
 
-- The brief is `PROMPT.md`; running decisions are in `DECISIONS.md`; the overview is `README.md`.
+- The brief is `PROMPT.md`; running decisions are in `DECISIONS.md` (older ones in `docs/archive/`); dated reports are in `docs/`; the overview is `README.md`.
 - Units: 1 world unit = one floor tile. Use units, not feet or metres, when talking about sizes.
 - Core (`src/Game.Core`) has no MonoGame and no wall-clock; run its tests after every change to it.

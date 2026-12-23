@@ -18,7 +18,7 @@ public sealed class TuneParam
 
 /// <summary>
 /// All look parameters in one place. LookGame reads them every frame (normal mode just never changes them,
-/// so the defaults are the look). Names are the machine-readable keys listed in DECISIONS.md.
+/// so the defaults are the look). Names are the machine-readable keys listed in docs/archive/DECISIONS-to-2026-12-23.md.
 /// </summary>
 public sealed class Tune
 {

@@ -1,30 +1,31 @@
 # Roadmap
 
-Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in `DECISIONS.md`. Nothing here is committed to: Kieron decides what goes ahead (23 Dec 2026). Units are world units (1 = one floor tile).
+Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in `DECISIONS.md` (older ones in `docs/archive/`). Nothing here is committed to: Kieron decides what goes ahead. Units are world units (1 = one floor tile). Last updated 23 Dec 2026.
 
-## Done: milestone 5, the stress test (23 Dec 2026)
-- Driver, stress mode and phone runs are done; 60 fps holds at height 176 with 8 lights and 30 enemies. Report: `MILESTONE5.md`. Go/no-go is Kieron's decision.
-- Open from it: 264 and 352 runs, trying 16 shadow casters, a boss (own shadow radius row in `ShadowCasters.RadiusOf`; sprite rendered bigger from the 3D model, not an enlarged bitmap; Core reach and hit points).
+Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lights and 30 enemies); report in `docs/performance-s24fe-2026-12-23.md`.
 
-## Soon: small fixes after milestone 5
-- Restart button in the HUD, away from the weapon buttons.
-- Android app category "game" so the launcher files it with games (it currently lands in "utilities").
-- Redraw the fireball icon so it reads as a flame; add a cooldown indicator on the weapon buttons; a clear sign that a hold has switched to aiming.
-- Balance: the banshee is very deadly when the hero stands still (the hero died within about 12 s in emulator runs). Tuning decision.
-- Aim dots are 2 internal px, about 12 phone px: check on the phone whether they look coarse.
-- Pending phone checks: reverse landscape rotation, the real cutout and gesture-bar sizes, tap and hold feel, other phones and Android versions.
+## Now
+- Nothing in progress; tidy step 2 and the Tiled tileset (`tools/tiled`, `assets/tiled/sample-room.tmj`) are merged. Kieron to open `assets/tiled/` in Tiled and check the sample looks right.
 
-## Level data: Tiled maps
-- Author rooms in Tiled and export JSON. One tile layer for wall heights (tiles carry a `height` property), one object layer for hero start, banshees, chest and torches (with the direction each faces). Replaces the hard-coded rows and torch list.
-- A small loader in Core using the built-in JSON support: builds a `TileMap` plus spawn list, so Core stays free of MonoGame and no new dependency is needed.
-- Check bigger maps for CPU cost (every tile is visited each frame) before relying on them; I expect 50 by 50 to be fine, but it is unmeasured.
+## Next
+- Tidy step 3: entity and item type tables in data (with a `look` id only), a Tiled map loader in Core (reads `.tmj`: `walls` layer heights, `objects` layer spawns, positions divided by 10), equipment slots in the state hash.
+- Replace the hard-coded room and torch list with the loaded map; check 50 by 50 maps for CPU cost first (every tile is visited each frame; unmeasured).
+- Our own Blender sources for tiles: swap the `model` paths in `tools/tiled/tileset.json` (walls and floor are still procedural).
+- Small fixes: restart button in the HUD, away from the weapon buttons; Android app category "game" (it lands in "utilities").
+- Small fixes: redraw the fireball icon as a flame; cooldown indicator on the weapon buttons; a clear sign that a hold has switched to aiming.
+- Balance: the banshee is very deadly when the hero stands still (hero died in about 12 s in emulator runs). Tuning decision for Kieron.
+- Phone checks: aim dots (2 internal px, about 12 phone px: too coarse?), reverse landscape rotation, real cutout and gesture-bar sizes, tap and hold feel, other phones and Android versions.
 
-## Later options
-- **Driver, client level:** the same vocabulary through the real pointer path (project the entity to screen, real hit testing). Replaces tick-and-coordinate `--play-script` lists. NPC-friendly: conditions, not tick numbers.
-- **Floating text and pixel font:** hit numbers and pickup messages anchored to the world position of the event, drawn into the low-res scene with a 1 px shadow. A ready-made pixel font needs a licence check first (public repo).
+## Later
+- **Layered equipment looks:** body, armour and weapon as sprite layers in the same frame grid, each with colour, normal and height passes. Needs a spike first (height compositing, weapon alignment per frame, ideally rendered from the same 3D model by `tools/sprites`).
+- **Stress follow-ups:** 264 and 352 runs; try 16 shadow casters.
+- **Boss:** own radius row in `ShadowCasters.RadiusOf`; sprite rendered bigger from the 3D model, not an enlarged bitmap; Core reach and hit points.
+- **Driver, client level:** the same vocabulary through the real pointer path (project the entity to screen, real hit testing). Replaces tick-and-coordinate `--play-script` lists; conditions, not tick numbers.
+- **Floating text and pixel font:** hit numbers and pickup messages at the event's world position, drawn into the low-res scene with a 1 px shadow. A ready-made pixel font needs a licence check first (public repo).
 - **Sound:** not started.
-- **NPCs that walk around:** the driver and the Tiled spawn objects are meant to make these testable.
-- **Zoom:** keep both 264 and 352 as options (default 176). Decide once more graphics exist and tap sizes are tested on the phone.
-- **MonoGame.Extended:** not adopted. Its tilemap renderer is flat 2D and our look comes from our own lit renderer; the sprite animation and fonts we already have. Worth a small spike (Android, our MonoGame and .NET versions) only if camera helpers, collision shapes or bitmap fonts become the bottleneck. Needs Kieron's approval as a dependency.
+- **NPCs that walk around:** the driver and Tiled spawn objects are meant to make these testable.
+- **Zoom:** keep 264 and 352 as options (default 176); decide once more graphics exist and tap sizes are tested on the phone.
+- **MonoGame.Extended:** not adopted (flat 2D tilemaps do not fit our lit renderer). Spike only if camera helpers, collision shapes or bitmap fonts become the bottleneck; needs Kieron's approval as a dependency.
 - **Banshee art:** the stand-in ghost is parked.
-- **iOS:** later; needs a Mac.
+- **Tests and pipelines:** no CI yet.
+- **iOS:** needs a Mac.
