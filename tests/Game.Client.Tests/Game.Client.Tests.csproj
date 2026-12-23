@@ -18,6 +18,8 @@
     <Compile Include="..\..\src\Game.Client\FrameStats.cs" Link="FrameStats.cs" />
     <Compile Include="..\..\src\Game.Client\Stress.cs" Link="Stress.cs" />
     <Compile Include="..\..\src\Game.Client\ShadowCasters.cs" Link="ShadowCasters.cs" />
+    <Compile Include="..\..\src\Game.Client\RoomMap.cs" Link="RoomMap.cs" />
+    <EmbeddedResource Include="..\..\assets\tiled\sample-room.tmj" LogicalName="sample-room.tmj" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
   </ItemGroup>
 </Project>

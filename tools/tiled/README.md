@@ -9,7 +9,7 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 ## Map conventions
 
 - Isometric map, 20 x 10 px grid (the game's 2:1 diamond at 14 px per world unit). One map cell is one world unit; map x is world x, map y is world z.
-- Tile layer `walls`: wall tiles; an empty cell is floor (height 0). Tile layer `floor` is looks only (the future loader ignores it).
+- Tile layer `walls`: wall tiles; an empty cell is floor (height 0). Tile layer `floor` is looks only (the loader ignores it).
 - Object layer `objects`: tile objects. In an isometric map Tiled stores object x and y in tiles times the grid height (10), so world position = value / 10. The object's bottom centre is its ground point.
 - `height` to `TileMap.FromRows` legend: 0 `.`, 0.5 `l`, 1 `m`, 2 `#`, 3 `H`, 6 `T` (the legend letters are listed per tile in the manifest).
 
@@ -35,3 +35,7 @@ To use our own art, change the `model` path. Names, ids and heights do not chang
 ## Licences
 
 Every tile with a `model` needs an `origin` (for example `ours`, `KayKit Dungeon Remastered, CC0`, `KayKit-derived`) and, if it is third-party or derived, a `license_file`; the build stops on a missing model or licence file and warns when a third-party tile has none. Keep the licence file next to any third-party source model. Derived-from-KayKit art stays public only while its licence file ships with it; anything whose licence is unclear goes to `private/` (see `CLAUDE.md`). The chest and torch currently come from KayKit (CC0, `assets/dungeon/KayKit_Dungeon_License.txt`); everything else is ours.
+
+## In the game
+
+`Game.Core/TiledMap.cs` loads the map; the game embeds `sample-room.tmj` at build time, so edit it in Tiled and rebuild. `DC_MAP=/path/to/room.tmj` loads another file at start-up. The game shows both banshees in play; the scripted runs (`--screenshot`, `--tune`) keep only the first so the reference scene stays the same.

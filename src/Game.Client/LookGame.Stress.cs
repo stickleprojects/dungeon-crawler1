@@ -80,7 +80,7 @@ public sealed partial class LookGame
         _stressLast = now; _tickMsAcc = 0;
     }
 
-    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp) : FixedScene.CreateWorld();
+    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp) : FixedScene.CreateWorld(UseFixedScene ? 1 : int.MaxValue);
     readonly StressBot _bot = new();
 
     void AddStressLights(List<Vector3> pos, List<Vector3> col, float tickF)
