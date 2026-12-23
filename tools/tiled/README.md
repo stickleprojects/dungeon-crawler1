@@ -4,8 +4,8 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
 - `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
-- `sample-room.tmj`: the room the live game plays on (hero, chest, two banshees, three torches).
-- `reference-room.tmj`: the same room with one banshee and two torches: the layout the screenshots and `--tune` use. Any `.tmj` in this folder is built into the game and can be chosen with `--map <file or path>`.
+- `sample-room.tmj`: the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
+- `reference-room.tmj`: the screenshot map (`Rooms.ScreenshotMap`): what screenshots, `--tune` and timing runs use, and what particular lighting or enemy-count set-ups go in. Its layout is pinned by a test (it matches the old hard-coded room, so screenshots stay byte-identical); change it only on purpose. Any `.tmj` in this folder is built into the game and can be chosen with `--map <file or path>`.
 
 ## Map conventions
 
@@ -39,4 +39,4 @@ Every tile with a `model` needs an `origin` (for example `ours`, `KayKit Dungeon
 
 ## In the game
 
-`Game.Core/TiledMap.cs` loads the map; the game embeds every `.tmj` in this folder at build time, so edit in Tiled and rebuild. `--map room.tmj` picks a built-in map by name; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `sample-room.tmj` (both banshees); screenshots and `--tune` use `reference-room.tmj` (one banshee) so the reference scene stays the same.
+`Game.Core/TiledMap.cs` loads the map; the game embeds every `.tmj` in this folder at build time, so edit in Tiled and rebuild. `--map room.tmj` picks a built-in map by name; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `sample-room.tmj`; screenshots and `--tune` use `reference-room.tmj`.

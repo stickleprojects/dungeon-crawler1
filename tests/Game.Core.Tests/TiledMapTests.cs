@@ -8,52 +8,6 @@ namespace Game.Core.Tests;
 
 public class TiledMapTests
 {
-    static string TiledDir()
-    {
-        var d = new DirectoryInfo(AppContext.BaseDirectory);
-        while (d != null && !Directory.Exists(Path.Combine(d.FullName, "assets", "tiled"))) d = d.Parent;
-        return Path.Combine(d!.FullName, "assets", "tiled");
-    }
-
-    static LoadedMap LoadSample()
-    {
-        string dir = TiledDir();
-        return TiledMap.Parse(File.ReadAllText(Path.Combine(dir, "sample-room.tmj")), src => File.ReadAllText(Path.Combine(dir, src)));
-    }
-
-    [Fact]
-    public void SampleRoom_WallHeightsAndFloor()
-    {
-        var m = LoadSample().Map;
-        Assert.Equal(14, m.Width);
-        Assert.Equal(11, m.Depth);
-        Assert.Equal(3f, m.HeightAt(0, 0));   // gid 8 = the 3.0 wall
-        Assert.True(m.IsFloor(1, 1));
-        Assert.Equal(99f, m.HeightAt(-1, 0));
-    }
-
-    [Fact]
-    public void SampleRoom_ObjectsAreInWorldUnits()
-    {
-        var placed = LoadSample().Objects;
-        var hero = placed.Single(s => s.Type == "hero_start");
-        Assert.Equal(5.5f, hero.Pos.X, 3);
-        Assert.Equal(4.5f, hero.Pos.Z, 3);
-        Assert.Equal(2, placed.Count(s => s.Type == "banshee"));
-        Assert.Equal(3, placed.Count(s => s.Type == "torch"));
-        Assert.Equal(new[] { Facing.South, Facing.East, Facing.South }, placed.Where(s => s.Type == "torch").Select(s => s.Facing).ToArray());
-    }
-
-    [Fact]
-    public void SampleRoom_BuildsAWorldThatRuns()
-    {
-        var w = new World(LoadSample().ToSetup(7));
-        Assert.Equal(4, w.Entities.Count);
-        Assert.True(w.Map.IsFloor(w.Hero.Pos.TileX, w.Hero.Pos.TileZ));
-        for (int i = 0; i < 30; i++) w.Tick();
-        Assert.Equal(30, w.TickCount);
-    }
-
     const string Tsx = """
         <tileset><tile id="0" type="hero_start"/><tile id="1"><properties><property name="height" type="float" value="2.5"/></properties></tile>
         <tile id="2" type="torch"><properties><property name="facing" value="W"/></properties></tile></tileset>

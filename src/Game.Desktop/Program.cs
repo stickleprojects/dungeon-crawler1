@@ -14,7 +14,7 @@ using System;
 //   --tune                  live tuning mode: frozen scene, parameter overlay (keys in docs/archive/DECISIONS-to-2026-12-23.md)
 //   --stress L:E            stress run: L moving lights (0..8), E enemies (0..60) in a 30x30 room, hero immortal and driven by a bot; prints STRESS_SUMMARY after the run (needs --fps or DC_LOG=1 to see FRAMES lines)
 //   --stress-size N         with --stress: side of the square room (at least 30; default 30)
-//   --map <file>            the Tiled map to play on (a .tmj in assets/tiled; default: reference-room for screenshots and --tune, sample-room otherwise)
+//   --map <file>            the Tiled map to play on (a .tmj in assets/tiled; default: the screenshot map for screenshots and --tune, the live map otherwise)
 //   --load N / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe); measured seconds (60); warm-up seconds (5)
 string? shot = null;
 bool passes = false;

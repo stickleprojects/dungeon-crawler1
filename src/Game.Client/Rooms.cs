@@ -10,8 +10,8 @@ namespace Game.Client;
 /// </summary>
 public static class Rooms
 {
-    /// <summary>Default maps per mode (data, not code paths): screenshots and tuning, and live play.</summary>
-    public const string ReferenceMapDefault = "reference-room.tmj", PlayMapDefault = "sample-room.tmj";
+    /// <summary>The map files by purpose (data, not code paths): `ScreenshotMap` is what screenshots and `--tune` play on (its content is pinned, since the reference look and performance runs depend on it); `LiveMap` is what live play uses and is edited freely.</summary>
+    public const string ScreenshotMap = "reference-room.tmj", LiveMap = "sample-room.tmj";
 
     /// <summary>The world seed for runs on a loaded map.</summary>
     public const ulong Seed = 7;

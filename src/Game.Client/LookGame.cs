@@ -72,7 +72,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
         _shotPrefix = shotPrefix; _debugPasses = debugPasses;
-        _loaded = Rooms.Load(Options.MapFile ?? (UseFixedScene ? Rooms.ReferenceMapDefault : Rooms.PlayMapDefault));
+        _loaded = Rooms.Load(Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap));
         _torches = TorchesOf(_loaded);
         // Screenshots keep the old 1024-wide window (reference images). A live desktop window gets the phone's shape (2340 x 1080
         // = 390 internal px wide at height 176), so it shows the same amount of room as the phone and not a narrower, more zoomed view.
