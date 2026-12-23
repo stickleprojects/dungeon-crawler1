@@ -464,23 +464,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     void PlaceCamera()
     {
-        var (focusX, focusZ) = Smooth ? SmoothCameraFocus() : LegacyCameraFocus();
+        var (focusX, focusZ) = Smooth ? SmoothCameraFocus() : CameraFollow.LegacyFocus(_session.World.Hero.Pos, _session.World.Entities, FocusOverride());
         _cam.Place(focusX, focusZ, Smooth && !Options.NoSubpixel);
-    }
-
-    /// <summary>The old look: the midpoint between the hero and the first banshee, or the --focus override.</summary>
-    (float X, float Z) LegacyCameraFocus()
-    {
-        if (Options.FocusOverride.HasValue) return (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y);
-        var hero = _session.World.Hero.Pos;
-        Vec3 other = hero;
-        foreach (var entity in _session.World.Entities)
-        {
-            if (entity.Kind != EntityKind.Banshee) continue;
-            other = entity.Pos;
-            break;
-        }
-        return ((hero.X + other.X) / 2, (hero.Z + other.Z) / 2);
     }
 
     /// <summary>
@@ -490,19 +475,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     (float X, float Z) SmoothCameraFocus()
     {
         var heroPos = RenderPos(_session.World.Hero);
-        bool bansheeAlive = false;
-        Entity? banshee = null;
-        foreach (var entity in _session.World.Entities)
-        {
-            if (entity.Kind != EntityKind.Banshee) continue;
-            banshee = entity;
-            bansheeAlive = entity.IsAlive;
-            break;
-        }
-        var leanTarget = banshee != null ? RenderPos(banshee) : heroPos;
-        (float, float)? focusOverride = Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null;
-        return _cam.SmoothFocus(heroPos.X, heroPos.Z, banshee != null, bansheeAlive, leanTarget.X, leanTarget.Z, _frameSeconds, Options.EnemyBias, Options.CamTau, focusOverride);
+        var lean = CameraFollow.LeanInputsOf(_session.World.Entities, heroPos, RenderPos);
+        return _cam.SmoothFocus(heroPos.X, heroPos.Z, lean.HasEnemy, lean.EnemyAlive, lean.EnemyX, lean.EnemyZ, _frameSeconds, Options.EnemyBias, Options.CamTau, FocusOverride());
     }
+
+    static (float X, float Z)? FocusOverride() => Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null;
 
     protected override void Draw(GameTime gameTime)
     {
