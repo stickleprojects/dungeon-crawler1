@@ -27,43 +27,29 @@ public readonly record struct StressSpec(int Lights, int Enemies)
     }
 }
 
-/// <summary>The purpose-made stress room: 30 by 30 tiles, high wall border, pillars every 6 tiles and a few low walls.</summary>
+/// <summary>
+/// The stress room, loaded from `stress-room.tmj` (see <see cref="Rooms.StressMap"/>): the walls, the hero start, the one chest and the
+/// bot's patrol points (`patrol_point` objects, in file order). The spec supplies the number of enemies and the seeded ring places them.
+/// </summary>
 public static class StressWorld
 {
-    public const int Size = 30;
-    public static readonly Vec3 HeroStart = new(14.5f, 0f, 14.5f);
     public const ulong Seed = 11;
-    /// <summary>The one chest (Core's WorldSetup takes at most one): 3 tiles north of the hero start, in the enemy ring so it is in view, off the patrol line.</summary>
-    public static readonly Vec3 ChestPos = new(14.5f, 0f, 11.5f);
 
-    /// <summary>The room; <paramref name="size"/> (at least 30) only makes it bigger: the start, patrol and chest stay where they are, so a larger map isolates the per-tile cost.</summary>
-    public static TileMap CreateMap(int size = Size)
-    {
-        size = Math.Max(Size, size);
-        var h = new float[size * size];
-        for (int z = 0; z < size; z++)
-            for (int x = 0; x < size; x++)
-            {
-                bool border = x == 0 || z == 0 || x == size - 1 || z == size - 1;
-                bool pillar = x % 6 == 3 && z % 6 == 3 && !(Math.Abs(x - 14) <= 1 && Math.Abs(z - 14) <= 1);
-                bool low = z == 18 && x >= 10 && x <= 13 || x == 20 && z >= 10 && z <= 12;
-                h[z * size + x] = border ? 3f : pillar ? 2f : low ? 1f : 0f;
-            }
-        return new TileMap(size, size, h);
-    }
+    /// <summary>The loaded room (Core's WorldSetup takes at most one chest, so the map has one).</summary>
+    public static LoadedMap Room => _room ??= Rooms.Load(Rooms.StressMap);
+    static LoadedMap? _room;
 
-    /// <summary>Open floor the hero walks round, about 8 to 13 tiles apart.</summary>
-    public static readonly Vec3[] Patrol =
-    {
-        new(7.5f, 0, 7.5f), new(12.5f, 0, 4.5f), new(22.5f, 0, 7.5f), new(25.5f, 0, 14.5f), new(22.5f, 0, 22.5f),
-        new(14.5f, 0, 25.5f), new(7.5f, 0, 22.5f), new(4.5f, 0, 14.5f), new(14.5f, 0, 14.5f),
-    };
+    public static TileMap Map => Room.Map;
+    public static Vec3 HeroStart => Room.Objects.First(o => o.Type == MapObjectTypes.HeroStart).Pos;
+    public static Vec3 ChestPos => Room.Objects.First(o => o.Type == MapObjectTypes.Chest).Pos;
+    /// <summary>Open floor the hero walks round, in the order of the map file.</summary>
+    public static IReadOnlyList<Vec3> Patrol => Room.Objects.Where(o => o.Type == MapObjectTypes.PatrolPoint).Select(o => o.Pos).ToList();
 
     /// <summary>Enemy start points: unique floor tiles in a ring 2.5 to 6.5 tiles round the hero (wider if that is full), repeatable from the seed.</summary>
-    public static List<Vec3> Spawns(TileMap map, Vec3 hero, int count, ulong seed)
+    public static List<Vec3> Spawns(TileMap map, Vec3 hero, Vec3 chest, int count, ulong seed)
     {
         var rng = new Rng(seed);
-        var used = new HashSet<(int, int)> { ((int)ChestPos.X, (int)ChestPos.Z) }; // nobody spawns on the chest
+        var used = new HashSet<(int, int)> { ((int)chest.X, (int)chest.Z) }; // nobody spawns on the chest
         var result = new List<Vec3>();
         float outer = 6.5f;
         int attempts = 0;
@@ -82,10 +68,10 @@ public static class StressWorld
         return result;
     }
 
-    public static World Create(StressSpec spec, int size = Size)
+    public static World Create(StressSpec spec)
     {
-        var map = CreateMap(size);
-        var w = new World(new WorldSetup(map, Seed, HeroStart, Spawns(map, HeroStart, spec.Enemies, Seed), ChestPos));
+        var setup = Room.ToSetup(Seed);
+        var w = new World(setup with { Banshees = Spawns(setup.Map, setup.HeroStart, setup.Chest!.Value, spec.Enemies, Seed) });
         w.Immortal = true;
         return w;
     }
@@ -97,6 +83,7 @@ public sealed class StressBot
     const int Cycle = 270, Walk = 120, Fire = 180; // ticks: 0..119 walk, 120..179 fireball, 180..269 melee
     int _leg;
     int _lastPatrolTick = -1000;
+    readonly IReadOnlyList<Vec3> patrol = StressWorld.Patrol;
 
     public IEnumerable<Command> Next(World w)
     {
@@ -107,7 +94,7 @@ public sealed class StressBot
             if (t - _lastPatrolTick >= 60 || (phase == 0 && t > 0))
             {
                 _lastPatrolTick = t;
-                yield return new MoveTo(StressWorld.Patrol[_leg++ % StressWorld.Patrol.Length]);
+                yield return new MoveTo(patrol[_leg++ % patrol.Count]);
             }
             yield break;
         }
@@ -144,6 +131,16 @@ public static class StressLights
         (1.05f, 0.84f, 0.35f), (0.63f, 0.42f, 1.05f), (1.05f, 0.42f, 0.21f), (0.42f, 0.91f, 0.91f), // 0.35 x the first stress set: 8 stacked lights whited the hero out; a torch is (3.2, 1.6, 0.65)
     };
     public static (float R, float G, float B) Colour(int index) => Cols[index % Cols.Length];
+}
+
+/// <summary>Which room a stress run used, as key=value pairs for the summary line, computed from the loaded map so old and new runs are never confused when the room changes.</summary>
+public static class StressInfo
+{
+    /// <summary>`map=<file> mapWidth=W mapDepth=D wallTiles=N objects=type:count,... mapHash=<16 hex digits>`. No spaces inside a value (tools/phone-stress.sh splits on spaces).</summary>
+    public static string MapKeys(string file, LoadedMap map) => string.Format(CultureInfo.InvariantCulture,
+        "map={0} mapWidth={1} mapDepth={2} wallTiles={3} objects={4} mapHash={5:x16}",
+        file, map.Map.Width, map.Map.Depth, map.WallTileCount,
+        string.Join(",", map.ObjectCounts().Select(kv => kv.Key + ":" + kv.Value)), map.ContentHash());
 }
 
 public sealed record RunResult(int Frames, double AvgMs, double WorstMs, double P50Ms, double P95Ms, double P99Ms,

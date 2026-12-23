@@ -27,23 +27,11 @@ public class StressSpecTests
 public class StressWorldTests
 {
     [Fact]
-    public void Map_is_30_by_30_with_a_wall_border_and_open_middle()
-    {
-        var m = StressWorld.CreateMap();
-        Assert.Equal(30, m.Width); Assert.Equal(30, m.Depth);
-        for (int i = 0; i < 30; i++) { Assert.False(m.IsFloor(i, 0)); Assert.False(m.IsFloor(0, i)); Assert.False(m.IsFloor(29, i)); Assert.False(m.IsFloor(i, 29)); }
-        Assert.True(m.IsFloor(StressWorld.HeroStart.TileX, StressWorld.HeroStart.TileZ));
-        int floor = 0; for (int z = 0; z < 30; z++) for (int x = 0; x < 30; x++) if (m.IsFloor(x, z)) floor++;
-        Assert.InRange(floor, 600, 800); // open-ish, with pillars
-        Assert.True(floor < 28 * 28);     // and some pillars
-    }
-
-    [Fact]
     public void Every_floor_tile_is_reachable_from_the_hero()
     {
-        var m = StressWorld.CreateMap();
+        var m = StressWorld.Map;
         var s = StressWorld.HeroStart;
-        for (int z = 0; z < 30; z++) for (int x = 0; x < 30; x++)
+        for (int z = 0; z < m.Depth; z++) for (int x = 0; x < m.Width; x++)
             if (m.IsFloor(x, z)) Assert.True(Pathfinder.FindPath(m, (s.TileX, s.TileZ), (x, z)).Found, $"{x},{z}");
     }
 
@@ -51,8 +39,8 @@ public class StressWorldTests
     [InlineData(0)] [InlineData(10)] [InlineData(30)] [InlineData(60)]
     public void Spawns_exact_count_on_unique_floor_tiles_away_from_the_hero(int n)
     {
-        var m = StressWorld.CreateMap();
-        var pts = StressWorld.Spawns(m, StressWorld.HeroStart, n, seed: 3);
+        var m = StressWorld.Map;
+        var pts = StressWorld.Spawns(m, StressWorld.HeroStart, StressWorld.ChestPos, n, seed: 3);
         Assert.Equal(n, pts.Count);
         Assert.Equal(n, pts.Select(p => (p.TileX, p.TileZ)).Distinct().Count());
         foreach (var p in pts) { Assert.True(m.IsFloor(p.TileX, p.TileZ)); Assert.True(p.GroundDistanceTo(StressWorld.HeroStart) >= 2.4f); }
@@ -61,8 +49,8 @@ public class StressWorldTests
     [Fact]
     public void Spawns_are_repeatable_and_depend_on_the_seed()
     {
-        var m = StressWorld.CreateMap();
-        var a = StressWorld.Spawns(m, StressWorld.HeroStart, 20, 5); var b = StressWorld.Spawns(m, StressWorld.HeroStart, 20, 5); var c = StressWorld.Spawns(m, StressWorld.HeroStart, 20, 6);
+        var m = StressWorld.Map;
+        var a = StressWorld.Spawns(m, StressWorld.HeroStart, StressWorld.ChestPos, 20, 5); var b = StressWorld.Spawns(m, StressWorld.HeroStart, StressWorld.ChestPos, 20, 5); var c = StressWorld.Spawns(m, StressWorld.HeroStart, StressWorld.ChestPos, 20, 6);
         Assert.Equal(a, b); Assert.NotEqual(a, c);
     }
 
@@ -78,7 +66,7 @@ public class StressWorldTests
     [Fact]
     public void Patrol_waypoints_are_floor_and_reachable()
     {
-        var m = StressWorld.CreateMap();
+        var m = StressWorld.Map;
         foreach (var p in StressWorld.Patrol)
         {
             Assert.True(m.IsFloor(p.TileX, p.TileZ));
@@ -207,15 +195,60 @@ public class StressChestTests
         Assert.True(w.Map.IsFloor(chests[0].Pos.TileX, chests[0].Pos.TileZ));
         Assert.DoesNotContain(w.Entities.Where(e => e.Kind == EntityKind.Banshee), e => e.Pos.TileX == chests[0].Pos.TileX && e.Pos.TileZ == chests[0].Pos.TileZ);
     }
+}
+
+public class StressInfoTests
+{
+    static readonly LoadedMap Room = new(TileMap.FromRows("###", "#.#"), new[]
+    {
+        new MapObject(MapObjectTypes.HeroStart, new Vec3(1.5f, 0, 1.5f), Facing.South),
+        new MapObject(MapObjectTypes.PatrolPoint, new Vec3(1.5f, 0, 1.5f), Facing.South),
+        new MapObject(MapObjectTypes.PatrolPoint, new Vec3(1.5f, 0, 1.5f), Facing.South),
+    });
+
+    // The same extraction tools/phone-stress.sh uses: ` key=value`, the value running to the next space.
+    static string? Field(string line, string key)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(line, " " + key + "=([^ ]*)");
+        return m.Success ? m.Groups[1].Value : null;
+    }
 
     [Fact]
-    public void Larger_room_keeps_the_start_and_is_square_with_a_border()
+    public void The_room_keys_come_from_the_loaded_map()
     {
-        var w = StressWorld.Create(new StressSpec(1, 5), 50);
-        Assert.Equal(50, w.Map.Width);
-        Assert.Equal(50, w.Map.Depth);
-        Assert.True(w.Map.HeightAt(49, 49) > 0);
-        Assert.True(w.Map.IsFloor(StressWorld.HeroStart.TileX, StressWorld.HeroStart.TileZ));
-        Assert.Equal(30, StressWorld.CreateMap(10).Width);   // never smaller than the standard room
+        string keys = StressInfo.MapKeys("some-room.tmj", Room);
+        Assert.Equal("some-room.tmj", Field(" " + keys, "map"));
+        Assert.Equal("3", Field(" " + keys, "mapWidth"));
+        Assert.Equal("2", Field(" " + keys, "mapDepth"));
+        Assert.Equal("5", Field(" " + keys, "wallTiles"));
+        Assert.Equal("hero_start:1,patrol_point:2", Field(" " + keys, "objects"));
+        Assert.Equal(Room.ContentHash().ToString("x16"), Field(" " + keys, "mapHash"));
+    }
+
+    [Fact]
+    public void The_summary_line_keeps_the_old_keys_and_adds_the_room_keys_without_breaking_them()
+    {
+        var s = new RunSummary(); s.Add(16.7, 5, 0.1, 0.2);
+        string line = s.Compute().Line("lights=4 enemies=10 " + StressInfo.MapKeys("some-room.tmj", Room));
+        Assert.NotNull(Field(line, "avg"));                 // the keys the phone script reads are still found
+        Assert.NotNull(Field(line, "sceneAvg"));
+        Assert.Equal("4", Field(line, "lights"));
+        Assert.Equal("some-room.tmj", Field(line, "map"));
+        Assert.Null(Field(line, "mapHash2"));
+    }
+
+    [Fact]
+    public void No_room_value_contains_a_space()
+    {
+        string keys = StressInfo.MapKeys("some-room.tmj", Room);
+        foreach (var pair in keys.Split(' ')) Assert.Contains('=', pair);   // every space-separated piece is one key=value
+    }
+
+    [Fact]
+    public void The_stress_rooms_keys_are_computed_from_its_map_file()
+    {
+        string keys = StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room);
+        Assert.Equal(StressWorld.Room.ContentHash().ToString("x16"), Field(" " + keys, "mapHash"));
+        Assert.Equal(StressWorld.Map.Width.ToString(), Field(" " + keys, "mapWidth"));
     }
 }

@@ -1,133 +1,264 @@
 using System;
-using System.IO;
 using System.Linq;
+using System.Text.Json.Nodes;
 using Game.Core;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Game.Core.Tests;
 
 public class TiledMapTests
 {
-    const string Tsx = """
-        <tileset><tile id="0" type="hero_start"/><tile id="1"><properties><property name="height" type="float" value="2.5"/></properties></tile>
-        <tile id="2" type="torch"><properties><property name="facing" value="W"/></properties></tile></tileset>
-        """;
+    readonly ITestOutputHelper _out;
+    public TiledMapTests(ITestOutputHelper output) => _out = output;
+    MapBuilder NewMap() => new(_out);
 
-    static string Tmj(string orientation = "isometric", string walls = "[0,2,0,0]", string objects = "[]", bool withWalls = true, string tileset = "{\"firstgid\":1,\"source\":\"t.tsx\"}")
+    static MapFormatException Rejected(MapBuilder b, Action<JsonObject> breakIt)
     {
-        string wl = withWalls ? "{\"name\":\"walls\",\"type\":\"tilelayer\",\"data\":" + walls + "}," : "";
-        return "{\"orientation\":\"" + orientation + "\",\"width\":2,\"height\":2,\"tileheight\":10,\"tilesets\":[" + tileset + "],\"layers\":[" + wl +
-               "{\"name\":\"objects\",\"type\":\"objectgroup\",\"objects\":" + objects + "}]}";
+        var map = b.Json();
+        breakIt(map);
+        return Assert.Throws<MapFormatException>(() => b.Parse(map));
     }
 
-    static LoadedMap Load(string tmj) => TiledMap.Parse(tmj, _ => Tsx);
+    // ---- walls ----
 
     [Fact]
-    public void Walls_UseTileHeightProperty()
+    public void A_wall_tile_gives_its_height_property_and_an_empty_cell_is_floor()
     {
-        var m = Load(Tmj()).Map;
-        Assert.Equal(2.5f, m.HeightAt(1, 0));
+        var m = NewMap().Wall(1, 0).Load().Map;
+        Assert.Equal(MapBuilder.WallHeight, m.HeightAt(1, 0));
         Assert.Equal(0f, m.HeightAt(0, 0));
+        Assert.True(m.IsFloor(0, 0));
     }
 
     [Fact]
-    public void FlipFlagsAreIgnored()
+    public void Flip_bits_in_a_cell_are_ignored()
     {
-        var m = Load(Tmj(walls: "[0,2147483650,0,0]")).Map;
-        Assert.Equal(2.5f, m.HeightAt(1, 0));
+        // Tiled sets the top bits of a cell's number for a flipped tile; the low bits are still the tile.
+        const uint HorizontalFlipBit = 0x80000000;
+        var b = NewMap();
+        var m = b.Cell(1, 0, HorizontalFlipBit | b.Gid(MapBuilder.WallTile)).Load().Map;
+        Assert.Equal(MapBuilder.WallHeight, m.HeightAt(1, 0));
+    }
+
+    // ---- objects: type and facing ----
+
+    [Fact]
+    public void An_objects_type_comes_from_its_tile()
+    {
+        var map = NewMap().Object(MapObjectTypes.Chest, writeTypeField: false).Load();
+        Assert.Equal(MapObjectTypes.Chest, map.Objects.Single().Type);
     }
 
     [Fact]
-    public void Object_TypeFromTileAndFacingFromTileDefault()
+    public void An_objects_own_type_field_wins_over_its_tile()
     {
-        var s = Load(Tmj(objects: """[{"gid":3,"x":15,"y":25}]""")).Objects.Single();
-        Assert.Equal("torch", s.Type);
-        Assert.Equal(Facing.West, s.Facing);
-        Assert.Equal(1.5f, s.Pos.X, 3);
-        Assert.Equal(2.5f, s.Pos.Z, 3);
+        var b = NewMap();
+        var o = new JsonObject { ["gid"] = b.Gid(MapObjectTypes.Torch), ["type"] = MapObjectTypes.Chest, ["x"] = 0, ["y"] = 0 };
+        Assert.Equal(MapObjectTypes.Chest, b.RawObject(o).Load().Objects.Single().Type);
     }
 
     [Fact]
-    public void Object_PropertyOverridesFacingAndTypeFieldWins()
+    public void An_object_without_a_tile_or_type_is_rejected_with_its_index()
     {
-        var s = Load(Tmj(objects: """[{"gid":3,"type":"chest","x":5,"y":5,"properties":[{"name":"facing","value":"N"}]}]""")).Objects.Single();
-        Assert.Equal("chest", s.Type);
-        Assert.Equal(Facing.North, s.Facing);
+        var o = new JsonObject { ["x"] = 0, ["y"] = 0 };
+        Assert.Equal("objects[0].type", Rejected(NewMap().RawObject(o), _ => { }).Property);
     }
 
     [Fact]
-    public void Object_WithoutGidHasEmptyType()
+    public void An_object_with_a_misspelt_type_is_rejected_not_dropped()
     {
-        var s = Load(Tmj(objects: """[{"x":5,"y":5}]""")).Objects.Single();
-        Assert.Equal("", s.Type);
-        Assert.Equal(Facing.South, s.Facing);
+        var o = new JsonObject { ["type"] = MapObjectTypes.Torch + "x", ["x"] = 0, ["y"] = 0 };
+        var b = NewMap().Object(MapObjectTypes.Chest).RawObject(o);   // the second object is the bad one
+        var ex = Rejected(b, _ => { });
+        Assert.Equal("objects[1].type", ex.Property);
+        Assert.Contains(MapObjectTypes.Torch + "x", ex.Message);   // the bad name is shown to the author
     }
 
     [Fact]
-    public void Rejects_NonIsometric() => Assert.Throws<FormatException>(() => Load(Tmj(orientation: "orthogonal")));
-
-    [Fact]
-    public void Rejects_MissingWallsLayer() => Assert.Throws<FormatException>(() => Load(Tmj(withWalls: false)));
-
-    [Fact]
-    public void Rejects_WrongWallsLength() => Assert.Throws<FormatException>(() => Load(Tmj(walls: "[0,0,0]")));
-
-    [Fact]
-    public void Rejects_UnknownWallTile() => Assert.Throws<FormatException>(() => Load(Tmj(walls: "[0,99,0,0]")));
-
-    [Fact]
-    public void Rejects_EmbeddedTileset() =>
-        Assert.Throws<FormatException>(() => Load(Tmj(tileset: "{\"firstgid\":1}")));
-
-    [Fact]
-    public void ToSetup_NeedsAHero()
+    public void Every_known_object_type_is_accepted()
     {
-        var loaded = Load(Tmj(objects: """[{"gid":3,"x":5,"y":5}]"""));
-        Assert.Throws<FormatException>(() => loaded.ToSetup(1));
+        var b = NewMap();
+        foreach (var type in MapObjectTypes.All) b.RawObject(new JsonObject { ["type"] = type, ["x"] = 0, ["y"] = 0 });
+        Assert.Equal(MapObjectTypes.All, b.Load().Objects.Select(o => o.Type).ToArray());
     }
 
     [Fact]
-    public void ToSetup_TakesTheFirstHeroAndChest()
+    public void An_objects_facing_defaults_to_its_tiles_facing()
     {
-        var loaded = new LoadedMap(TileMap.FromRows("..", ".."), new[]
-        {
-            new MapObject("hero_start", new Vec3(0.5f, 0, 0.5f), Facing.South), new MapObject("hero_start", new Vec3(1.5f, 0, 1.5f), Facing.South),
-            new MapObject("chest", new Vec3(1.5f, 0, 0.5f), Facing.South), new MapObject("chest", new Vec3(0.5f, 0, 1.5f), Facing.South),
-        });
-        var w = new World(loaded.ToSetup(1));
-        Assert.Equal(0.5f, w.Hero.Pos.X);
-        Assert.Equal(1.5f, w.Entities[1].Pos.X);
+        // the torch tile in MapBuilder faces W
+        Assert.Equal(Facing.West, NewMap().Object(MapObjectTypes.Torch).Load().Objects.Single().Facing);
     }
 
     [Fact]
-    public void Rejects_UnknownFacing() =>
-        Assert.Throws<FormatException>(() => Load(Tmj(objects: """[{"gid":3,"x":5,"y":5,"properties":[{"name":"facing","value":"Q"}]}]""")));
-
-    [Fact]
-    public void Rejects_ObjectWithoutPosition() =>
-        Assert.Throws<FormatException>(() => Load(Tmj(objects: """[{"gid":3,"y":5}]""")));
-
-    [Fact]
-    public void Rejects_OverlappingTilesets() =>
-        Assert.Throws<FormatException>(() => Load(Tmj(tileset: "{\"firstgid\":1,\"source\":\"t.tsx\"},{\"firstgid\":2,\"source\":\"t.tsx\"}")));
-
-    [Fact]
-    public void Rejects_MissingWallsLayer_BeforeReadingObjects()
+    public void An_objects_own_facing_property_overrides_its_tiles()
     {
-        // a bad object would throw a different error if objects were read first; the missing walls layer is reported
-        var ex = Assert.Throws<FormatException>(() => Load(Tmj(withWalls: false, objects: """[{"gid":3}]""")));
-        Assert.Contains("walls", ex.Message);
+        Assert.Equal(Facing.North, NewMap().Object(MapObjectTypes.Torch, facing: "N").Load().Objects.Single().Facing);
+    }
+
+    [Fact]
+    public void An_object_with_no_facing_anywhere_faces_south()
+    {
+        Assert.Equal(Facing.South, NewMap().Object(MapObjectTypes.Chest).Load().Objects.Single().Facing);
     }
 
     [Theory]
-    [InlineData("N", Facing.North, 0f, -1f)]
-    [InlineData("E", Facing.East, 1f, 0f)]
-    [InlineData("S", Facing.South, 0f, 1f)]
-    [InlineData("W", Facing.West, -1f, 0f)]
-    [InlineData("", Facing.South, 0f, 1f)]
-    public void Facing_letters_parse_once_and_have_directions(string letter, Facing f, float dx, float dz)
+    [InlineData("N", Facing.North)]
+    [InlineData("E", Facing.East)]
+    [InlineData("S", Facing.South)]
+    [InlineData("W", Facing.West)]
+    [InlineData("", Facing.South)]
+    [InlineData(null, Facing.South)]
+    public void Facing_letters_read_as_the_facing(string? letter, Facing expected)
     {
-        Assert.Equal(f, FacingExtensions.Parse(letter));
-        Assert.Equal((dx, dz), f.Direction());
+        Assert.True(FacingExtensions.TryParse(letter, out var f));
+        Assert.Equal(expected, f);
+    }
+
+    [Fact]
+    public void An_unknown_facing_letter_does_not_parse() => Assert.False(FacingExtensions.TryParse("Q", out _));
+
+    [Theory]
+    [InlineData(Facing.North, 0f, -1f)]
+    [InlineData(Facing.East, 1f, 0f)]
+    [InlineData(Facing.South, 0f, 1f)]
+    [InlineData(Facing.West, -1f, 0f)]
+    public void A_facing_has_a_unit_ground_direction(Facing f, float dx, float dz) => Assert.Equal((dx, dz), f.Direction());
+
+    // ---- the pixel to tile conversion: tested here, and only here ----
+
+    [Fact]
+    public void Object_pixels_are_divided_by_the_maps_tileheight()
+    {
+        var b = NewMap();
+        var o = new JsonObject { ["gid"] = b.Gid(MapObjectTypes.Chest), ["x"] = 35, ["y"] = 45 };
+        var pos = b.RawObject(o).Load().Objects.Single().Pos;   // tileheight 10
+        Assert.Equal(3.5f, pos.X);
+        Assert.Equal(4.5f, pos.Z);
+    }
+
+    [Fact]
+    public void The_divisor_is_read_from_the_map_not_assumed()
+    {
+        var b = NewMap();
+        var o = new JsonObject { ["gid"] = b.Gid(MapObjectTypes.Chest), ["x"] = 70, ["y"] = 90 };
+        var map = b.RawObject(o).Json();
+        map["tileheight"] = 20;
+        var pos = b.Parse(map).Objects.Single().Pos;
+        Assert.Equal(3.5f, pos.X);
+        Assert.Equal(4.5f, pos.Z);
+    }
+
+    [Fact]
+    public void An_objects_height_is_zero() => Assert.Equal(0f, NewMap().Object(MapObjectTypes.Chest).Load().Objects.Single().Pos.Y);
+
+    // ---- rejections: each names the property that is wrong ----
+
+    [Fact] public void A_non_isometric_map_is_rejected() =>
+        Assert.Equal("orientation", Rejected(NewMap(), m => m["orientation"] = "orthogonal").Property);
+
+    [Fact] public void A_map_without_a_walls_layer_is_rejected() =>
+        Assert.Equal("walls", Rejected(NewMap(), m => MapBuilder.RemoveLayer(m, "walls")).Property);
+
+    [Fact]
+    public void A_missing_walls_layer_is_reported_before_any_object_is_read()
+    {
+        // the object has no x, which would be reported as objects[0].x if objects were read first
+        var b = NewMap().RawObject(new JsonObject { ["y"] = 0 });
+        Assert.Equal("walls", Rejected(b, m => MapBuilder.RemoveLayer(m, "walls")).Property);
+    }
+
+    [Fact] public void A_walls_layer_of_the_wrong_length_is_rejected() =>
+        Assert.Equal("walls.data", Rejected(NewMap(), m => ((JsonArray)((JsonObject)((JsonArray)m["layers"]!)[0]!)["data"]!).RemoveAt(0)).Property);
+
+    [Fact]
+    public void An_unknown_wall_tile_is_rejected_with_its_cell()
+    {
+        var b = NewMap();
+        b.Cell(2, 0, b.UnknownGid);
+        Assert.Equal("walls.data[2]", Rejected(b, _ => { }).Property);
+    }
+
+    [Fact] public void An_embedded_tileset_is_rejected() =>
+        Assert.Equal("tilesets[0].source", Rejected(NewMap(), m => ((JsonObject)((JsonArray)m["tilesets"]!)[0]!).Remove("source")).Property);
+
+    [Fact]
+    public void Overlapping_tilesets_are_rejected_with_the_second_tilesets_path()
+    {
+        var ex = Rejected(NewMap().WithOverlappingTileset(), _ => { });
+        Assert.StartsWith("tilesets[1]", ex.Property);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-10)]
+    public void A_tileheight_of_zero_or_less_is_rejected_before_any_division(int tileHeight)
+    {
+        var b = NewMap().Object(MapObjectTypes.Chest);
+        Assert.Equal("tileheight", Rejected(b, m => m["tileheight"] = tileHeight).Property);
+    }
+
+    [Fact] public void A_missing_tileheight_is_rejected() =>
+        Assert.Equal("tileheight", Rejected(NewMap(), m => m.Remove("tileheight")).Property);
+
+    [Theory]
+    [InlineData("x")]
+    [InlineData("y")]
+    public void An_object_without_a_position_is_rejected_with_its_index_and_field(string field)
+    {
+        var o = new JsonObject { ["type"] = MapObjectTypes.Chest, ["x"] = 0, ["y"] = 0 };
+        o.Remove(field);
+        var b = NewMap().Object(MapObjectTypes.Chest).RawObject(o);   // the second object is the bad one
+        Assert.Equal($"objects[1].{field}", Rejected(b, _ => { }).Property);
+    }
+
+    [Fact]
+    public void An_unknown_facing_on_an_object_is_rejected()
+    {
+        var b = NewMap().Object(MapObjectTypes.Torch, facing: "Q");
+        Assert.Equal("objects[0].properties.facing", Rejected(b, _ => { }).Property);
+    }
+
+    [Fact]
+    public void An_unknown_facing_on_a_tile_is_rejected_with_the_tile()
+    {
+        var b = NewMap();
+        int torchId = b.Tiles.FindIndex(t => t.Name == MapObjectTypes.Torch);
+        b.Tiles[torchId] = new MapBuilder.TileDef(MapObjectTypes.Torch, Facing: "Q");
+        Assert.Equal($"tilesets[0].tile[{torchId}].facing", Rejected(b, _ => { }).Property);
+    }
+
+    // ---- turning a map into a world ----
+
+    [Fact]
+    public void A_map_with_no_hero_start_cannot_make_a_setup()
+    {
+        var map = NewMap().Object(MapObjectTypes.Chest).Load();   // a chest, but no hero
+        Assert.Equal("objects", Assert.Throws<MapFormatException>(() => map.ToSetup(1)).Property);
+    }
+
+    [Fact]
+    public void A_map_with_a_hero_start_makes_a_setup()
+    {
+        var setup = NewMap().Object(MapObjectTypes.HeroStart).Load().ToSetup(1);
+        Assert.Empty(setup.Banshees);
+        Assert.Null(setup.Chest);
+    }
+
+    [Fact]
+    public void The_setup_takes_the_first_hero_start_and_chest_and_every_banshee()
+    {
+        var first = new Vec3(0.5f, 0, 0.5f); var second = new Vec3(1.5f, 0, 1.5f);
+        var loaded = new LoadedMap(TileMap.FromRows("..", ".."), new[]
+        {
+            new MapObject(MapObjectTypes.HeroStart, first, Facing.South), new MapObject(MapObjectTypes.HeroStart, second, Facing.South),
+            new MapObject(MapObjectTypes.Chest, first, Facing.South), new MapObject(MapObjectTypes.Chest, second, Facing.South),
+            new MapObject(MapObjectTypes.Banshee, first, Facing.South), new MapObject(MapObjectTypes.Banshee, second, Facing.South),
+            new MapObject(MapObjectTypes.Torch, second, Facing.South),
+        });
+        var setup = loaded.ToSetup(1);
+        Assert.Equal(first, setup.HeroStart);
+        Assert.Equal(first, setup.Chest);
+        Assert.Equal(new[] { first, second }, setup.Banshees.ToArray());
     }
 }

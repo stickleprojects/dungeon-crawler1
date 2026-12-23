@@ -1,4 +1,6 @@
 <Project>
+  <!-- Versions shared with the game code (System.IO.Abstractions) come from src/Directory.Build.props. -->
+  <Import Project="$(MSBuildThisFileDirectory)../src/Directory.Build.props" />
   <!-- Applies to every project under tests/. Package versions live here only: change them in one place. -->
   <PropertyGroup>
     <XunitVersion>2.9.3</XunitVersion>

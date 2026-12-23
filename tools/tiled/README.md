@@ -5,13 +5,14 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
 - `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
 - `sample-room.tmj`: the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
+- `stress-room.tmj`: the room for `--stress L:E` (walls, hero start, chest, `patrol_point` objects in route order; the stress spec gives the enemy count).
 - `reference-room.tmj`: the screenshot map (`Rooms.ScreenshotMap`): what screenshots, `--tune` and timing runs use, and what particular lighting or enemy-count set-ups go in. Its layout is pinned by a test (it matches the old hard-coded room, so screenshots stay byte-identical); change it only on purpose. Any `.tmj` in this folder is built into the game and can be chosen with `--map <file or path>`.
 
 ## Map conventions
 
 - Isometric map, 20 x 10 px grid (the game's 2:1 diamond at 14 px per world unit). One map cell is one world unit; map x is world x, map y is world z.
 - Tile layer `walls`: wall tiles; an empty cell is floor (height 0). Tile layer `floor` is looks only (the loader ignores it).
-- Object layer `objects`: tile objects. In an isometric map Tiled stores object x and y in tiles times the grid height (10), so world position = value / 10. The object's bottom centre is its ground point.
+- Object layer `objects`: tile objects. In an isometric map Tiled stores object x and y in pixels of the grid height, so world position = value / the map's `tileheight`. The object's bottom centre is its ground point. Objects are identified by their type name (`hero_start`, `banshee`, `chest`, `torch`, `patrol_point`), never by tile number; an object with no type or an unknown type makes the map fail to load, naming the object.
 - `height` to `TileMap.FromRows` legend: 0 `.`, 0.5 `l`, 1 `m`, 2 `#`, 3 `H`, 6 `T` (the legend letters are listed per tile in the manifest).
 
 ## Build

@@ -8,6 +8,8 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Nothing in progress. Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `assets/tiled/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `assets/tiled/` in Tiled and check the sample looks right.
 
 ## Next
+- Follow-up to `docs/testing-guidance.md` section 3a (generate values a test does not care about): so far only the Tiled loader tests (`MapBuilder`) do it. Still choosing values they do not care about: `DeterminismTests`, `CommandTests`, `FireballTests`, `PathfindingTests`, `MoreTests`, `DriverTests` (fixed coordinates, seeds and entity ids such as the hero being 0), `TypeTableTests` (entity ids come from the world), and in `Game.Client.Tests` the `CameraTests`, `PlayInputTests`, `HudLayoutTests` and `StressTests` (seeds 3, 5, 6; positions).
+- Command-line arguments: replace the hand-rolled parser in `src/Game.Desktop/Program.cs` with a NuGet package (debt, noted in review).
 - Phone check of the loaded map: run the app on the S24 FE (the map is an embedded resource, so the Android build must be checked) and a `--stress-size 50` run on the phone to confirm the laptop estimate in `docs/map-size-cost-2026-12-23.md`.
 - Our own Blender sources for tiles: swap the `model` paths in `tools/tiled/tileset.json` (walls and floor are still procedural).
 - Small fixes: restart button in the HUD, away from the weapon buttons; Android app category "game" (it lands in "utilities").

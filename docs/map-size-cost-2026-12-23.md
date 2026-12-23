@@ -4,6 +4,8 @@ Question: every tile is visited each frame (`BuildScene` in `LookGame.Render.cs`
 
 ## Method
 
+**Note:** the room generator and the `--stress-size` option used for these runs were removed afterwards (the stress room is now `assets/tiled/stress-room.tmj`). The runs can be reproduced from commit 68cbe9e027a433919769baea48d9ce05b5aeaf2b, where the generator still exists. Later stress runs record the room they ran on (file, width, depth, wall tiles, objects by type, parsed-map hash) in the summary line.
+
 Stress run with 8 lights and 30 enemies (`--stress 8:30`), a square room of side N tiles (`--stress-size N`, added for this; the start, patrol and chest stay in the 30 by 30 corner, so only the number of tiles changes). 20 s measured after a 4 s warm-up. The room is generated in code (`StressWorld.CreateMap`), not by hand. Run on the laptop (Release build, Xvfb, exclusive CPU lock and quiet marker), two runs for 30 and 50, one for 100. The measure is `sceneAvg`: CPU time of the scene build per frame, in ms.
 
 ## Result

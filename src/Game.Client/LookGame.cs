@@ -59,7 +59,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly record struct Torch(int TileX, int TileZ, Vector2 FaceDir); // FaceDir: map direction the torch faces
 
     static readonly Torch[] NoTorches = Array.Empty<Torch>();
-    static Torch[] TorchesOf(LoadedMap map) => map.Objects.Where(o => o.Type == "torch")
+    static Torch[] TorchesOf(LoadedMap map) => map.Objects.Where(o => o.Type == MapObjectTypes.Torch)
         .Select(o => { var d = o.Facing.Direction(); return new Torch((int)MathF.Floor(o.Pos.X), (int)MathF.Floor(o.Pos.Z), new Vector2(d.X, d.Z)); }).ToArray();
     readonly LoadedMap _loaded;
     readonly Torch[] _torches;
