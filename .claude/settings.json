@@ -1,0 +1,8 @@
+{
+  "extraKnownMarketplaces": {
+    "stickleprojects-agent-identity": {
+      "source": {"source": "github", "repo": "stickleprojects/agent-identity", "ref": "78b8c1e28a2e2ebfda63c0991e5c9fe911b9c89b"}
+    }
+  },
+  "enabledPlugins": {"agent-identity@stickleprojects-agent-identity": true}
+}
