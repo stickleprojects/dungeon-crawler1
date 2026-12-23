@@ -136,7 +136,7 @@ public static class StressLights
 /// <summary>Which room a stress run used, as key=value pairs for the summary line, computed from the loaded map so old and new runs are never confused when the room changes.</summary>
 public static class StressInfo
 {
-    /// <summary>`map=<file> mapWidth=W mapDepth=D wallTiles=N objects=type:count,... mapHash=<16 hex digits>`. No spaces inside a value (tools/phone-stress.sh splits on spaces).</summary>
+    /// <summary>`map=FILE mapWidth=W mapDepth=D wallTiles=N objects=type:count,... mapHash=16 hex digits`. No spaces inside a value (tools/phone-stress.sh splits on spaces).</summary>
     public static string MapKeys(string file, LoadedMap map) => string.Format(CultureInfo.InvariantCulture,
         "map={0} mapWidth={1} mapDepth={2} wallTiles={3} objects={4} mapHash={5:x16}",
         file, map.Map.Width, map.Map.Depth, map.WallTileCount,
