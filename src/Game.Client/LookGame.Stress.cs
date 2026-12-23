@@ -55,7 +55,7 @@ public sealed partial class LookGame
     readonly RunSummary _run = new();
     long _stressStart, _stressLast; bool _stressDone;
     double _tickMsAcc, _sceneMs;
-    string _stressInfo => $"lights={Options.Stress!.Value.Lights} enemies={Options.Stress!.Value.Enemies} height={Options.InternalHeight} load={Options.StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_world.Entities.Count(e => e.IsAlive)} warmup={Options.StressWarmup.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+    string _stressInfo => $"lights={Options.Stress!.Value.Lights} enemies={Options.Stress!.Value.Enemies} height={Options.InternalHeight} load={Options.StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_world.Entities.Count(e => e.IsAlive)} map={_world.Map.Width}x{_world.Map.Depth} warmup={Options.StressWarmup.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
     /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after Options.StressSeconds print the STRESS_SUMMARY line once.</summary>
     void RecordStress(long now)
@@ -80,7 +80,7 @@ public sealed partial class LookGame
         _stressLast = now; _tickMsAcc = 0;
     }
 
-    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp) : FixedScene.CreateWorld();
+    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp, Options.StressSize) : FixedScene.CreateWorld();
     readonly StressBot _bot = new();
 
     void AddStressLights(List<Vector3> pos, List<Vector3> col, float tickF)

@@ -207,4 +207,15 @@ public class StressChestTests
         Assert.True(w.Map.IsFloor(chests[0].Pos.TileX, chests[0].Pos.TileZ));
         Assert.DoesNotContain(w.Entities.Where(e => e.Kind == EntityKind.Banshee), e => e.Pos.TileX == chests[0].Pos.TileX && e.Pos.TileZ == chests[0].Pos.TileZ);
     }
+
+    [Fact]
+    public void Larger_room_keeps_the_start_and_is_square_with_a_border()
+    {
+        var w = StressWorld.Create(new StressSpec(1, 5), 50);
+        Assert.Equal(50, w.Map.Width);
+        Assert.Equal(50, w.Map.Depth);
+        Assert.True(w.Map.HeightAt(49, 49) > 0);
+        Assert.True(w.Map.IsFloor(StressWorld.HeroStart.TileX, StressWorld.HeroStart.TileZ));
+        Assert.Equal(30, StressWorld.CreateMap(10).Width);   // never smaller than the standard room
+    }
 }

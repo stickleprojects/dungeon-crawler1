@@ -36,18 +36,20 @@ public static class StressWorld
     /// <summary>The one chest (Core's WorldSetup takes at most one): 3 tiles north of the hero start, in the enemy ring so it is in view, off the patrol line.</summary>
     public static readonly Vec3 ChestPos = new(14.5f, 0f, 11.5f);
 
-    public static TileMap CreateMap()
+    /// <summary>The room; <paramref name="size"/> (at least 30) only makes it bigger: the start, patrol and chest stay where they are, so a larger map isolates the per-tile cost.</summary>
+    public static TileMap CreateMap(int size = Size)
     {
-        var h = new float[Size * Size];
-        for (int z = 0; z < Size; z++)
-            for (int x = 0; x < Size; x++)
+        size = Math.Max(Size, size);
+        var h = new float[size * size];
+        for (int z = 0; z < size; z++)
+            for (int x = 0; x < size; x++)
             {
-                bool border = x == 0 || z == 0 || x == Size - 1 || z == Size - 1;
+                bool border = x == 0 || z == 0 || x == size - 1 || z == size - 1;
                 bool pillar = x % 6 == 3 && z % 6 == 3 && !(Math.Abs(x - 14) <= 1 && Math.Abs(z - 14) <= 1);
                 bool low = z == 18 && x >= 10 && x <= 13 || x == 20 && z >= 10 && z <= 12;
-                h[z * Size + x] = border ? 3f : pillar ? 2f : low ? 1f : 0f;
+                h[z * size + x] = border ? 3f : pillar ? 2f : low ? 1f : 0f;
             }
-        return new TileMap(Size, Size, h);
+        return new TileMap(size, size, h);
     }
 
     /// <summary>Open floor the hero walks round, about 8 to 13 tiles apart.</summary>
@@ -80,9 +82,9 @@ public static class StressWorld
         return result;
     }
 
-    public static World Create(StressSpec spec)
+    public static World Create(StressSpec spec, int size = Size)
     {
-        var map = CreateMap();
+        var map = CreateMap(size);
         var w = new World(new WorldSetup(map, Seed, HeroStart, Spawns(map, HeroStart, spec.Enemies, Seed), ChestPos));
         w.Immortal = true;
         return w;
