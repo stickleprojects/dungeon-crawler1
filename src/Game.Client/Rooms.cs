@@ -5,8 +5,8 @@ using Game.Core;
 namespace Game.Client;
 
 /// <summary>
-/// Loads Tiled maps (`assets/tiled/*.tmj`, built into the assembly as resources named `tiled/<file>`) by file name.
-/// Which map a run uses is data: a default per mode in <see cref="Options"/>, or `--map <file>`.
+/// Loads Tiled maps (`assets/tiled/*.tmj`, built into the assembly as resources named `tiled/FILE`) by file name.
+/// Which map a run uses is data: the map named by purpose below, or `--map FILE`.
 /// No MonoGame types, so it runs in the client tests.
 /// </summary>
 public static class Rooms
