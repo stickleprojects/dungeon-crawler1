@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Abstractions;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -89,9 +90,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const string TuneShotDirectory = "screenshots/m3p";
     const string TuneOverlayShotSuffix = "-overlay";
 
-    /// <summary>The value of --tune-set that means "use the last values line of the tune log".</summary>
-    const string TuneSetFromLogWord = "file";
-
     static int InternalHeight => Options.InternalHeight;
 
     readonly string? _shotPrefix;
@@ -162,6 +160,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         return new Torch((int)MathF.Floor(torchObject.Pos.X), (int)MathF.Floor(torchObject.Pos.Z), new Vector2(direction.X, direction.Z));
     }
     readonly LoadedMap _loadedMap;
+    readonly string _mapFileName;
+    // LookGame is the composition root: it creates the real file system here and hands it to the code that reads files.
+    readonly IFileSystem _fileSystem = new FileSystem();
     readonly Torch[] _torches;
     Torch[] ActiveTorches => Options.StressMode ? NoTorches : _torches;
     // lighting: light = ambient + sum(colour * max(0, n.l) / (1 + Atten * d^2) * shadow), then stepped to Levels
@@ -177,7 +178,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         _shotPrefix = shotPrefix;
         _debugPasses = debugPasses;
-        _loadedMap = Rooms.Load(Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap));
+        _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
+        _loadedMap = Rooms.Load(_mapFileName);
         _torches = TorchesOf(_loadedMap);
         // Screenshots keep the old 1024-wide window (reference images). A live desktop window gets the phone's shape (2340 x 1080
         // = 390 internal px wide at height 176), so it shows the same amount of room as the phone and not a narrower, more zoomed view.
@@ -196,6 +198,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     protected override void LoadContent()
     {
+        RejectJitterTraceWithoutTorches();
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _spriteEffect = Content.Load<Effect>("Sprite");
         _litEffect = Content.Load<Effect>("Lit");
@@ -215,6 +218,16 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         InitPlay();
         ApplyTuneOptions();
         if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
+    }
+
+    /// <summary>
+    /// The jitter trace measures the first torch's pool, so it needs one. Checked here, before the trace file is created, under the same
+    /// condition as Draw uses to run the trace (it does not run in tune mode, where --jitter-trace stays ignored).
+    /// </summary>
+    void RejectJitterTraceWithoutTorches()
+    {
+        bool traceWillRun = Options.JitterTrace != null && !Options.TuneMode;
+        if (traceWillRun && _torches.Length == 0) throw new InputFormatException("jitter-trace", $"map '{_mapFileName}' has no torch for the trace to measure");
     }
 
     /// <summary>One red texel per map tile holding the wall height (0..MaxWallHeightUnits units over 0..255); the light shader samples it for shadows.</summary>
@@ -248,53 +261,20 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _flame = Glow.Flame(GraphicsDevice, _pixelEffectScale);
     }
 
-    /// <summary>Applies --tune-values (the last values line of a file) and then --tune-set, so a set overrides the file.</summary>
+    /// <summary>Applies --tune-values (or the tune log, for --tune-set file) and then --tune-set, so a set overrides the file. Throws on bad input before the first frame.</summary>
     void ApplyTuneOptions()
     {
-        if (Options.TuneSet == TuneSetFromLogWord && Options.TuneValues == null)
+        var knownNames = _tune.All.Select(param => param.Name).ToHashSet();
+        foreach (var setting in TuneStartSettings.Load(_fileSystem, Options.TuneSet, Options.TuneValues, knownNames))
         {
-            Options.TuneValues = TuneLogPath;
-            Options.TuneSet = null;
-        }
-        if (Options.TuneValues != null && File.Exists(Options.TuneValues)) ApplyTuneValuesFile(Options.TuneValues);
-        if (Options.TuneSet != null) ApplyTuneSet(Options.TuneSet);
-    }
-
-    void ApplyTuneValuesFile(string path)
-    {
-        var lastValuesLine = File.ReadAllLines(path).LastOrDefault(IsTuneValuesLine);
-        if (lastValuesLine == null) return;
-        foreach (var pair in lastValuesLine.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var nameAndValue = pair.Split('=');
-            if (nameAndValue.Length != 2) continue;
-            SetTuneParam(nameAndValue[0], nameAndValue[1]);
+            SetTuneParam(setting);
         }
     }
 
-    static bool IsTuneValuesLine(string line) => line.Trim().Length > 0 && !line.TrimStart().StartsWith("#");
-
-    void ApplyTuneSet(string tuneSet)
+    void SetTuneParam(TuneSetting setting)
     {
-        foreach (var pair in tuneSet.Split(','))
-        {
-            var nameAndValue = pair.Split('=');
-            // The value is read only for a known name, so an unknown name is skipped (the milestone 2 parsers replace this).
-            foreach (var param in _tune.All)
-            {
-                if (param.Name != nameAndValue[0]) continue;
-                param.Value = float.Parse(nameAndValue[1], System.Globalization.CultureInfo.InvariantCulture);
-            }
-        }
-    }
-
-    void SetTuneParam(string name, string value)
-    {
-        foreach (var param in _tune.All)
-        {
-            if (param.Name != name) continue;
-            param.Value = float.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
-        }
+        // The parser has already checked the name against this list, so exactly one parameter matches.
+        _tune.All.Single(param => param.Name == setting.Name).Value = setting.Value;
     }
 
     // The glow sizes scale with the sprite scale; |1 keeps them odd so they have a centre pixel.

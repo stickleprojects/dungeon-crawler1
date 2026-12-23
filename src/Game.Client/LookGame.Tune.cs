@@ -36,8 +36,6 @@ public sealed partial class LookGame
 
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
     readonly Tune _tune = new();
-    /// <summary>The tune mode's append-only log (P key); --tune-set file reads its last line. Relative to the working directory (the repo root).</summary>
-    const string TuneLogPath = "tools/tune/tune-values.txt";
 
     // Frames drawn in tune mode (the auto shot is taken on the third).
     int _tuneFrames;
@@ -119,8 +117,8 @@ public sealed partial class LookGame
     {
         string line = _tune.Line();
         Console.WriteLine("TUNE " + line);
-        Directory.CreateDirectory(Path.GetDirectoryName(TuneLogPath)!);
-        File.AppendAllText(TuneLogPath, $"# {DateTime.Now:s} tick={_tuneTick}\n{line}\n");
+        Directory.CreateDirectory(Path.GetDirectoryName(TuneStartSettings.TuneLogPath)!);
+        File.AppendAllText(TuneStartSettings.TuneLogPath, $"# {DateTime.Now:s} tick={_tuneTick}\n{line}\n");
     }
 
     void DrawTuneOverlay()

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Game.Core;
 using Microsoft.Xna.Framework;
@@ -56,7 +55,7 @@ public sealed partial class LookGame
 
     PlayInput _input = null!;
     readonly List<HitBox> _hitBoxes = new();
-    readonly List<(int Tick, string Action, string Target)> _script = new();
+    IReadOnlyList<ScriptStep> _script = Array.Empty<ScriptStep>();
     (int X, int Y)? _scriptPointerPx;
     int _scriptUpTick = NoTick;
     float _moveMarkX;
@@ -75,7 +74,7 @@ public sealed partial class LookGame
     {
         _input = new PlayInput(ButtonAt, Pick);
         if (_shotPrefix == null) TouchPanel.EnableMouseTouchPoint = true;
-        if (Options.PlayScript != null) ParseScript(Options.PlayScript);
+        if (Options.PlayScript != null) _script = PlayScriptParser.Parse(Options.PlayScript);
     }
 
     void RestartPlay()
@@ -282,17 +281,6 @@ public sealed partial class LookGame
 
     // ---------------- play script (desktop test aid) ----------------
 
-    void ParseScript(string script)
-    {
-        foreach (var entry in script.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var fields = entry.Split(',', 3);
-            if (fields.Length < 2) throw new ArgumentException("bad play-script entry: " + entry);
-            string target = fields.Length > 2 ? fields[2].Trim() : "";
-            _script.Add((int.Parse(fields[0], CultureInfo.InvariantCulture), fields[1].Trim().ToLowerInvariant(), target));
-        }
-    }
-
     void RunScript()
     {
         int clock = ShotClock;
@@ -301,83 +289,82 @@ public sealed partial class LookGame
             Feed(PointerPhase.Up, _scriptPointerPx.Value.X, _scriptPointerPx.Value.Y);
             _scriptUpTick = NoTick;
         }
-        foreach (var (tick, action, target) in _script)
+        for (int stepIndex = 0; stepIndex < _script.Count; stepIndex++)
         {
-            if (tick != clock) continue;
-            RunScriptStep(clock, action, target);
+            if (_script[stepIndex].Tick != clock) continue;
+            RunScriptStep(stepIndex, clock);
         }
     }
 
-    void RunScriptStep(int clock, string action, string target)
+    void RunScriptStep(int stepIndex, int clock)
     {
-        var pointerPx = target.Length > 0 ? TargetToScreen(target) : _scriptPointerPx;
-        if (pointerPx is null)
+        var step = _script[stepIndex];
+        var (px, py) = TargetToScreen(step, stepIndex, clock);
+        _scriptPointerPx = (px, py);
+        Console.WriteLine($"SCRIPT t={clock} {PlayScriptParser.WordOf(step.Action)} {step.TargetText} -> screen ({px},{py})");
+        switch (step.Action)
         {
-            Console.WriteLine($"SCRIPT t={clock} {action} {target}: target not found");
-            return;
-        }
-        _scriptPointerPx = pointerPx;
-        var (px, py) = pointerPx.Value;
-        Console.WriteLine($"SCRIPT t={clock} {action} {target} -> screen ({px},{py})");
-        switch (action)
-        {
-            case "tap":
+            case ScriptAction.Tap:
                 Feed(PointerPhase.Down, px, py);
                 _scriptUpTick = clock + 1;
                 break;
-            case "down":
+            case ScriptAction.Down:
                 Feed(PointerPhase.Down, px, py);
                 break;
-            case "move":
+            case ScriptAction.Move:
                 Feed(PointerPhase.Move, px, py);
                 break;
-            case "up":
+            case ScriptAction.Up:
                 Feed(PointerPhase.Up, px, py);
                 break;
-            case "cancel":
+            case ScriptAction.Cancel:
                 Feed(PointerPhase.Cancel, px, py);
                 break;
             default:
-                throw new ArgumentException("unknown play-script action: " + action);
+                throw new InvalidOperationException($"unhandled script action {step.Action}");
         }
     }
 
-    /// <summary>Project a script target (banshee, chest, floor@x,z, btn:sword, btn:fire) to physical screen pixels, the way a finger would touch it.</summary>
-    (int X, int Y)? TargetToScreen(string target)
+    /// <summary>Project a script target to physical screen pixels, the way a finger would touch it. Throws when the target cannot be found at this tick (no living banshee, no chest, or no earlier point to repeat).</summary>
+    (int X, int Y) TargetToScreen(ScriptStep step, int stepIndex, int clock)
     {
-        var (width, height) = ViewSize();
-        if (target.StartsWith("btn:"))
-        {
-            var buttonRect = HudLayout.ButtonRect(HudLayout.ButtonOf(target == "btn:sword" ? WeaponKind.Melee : WeaponKind.Fireball), width, height, Options.Density, Options.SafeBottom);
-            return (buttonRect.CenterX, buttonRect.CenterY);
-        }
-        (float X, float Y) internalPoint;
-        if (target == "banshee" || target == "chest")
-        {
-            var targetEntity = FindScriptTargetEntity(target);
-            if (targetEntity == null) return null;
-            var renderPos = RenderPos(targetEntity);
-            internalPoint = _cam.Proj(renderPos.X, renderPos.Y + (target == "banshee" ? BodyHalfHeightUnits : ChestCentreHeightUnits), renderPos.Z); // body centre
-        }
-        else if (target.StartsWith("floor@"))
-        {
-            var floorCoords = target.Substring(6).Split(',');
-            internalPoint = _cam.Proj(float.Parse(floorCoords[0], CultureInfo.InvariantCulture), 0, float.Parse(floorCoords[1], CultureInfo.InvariantCulture));
-        }
-        else
-        {
-            throw new ArgumentException("unknown play-script target: " + target);
-        }
+        if (step.Target is ScriptTarget.Previous) return _scriptPointerPx ?? throw TargetNotFound(stepIndex, clock, "no earlier step has put the pointer anywhere to repeat");
+        if (step.Target is ScriptTarget.Button button) return ButtonCentre(button.Weapon);
+        var internalPoint = ScriptPointInInternalPixels(step, stepIndex, clock);
         var (physicalX, physicalY) = View().ToPhysical(internalPoint.X + PixelCentreUnits, internalPoint.Y + PixelCentreUnits);
         return ((int)MathF.Round(physicalX), (int)MathF.Round(physicalY));
     }
 
-    /// <summary>The first living banshee, or the first chest (open or not), depending on the target word.</summary>
-    Entity? FindScriptTargetEntity(string target)
+    (int X, int Y) ButtonCentre(WeaponKind weapon)
+    {
+        var (width, height) = ViewSize();
+        var buttonRect = HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), width, height, Options.Density, Options.SafeBottom);
+        return (buttonRect.CenterX, buttonRect.CenterY);
+    }
+
+    /// <summary>The internal-pixel point of an entity or floor target.</summary>
+    (float X, float Y) ScriptPointInInternalPixels(ScriptStep step, int stepIndex, int clock)
+    {
+        if (step.Target is ScriptTarget.Floor floor) return _cam.Proj(floor.X, 0, floor.Z);
+        if (step.Target is ScriptTarget.Entity entityTarget)
+        {
+            var targetEntity = FindScriptTargetEntity(entityTarget.Kind) ?? throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} to point at");
+            var renderPos = RenderPos(targetEntity);
+            float bodyCentreHeight = entityTarget.Kind == EntityKind.Banshee ? BodyHalfHeightUnits : ChestCentreHeightUnits;
+            return _cam.Proj(renderPos.X, renderPos.Y + bodyCentreHeight, renderPos.Z);
+        }
+        throw new InvalidOperationException($"unhandled script target {step.Target}");
+    }
+
+    static InputFormatException TargetNotFound(int stepIndex, int clock, string reason) =>
+        new($"{PlayScriptParser.Option}[{stepIndex}].target", $"{reason} at tick {clock}");
+
+    /// <summary>The first living banshee, or the first chest (open or not), depending on the kind.</summary>
+    Entity? FindScriptTargetEntity(EntityKind kind)
     {
         foreach (var entity in _world.Entities)
         {
-            bool matches = target == "banshee" ? entity.Kind == EntityKind.Banshee && entity.IsAlive : entity.Kind == EntityKind.Chest;
+            bool matches = kind == EntityKind.Banshee ? entity.Kind == EntityKind.Banshee && entity.IsAlive : entity.Kind == kind;
             if (matches) return entity;
         }
         return null;
