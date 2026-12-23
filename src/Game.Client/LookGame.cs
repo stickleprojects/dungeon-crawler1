@@ -17,7 +17,6 @@ namespace Game.Client;
 /// </summary>
 public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 {
-    const float Cos30 = 0.8660254f, Sin30 = 0.5f, Inv2 = 0.70710678f;
     static int TargetH => Options.InternalHeight;
 
     readonly GraphicsDeviceManager _gdm;
@@ -29,7 +28,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     RenderTarget2D _colour = null!, _normal = null!, _height = null!, _lit = null!;
     Texture2D _tiles = null!, _fireball = null!, _fireballTrail = null!, _flame = null!, _burst = null!, _flash = null!, _pixel = null!;
     int _w = 256, _scale = 4;
-    float _ppu = 14f, _k = 14f / 40f; // pixels per world unit (from the sprite JSON); _k scales pixel-sized effects
+    readonly Camera _cam = new();
+    float _ppu => _cam.Ppu; float _k = 14f / 40f; // pixels per world unit (from the sprite JSON, in _cam); _k scales pixel-sized effects
 
     World _world = null!;
     Anim _anim = null!;
@@ -38,7 +38,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     bool _drawn;
     int _shotIndex;
     float _alpha;
-    float _ox, _oy;
     // Smooth presentation (live demo and the jitter trace): interpolated entity positions, a float smoothed camera and the
     // torch flicker applied after the brightness quantisation. Screenshot and tune modes keep the old look (pixel-identical).
     bool Smooth => !Options.LegacyLook && ((_shotPrefix == null && !Options.TuneMode) || Options.JitterTrace != null);
@@ -48,25 +47,15 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     int Margin => Smooth ? 1 : 0;
     int RtW => _w + 2 * Margin;
     int RtH => TargetH + 2 * Margin;
-    float _oxf, _oyf;          // the exact (unrounded) camera origin in target px
-    float _leanW;              // 0..1: how much of the enemy lean is applied (eased on a banshee appearing or dying only)
     /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
-    Vector2 HeroLag()
-    {
-        var h = RenderPos(_world.Hero); var s = ToScene(h.X, 0, h.Z);
-        return new Vector2(_oxf + s.X * _ppu - (_w / 2f + Margin), _oyf + (s.Z * Sin30) * _ppu - (TargetH * 0.64f + Margin));
-    }
+    (float X, float Y) HeroLag() { var h = RenderPos(_world.Hero); return _cam.Lag(h.X, h.Z); }
     int _shadowCasterCount;    // casters sent to the shader this frame
-    int _shiftX, _shiftY;      // physical px
-    float _effOx, _effOy;      // the camera origin as shown, in target px (whole origin plus shift / scale)
     FrameStats? _stats; long _lastStamp; int _ticksSince; string _fpsText = "";
     readonly Dictionary<int, Vec3> _prevPos = new();
-    float _camX, _camZ; bool _camInit;
     float _frameDt = 1f / 60f;
     int _traceFrame;
     System.IO.StreamWriter? _traceOut;
     Color[]? _prevStrip;
-    const float LeanSeconds = 0.4f; // seconds for the enemy lean to fade in or out
 
     record struct Impact(Vector3 Map, int Tick, bool Wall);
 
@@ -111,7 +100,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _spriteFx = Content.Load<Effect>("Sprite");
         _litFx = Content.Load<Effect>("Lit");
         _sheets = new Sheets(Content);
-        _ppu = _sheets.Ppu; _k = _ppu / 40f;
+        _cam.Ppu = _sheets.Ppu; _k = _ppu / 40f;
         _world = NewWorld();
         _anim = new Anim(_sheets);
         if (Options.TuneMode) IsFixedTimeStep = true;
@@ -150,6 +139,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _scale = Math.Max(1, bh / TargetH);
         _w = Math.Max(64, bw / _scale);
         _colour?.Dispose(); _normal?.Dispose(); _height?.Dispose(); _lit?.Dispose();
+        _cam.Configure(_cam.Ppu, _w, TargetH, _scale, Margin);
         _colour = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
         _normal = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
         _height = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
@@ -284,19 +274,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     // ---------------- projection ----------------
 
-    static Vector3 ToScene(float wx, float y, float wz) => new((wx - wz) * Inv2, y, (wx + wz) * Inv2);
+    static Vector3 ToScene(float wx, float y, float wz) { var s = Camera.ToScene(wx, y, wz); return new Vector3(s.X, s.Y, s.Z); }
 
-    Vector2 Proj(float wx, float y, float wz)
-    {
-        var s = ToScene(wx, y, wz);
-        return new Vector2(_ox + s.X * _ppu, _oy - (s.Y * Cos30 - s.Z * Sin30) * _ppu);
-    }
+    (float X, float Y) Proj(float wx, float y, float wz) => _cam.Proj(wx, y, wz);
 
-    Point ProjI(float wx, float y, float wz)
-    {
-        var p = Proj(wx, y, wz);
-        return new Point((int)MathF.Round(p.X), (int)MathF.Round(p.Y));
-    }
+    (int X, int Y) ProjI(float wx, float y, float wz) => _cam.ProjI(wx, y, wz);
 
     /// <summary>Where an entity is drawn: between its previous and current tick position in the smooth modes, else its tick position.</summary>
     Vec3 RenderPos(Entity e)
@@ -324,35 +306,13 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             // locked on the interpolated hero position (no smoothing: the entities already move smoothly, and an eased camera only
             // lags behind him and creeps after he stops). Leaning towards a banshee uses a weight that eases only when she appears or dies.
             var h = RenderPos(_world.Hero);
-            fx = h.X; fz = h.Z;
             bool alive = false; Entity? banshee = null;
             foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { banshee = e; alive = e.IsAlive; break; }
-            _leanW = CameraFollow.LeanWeight(_leanW, alive, _frameDt, _camInit && Options.CamTau <= 0 ? LeanSeconds : 0f);
-            if (banshee != null && _leanW > 0f)
-            {
-                var q = RenderPos(banshee);
-                fx += (q.X - h.X) * Options.EnemyBias * _leanW; fz += (q.Z - h.Z) * Options.EnemyBias * _leanW;
-            }
-            if (Options.FocusOverride is { } fo) { fx = fo.X; fz = fo.Y; }
-            if (Options.CamTau > 0) // trial aid (--cam-tau): the old eased camera, to compare
-            {
-                if (!_camInit) { _camX = fx; _camZ = fz; }
-                else { _camX = CameraFollow.Ease(_camX, fx, _frameDt, Options.CamTau); _camZ = CameraFollow.Ease(_camZ, fz, _frameDt, Options.CamTau); }
-                fx = _camX; fz = _camZ;
-            }
-            _camInit = true;
+            var q = banshee != null ? RenderPos(banshee) : h;
+            (float, float)? fo = Options.FocusOverride is { } o ? (o.X, o.Y) : null;
+            (fx, fz) = _cam.SmoothFocus(h.X, h.Z, banshee != null, alive, q.X, q.Z, _frameDt, Options.EnemyBias, Options.CamTau, fo);
         }
-        var f = ToScene(fx, 0, fz);
-        float oxf = _w / 2f - f.X * _ppu + Margin, oyf = TargetH * 0.64f - f.Z * Sin30 * _ppu + Margin;
-        _oxf = oxf; _oyf = oyf;
-        _ox = MathF.Round(oxf); _oy = MathF.Round(oyf);
-        _shiftX = _shiftY = 0;
-        if (Smooth && !Options.NoSubpixel && _scale > 0)
-        {
-            _shiftX = (int)MathF.Round((oxf - _ox) * _scale);
-            _shiftY = (int)MathF.Round((oyf - _oy) * _scale);
-        }
-        _effOx = _ox + _shiftX / (float)Math.Max(1, _scale); _effOy = _oy + _shiftY / (float)Math.Max(1, _scale);
+        _cam.Place(fx, fz, Smooth && !Options.NoSubpixel);
     }
 
     // ---------------- draw list ----------------
@@ -427,14 +387,14 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         var hero = _world.Hero;
         var hrp = RenderPos(hero);
         var hp = ProjI(hrp.X, 0, hrp.Z);
-        var heroRect = new Rectangle(hp.X - (int)(0.45f * _ppu), hp.Y - (int)(1.8f * _ppu * Cos30) - 2, (int)(0.9f * _ppu) + 1, (int)(1.8f * _ppu * Cos30) + 3);
+        var heroRect = new Rectangle(hp.X - (int)(0.45f * _ppu), hp.Y - (int)(1.8f * _ppu * Camera.Cos30) - 2, (int)(0.9f * _ppu) + 1, (int)(1.8f * _ppu * Camera.Cos30) + 3);
         float heroKey = hrp.X + hrp.Z + 0.3f;
         for (int i = 0; i < _items.Count; i++)
         {
             var it = _items[i];
             if (it.IsWall && it.Key > heroKey && it.Rect.Intersects(heroRect))
             {
-                it.Fade = true; it.FadeCentre = new Vector2(hp.X, hp.Y - 0.9f * _ppu * Cos30); it.FadeRadius = 0.85f * _ppu * Cos30 + 3;
+                it.Fade = true; it.FadeCentre = new Vector2(hp.X, hp.Y - 0.9f * _ppu * Camera.Cos30); it.FadeRadius = 0.85f * _ppu * Camera.Cos30 + 3;
                 _items[i] = it;
             }
         }
@@ -537,7 +497,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         var p_ = _litFx.Parameters;
         p_["Ppu"].SetValue(_ppu);
         p_["Res"].SetValue(new Vector2(RtW, RtH));
-        p_["Origin"].SetValue(new Vector2(_ox, _oy));
+        p_["Origin"].SetValue(new Vector2(_cam.Ox, _cam.Oy));
         p_["MapSize"].SetValue(new Vector2(_world.Map.Width, _world.Map.Depth));
         p_["LightPos"].SetValue(posA); p_["LightCol"].SetValue(colA); p_["LightCount"].SetValue((float)lightCount);
         p_["CharPos"].SetValue(charA); p_["CharCount"].SetValue((float)cc);
@@ -632,7 +592,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         var vis = new Rectangle((bw - _w * sc) / 2, (bh - TargetH * sc) / 2, _w * sc, TargetH * sc);
         int m = Margin;
         // the whole target (with its margin) is drawn, shifted by the sub-pixel remainder; the margin is cut off at the visible rectangle
-        var dest = new Rectangle(vis.X + _shiftX - m * sc, vis.Y + _shiftY - m * sc, RtW * sc, RtH * sc);
+        var dest = new Rectangle(vis.X + _cam.ShiftX - m * sc, vis.Y + _cam.ShiftY - m * sc, RtW * sc, RtH * sc);
         if (m > 0) GraphicsDevice.ScissorRectangle = vis;
         _sb.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, m > 0 ? ScissorRaster : RasterizerState.CullCounterClockwise);
         _sb.Draw(_lit, dest, Color.White);
@@ -723,7 +683,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (Options.CamLog)
         {
             var hr = RenderPos(_world.Hero); var hpi = ProjI(hr.X, 0, hr.Z);
-            Console.WriteLine($"CAM {PhysX(_ox)} {PhysY(_oy)} {PhysX(hpi.X)} {PhysY(hpi.Y)} lag {HeroLag().X * _scale:F1} {HeroLag().Y * _scale:F1} t {System.Diagnostics.Stopwatch.GetTimestamp() * 1000 / System.Diagnostics.Stopwatch.Frequency}");
+            Console.WriteLine($"CAM {_cam.PhysX(_cam.Ox)} {_cam.PhysY(_cam.Oy)} {_cam.PhysX(hpi.X)} {_cam.PhysY(hpi.Y)} lag {HeroLag().X * _scale:F1} {HeroLag().Y * _scale:F1} t {System.Diagnostics.Stopwatch.GetTimestamp() * 1000 / System.Diagnostics.Stopwatch.Frequency}");
         }
         if (!(Options.LogCommands || Options.ShowFps)) return;
         _stats ??= new FrameStats();
@@ -731,18 +691,18 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (_lastStamp != 0)
         {
             double ms = (now - _lastStamp) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-            float cd = _haveEff ? MathF.Max(MathF.Abs(_effOx - _prevEffOx), MathF.Abs(_effOy - _prevEffOy)) : 0f;
+            float cd = _haveEff ? MathF.Max(MathF.Abs(_cam.EffOx - _prevEffOx), MathF.Abs(_cam.EffOy - _prevEffOy)) : 0f;
             _stats.Add(ms, _ticksSince, cd, _prevDrawMs);
             if (_stats.Due)
             {
                 var h = _world.Hero.Pos;
                 float nd = FrameStats.NearestDistance(h.X, h.Z, TorchPts);
-                string extra = string.Format(System.Globalization.CultureInfo.InvariantCulture, "hero ({0:F1},{1:F1}) torchDist {2:F1} fireball {3} shift {4},{5}", h.X, h.Z, nd, _world.Fireballs.Count > 0 ? 1 : 0, _shiftX, _shiftY);
+                string extra = string.Format(System.Globalization.CultureInfo.InvariantCulture, "hero ({0:F1},{1:F1}) torchDist {2:F1} fireball {3} shift {4},{5}", h.X, h.Z, nd, _world.Fireballs.Count > 0 ? 1 : 0, _cam.ShiftX, _cam.ShiftY);
                 _fpsText = FrameStats.Overlay(_stats.AvgMs, _stats.WorstMs);
                 if (Options.LogCommands) Console.WriteLine(_stats.TakeLine(extra)); else _stats.TakeLine(extra);
             }
         }
-        _lastStamp = now; _ticksSince = 0; _prevEffOx = _effOx; _prevEffOy = _effOy; _haveEff = true; _prevDrawMs = _lastDrawMs;
+        _lastStamp = now; _ticksSince = 0; _prevEffOx = _cam.EffOx; _prevEffOy = _cam.EffOy; _haveEff = true; _prevDrawMs = _lastDrawMs;
     }
 
     // ---- stress run ----
@@ -848,15 +808,12 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _prevEdge = edge;
         var hp = Proj(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z);
         if (tick >= 100 && tick <= 340)
-            _traceOut.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_ox:F0},{_oy:F0},{hp.X:F2},{hp.Y:F2},{bdx},{bdy},{changed},{PhysX(_ox):F0},{PhysY(_oy):F0},{PhysX(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).X):F0},{PhysY(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).Y):F0},{HeroLag().X:F3},{HeroLag().Y:F3}");
+            _traceOut.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_cam.Ox:F0},{_cam.Oy:F0},{hp.X:F2},{hp.Y:F2},{bdx},{bdy},{changed},{_cam.PhysX(_cam.Ox):F0},{_cam.PhysY(_cam.Oy):F0},{_cam.PhysX(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).X):F0},{_cam.PhysY(ProjI(RenderPos(_world.Hero).X, 0, RenderPos(_world.Hero).Z).Y):F0},{HeroLag().X:F3},{HeroLag().Y:F3}");
         if (tick > 340) { _traceOut.Dispose(); Exit(); }
         GraphicsDevice.SetRenderTarget(null);
         base.Draw(gameTime);
     }
     bool[]? _prevEdge;
-    // where a target pixel column / row is drawn on the screen (physical px, relative to the visible rectangle)
-    int PhysX(float tx) => (int)((tx - Margin) * _scale) + _shiftX;
-    int PhysY(float ty) => (int)((ty - Margin) * _scale) + _shiftY;
 
     static void Save(RenderTarget2D rt, string path)
     {

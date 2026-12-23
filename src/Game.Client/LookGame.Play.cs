@@ -56,7 +56,7 @@ public sealed partial class LookGame
         return (pp.BackBufferWidth, pp.BackBufferHeight);
     }
 
-    ViewMap View() { var (w, h) = ViewSize(); return new ViewMap(w, h, _w, TargetH, _shiftX, _shiftY, Margin); }
+    ViewMap View() { var (w, h) = ViewSize(); return new ViewMap(w, h, _w, TargetH, _cam.ShiftX, _cam.ShiftY, Margin); }
 
     // ---------------- pointer ----------------
 
@@ -146,7 +146,7 @@ public sealed partial class LookGame
         var vm = View();
         var (ix, iy) = vm.ToInternal(px, py);
         var map = _world.Map;
-        var (fx, fz, _) = Iso.ToWorldVisible(ix, iy, _ox, _oy, _ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
+        var (fx, fz, _) = Iso.ToWorldVisible(ix, iy, _cam.Ox, _cam.Oy, _ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
         var hit = HitTester.Pick(_boxes, ix, iy, MinHitDp * Options.Density / vm.Scale);
         return hit is { } h ? new PickResult(h.Kind, h.Id, fx, fz) : new PickResult(PickKind.Floor, -1, fx, fz);
     }
@@ -155,7 +155,7 @@ public sealed partial class LookGame
     void BuildHitBoxes()
     {
         _boxes.Clear();
-        float bh = 1.8f * _ppu * Cos30;
+        float bh = 1.8f * _ppu * Camera.Cos30;
         foreach (var e in _world.Entities)
         {
             if (e.Kind == EntityKind.Banshee && e.IsAlive)
@@ -167,7 +167,7 @@ public sealed partial class LookGame
             else if (e.Kind == EntityKind.Chest && !e.Opened)
             {
                 var c = ProjI(e.Pos.X, e.Pos.Y, e.Pos.Z);
-                float h = 0.8f * _ppu * Cos30;
+                float h = 0.8f * _ppu * Camera.Cos30;
                 _boxes.Add(new HitBox(PickKind.Chest, e.Id, c.X - 0.5f * _ppu, c.Y - h, _ppu, h));
             }
         }
@@ -217,7 +217,7 @@ public sealed partial class LookGame
             var r = ButtonRects(w, h)[target == "btn:sword" ? 0 : 1];
             return (r.Center.X, r.Center.Y);
         }
-        Vector2 ip;
+        (float X, float Y) ip;
         if (target == "banshee" || target == "chest")
         {
             Entity? ent = null;
@@ -262,7 +262,7 @@ public sealed partial class LookGame
         for (int i = 0; i < n; i++)
         {
             float a = i * MathF.Tau / n;
-            Dot((int)MathF.Round(o.X + MathF.Cos(a) * r * _ppu), (int)MathF.Round(o.Y + MathF.Sin(a) * r * _ppu * Sin30), 1, c);
+            Dot((int)MathF.Round(o.X + MathF.Cos(a) * r * _ppu), (int)MathF.Round(o.Y + MathF.Sin(a) * r * _ppu * Camera.Sin30), 1, c);
         }
     }
 
@@ -278,7 +278,7 @@ public sealed partial class LookGame
         float d = h.GroundDistanceTo(target);
         float apex = GameConfig.FireballApex(d);
         // dotted arc from the launch point to where it ends (a landing or the wall)
-        Point last = new(int.MinValue, int.MinValue);
+        (int X, int Y) last = (int.MinValue, int.MinValue);
         const int steps = 80;
         for (int i = 0; i <= steps; i++)
         {
