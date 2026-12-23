@@ -166,8 +166,8 @@ public sealed partial class LookGame
     /// <summary>The torch hangs on the room-side face of its wall tile; this is where, on the floor plane.</summary>
     static (float X, float Z) TorchMountPoint(Torch torch)
     {
-        float groundX = torch.TileX + TileCentreUnits + torch.FaceDir.X * TorchMountOffsetUnits;
-        float groundZ = torch.TileZ + TileCentreUnits + torch.FaceDir.Y * TorchMountOffsetUnits;
+        float groundX = torch.TileX + TileCentreUnits + torch.FaceDirX * TorchMountOffsetUnits;
+        float groundZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * TorchMountOffsetUnits;
         return (groundX, groundZ);
     }
 
@@ -176,7 +176,7 @@ public sealed partial class LookGame
         foreach (var torch in ActiveTorches)
         {
             var (groundX, groundZ) = TorchMountPoint(torch);
-            int direction = (Anim.DirIndex(torch.FaceDir.X, torch.FaceDir.Y) + Options.TorchDirOffset) & DirectionMask;
+            int direction = (Anim.DirIndex(torch.FaceDirX, torch.FaceDirZ) + Options.TorchDirOffset) & DirectionMask;
             var sheet = _sheets.Torch;
             var sourceRect = new Rectangle(0, direction * sheet.FrameH, sheet.FrameW, sheet.FrameH);
             var item = MakeItem(sheet, sourceRect, new Vec3(groundX, 0, groundZ), groundX + groundZ + TorchSortOffset, false);
@@ -345,8 +345,8 @@ public sealed partial class LookGame
         {
             if (TorchesAreOff) break;
             // Its own expression, not the mount point plus an offset: that sum rounds differently.
-            float lightX = torch.TileX + TileCentreUnits + torch.FaceDir.X * (TorchMountOffsetUnits + TorchLightOutUnits);
-            float lightZ = torch.TileZ + TileCentreUnits + torch.FaceDir.Y * (TorchMountOffsetUnits + TorchLightOutUnits);
+            float lightX = torch.TileX + TileCentreUnits + torch.FaceDirX * (TorchMountOffsetUnits + TorchLightOutUnits);
+            float lightZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * (TorchMountOffsetUnits + TorchLightOutUnits);
             positions.Add(ToScene(lightX, TorchLightHeightUnits, lightZ));
             colours.Add(_torchLightColour * torchFlicker * _tune[TuneNames.TorchMultiplier]);
             torchCount++;
@@ -372,7 +372,7 @@ public sealed partial class LookGame
         {
             float age = _world.TickCount + _alpha - impact.Tick;
             if (age < 0 || age > ImpactLightTicks) continue;
-            var lightPos = impact.WorldPos;
+            var lightPos = new Vector3(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
             if (impact.IsWall)
             {
                 float dx = heroPos.X - lightPos.X;

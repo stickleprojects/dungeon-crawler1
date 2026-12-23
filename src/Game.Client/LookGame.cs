@@ -144,10 +144,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly Dictionary<int, Vec3> _prevPos = new();
     float _frameSeconds = DefaultFrameSeconds;
 
-    readonly record struct Impact(Vector3 WorldPos, int Tick, bool IsWall);
-
-    readonly record struct Torch(int TileX, int TileZ, Vector2 FaceDir); // FaceDir: map direction the torch faces
-
     static readonly Torch[] NoTorches = Array.Empty<Torch>();
     static Torch[] TorchesOf(LoadedMap map) => map.Objects
         .Where(o => o.Type == MapObjectTypes.Torch)
@@ -157,7 +153,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     static Torch TorchOf(MapObject torchObject)
     {
         var direction = torchObject.Facing.Direction();
-        return new Torch((int)MathF.Floor(torchObject.Pos.X), (int)MathF.Floor(torchObject.Pos.Z), new Vector2(direction.X, direction.Z));
+        return new Torch((int)MathF.Floor(torchObject.Pos.X), (int)MathF.Floor(torchObject.Pos.Z), direction.X, direction.Z);
     }
     readonly LoadedMap _loadedMap;
     readonly string _mapFileName;
@@ -329,8 +325,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (Playing) PlayEvent(worldEvent);
         if (_shotPrefix != null) Console.WriteLine($"EVENT t={worldEvent.Tick} {worldEvent.Kind} e={worldEvent.EntityId} amount={worldEvent.Amount} pos=({worldEvent.Pos.X:F1},{worldEvent.Pos.Y:F1},{worldEvent.Pos.Z:F1})");
         if (worldEvent.Kind is not (EventKind.FireballLanded or EventKind.FireballHitWall)) return;
-        var impactPos = new Vector3(worldEvent.Pos.X, worldEvent.Pos.Y, worldEvent.Pos.Z);
-        _impacts.Add(new Impact(impactPos, worldEvent.Tick, worldEvent.Kind == EventKind.FireballHitWall));
+        _impacts.Add(new Impact(worldEvent.Pos, worldEvent.Tick, worldEvent.Kind == EventKind.FireballHitWall));
     }
 
     protected override void Update(GameTime gameTime)
