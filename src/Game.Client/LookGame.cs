@@ -135,7 +135,12 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
         _shotPrefix = shotPrefix; _debugPasses = debugPasses;
-        _gdm = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = WindowSize?.X ?? 1024, PreferredBackBufferHeight = WindowSize?.Y ?? TargetH * Math.Max(1, (int)MathF.Round(704f / TargetH)) };
+        // Screenshots keep the old 1024-wide window (reference images). A live desktop window gets the phone's shape (2340 x 1080
+        // = 390 internal px wide at height 176), so it shows the same amount of room as the phone and not a narrower, more zoomed view.
+        int winH = TargetH * Math.Max(1, (int)MathF.Round(704f / TargetH));
+        int winW = shotPrefix != null ? 1024 : (int)(390f * TargetH / 176f) * (winH / TargetH);
+        _gdm = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = WindowSize?.X ?? winW, PreferredBackBufferHeight = WindowSize?.Y ?? winH };
+        IsMouseVisible = true; // desktop: draw the pointer (Android ignores it)
         IsFixedTimeStep = shotPrefix == null;
         Content.RootDirectory = "Content";
     }
