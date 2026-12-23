@@ -2,6 +2,10 @@
 
 Branch: `tidy/lookgame-guidance`. Status: **PLAN revision 2, decisions D1-D10 settled by Kieron (23 Dec 2026), awaiting independent review 2.** Nothing in `src/` or `tests/` has changed. Review 1 rejected revision 1; see "Review history" at the end.
 
+## Agreed scope (Kieron, 23 Dec 2026)
+
+Build PR 1 only: milestones M0, M1a, M1b and M2 (baseline, names, constants, vocabularies, formulas, typed parsers). Then stop, report the actual time against the estimate, and review. Whether to do PR 2 (M3 to M8, the class extractions that remove `partial`) is decided after that review; if not, the `partial` split stays as recorded debt in ROADMAP. M3 to M8 below are the plan for PR 2 and are not started.
+
 ## Scope
 
 The five files that make up `LookGame` in `src/Game.Client/` (1,185 lines): `LookGame.cs` (311), `LookGame.Play.cs` (309), `LookGame.Render.cs` (308), `LookGame.Stress.cs` (164), `LookGame.Tune.cs` (93).
