@@ -9,29 +9,33 @@ namespace Game.Client;
 /// </summary>
 public sealed class FrameStats
 {
-    int _n, _over20, _over33, _maxTicks;
-    double _sumMs, _worstMs, _worstCpu, _windowMs;
-    float _maxCamDelta;
-
     /// <summary>Wall-clock length of the reporting window.</summary>
     public const double WindowMs = 1000;
+    /// <summary>A frame longer than this is counted as slow: 20 ms is a dropped frame at 60 Hz with some slack, 33 ms is a dropped frame at 30 Hz. The report column names (over20, over33) say the same numbers.</summary>
+    public const double SlowFrameMs = 20, VerySlowFrameMs = 33;
 
-    public double AvgMs => _n == 0 ? 0 : _sumMs / _n;
+    int _frameCount, _slowFrames, _verySlowFrames, _maxTicks;
+    double _sumMs, _worstMs, _worstCpuMs, _windowMs;
+    float _maxCamDelta;
+
+    public double AvgMs => _frameCount == 0 ? 0 : _sumMs / _frameCount;
     public double WorstMs => _worstMs;
-    public int Frames => _n;
-    public int Over20 => _over20;
-    public int Over33 => _over33;
+    public int Frames => _frameCount;
+    public int Over20 => _slowFrames;
+    public int Over33 => _verySlowFrames;
     public int MaxTicks => _maxTicks;
     public float MaxCamDelta => _maxCamDelta;
 
     /// <summary>One frame: <paramref name="ms"/> since the previous frame; <paramref name="ticks"/> world ticks stepped since then; <paramref name="camDelta"/> camera move in internal px; <paramref name="cpuMs"/> CPU time spent in Draw.</summary>
     public void Add(double ms, int ticks, float camDelta, double cpuMs = 0)
     {
-        _n++; _sumMs += ms; _windowMs += ms;
+        _frameCount++;
+        _sumMs += ms;
+        _windowMs += ms;
         if (ms > _worstMs) _worstMs = ms;
-        if (cpuMs > _worstCpu) _worstCpu = cpuMs;
-        if (ms > 20) _over20++;
-        if (ms > 33) _over33++;
+        if (cpuMs > _worstCpuMs) _worstCpuMs = cpuMs;
+        if (ms > SlowFrameMs) _slowFrames++;
+        if (ms > VerySlowFrameMs) _verySlowFrames++;
         if (ticks > _maxTicks) _maxTicks = ticks;
         if (camDelta > _maxCamDelta) _maxCamDelta = camDelta;
     }
@@ -42,10 +46,23 @@ public sealed class FrameStats
     /// <summary>The report line for the window so far; resets the window.</summary>
     public string TakeLine(string extra)
     {
-        string s = string.Format(CultureInfo.InvariantCulture, "FRAMES {0} avg {1:F1}ms worst {2:F1}ms over20 {3} over33 {4} maxTicks {5} camDeltaMax {6:F2}px drawCpuWorst {7:F1}ms {8}",
-            _n, AvgMs, _worstMs, _over20, _over33, _maxTicks, _maxCamDelta, _worstCpu, extra);
-        _n = _over20 = _over33 = _maxTicks = 0; _sumMs = _worstMs = _worstCpu = _windowMs = 0; _maxCamDelta = 0;
-        return s;
+        string line = string.Format(CultureInfo.InvariantCulture, "FRAMES {0} avg {1:F1}ms worst {2:F1}ms over20 {3} over33 {4} maxTicks {5} camDeltaMax {6:F2}px drawCpuWorst {7:F1}ms {8}",
+            _frameCount, AvgMs, _worstMs, _slowFrames, _verySlowFrames, _maxTicks, _maxCamDelta, _worstCpuMs, extra);
+        Reset();
+        return line;
+    }
+
+    void Reset()
+    {
+        _frameCount = 0;
+        _slowFrames = 0;
+        _verySlowFrames = 0;
+        _maxTicks = 0;
+        _sumMs = 0;
+        _worstMs = 0;
+        _worstCpuMs = 0;
+        _windowMs = 0;
+        _maxCamDelta = 0;
     }
 
     /// <summary>Short text for the on-screen overlay.</summary>
@@ -55,7 +72,11 @@ public sealed class FrameStats
     public static float NearestDistance(float x, float z, (float X, float Z)[] pts)
     {
         float best = float.PositiveInfinity;
-        foreach (var p in pts) { float d = MathF.Sqrt((x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z)); if (d < best) best = d; }
+        foreach (var point in pts)
+        {
+            float distance = MathF.Sqrt((x - point.X) * (x - point.X) + (z - point.Z) * (z - point.Z));
+            if (distance < best) best = distance;
+        }
         return best;
     }
 }

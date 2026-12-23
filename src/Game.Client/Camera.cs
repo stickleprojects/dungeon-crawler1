@@ -9,6 +9,7 @@ namespace Game.Client;
 /// </summary>
 public sealed class Camera
 {
+    /// <summary>The isometric projection: cos and sin of 30 degrees, and 1 / sqrt(2) (the 45 degree turn of the map into the scene). Changing any of them changes every picture.</summary>
     public const float Cos30 = 0.8660254f, Sin30 = 0.5f, Inv2 = 0.70710678f;
     /// <summary>The focus sits at this share of the internal height from the top (and at half the width).</summary>
     public const float FocusHeightShare = 0.64f;
@@ -29,11 +30,16 @@ public sealed class Camera
     public float EffOx, EffOy;
 
     float _leanW;              // 0..1: how much of the enemy lean is applied (eased on a banshee appearing or dying only)
-    float _camX, _camZ; bool _camInit;
+    float _easedX, _easedZ;    // the eased focus (only with a trial-aid ease time constant)
+    bool _focusInitialised;
 
     public void Configure(float ppu, int width, int height, int scale, int margin)
     {
-        Ppu = ppu; Width = width; Height = height; Scale = scale; Margin = margin;
+        Ppu = ppu;
+        Width = width;
+        Height = height;
+        Scale = scale;
+        Margin = margin;
     }
 
     /// <summary>World position (wx, y, wz) to the isometric scene axes.</summary>
@@ -42,15 +48,15 @@ public sealed class Camera
     /// <summary>World position to target px (unrounded), for the current origin.</summary>
     public (float X, float Y) Proj(float wx, float y, float wz)
     {
-        var s = ToScene(wx, y, wz);
-        return (Ox + s.X * Ppu, Oy - (s.Y * Cos30 - s.Z * Sin30) * Ppu);
+        var scene = ToScene(wx, y, wz);
+        return (Ox + scene.X * Ppu, Oy - (scene.Y * Cos30 - scene.Z * Sin30) * Ppu);
     }
 
     /// <summary>The same, rounded to whole target px.</summary>
     public (int X, int Y) ProjI(float wx, float y, float wz)
     {
-        var p = Proj(wx, y, wz);
-        return ((int)MathF.Round(p.X), (int)MathF.Round(p.Y));
+        var projected = Proj(wx, y, wz);
+        return ((int)MathF.Round(projected.X), (int)MathF.Round(projected.Y));
     }
 
     /// <summary>
@@ -60,46 +66,68 @@ public sealed class Camera
     /// <param name="hasEnemy">A banshee exists (dead or alive); <paramref name="enemyAlive"/> whether she lives.</param>
     /// <param name="bias">Share of the hero-to-enemy distance to lean by (0 = locked on the hero).</param>
     /// <param name="tau">Ease time constant in seconds; 0 or less = no ease.</param>
-    public (float X, float Z) SmoothFocus(float hx, float hz, bool hasEnemy, bool enemyAlive, float ex, float ez, float dt, float bias, float tau, (float X, float Z)? focusOverride)
+    public (float X, float Z) SmoothFocus(float heroX, float heroZ, bool hasEnemy, bool enemyAlive, float enemyX, float enemyZ, float dt, float bias, float tau, (float X, float Z)? focusOverride)
     {
-        float fx = hx, fz = hz;
-        _leanW = CameraFollow.LeanWeight(_leanW, enemyAlive, dt, _camInit && tau <= 0 ? LeanSeconds : 0f);
+        float focusX = heroX;
+        float focusZ = heroZ;
+        float leanSeconds = _focusInitialised && tau <= 0 ? LeanSeconds : 0f;
+        _leanW = CameraFollow.LeanWeight(_leanW, enemyAlive, dt, leanSeconds);
         if (hasEnemy && _leanW > 0f)
         {
-            fx += (ex - hx) * bias * _leanW; fz += (ez - hz) * bias * _leanW;
+            focusX += (enemyX - heroX) * bias * _leanW;
+            focusZ += (enemyZ - heroZ) * bias * _leanW;
         }
-        if (focusOverride.HasValue) { fx = focusOverride.Value.X; fz = focusOverride.Value.Z; }
+        if (focusOverride.HasValue)
+        {
+            focusX = focusOverride.Value.X;
+            focusZ = focusOverride.Value.Z;
+        }
         if (tau > 0) // trial aid (--cam-tau): the old eased camera, to compare
         {
-            if (!_camInit) { _camX = fx; _camZ = fz; }
-            else { _camX = CameraFollow.Ease(_camX, fx, dt, tau); _camZ = CameraFollow.Ease(_camZ, fz, dt, tau); }
-            fx = _camX; fz = _camZ;
+            if (_focusInitialised)
+            {
+                _easedX = CameraFollow.Ease(_easedX, focusX, dt, tau);
+                _easedZ = CameraFollow.Ease(_easedZ, focusZ, dt, tau);
+            }
+            else
+            {
+                _easedX = focusX;
+                _easedZ = focusZ;
+            }
+            focusX = _easedX;
+            focusZ = _easedZ;
         }
-        _camInit = true;
-        return (fx, fz);
+        _focusInitialised = true;
+        return (focusX, focusZ);
     }
 
     /// <summary>Centre the view on this world point. <paramref name="subpixel"/>: shift the picture by the rounded remainder (smooth modes).</summary>
-    public void Place(float fx, float fz, bool subpixel)
+    public void Place(float focusX, float focusZ, bool subpixel)
     {
-        var f = ToScene(fx, 0, fz);
-        float oxf = Width / 2f - f.X * Ppu + Margin, oyf = Height * FocusHeightShare - f.Z * Sin30 * Ppu + Margin;
-        Oxf = oxf; Oyf = oyf;
-        Ox = MathF.Round(oxf); Oy = MathF.Round(oyf);
-        ShiftX = ShiftY = 0;
+        var focus = ToScene(focusX, 0, focusZ);
+        float exactOx = Width / 2f - focus.X * Ppu + Margin;
+        float exactOy = Height * FocusHeightShare - focus.Z * Sin30 * Ppu + Margin;
+        Oxf = exactOx;
+        Oyf = exactOy;
+        Ox = MathF.Round(exactOx);
+        Oy = MathF.Round(exactOy);
+        ShiftX = 0;
+        ShiftY = 0;
         if (subpixel && Scale > 0)
         {
-            ShiftX = (int)MathF.Round((oxf - Ox) * Scale);
-            ShiftY = (int)MathF.Round((oyf - Oy) * Scale);
+            ShiftX = (int)MathF.Round((exactOx - Ox) * Scale);
+            ShiftY = (int)MathF.Round((exactOy - Oy) * Scale);
         }
-        EffOx = Ox + ShiftX / (float)Math.Max(1, Scale); EffOy = Oy + ShiftY / (float)Math.Max(1, Scale);
+        float safeScale = Math.Max(1, Scale);
+        EffOx = Ox + ShiftX / safeScale;
+        EffOy = Oy + ShiftY / safeScale;
     }
 
     /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
     public (float X, float Y) Lag(float heroWx, float heroWz)
     {
-        var s = ToScene(heroWx, 0, heroWz);
-        return (Oxf + s.X * Ppu - (Width / 2f + Margin), Oyf + (s.Z * Sin30) * Ppu - (Height * FocusHeightShare + Margin));
+        var scene = ToScene(heroWx, 0, heroWz);
+        return (Oxf + scene.X * Ppu - (Width / 2f + Margin), Oyf + (scene.Z * Sin30) * Ppu - (Height * FocusHeightShare + Margin));
     }
 
     /// <summary>Where a target pixel column / row is drawn on the screen (physical px, relative to the visible rectangle).</summary>

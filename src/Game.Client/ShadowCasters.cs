@@ -17,11 +17,15 @@ public static class ShadowCasters
     /// <summary>Shader array size (the loop bound there is the same constant).</summary>
     public const int Max = 12;
 
+    // Ellipsoid radii in scene units (x and z horizontal, y up). A bigger radius casts a bigger shadow and starts shadowing nearer to the entity.
+    static readonly Vector3 ChestRadius = new(0.45f, 0.32f, 0.45f);
+    static readonly Vector3 CharacterRadius = new(0.35f, 0.9f, 0.35f);
+
     /// <summary>Ellipsoid radii per entity kind (scene units, x/z are the horizontal axes, y up). The one place to change a size; a boss gets its own row.</summary>
     public static Vector3 RadiusOf(EntityKind kind) => kind switch
     {
-        EntityKind.Chest => new Vector3(0.45f, 0.32f, 0.45f),
-        _ => new Vector3(0.35f, 0.9f, 0.35f),
+        EntityKind.Chest => ChestRadius,
+        _ => CharacterRadius,
     };
 
     /// <summary>
@@ -31,31 +35,44 @@ public static class ShadowCasters
     /// </summary>
     public static List<Caster> Select(IReadOnlyList<CasterCandidate> all, int heroId, float screenW, float screenH, float marginPx, int max = Max)
     {
-        var res = new List<Caster>();
-        CasterCandidate? hero = null;
-        foreach (var c in all) if (c.Id == heroId) { hero = c; break; }
-        if (hero.HasValue) res.Add(ToCaster(hero.Value));
-        var others = new List<(float d, int i)>();
+        var chosen = new List<Caster>();
+        CasterCandidate? hero = FindHero(all, heroId);
+        if (hero.HasValue) chosen.Add(ToCaster(hero.Value));
+        var others = new List<(float DistanceSquared, int Index)>();
         for (int i = 0; i < all.Count; i++)
         {
-            var c = all[i];
-            if (c.Id == heroId) continue;
-            if (c.ScreenX < -marginPx || c.ScreenX > screenW + marginPx || c.ScreenY < -marginPx || c.ScreenY > screenH + marginPx) continue;
-            float dx = c.X - (hero?.X ?? c.X), dz = c.Z - (hero?.Z ?? c.Z);
+            var candidate = all[i];
+            if (candidate.Id == heroId) continue;
+            if (IsOffScreen(candidate, screenW, screenH, marginPx)) continue;
+            float dx = candidate.X - (hero?.X ?? candidate.X);
+            float dz = candidate.Z - (hero?.Z ?? candidate.Z);
             others.Add((dx * dx + dz * dz, i));
         }
-        others.Sort((a, b) => a.d != b.d ? a.d.CompareTo(b.d) : a.i.CompareTo(b.i));
-        foreach (var (_, i) in others)
+        others.Sort((a, b) => a.DistanceSquared != b.DistanceSquared ? a.DistanceSquared.CompareTo(b.DistanceSquared) : a.Index.CompareTo(b.Index));
+        foreach (var (_, index) in others)
         {
-            if (res.Count >= max) break;
-            res.Add(ToCaster(all[i]));
+            if (chosen.Count >= max) break;
+            chosen.Add(ToCaster(all[index]));
         }
-        return res;
+        return chosen;
     }
 
-    static Caster ToCaster(CasterCandidate c)
+    static CasterCandidate? FindHero(IReadOnlyList<CasterCandidate> all, int heroId)
     {
-        var r = RadiusOf(c.Kind);
-        return new Caster(c.Id, c.Kind, c.X, c.Y + r.Y, c.Z, r); // centre = feet + radius y
+        foreach (var candidate in all)
+        {
+            if (candidate.Id == heroId) return candidate;
+        }
+        return null;
+    }
+
+    static bool IsOffScreen(CasterCandidate candidate, float screenW, float screenH, float marginPx) =>
+        candidate.ScreenX < -marginPx || candidate.ScreenX > screenW + marginPx
+        || candidate.ScreenY < -marginPx || candidate.ScreenY > screenH + marginPx;
+
+    static Caster ToCaster(CasterCandidate candidate)
+    {
+        var radius = RadiusOf(candidate.Kind);
+        return new Caster(candidate.Id, candidate.Kind, candidate.X, candidate.Y + radius.Y, candidate.Z, radius); // centre = feet + radius y
     }
 }
