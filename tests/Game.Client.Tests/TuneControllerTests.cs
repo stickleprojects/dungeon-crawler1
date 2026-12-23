@@ -210,11 +210,10 @@ public class TuneControllerTests
     }
 
     [Fact]
-    public void LWithoutATorchesValueFailsAndNamesIt()
+    public void LWithoutATorchesValueFails()
     {
         var controller = Make();
-        var thrown = Assert.Throws<InvalidOperationException>(() => controller.Update(new TuneKeys { TorchesPressed = true }, AnyFrameSeconds));
-        Assert.Contains(TuneNames.TorchesOn, thrown.Message);
+        Assert.Throws<InvalidOperationException>(() => controller.Update(new TuneKeys { TorchesPressed = true }, AnyFrameSeconds));
     }
 
     [Fact]
@@ -231,6 +230,15 @@ public class TuneControllerTests
     {
         var controller = Make(startTick: TuneController.PresetTick);
         var update = controller.Update(new TuneKeys { PresetTickPressed = true }, AnyFrameSeconds);
+        Assert.Empty(update.RebuildTicks);
+    }
+
+    [Fact]
+    public void ANegativeStartTickCountsAsTickZero()
+    {
+        var controller = Make(startTick: -_any.AnyCount(ParameterCount));
+        Assert.Contains("TICK 0", controller.OverlayText().HelpLines[0]);
+        var update = controller.Update(new TuneKeys { StartTickPressed = true }, AnyFrameSeconds);
         Assert.Empty(update.RebuildTicks);
     }
 

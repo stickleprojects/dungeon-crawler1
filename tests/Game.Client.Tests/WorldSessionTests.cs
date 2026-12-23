@@ -15,6 +15,7 @@ public class WorldSessionTests
     const int MaxTicksToLand = 300; // a fireball over a few tiles lands well inside this
     const int FarApartUnits = 8; // more than the teleport distance (2 units) between two hero starts
     const int AnyStepCount = 5;
+    const int MaxRebuildTick = 20;
 
     readonly AnyInput _any;
 
@@ -111,7 +112,7 @@ public class WorldSessionTests
         var (session, worlds, _) = Make(AnyHeroStart());
         for (int i = 0; i < AnyStepCount; i++) session.Step(DoNothing);
         session.Restart(); // an offset of AnyStepCount
-        int rebuildTick = _any.AnyTick() % 20 + 1;
+        int rebuildTick = _any.AnyCount(MaxRebuildTick);
         session.Rebuild(rebuildTick, DoNothing);
         Assert.Equal(rebuildTick, session.World.TickCount);
         Assert.Equal(AnyStepCount + rebuildTick, session.ShotClock);
