@@ -1,6 +1,6 @@
 # Game-specific guidance
 
-Rules that apply to this project only. The general rules are in `docs/coding-guidance.md` and `docs/testing-guidance.md`; read those first. Drawn from Kieron's review of PR #10 (23 Dec 2026), `CLAUDE.md` and `DECISIONS.md`.
+Rules that apply to this project only. `CLAUDE.md` imports this file and the coding guidance, so both are always loaded. The general rules are in `docs/coding-guidance.md` and `docs/testing-guidance.md`; read those first. Drawn from Kieron's review of PR #10 (23 Dec 2026), `CLAUDE.md` and `DECISIONS.md`.
 
 ## Architecture
 
@@ -27,7 +27,8 @@ Rules that apply to this project only. The general rules are in `docs/coding-gui
 
 ## Working on a change
 
-- Record the decision in `DECISIONS.md` as one dated line; update README, ROADMAP and DECISIONS in the same PR as the change.
+- The decision log is `DECISIONS.md` and the backlog is `ROADMAP.md`. Update README, ROADMAP and DECISIONS in the same PR as the change.
+- Design decisions are Kieron's: ask him.
 - **Check before you build:** fetch and read `git log origin/main` (PR #8 duplicated step 3).
 - **State what you did not verify** (the Android build, a phone timing) in the PR, with the reason.
 - **Known debt:** the hand-rolled argument parser in `Program.cs`. Do not extend it; replace it with a NuGet package.
