@@ -6,7 +6,7 @@ Branch: `tidy/lookgame-guidance`. Status: **PLAN revision 4: ready to build PR 1
 
 Build **PR 1 only**: milestones M0, M1a, M1b and M2 (baseline, names, constants, vocabularies, formulas, typed parsers and the input throws). Then stop, report the actual time against the estimate, and review. PR 1 is opened after M2. Whether to do PR 2 (M3 to M8, the class extractions that remove `partial`) is decided after that review; if not, the `partial` split stays as recorded debt in ROADMAP.
 
-M0 to M2 below are the build plan. **M3 to M8 are a provisional outline for PR 2**: they record what review 2 found so the outline is not wrong, but they are re-planned and re-reviewed before any PR 2 work starts.
+M0 to M2 below are the build plan. **M3 to M8 are a provisional outline for PR 2**: they record what review 2 found so the outline is not wrong, but they are re-planned and re-reviewed before any PR 2 work starts. **PR 1 is merged (PR #16). The re-plan of PR 2 is `docs/plan-lookgame-split.md`, which replaces the outline below.**
 
 ## Scope
 
@@ -256,7 +256,7 @@ The `FixedScene` class and the `UseFixedScene` flag name a scripted "fixed" scen
 
 ## PR 2: provisional outline (M3 to M8)
 
-Not started and not approved. Re-planned and re-reviewed after the PR 1 review. Until M7b, all drawing code (tune overlay, aim and rings, play overlay) stays in `LookGame.Render.cs`; when M4 and M6 delete `LookGame.Tune.cs` and `LookGame.Play.cs`, their drawing methods move there first.
+**Superseded by `docs/plan-lookgame-split.md`** (re-planned against `main` after PR 1 merged). Kept here as the record of what reviews 2 and 3 found. Not started and not approved. Until M7b, all drawing code (tune overlay, aim and rings, play overlay) stays in `LookGame.Render.cs`; when M4 and M6 delete `LookGame.Tune.cs` and `LookGame.Play.cs`, their drawing methods move there first.
 
 **Cross-frame inputs and their timing** (must be passed at the same points, not recomputed):
 - `_ticksSince++` inside `StepWorld` (LookGame.cs:147), zeroed by `RecordFrame`: frame stats count steps per frame.
