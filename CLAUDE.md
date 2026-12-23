@@ -26,4 +26,9 @@ If unsure, put it in `private/` and ask. A written description of a copyrighted 
 - The brief is `PROMPT.md`; running decisions are in `DECISIONS.md` (older ones in `docs/archive/`); dated reports are in `docs/`; the overview is `README.md`.
 - Units: 1 world unit = one floor tile. Use units, not feet or metres, when talking about sizes.
 - Core (`src/Game.Core`) has no MonoGame and no wall-clock; run its tests after every change to it.
-- Read `docs/coding-guidance.md` and `docs/testing-guidance.md` before writing or reviewing code or tests.
+## Guidance (loaded below; do not copy its rules here)
+
+The coding and game rules are imported so they are always in context. Before you write or change a test, read `docs/testing-guidance.md`.
+
+@docs/coding-guidance.md
+@docs/game-guidance.md
