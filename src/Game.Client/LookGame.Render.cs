@@ -1,12 +1,10 @@
 using System;
-using System.Linq;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
-using Microsoft.Xna.Framework.Input.Touch;
 
 namespace Game.Client;
 
@@ -14,127 +12,192 @@ public sealed partial class LookGame
 {
     // ---------------- draw list ----------------
 
-    struct Item
+    /// <summary>One sprite in the draw list. Immutable: the fade fields are set by copying with <c>with</c>.</summary>
+    readonly record struct Item(
+        Sheet Sheet,
+        Rectangle SourceRect,
+        Point TopLeft,
+        float Key,
+        bool IsWall,
+        int Sequence,
+        float Lift = 0f,
+        bool IsFaded = false,
+        bool IsCharacter = false,
+        bool IsBanshee = false,
+        Vector2 FadeCentre = default,
+        float FadeRadius = 0f)
     {
-        public Sheet Sheet; public Rectangle SourceRect; public Point TopLeft; public float Key; public bool IsWall; public int Sequence;
-        public float Lift; public bool IsFaded, IsCharacter, IsBanshee; public Vector2 FadeCentre; public float FadeRadius;
         public Rectangle Rect => new(TopLeft.X, TopLeft.Y, SourceRect.Width, SourceRect.Height);
     }
 
-    readonly List<Item> _floorItems = new(), _standingItems = new();
+    readonly List<Item> _floorItems = new();
+    readonly List<Item> _standingItems = new();
 
-    Item MakeItem(Sheet s, Rectangle src, Vec3 ground, float key, bool wall)
+    /// <summary>Sequence is the item's index in the standing list when it is made, so equal sort keys keep their creation order.</summary>
+    Item MakeItem(Sheet sheet, Rectangle sourceRect, Vec3 ground, float key, bool isWall)
     {
-        var p = ProjI(ground.X, ground.Y, ground.Z);
-        return new Item { Sheet = s, SourceRect = src, TopLeft = new Point(p.X - s.AnchorX, p.Y - s.AnchorY), Key = key, IsWall = wall, Sequence = _standingItems.Count };
+        var screen = _cam.ProjI(ground.X, ground.Y, ground.Z);
+        var topLeft = new Point(screen.X - sheet.AnchorX, screen.Y - sheet.AnchorY);
+        return new Item(sheet, sourceRect, topLeft, key, isWall, _standingItems.Count);
     }
 
-    bool IsVisible(Rectangle r) => r.Right > 0 && r.Bottom > 0 && r.X < RenderTargetWidth && r.Y < RenderTargetHeight;
+    bool IsVisible(Rectangle rect) => rect.Right > 0 && rect.Bottom > 0 && rect.X < RenderTargetWidth && rect.Y < RenderTargetHeight;
 
     void BuildScene(float tickF)
     {
-        _floorItems.Clear(); _standingItems.Clear();
+        _floorItems.Clear();
+        _standingItems.Clear();
+        AddTileItems();
+        AddTorchItems();
+        AddEntityItems(tickF);
+        _standingItems.Sort(CompareDrawOrder);
+        FadeWallsOverHero();
+    }
+
+    static int CompareDrawOrder(Item a, Item b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Sequence.CompareTo(b.Sequence);
+
+    void AddTileItems()
+    {
         var map = _world.Map;
         for (int z = 0; z < map.Depth; z++)
+        {
             for (int x = 0; x < map.Width; x++)
             {
-                float h = map.HeightAt(x, z);
-                if (h <= 0)
-                {
-                    int variant = (x * 7 + z * 13 + (x * z)) % _sheets.FloorVariants;
-                    var it = MakeItem(_sheets.Floor, new Rectangle(variant * _sheets.Floor.FrameW, 0, _sheets.Floor.FrameW, _sheets.Floor.FrameH), new Vec3(x + 0.5f, 0, z + 0.5f), 0, false);
-                    if (IsVisible(it.Rect)) _floorItems.Add(it);
-                }
-                else
-                {
-                    var sh = _sheets.WallFor(h);
-                    var it = MakeItem(sh, new Rectangle(0, 0, sh.FrameW, sh.FrameH), new Vec3(x + 0.5f, 0, z + 0.5f), x + z + 1f, true);
-                    if (IsVisible(it.Rect)) _standingItems.Add(it);
-                }
-            }
-
-        foreach (var t in ActiveTorches)
-        {
-            // the torch hangs on the room-side face of its wall tile
-            float gx = t.TileX + 0.5f + t.FaceDir.X * 0.5f, gz = t.TileZ + 0.5f + t.FaceDir.Y * 0.5f;
-            int dir = (Anim.DirIndex(t.FaceDir.X, t.FaceDir.Y) + Options.TorchDirOffset) & 7;
-            var it = MakeItem(_sheets.Torch, new Rectangle(0, dir * _sheets.Torch.FrameH, _sheets.Torch.FrameW, _sheets.Torch.FrameH), new Vec3(gx, 0, gz), gx + gz + 0.6f, false);
-            if (IsVisible(it.Rect)) _standingItems.Add(it);
-        }
-
-        foreach (var e in _world.Entities)
-        {
-            if (e.Kind == EntityKind.Chest)
-            {
-                var sh = e.Opened ? _sheets.ChestOpen : _sheets.ChestClosed;
-                _standingItems.Add(MakeItem(sh, new Rectangle(0, 0, sh.FrameW, sh.FrameH), e.Pos, e.Pos.X + e.Pos.Z + 0.3f, false));
-            }
-            else
-            {
-                var (sh, src) = _anim.Frame(e, tickF);
-                var rp = RenderPos(e);
-                var ci = MakeItem(sh, src, rp, rp.X + rp.Z + 0.3f, false); // feet at the entity's height (the banshee floats)
-                ci.IsCharacter = true; ci.IsBanshee = e.Kind == EntityKind.Banshee; ci.Lift = e.Pos.Y;
-                _standingItems.Add(ci);
+                float wallHeight = map.HeightAt(x, z);
+                var tileCentre = new Vec3(x + 0.5f, 0, z + 0.5f);
+                if (wallHeight <= 0) AddFloorItem(x, z, tileCentre);
+                else AddWallItem(x, z, wallHeight, tileCentre);
             }
         }
-        _standingItems.Sort((a, b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Sequence.CompareTo(b.Sequence));
+    }
 
-        // walls in front of the hero that overlap him fade out
-        var hero = _world.Hero;
-        var hrp = RenderPos(hero);
-        var hp = ProjI(hrp.X, 0, hrp.Z);
-        var heroRect = new Rectangle(hp.X - (int)(0.45f * Ppu), hp.Y - (int)(1.8f * Ppu * Camera.Cos30) - 2, (int)(0.9f * Ppu) + 1, (int)(1.8f * Ppu * Camera.Cos30) + 3);
-        float heroKey = hrp.X + hrp.Z + 0.3f;
+    void AddFloorItem(int x, int z, Vec3 tileCentre)
+    {
+        int variant = (x * 7 + z * 13 + (x * z)) % _sheets.FloorVariants;
+        var floor = _sheets.Floor;
+        var item = MakeItem(floor, new Rectangle(variant * floor.FrameW, 0, floor.FrameW, floor.FrameH), tileCentre, 0, false);
+        if (IsVisible(item.Rect)) _floorItems.Add(item);
+    }
+
+    void AddWallItem(int x, int z, float wallHeight, Vec3 tileCentre)
+    {
+        var wallSheet = _sheets.WallFor(wallHeight);
+        var item = MakeItem(wallSheet, new Rectangle(0, 0, wallSheet.FrameW, wallSheet.FrameH), tileCentre, x + z + 1f, true);
+        if (IsVisible(item.Rect)) _standingItems.Add(item);
+    }
+
+    void AddTorchItems()
+    {
+        foreach (var torch in ActiveTorches)
+        {
+            // The torch hangs on the room-side face of its wall tile.
+            float groundX = torch.TileX + 0.5f + torch.FaceDir.X * 0.5f;
+            float groundZ = torch.TileZ + 0.5f + torch.FaceDir.Y * 0.5f;
+            int direction = (Anim.DirIndex(torch.FaceDir.X, torch.FaceDir.Y) + Options.TorchDirOffset) & 7;
+            var sheet = _sheets.Torch;
+            var sourceRect = new Rectangle(0, direction * sheet.FrameH, sheet.FrameW, sheet.FrameH);
+            var item = MakeItem(sheet, sourceRect, new Vec3(groundX, 0, groundZ), groundX + groundZ + 0.6f, false);
+            if (IsVisible(item.Rect)) _standingItems.Add(item);
+        }
+    }
+
+    void AddEntityItems(float tickF)
+    {
+        foreach (var entity in _world.Entities)
+        {
+            if (entity.Kind == EntityKind.Chest) AddChestItem(entity);
+            else AddCharacterItem(entity, tickF);
+        }
+    }
+
+    void AddChestItem(Entity chest)
+    {
+        var sheet = chest.Opened ? _sheets.ChestOpen : _sheets.ChestClosed;
+        var sourceRect = new Rectangle(0, 0, sheet.FrameW, sheet.FrameH);
+        _standingItems.Add(MakeItem(sheet, sourceRect, chest.Pos, chest.Pos.X + chest.Pos.Z + 0.3f, false));
+    }
+
+    void AddCharacterItem(Entity character, float tickF)
+    {
+        var (sheet, sourceRect) = _anim.Frame(character, tickF);
+        var renderPos = RenderPos(character);
+        // Feet at the entity's height (the banshee floats).
+        var item = MakeItem(sheet, sourceRect, renderPos, renderPos.X + renderPos.Z + 0.3f, false);
+        _standingItems.Add(item with { IsCharacter = true, IsBanshee = character.Kind == EntityKind.Banshee, Lift = character.Pos.Y });
+    }
+
+    /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>
+    void FadeWallsOverHero()
+    {
+        var heroPos = RenderPos(_world.Hero);
+        var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
+        var heroRect = new Rectangle(heroFeet.X - (int)(0.45f * Ppu), heroFeet.Y - (int)(1.8f * Ppu * Camera.Cos30) - 2, (int)(0.9f * Ppu) + 1, (int)(1.8f * Ppu * Camera.Cos30) + 3);
+        float heroKey = heroPos.X + heroPos.Z + 0.3f;
         for (int i = 0; i < _standingItems.Count; i++)
         {
-            var it = _standingItems[i];
-            if (it.IsWall && it.Key > heroKey && it.Rect.Intersects(heroRect))
+            var item = _standingItems[i];
+            if (!item.IsWall || item.Key <= heroKey || !item.Rect.Intersects(heroRect)) continue;
+            _standingItems[i] = item with
             {
-                it.IsFaded = true; it.FadeCentre = new Vector2(hp.X, hp.Y - 0.9f * Ppu * Camera.Cos30); it.FadeRadius = 0.85f * Ppu * Camera.Cos30 + 3;
-                _standingItems[i] = it;
-            }
+                IsFaded = true,
+                FadeCentre = new Vector2(heroFeet.X, heroFeet.Y - 0.9f * Ppu * Camera.Cos30),
+                FadeRadius = 0.85f * Ppu * Camera.Cos30 + 3,
+            };
         }
     }
 
     // ---------------- passes ----------------
 
-    void DrawPass(RenderTarget2D rt, string technique, int pass)
+    void DrawPass(RenderTarget2D target, string technique, int pass)
     {
-        GraphicsDevice.SetRenderTarget(rt);
+        GraphicsDevice.SetRenderTarget(target);
         GraphicsDevice.Clear(pass == 1 ? new Color(128, 128, 255) : Color.Black);
         _spriteEffect.CurrentTechnique = _spriteEffect.Techniques[technique];
         _spriteEffect.Parameters["FadeOn"]?.SetValue(0f);
         BeginSprites();
-        foreach (var it in _floorItems) DrawItem(it, pass);
-        foreach (var it in _standingItems)
+        foreach (var item in _floorItems) DrawItem(item, pass);
+        foreach (var item in _standingItems)
         {
-            if (it.IsFaded)
-            {
-                _spriteBatch.End();
-                _spriteEffect.Parameters["FadeOn"]?.SetValue(1f);
-                _spriteEffect.Parameters["SpriteOrigin"]?.SetValue(new Vector2(it.TopLeft.X, it.TopLeft.Y));
-                _spriteEffect.Parameters["TexSize"]?.SetValue(new Vector2(it.SourceRect.Width, it.SourceRect.Height));
-                _spriteEffect.Parameters["FadeCentre"]?.SetValue(it.FadeCentre);
-                _spriteEffect.Parameters["FadeRadius"]?.SetValue(it.FadeRadius);
-                BeginSprites(); DrawItem(it, pass); _spriteBatch.End();
-                _spriteEffect.Parameters["FadeOn"]?.SetValue(0f);
-                BeginSprites();
-            }
-            else DrawItem(it, pass);
+            if (item.IsFaded) DrawFadedItem(item, pass);
+            else DrawItem(item, pass);
         }
         _spriteBatch.End();
     }
 
+    /// <summary>A faded wall is drawn in its own batch, because the fade parameters belong to that one sprite.</summary>
+    void DrawFadedItem(Item item, int pass)
+    {
+        _spriteBatch.End();
+        _spriteEffect.Parameters["FadeOn"]?.SetValue(1f);
+        _spriteEffect.Parameters["SpriteOrigin"]?.SetValue(new Vector2(item.TopLeft.X, item.TopLeft.Y));
+        _spriteEffect.Parameters["TexSize"]?.SetValue(new Vector2(item.SourceRect.Width, item.SourceRect.Height));
+        _spriteEffect.Parameters["FadeCentre"]?.SetValue(item.FadeCentre);
+        _spriteEffect.Parameters["FadeRadius"]?.SetValue(item.FadeRadius);
+        BeginSprites();
+        DrawItem(item, pass);
+        _spriteBatch.End();
+        _spriteEffect.Parameters["FadeOn"]?.SetValue(0f);
+        BeginSprites();
+    }
+
     void BeginSprites() => _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, RasterizerState.CullNone, _spriteEffect);
 
-    void DrawItem(Item it, int pass)
+    void DrawItem(Item item, int pass)
     {
-        var tex = pass == 0 ? it.Sheet.Colour : pass == 1 ? it.Sheet.Normal : it.Sheet.Height;
+        var texture = pass == 0 ? item.Sheet.Colour : pass == 1 ? item.Sheet.Normal : item.Sheet.Height;
         var tint = Color.White;
-        if (pass == 1 && it.IsCharacter) tint = new Color((byte)255, (byte)255, (byte)255, (byte)(it.IsBanshee ? 102 : 128)); // character mark: alpha 0.5 hero, 0.4 banshee
-        if (pass == 2) { byte v = (byte)Math.Clamp((int)MathF.Round(it.Sheet.Scale / 4f * 255f), 0, 255); byte lift = (byte)Math.Clamp((int)MathF.Round(it.Lift / 4f * 255f), 0, 255); tint = new Color(v, lift, (byte)0, (byte)255); }
-        _spriteBatch.Draw(tex, new Vector2(it.TopLeft.X, it.TopLeft.Y), it.SourceRect, tint);
+        // Character mark in the normal pass: alpha 0.5 for the hero, 0.4 for the banshee.
+        if (pass == 1 && item.IsCharacter) tint = new Color((byte)255, (byte)255, (byte)255, (byte)(item.IsBanshee ? 102 : 128));
+        if (pass == 2) tint = HeightTint(item);
+        _spriteBatch.Draw(texture, new Vector2(item.TopLeft.X, item.TopLeft.Y), item.SourceRect, tint);
+    }
+
+    /// <summary>Height pass colour: red is the sprite's height, green its lift off the floor, both as 0..4 units over 0..255.</summary>
+    static Color HeightTint(Item item)
+    {
+        byte spriteHeight = (byte)Math.Clamp((int)MathF.Round(item.Sheet.Scale / 4f * 255f), 0, 255);
+        byte lift = (byte)Math.Clamp((int)MathF.Round(item.Lift / 4f * 255f), 0, 255);
+        return new Color(spriteHeight, lift, (byte)0, (byte)255);
     }
 
     static readonly VertexPositionColorTexture[] Quad =
@@ -147,76 +210,143 @@ public sealed partial class LookGame
 
     void LightPass(float tickF)
     {
-        var pos = new List<Vector3>(); var col = new List<Vector3>();
-        float flick = 1f + 0.06f * MathF.Sin(tickF * 0.9f) + 0.04f * MathF.Sin(tickF * 2.3f + 1f);
-        if (Options.NoFlicker) flick = 1f;
-        float torchFlick = Smooth ? 1f : flick; // smooth modes: the flicker is applied after quantisation, in the shader
+        var lightPositions = new List<Vector3>();
+        var lightColours = new List<Vector3>();
+        float flicker = 1f + 0.06f * MathF.Sin(tickF * 0.9f) + 0.04f * MathF.Sin(tickF * 2.3f + 1f);
+        if (Options.NoFlicker) flicker = 1f;
+        float torchFlicker = Smooth ? 1f : flicker; // smooth modes: the flicker is applied after quantisation, in the shader
+        if (Options.StressMode) AddStressLights(lightPositions, lightColours, tickF);
+        int torchCount = AddTorchLights(lightPositions, lightColours, torchFlicker);
+        AddFireballLights(lightPositions, lightColours);
+        AddImpactLights(lightPositions, lightColours);
+        int lightCount = Math.Min(8, lightPositions.Count);
+        var lightPosArray = new Vector3[8];
+        var lightColArray = new Vector3[8];
+        for (int i = 0; i < lightCount; i++)
+        {
+            lightPosArray[i] = lightPositions[i];
+            lightColArray[i] = lightColours[i];
+        }
+
+        var casters = SelectShadowCasters();
+        var casterPositions = new Vector3[ShadowCasters.Max];
+        var casterRadii = new Vector3[ShadowCasters.Max];
+        int casterCount = casters.Count;
+        for (int i = 0; i < casterCount; i++)
+        {
+            casterPositions[i] = ToScene(casters[i].X, casters[i].Y, casters[i].Z);
+            var radius = casters[i].Radius;
+            casterRadii[i] = new Vector3(radius.X, radius.Y, radius.Z);
+        }
+        _shadowCasterCount = casterCount;
+
+        SetLitEffectParameters(lightPosArray, lightColArray, lightCount, casterPositions, casterRadii, casterCount, torchCount, flicker);
+        DrawLightQuad();
+    }
+
+    /// <summary>One light per torch on the room-side face of its wall; returns how many were added (the shader needs the count).</summary>
+    int AddTorchLights(List<Vector3> positions, List<Vector3> colours, float torchFlicker)
+    {
         int torchCount = 0;
-        if (Options.StressMode) AddStressLights(pos, col, tickF);
-        foreach (var t in ActiveTorches)
+        foreach (var torch in ActiveTorches)
         {
             if (_tune["torches_on"] < 0.5f) break;
-            float lx = t.TileX + 0.5f + t.FaceDir.X * (0.5f + 0.35f), lz = t.TileZ + 0.5f + t.FaceDir.Y * (0.5f + 0.35f);
-            pos.Add(ToScene(lx, 1.9f, lz)); col.Add(TorchCol * torchFlick * _tune["torch_mul"]); torchCount++;
+            float lightX = torch.TileX + 0.5f + torch.FaceDir.X * (0.5f + 0.35f);
+            float lightZ = torch.TileZ + 0.5f + torch.FaceDir.Y * (0.5f + 0.35f);
+            positions.Add(ToScene(lightX, 1.9f, lightZ));
+            colours.Add(TorchCol * torchFlicker * _tune["torch_mul"]);
+            torchCount++;
         }
-        var fireCol = FireCol;
-        foreach (var f in _world.Fireballs) { var p = f.Position; pos.Add(ToScene(p.X, p.Y, p.Z)); col.Add(fireCol); }
-        var hero = _world.Hero.Pos;
-        foreach (var im in _impacts)
+        return torchCount;
+    }
+
+    void AddFireballLights(List<Vector3> positions, List<Vector3> colours)
+    {
+        foreach (var fireball in _world.Fireballs)
         {
-            float age = _world.TickCount + _alpha - im.Tick;
+            var fireballPos = fireball.Position;
+            positions.Add(ToScene(fireballPos.X, fireballPos.Y, fireballPos.Z));
+            colours.Add(FireCol);
+        }
+    }
+
+    /// <summary>A fading light at each recent impact; a wall impact is moved towards the hero so the light sits in the room.</summary>
+    void AddImpactLights(List<Vector3> positions, List<Vector3> colours)
+    {
+        var heroPos = _world.Hero.Pos;
+        foreach (var impact in _impacts)
+        {
+            float age = _world.TickCount + _alpha - impact.Tick;
             if (age < 0 || age > 8) continue;
-            var m = im.Map;
-            if (im.Wall)
+            var lightPos = impact.WorldPos;
+            if (impact.IsWall)
             {
-                float dx = hero.X - m.X, dz = hero.Z - m.Z, l = MathF.Sqrt(dx * dx + dz * dz);
-                if (l > 0.01f) { m.X += dx / l * 0.45f; m.Z += dz / l * 0.45f; }
+                float dx = heroPos.X - lightPos.X;
+                float dz = heroPos.Z - lightPos.Z;
+                float distance = MathF.Sqrt(dx * dx + dz * dz);
+                if (distance > 0.01f)
+                {
+                    lightPos.X += dx / distance * 0.45f;
+                    lightPos.Z += dz / distance * 0.45f;
+                }
             }
-            pos.Add(ToScene(m.X, Math.Max(0.6f, m.Y), m.Z)); col.Add(fireCol * (1f - age / 8f));
+            positions.Add(ToScene(lightPos.X, Math.Max(0.6f, lightPos.Y), lightPos.Z));
+            colours.Add(FireCol * (1f - age / 8f));
         }
-        int lightCount = Math.Min(8, pos.Count);
-        var posA = new Vector3[8]; var colA = new Vector3[8];
-        for (int i = 0; i < lightCount; i++) { posA[i] = pos[i]; colA[i] = col[i]; }
+    }
 
-        var cands = new List<CasterCandidate>();
-        foreach (var e in _world.Entities)
+    List<Caster> SelectShadowCasters()
+    {
+        var candidates = new List<CasterCandidate>();
+        foreach (var entity in _world.Entities)
         {
-            if (!e.IsAlive) continue;
-            var rp = RenderPos(e); var sp = Proj(rp.X, rp.Y, rp.Z);
-            cands.Add(new CasterCandidate(e.Id, e.Kind, rp.X, rp.Y, rp.Z, sp.X, sp.Y));
+            if (!entity.IsAlive) continue;
+            var renderPos = RenderPos(entity);
+            var screen = _cam.Proj(renderPos.X, renderPos.Y, renderPos.Z);
+            candidates.Add(new CasterCandidate(entity.Id, entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
         }
-        var casters = ShadowCasters.Select(cands, _world.Hero.Id, RenderTargetWidth, RenderTargetHeight, 3f * Ppu); // a shadow reaches about 3 tiles
-        var charA = new Vector3[ShadowCasters.Max]; var radA = new Vector3[ShadowCasters.Max];
-        int cc = casters.Count;
-        for (int i = 0; i < cc; i++) { charA[i] = ToScene(casters[i].X, casters[i].Y, casters[i].Z); var rr = casters[i].Radius; radA[i] = new Vector3(rr.X, rr.Y, rr.Z); }
-        _shadowCasterCount = cc;
+        return ShadowCasters.Select(candidates, _world.Hero.Id, RenderTargetWidth, RenderTargetHeight, 3f * Ppu); // a shadow reaches about 3 tiles
+    }
 
-        var p_ = _litEffect.Parameters;
-        p_["Ppu"].SetValue(Ppu);
-        p_["Res"].SetValue(new Vector2(RenderTargetWidth, RenderTargetHeight));
-        p_["Origin"].SetValue(new Vector2(_cam.Ox, _cam.Oy));
-        p_["MapSize"].SetValue(new Vector2(_world.Map.Width, _world.Map.Depth));
-        p_["LightPos"].SetValue(posA); p_["LightCol"].SetValue(colA); p_["LightCount"].SetValue((float)lightCount);
-        p_["CharPos"].SetValue(charA); p_["CharCount"].SetValue((float)cc);
-        p_["CharRadius"].SetValue(radA);
-        p_["Steps"].SetValue(16f);
-        p_["TorchCount"]?.SetValue((float)torchCount);
-        p_["Flicker"]?.SetValue(Smooth ? flick : 1f);
-        p_["Ambient"].SetValue(new Vector3(_tune["amb_r"], _tune["amb_g"], _tune["amb_b"]));
-        p_["Atten"].SetValue(_tune["atten"]);
-        p_["Levels"].SetValue(MathF.Round(_tune["levels"]));
+    void SetLitEffectParameters(Vector3[] lightPositions, Vector3[] lightColours, int lightCount, Vector3[] casterPositions, Vector3[] casterRadii, int casterCount, int torchCount, float flicker)
+    {
+        var shader = _litEffect.Parameters;
+        shader["Ppu"].SetValue(Ppu);
+        shader["Res"].SetValue(new Vector2(RenderTargetWidth, RenderTargetHeight));
+        shader["Origin"].SetValue(new Vector2(_cam.Ox, _cam.Oy));
+        shader["MapSize"].SetValue(new Vector2(_world.Map.Width, _world.Map.Depth));
+        shader["LightPos"].SetValue(lightPositions);
+        shader["LightCol"].SetValue(lightColours);
+        shader["LightCount"].SetValue((float)lightCount);
+        shader["CharPos"].SetValue(casterPositions);
+        shader["CharCount"].SetValue((float)casterCount);
+        shader["CharRadius"].SetValue(casterRadii);
+        shader["Steps"].SetValue(16f);
+        shader["TorchCount"]?.SetValue((float)torchCount);
+        shader["Flicker"]?.SetValue(Smooth ? flicker : 1f);
+        shader["Ambient"].SetValue(new Vector3(_tune["amb_r"], _tune["amb_g"], _tune["amb_b"]));
+        shader["Atten"].SetValue(_tune["atten"]);
+        shader["Levels"].SetValue(MathF.Round(_tune["levels"]));
         _tune.Apply(_litEffect);
-        p_["Debug"].SetValue(0f);
-        p_["CharSaturation"]?.SetValue(1.0f); p_["CharContrast"]?.SetValue(1.0f); // the exporter already grades characters
-        p_["Saturation"]?.SetValue(0.6f);
-        p_["ColourTex"].SetValue(_colour); p_["NormalTex"].SetValue(_normal);
-        p_["HeightTex"].SetValue(_height); p_["TileTex"].SetValue(_tiles);
+        shader["Debug"].SetValue(0f);
+        // The exporter already grades the characters, so they get neutral saturation and contrast here.
+        shader["CharSaturation"]?.SetValue(1.0f);
+        shader["CharContrast"]?.SetValue(1.0f);
+        shader["Saturation"]?.SetValue(0.6f);
+        shader["ColourTex"].SetValue(_colour);
+        shader["NormalTex"].SetValue(_normal);
+        shader["HeightTex"].SetValue(_height);
+        shader["TileTex"].SetValue(_tiles);
+    }
 
+    void DrawLightQuad()
+    {
         GraphicsDevice.SetRenderTarget(_lit);
         GraphicsDevice.Clear(Color.Black);
         for (int i = 0; i < 4; i++) GraphicsDevice.SamplerStates[i] = SamplerState.PointClamp;
         GraphicsDevice.BlendState = Options.StressMode && Options.StressLoad > 1 && Options.LoadAdditive ? BlendState.Additive : BlendState.Opaque;
-        for (int pass = 0; pass < Math.Max(1, Options.StressMode ? Options.StressLoad : 1); pass++) // extra passes redraw the same picture: spare-capacity probe
+        // Extra passes redraw the same picture: a probe for spare GPU capacity.
+        for (int pass = 0; pass < Math.Max(1, Options.StressMode ? Options.StressLoad : 1); pass++)
         {
             _litEffect.CurrentTechnique.Passes[0].Apply();
             GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, Quad, 0, 2);
@@ -226,83 +356,98 @@ public sealed partial class LookGame
     void Overlays(float tickF)
     {
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp);
-        // torch flames
-        int n = 0;
-        foreach (var t in ActiveTorches)
-        {
-            if (_tune["torches_on"] < 0.5f) break;
-            float gx = t.TileX + 0.5f + t.FaceDir.X * 0.5f, gz = t.TileZ + 0.5f + t.FaceDir.Y * 0.5f;
-            var p = ProjI(gx, 1.85f, gz);
-            int sway = (int)MathF.Round(MathF.Sin(tickF * 0.7f + n * 2f));
-            int stretch = (((int)(tickF * 0.5f) + n) % 3 == 0) ? 1 : 0;
-            _spriteBatch.Draw(_flame, new Rectangle(p.X - _flame.Width / 2 + sway, p.Y - _flame.Height - stretch, _flame.Width, _flame.Height + stretch), Color.White);
-            n++;
-        }
-        // fireballs: a short ember trail (positions of the last 6 ticks), then the glowing ball with a flicker
-        foreach (var f in _world.Fireballs)
-        {
-            for (int j = 6; j >= 1; j--)
-            {
-                float age = Math.Max(0, f.Age + _alpha - j);
-                var tp = FireballPositionAt(f, age);
-                var q = ProjI(tp.X, tp.Y, tp.Z);
-                int sz = Math.Max(3, (int)MathF.Round(_fireballTrail.Width * (1.15f - j * 0.13f))) | 1;
-                float fade = 0.85f * (1f - (j - 1) / 6f);
-                _spriteBatch.Draw(_fireballTrail, new Rectangle(q.X - sz / 2, q.Y - sz / 2, sz, sz), Color.White * fade);
-            }
-            var fp = FireballPositionAt(f, f.Age + _alpha);
-            var c = ProjI(fp.X, fp.Y, fp.Z);
-            float flick = 1f + 0.08f * MathF.Sin(tickF * 2.1f) + 0.06f * MathF.Sin(tickF * 5.3f + 1f);
-            int fs = (int)MathF.Round(_fireball.Width * flick);
-            _spriteBatch.Draw(_fireball, new Rectangle(c.X - fs / 2, c.Y - fs / 2, fs, fs), Color.White);
-        }
-        // impact burst and a short bright flash
-        foreach (var im in _impacts)
-        {
-            float age = _world.TickCount + _alpha - im.Tick;
-            if (age < 0 || age > 6) continue;
-            var c = ProjI(im.Map.X, im.Map.Y, im.Map.Z);
-            int sz = (int)((10 + age * 4) * _pixelEffectScale * 1.4f) + 4;
-            _spriteBatch.Draw(_burst, new Rectangle(c.X - sz / 2, c.Y - sz / 2, sz, sz), Color.White * (1f - age / 6f));
-            if (age < 2.5f)
-            {
-                int fl = (int)((20 + age * 14) * _pixelEffectScale * 1.4f) + 5;
-                _spriteBatch.Draw(_flash, new Rectangle(c.X - fl / 2, c.Y - fl / 2, fl, fl), Color.White * (1f - age / 2.5f));
-            }
-        }
+        DrawTorchFlames(tickF);
+        DrawFireballs(tickF);
+        DrawImpactBursts();
         _spriteBatch.End();
     }
 
-    static Vec3 FireballPositionAt(Fireball f, float age)
+    void DrawTorchFlames(float tickF)
     {
-        float s = f.Duration <= 0 ? f.Result.S : f.Result.S * Math.Min(1f, age / f.Duration);
-        return new Vec3(f.Start.X + (f.Target.X - f.Start.X) * s, FireballTrace.HeightAt(f.Start, f.Target, f.Apex, s), f.Start.Z + (f.Target.Z - f.Start.Z) * s);
+        int torchIndex = 0;
+        foreach (var torch in ActiveTorches)
+        {
+            if (_tune["torches_on"] < 0.5f) break;
+            float groundX = torch.TileX + 0.5f + torch.FaceDir.X * 0.5f;
+            float groundZ = torch.TileZ + 0.5f + torch.FaceDir.Y * 0.5f;
+            var flameBase = _cam.ProjI(groundX, 1.85f, groundZ);
+            int sway = (int)MathF.Round(MathF.Sin(tickF * 0.7f + torchIndex * 2f));
+            int stretch = (((int)(tickF * 0.5f) + torchIndex) % 3 == 0) ? 1 : 0;
+            _spriteBatch.Draw(_flame, new Rectangle(flameBase.X - _flame.Width / 2 + sway, flameBase.Y - _flame.Height - stretch, _flame.Width, _flame.Height + stretch), Color.White);
+            torchIndex++;
+        }
+    }
+
+    /// <summary>Each fireball: a short ember trail (positions of the last 6 ticks), then the glowing ball with a flicker.</summary>
+    void DrawFireballs(float tickF)
+    {
+        foreach (var fireball in _world.Fireballs)
+        {
+            for (int ticksBack = 6; ticksBack >= 1; ticksBack--) DrawEmberTrailPuff(fireball, ticksBack);
+            var ballPos = FireballPositionAt(fireball, fireball.Age + _alpha);
+            var ballScreen = _cam.ProjI(ballPos.X, ballPos.Y, ballPos.Z);
+            float flicker = 1f + 0.08f * MathF.Sin(tickF * 2.1f) + 0.06f * MathF.Sin(tickF * 5.3f + 1f);
+            int ballSize = (int)MathF.Round(_fireball.Width * flicker);
+            _spriteBatch.Draw(_fireball, new Rectangle(ballScreen.X - ballSize / 2, ballScreen.Y - ballSize / 2, ballSize, ballSize), Color.White);
+        }
+    }
+
+    void DrawEmberTrailPuff(Fireball fireball, int ticksBack)
+    {
+        float age = Math.Max(0, fireball.Age + _alpha - ticksBack);
+        var puffPos = FireballPositionAt(fireball, age);
+        var puffScreen = _cam.ProjI(puffPos.X, puffPos.Y, puffPos.Z);
+        int puffSize = Math.Max(3, (int)MathF.Round(_fireballTrail.Width * (1.15f - ticksBack * 0.13f))) | 1;
+        float fade = 0.85f * (1f - (ticksBack - 1) / 6f);
+        _spriteBatch.Draw(_fireballTrail, new Rectangle(puffScreen.X - puffSize / 2, puffScreen.Y - puffSize / 2, puffSize, puffSize), Color.White * fade);
+    }
+
+    /// <summary>Each recent impact: an expanding burst, and for its first moments a short bright flash.</summary>
+    void DrawImpactBursts()
+    {
+        foreach (var impact in _impacts)
+        {
+            float age = _world.TickCount + _alpha - impact.Tick;
+            if (age < 0 || age > 6) continue;
+            var screen = _cam.ProjI(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
+            int burstSize = (int)((10 + age * 4) * _pixelEffectScale * 1.4f) + 4;
+            _spriteBatch.Draw(_burst, new Rectangle(screen.X - burstSize / 2, screen.Y - burstSize / 2, burstSize, burstSize), Color.White * (1f - age / 6f));
+            if (age >= 2.5f) continue;
+            int flashSize = (int)((20 + age * 14) * _pixelEffectScale * 1.4f) + 5;
+            _spriteBatch.Draw(_flash, new Rectangle(screen.X - flashSize / 2, screen.Y - flashSize / 2, flashSize, flashSize), Color.White * (1f - age / 2.5f));
+        }
+    }
+
+    static Vec3 FireballPositionAt(Fireball fireball, float age)
+    {
+        float s = fireball.Duration <= 0 ? fireball.Result.S : fireball.Result.S * Math.Min(1f, age / fireball.Duration);
+        return new Vec3(fireball.Start.X + (fireball.Target.X - fireball.Start.X) * s, FireballTrace.HeightAt(fireball.Start, fireball.Target, fireball.Apex, s), fireball.Start.Z + (fireball.Target.Z - fireball.Start.Z) * s);
     }
 
     static readonly RasterizerState ScissorRaster = new() { ScissorTestEnable = true, CullMode = CullMode.None };
 
-    void Present(RenderTarget2D? target, int bw, int bh)
+    void Present(RenderTarget2D? target, int targetWidth, int targetHeight)
     {
         GraphicsDevice.SetRenderTarget(target);
         GraphicsDevice.Clear(Color.Black);
-        int sc = Math.Max(1, Math.Min(bw / _internalWidth, bh / InternalHeight));
-        var vis = new Rectangle((bw - _internalWidth * sc) / 2, (bh - InternalHeight * sc) / 2, _internalWidth * sc, InternalHeight * sc);
-        int m = Margin;
-        // the whole target (with its margin) is drawn, shifted by the sub-pixel remainder; the margin is cut off at the visible rectangle
-        var dest = new Rectangle(vis.X + _cam.ShiftX - m * sc, vis.Y + _cam.ShiftY - m * sc, RenderTargetWidth * sc, RenderTargetHeight * sc);
-        if (m > 0) GraphicsDevice.ScissorRectangle = vis;
-        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, m > 0 ? ScissorRaster : RasterizerState.CullCounterClockwise);
-        _spriteBatch.Draw(_lit, dest, Color.White);
+        int presentScale = Math.Max(1, Math.Min(targetWidth / _internalWidth, targetHeight / InternalHeight));
+        var visible = new Rectangle((targetWidth - _internalWidth * presentScale) / 2, (targetHeight - InternalHeight * presentScale) / 2, _internalWidth * presentScale, InternalHeight * presentScale);
+        int margin = Margin;
+        // The whole target (with its margin) is drawn, shifted by the sub-pixel remainder; the margin is cut off at the visible rectangle.
+        var destination = new Rectangle(visible.X + _cam.ShiftX - margin * presentScale, visible.Y + _cam.ShiftY - margin * presentScale, RenderTargetWidth * presentScale, RenderTargetHeight * presentScale);
+        if (margin > 0) GraphicsDevice.ScissorRectangle = visible;
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, margin > 0 ? ScissorRaster : RasterizerState.CullCounterClockwise);
+        _spriteBatch.Draw(_lit, destination, Color.White);
         _spriteBatch.End();
     }
 
-
-
-    static void Save(RenderTarget2D rt, string path)
+    /// <summary>Writes the target as a PNG; the caller reports the SHOT line, so saving and printing stay separate.</summary>
+    static void Save(RenderTarget2D target, string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        using var fs = File.Create(path);
-        rt.SaveAsPng(fs, rt.Width, rt.Height);
-        Console.WriteLine("SHOT " + path);
+        using var file = File.Create(path);
+        target.SaveAsPng(file, target.Width, target.Height);
     }
+
+    static void ReportShot(string path) => Console.WriteLine("SHOT " + path);
 }
