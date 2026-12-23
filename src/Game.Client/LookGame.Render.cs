@@ -71,7 +71,7 @@ public sealed partial class LookGame
             }
             else
             {
-                var (sh, src) = _anim.Frame(e, _world, tickF);
+                var (sh, src) = _anim.Frame(e, tickF);
                 var rp = RenderPos(e);
                 var ci = MakeItem(sh, src, rp, rp.X + rp.Z + 0.3f, false); // feet at the entity's height (the banshee floats)
                 ci.IsChar = true; ci.IsBanshee = e.Kind == EntityKind.Banshee; ci.Lift = e.Pos.Y;

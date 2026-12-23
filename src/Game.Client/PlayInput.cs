@@ -137,7 +137,7 @@ public sealed class PlayInput
                 case PointerPhase.Down: Down(tick, x, y, ref weapon, cmds); break;
                 case PointerPhase.Move: _x = x; _y = y; _moved = true; break;
                 case PointerPhase.Cancel: _mode = Mode.None; Aiming = false; break;
-                case PointerPhase.Up: _x = x; _y = y; Up(tick, weapon, cmds); break;
+                case PointerPhase.Up: _x = x; _y = y; Up(tick, cmds); break;
             }
         }
         if (_mode == Mode.MeleeRun) HoldRun(tick, cmds);
@@ -181,7 +181,7 @@ public sealed class PlayInput
         cmds.Add(new MoveTo(new Vec3(p.X, 0f, p.Z)));
     }
 
-    void Up(int tick, WeaponKind weapon, List<Command> cmds)
+    void Up(int tick, List<Command> cmds)
     {
         if (_mode == Mode.FireballPending)
         {

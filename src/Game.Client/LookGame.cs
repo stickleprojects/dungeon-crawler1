@@ -19,7 +19,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 {
     static int TargetH => Options.InternalHeight;
 
-    readonly GraphicsDeviceManager _gdm;
     readonly string? _shotPrefix;
     readonly bool _debugPasses;
     SpriteBatch _sb = null!;
@@ -78,7 +77,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         // = 390 internal px wide at height 176), so it shows the same amount of room as the phone and not a narrower, more zoomed view.
         int winH = TargetH * Math.Max(1, (int)MathF.Round(704f / TargetH));
         int winW = shotPrefix != null ? 1024 : (int)(390f * TargetH / 176f) * (winH / TargetH);
-        _gdm = new GraphicsDeviceManager(this) { PreferredBackBufferWidth = Options.WindowSize?.X ?? winW, PreferredBackBufferHeight = Options.WindowSize?.Y ?? winH };
+        _ = new GraphicsDeviceManager(this) { // registers itself with the game; nothing else needs to read it
+            PreferredBackBufferWidth = Options.WindowSize?.X ?? winW, PreferredBackBufferHeight = Options.WindowSize?.Y ?? winH };
         IsMouseVisible = true; // desktop: draw the pointer (Android ignores it)
         IsFixedTimeStep = shotPrefix == null;
         Content.RootDirectory = "Content";
@@ -149,7 +149,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _world.Tick();
         foreach (var e in _world.DrainEvents())
         {
-            _anim.OnEvent(e, _world);
+            _anim.OnEvent(e);
             if (Playing) PlayEvent(e);
             if (_shotPrefix != null) Console.WriteLine($"EVENT t={e.Tick} {e.Kind} e={e.EntityId} amount={e.Amount} pos=({e.Pos.X:F1},{e.Pos.Y:F1},{e.Pos.Z:F1})");
             if (e.Kind is EventKind.FireballLanded or EventKind.FireballHitWall)
@@ -276,12 +276,12 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
                     string path = Options.TuneAutoShot ?? "";
                     if (!auto) { do { path = $"screenshots/m3p/tune-{++_tuneShots}.png"; } while (File.Exists(path)); }
                     Save(rt, path);
-                    if (auto) { GraphicsDevice.SetRenderTarget(rt); DrawTuneOverlay(sw, sh); Save(rt, path.Replace(".png", "-overlay.png")); } // trial aid: the overlay as drawn
+                    if (auto) { GraphicsDevice.SetRenderTarget(rt); DrawTuneOverlay(); Save(rt, path.Replace(".png", "-overlay.png")); } // trial aid: the overlay as drawn
                 }
                 GraphicsDevice.SetRenderTarget(null);
                 if (auto) Exit();
             }
-            DrawTuneOverlay(pp.BackBufferWidth, pp.BackBufferHeight);
+            DrawTuneOverlay();
             base.Draw(gameTime);
             return;
         }

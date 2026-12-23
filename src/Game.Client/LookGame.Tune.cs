@@ -70,7 +70,7 @@ public sealed partial class LookGame
         if (Pressed(Keys.T) && _tuneTick != 0) SetTick(0);
     }
 
-    void DrawTuneOverlay(int bw, int bh)
+    void DrawTuneOverlay()
     {
         const int sc = 2, rowH = (PixelFont.H + 1) * sc;
         int n = _t.All.Count;

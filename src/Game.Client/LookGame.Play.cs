@@ -29,7 +29,6 @@ public sealed partial class LookGame
     int ShotClock => _world.TickCount + _clockOffset;
     int _heroDeadTick = -1, _chestOpenedTick = -1000;
     int _touchId = -1; int _lastTx, _lastTy;
-    readonly List<(string Name, string Line)> _log = new();
 
 
     void InitPlay()

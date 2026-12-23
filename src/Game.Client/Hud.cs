@@ -79,7 +79,7 @@ public sealed class Hud
     {
         float density = Options.Density;
         _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        var (fs, pad, barW, barH) = HudLayout.Metrics(density);
+        var (fs, pad, _, barH) = HudLayout.Metrics(density);
         // weapon buttons
         for (int i = 0; i < HudLayout.ButtonCount; i++)
         {
