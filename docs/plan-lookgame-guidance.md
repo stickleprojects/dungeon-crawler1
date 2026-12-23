@@ -84,7 +84,7 @@ There is no CI workflow (`.github/` holds only `CODEOWNERS` and the PR template)
 | A7 `STRESS_START` line | stress info string, including `scale=` and `shadowCasters=0/N` (the first frame prints the value from before any light pass: `_shadowCasterCount` is written in `LightPass`, after `RecordFrame`) | `heavy --timeout 20 <prefix> --stress 8:30 --stress-warmup 1 --stress-seconds 1`. A live run never exits on its own (the only `Exit()` calls are LookGame.cs:282, 307, LookGame.Stress.cs:159, LookGame.Tune.cs:41), so exit code 124 is expected; any other code fails, and `heavy`'s 75 (refused) is reported as its own result, not as 124. GNU `timeout` is not used inside `heavy`: it moves the command to its own process group, so `heavy`'s pause and kill would miss dotnet and Xvfb; `heavy --timeout` kills the whole group. (If `timeout` is ever kept, it goes outside `xvfb-run`.) Stdout is filtered to the compared prefixes (`EVENT`, `SHOT`, `CMD`, `SCRIPT`, `STRESS_START`) in every artefact, so SDL and OpenAL noise under xvfb never becomes a gate. Only the `STRESS_START` line is compared here. |
 | A8 tests | Core and Client tests, coverage | `heavy dotnet test tests/Game.Core.Tests`; `heavy dotnet test tests/Game.Client.Tests -p:CollectCoverage=true` (count and line coverage recorded) |
 | A9 format | `.editorconfig` | `dotnet format DungeonCrawler.sln --verify-no-changes`. The solution includes `Game.Android`; M0 checks it loads. If it does not, or `main` is not clean, the check runs per project or with `--include <files this branch touches>`, and the PR says so. |
-| A10 Android build | the Android project compiles the changed sources | `heavy dotnet build src/Game.Android -p:EmbedAssembliesIntoApk=true` (the android workload 36.1.135 is installed; the archived decisions record 0 errors). If it fails at the baseline commit, it is dropped and listed as not verified with the error. |
+| A10 Android build | the Android project compiles the changed sources | `heavy dotnet build src/Game.Android -p:EmbedAssembliesIntoApk=true` (the android workload 36.1.135 is installed; the archived decisions record 0 errors). Known good at the baseline: Kieron built and deployed `main` to the phone over USB several times on 23 Dec 2026, so M0 does not rebuild it; A10 runs after M1a, M1b and M2 and a failure is ours. |
 
 **Determinism.** M0 takes A1 to A7 twice from the baseline commit and compares the two sets (`cmp` for PNGs, `diff` for text). Anything that differs between two runs of the same build is not a valid gate: it is dropped and listed in the PR as not verified, with the reason.
 
@@ -92,7 +92,7 @@ There is no CI workflow (`.github/` holds only `CODEOWNERS` and the PR template)
 1. `dotnet build src/Game.Desktop` with no new warnings; A9.
 2. A8: tests pass; the Client count rises by the new tests; coverage at or above 90%.
 3. A1 to A7 compared with the baseline. Any difference stops the work.
-4. At the end of M2 (and of M0, as the baseline): A10.
+4. After M1a, M1b and M2: A10 (no baseline build: known good, see A10).
 
 **New-throw checks (M2).** Each new throw gets one command run that must exit non-zero and print the `InputFormatException` with the expected `Property`. The list is in M2. Every check is built so it can neither hang nor pass for the wrong reason:
 - It always carries `--screenshot out/chk` and `--ticks` that include a tick after the first step (with `--ticks 0` the run exits on the first `Draw`, before `StepWorld`), so a missing throw ends the run instead of opening a live window that never exits. Under xvfb `IsActive` may be false, and live `Update` then returns before stepping (LookGame.cs:182), so a runtime check such as `"0,tap"` would never throw in a live run.
@@ -118,10 +118,10 @@ Each milestone is one or a few small commits that each build. The developer send
 
 1. `git fetch`; confirm `origin/main` is still `57fb09b` (if not, use the new head and say so).
 2. Write `tools/verify/lookgame-artefacts.sh`: takes a worktree path and an output directory, sets the pinned environment, creates the fresh run directory, runs A1 to A7, normalises paths, writes the `MANIFEST`. A second mode compares two output directories and prints every difference.
-3. Detached worktree at the baseline commit; build Desktop; try A10 (Android) and record the result.
+3. Detached worktree at the baseline commit; build Desktop. (No Android baseline build: Kieron built and deployed `main` over USB several times on 23 Dec 2026.)
 4. Fix the A3 script and ticks on the reference map, and record the tick at which the A3 scenario's last banshee dies (used by the D1 runtime check). Review 3 confirmed the tune log's last values line has no duplicate names (D11 passes today); M0 re-checks it on the pinned log.
 5. Take A1 to A7 twice; compare; record A8, A9, renderer, PNG sizes.
-6. Amend this file with the exact commands, anything dropped, and the A10 result. Commit the script and the plan (no `src/` change).
+6. Amend this file with the exact commands, anything dropped, and anything else M0 found. Commit the script and the plan (no `src/` change).
 
 Done when: two identical baselines (or the differences listed), plan amended.
 
