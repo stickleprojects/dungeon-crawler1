@@ -74,6 +74,9 @@ public sealed class Sheets
     /// <summary>Starting value of the nearest-wall search; the first wall always replaces it.</summary>
     const int TallestWallCentiunits = 300;
     const int SingleFrame = 1;
+    /// <summary>Used until an animation file gives its own fps.</summary>
+    const float DefaultFps = 12f;
+    const string AnimationNameSeparator = "_";
 
     readonly Dictionary<string, Sheet> _hero = new();
     readonly Dictionary<string, Sheet> _banshee = new();
@@ -85,7 +88,7 @@ public sealed class Sheets
     /// <summary>Animation name to whether it loops. The hero and the banshee share names, so one table serves both.</summary>
     public IReadOnlyDictionary<string, bool> Loops => _loops;
     /// <summary>Frames per second of the animations (the exporter writes the same value into every animation).</summary>
-    public float Fps { get; private set; } = 12f;
+    public float Fps { get; private set; } = DefaultFps;
     /// <summary>Pixels per world unit, from the sprite JSON (the exporter writes the same value into every file).</summary>
     public float Ppu { get; private set; }
     public Sheet ChestClosed { get; }
@@ -125,7 +128,7 @@ public sealed class Sheets
         foreach (var animation in json.GetProperty(AnimationsKey).EnumerateObject())
         {
             int frames = animation.Value.GetProperty(FramesKey).GetInt32();
-            into[animation.Name] = Load(content, name + "_" + animation.Name, json, frames);
+            into[animation.Name] = Load(content, name + AnimationNameSeparator + animation.Name, json, frames);
             _loops[animation.Name] = animation.Value.GetProperty(LoopKey).GetBoolean();
             Fps = (float)animation.Value.GetProperty(FpsKey).GetDouble();
         }
@@ -158,9 +161,11 @@ public sealed class Sheets
         foreach (int centiunits in _walls.Keys)
         {
             float distance = Math.Abs(centiunits / CentiunitsPerUnit - height);
-            if (distance >= nearestDistance) continue;
-            nearestDistance = distance;
-            nearest = centiunits;
+            if (distance < nearestDistance)
+            {
+                nearestDistance = distance;
+                nearest = centiunits;
+            }
         }
         return _walls[nearest];
     }

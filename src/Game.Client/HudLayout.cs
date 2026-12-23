@@ -33,6 +33,11 @@ public readonly record struct PxRect(int X, int Y, int W, int H)
 /// <summary>HUD sizes and positions at physical resolution. Pure maths: sizes are in dp times the density.</summary>
 public static class HudLayout
 {
+    /// <summary>Text scale (pixel-font pixels per text pixel) is the density times this, never below <see cref="MinFontScale"/>; a smaller factor makes the HUD text unreadable on a phone.</summary>
+    public const float FontScalePerDensity = 1.3f;
+    public const int MinFontScale = 2;
+    /// <summary>HUD padding and HP bar size in dp (times the density for physical pixels); the layout and the screenshots follow them.</summary>
+    public const float PadDp = 8f, BarWidthDp = 120f, BarHeightDp = 10f;
     public const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
 
     /// <summary>The weapon of each button, left to right. The one place that says which button is which weapon.</summary>
@@ -66,7 +71,10 @@ public static class HudLayout
 
     /// <summary>Text scale (at least 2), padding and HP bar size for the density.</summary>
     public static (int FontScale, int Pad, int BarW, int BarH) Metrics(float density) =>
-        (Math.Max(2, (int)MathF.Round(density * 1.3f)), (int)MathF.Round(8 * density), (int)MathF.Round(120 * density), (int)MathF.Round(10 * density));
+        (Math.Max(MinFontScale, (int)MathF.Round(density * FontScalePerDensity)),
+            (int)MathF.Round(PadDp * density),
+            (int)MathF.Round(BarWidthDp * density),
+            (int)MathF.Round(BarHeightDp * density));
 
     /// <summary>The hero's HP bar at the top left, inside the safe insets.</summary>
     public static PxRect HeroBar(float density, int safeLeft, int safeTop)

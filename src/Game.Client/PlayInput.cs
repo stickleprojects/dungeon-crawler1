@@ -110,12 +110,14 @@ public static class HitTester
         return distanceSquared < bestDistanceSquared;
     }
 
+    const int EnemyRank = 2, ChestRank = 1, FloorRank = 0;
+
     /// <summary>Priority of what a tap hits: an enemy beats a chest, which beats the floor.</summary>
     static int Rank(PickKind kind) => kind switch
     {
-        PickKind.Enemy => 2,
-        PickKind.Chest => 1,
-        _ => 0,
+        PickKind.Enemy => EnemyRank,
+        PickKind.Chest => ChestRank,
+        _ => FloorRank,
     };
 }
 
