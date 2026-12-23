@@ -1,0 +1,21 @@
+using System.Collections.Generic;
+using Game.Core;
+
+namespace Game.Client.Tests;
+
+/// <summary>Small Core worlds for the tests of the classes that hold a world. Built through the Core API, never from a map asset.</summary>
+static class TestWorlds
+{
+    /// <summary>Tiles on a side of the open room; big enough that a test can pick a hero start and a target well inside it.</summary>
+    public const int RoomSize = 14;
+    /// <summary>Tiles kept clear of the wall when a test picks a start position.</summary>
+    public const int RoomMargin = 3;
+
+    /// <summary>An open room (all floor) with the hero at <paramref name="hero"/>, and no banshees or chest.</summary>
+    public static World OpenRoom(Vec3 hero, ulong seed, IEnumerable<Vec3>? banshees = null)
+    {
+        var rows = new string[RoomSize];
+        for (int z = 0; z < RoomSize; z++) rows[z] = new string('.', RoomSize);
+        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, banshees ?? new List<Vec3>(), null));
+    }
+}

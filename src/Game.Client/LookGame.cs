@@ -1,7 +1,5 @@
 using System;
 using System.Linq;
-using System.Collections.Generic;
-using System.IO;
 using System.IO.Abstractions;
 using Game.Core;
 using Microsoft.Xna.Framework;
@@ -32,7 +30,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const float BodyWidthUnits = 0.9f;
     const float BodyHalfWidthUnits = BodyWidthUnits / 2f; // kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2
     const float BodyHalfHeightUnits = BodyHeightUnits / 2f; // body centre height, for the fade centre and the script targets
-    const float TorchesOnThreshold = 0.5f; // the torches_on tune value counts as on at or above this
 
     /// <summary>Height of the body box on screen in internal px (it stands on the floor plane, so Cos30 foreshortens it).</summary>
     static float BodyHeightPx(float ppu) => BodyHeightUnits * ppu * Camera.Cos30;
@@ -47,25 +44,13 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const float MinFrameSeconds = 1f / 240f; // clamp of the measured frame time: a stall must not teleport the camera
     const float MaxFrameSeconds = 0.1f;
 
-    const double MsPerSecond = 1000.0;
-
-    // Ticks an impact is kept: at least the longest effect that reads it (the 8-tick light, the 6-tick burst).
-    const int ImpactRetentionTicks = 10;
-    // Two entities further apart than this squared distance (2 units) between ticks teleported; they are not interpolated.
-    const float TeleportDistanceSquaredUnits = 4f;
-
     const int LiveLogFrameInterval = 60; // live frames between ACTIVE log lines: about one a second at 60 Hz
-    const int TuneAutoShotFrame = 3; // --tune-shot saves on the third drawn tune frame
 
     // Window shapes. A live desktop window gets the phone's shape (2340 x 1080 = 390 internal px wide at height 176).
     const float DesktopWindowHeightPx = 704f;
     const int ScreenshotWindowWidthPx = 1024; // the reference images are 1024 wide
     const float PhoneInternalWidthPx = 390f; // 2340 px wide phone / (1080 px high / 176 internal px, rounded down to a whole scale of 6); valid at the default height 176 only
     const int MinInternalWidthPx = 64; // a window narrower than this still gets a usable target
-
-    // The jitter trace simulates a 60 Hz display on the 30 Hz Core: two display frames per tick.
-    const int TraceFramesPerTick = 2;
-    const float TraceAlphaStep = 1f / TraceFramesPerTick;
 
     // Glow textures are sized for the sprite scale. 40 is the pixels per unit they were designed at.
     const float EffectReferencePpu = 40f;
@@ -85,9 +70,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     static readonly Color[] _flashRamp = { new(255, 255, 235, 255), new(255, 230, 140, 220), new(255, 170, 60, 140) };
     static readonly Color[] _burstRamp = { new(255, 230, 150, 200), new(255, 160, 50, 120), new(200, 80, 20, 70) };
 
-    // Screenshot files. The tune mode writes numbered files here; the others use the --shot prefix.
-    const string PngExtension = ".png";
-    const string TuneShotDirectory = "screenshots/m3p";
+    // Screenshot files: the overlay shot sits beside the tune auto shot.
     const string TuneOverlayShotSuffix = "-overlay";
 
     static int InternalHeight => Options.InternalHeight;
@@ -112,19 +95,18 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     int _internalWidth; // set by CreateTargets
     int _scale; // whole-number upscale of the internal image, set by CreateTargets
     readonly Camera _cam = new();
+    readonly TimeProvider _time = TimeProvider.System;
+    readonly StepCadence _cadence;
+    FrameRecorder _recorder = null!; // made in LoadContent, once the session exists
     Hud _hud = null!;
     /// <summary>Pixels per world unit; the sprite JSON sets it, and the camera holds it.</summary>
     float Ppu => _cam.Ppu;
     // Scales effects whose size is given in pixels (glows, flames) to the sprite scale; set in LoadContent.
     float _pixelEffectScale;
 
-    World _world = null!;
+    WorldSession _session = null!;
     Anim _anim = null!;
-    readonly List<Impact> _impacts = new();
-    double _tickAccumulatorSeconds;
-    bool _drawn;
     int _shotIndex;
-    float _alpha;
     // Smooth presentation (live demo and the jitter trace): interpolated entity positions, a float smoothed camera and the
     // torch flicker applied after the brightness quantisation. Screenshot and tune modes keep the old look (pixel-identical).
     bool Smooth => !Options.LegacyLook && ((_shotPrefix == null && !Options.TuneMode) || Options.JitterTrace != null);
@@ -137,16 +119,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
     (float X, float Y) HeroLag()
     {
-        var heroPos = RenderPos(_world.Hero);
+        var heroPos = RenderPos(_session.World.Hero);
         return _cam.Lag(heroPos.X, heroPos.Z);
     }
     int _shadowCasterCount;    // casters sent to the shader this frame
-    readonly Dictionary<int, Vec3> _prevPos = new();
     float _frameSeconds = DefaultFrameSeconds;
-
-    readonly record struct Impact(Vector3 WorldPos, int Tick, bool IsWall);
-
-    readonly record struct Torch(int TileX, int TileZ, Vector2 FaceDir); // FaceDir: map direction the torch faces
 
     static readonly Torch[] NoTorches = Array.Empty<Torch>();
     static Torch[] TorchesOf(LoadedMap map) => map.Objects
@@ -157,7 +134,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     static Torch TorchOf(MapObject torchObject)
     {
         var direction = torchObject.Facing.Direction();
-        return new Torch((int)MathF.Floor(torchObject.Pos.X), (int)MathF.Floor(torchObject.Pos.Z), new Vector2(direction.X, direction.Z));
+        return new Torch((int)MathF.Floor(torchObject.Pos.X), (int)MathF.Floor(torchObject.Pos.Z), direction.X, direction.Z);
     }
     readonly LoadedMap _loadedMap;
     readonly string _mapFileName;
@@ -170,6 +147,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     // Hand-tuned (torches warm orange, fire a little hotter); changing them changes every lit screenshot.
     static readonly Vector3 _torchLightColour = new(3.2f, 1.6f, 0.65f);
     static readonly Vector3 _fireLightColour = new(4.0f, 1.7f, 0.5f);
+    // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
+    readonly Tune _tune = new();
+    TuneController _tuneController = null!; // made in LoadContent, in tune mode only
     KeyboardState _keyboard;
     KeyboardState _keyboardPrev;
     static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
@@ -177,6 +157,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
         _shotPrefix = shotPrefix;
+        _cadence = new StepCadence(_time);
         _debugPasses = debugPasses;
         _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
         _loadedMap = Rooms.Load(_mapFileName);
@@ -205,7 +186,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _sheets = new Sheets(Content);
         _cam.Ppu = _sheets.Ppu;
         _pixelEffectScale = Ppu / EffectReferencePpu;
-        _world = NewWorld();
+        _session = new WorldSession(NewWorld, Smooth, HandleWorldEvent, _shotPrefix != null ? Console.Out : null);
+        _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: _shotPrefix == null && !Options.TuneMode, logFrames: Options.LogCommands, showFps: Options.ShowFps,
+            logCamera: Options.CamLog, StressRun(), _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray());
         _anim = new Anim(_sheets);
         if (Options.TuneMode) IsFixedTimeStep = true;
 
@@ -217,8 +200,13 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _hud = new Hud(_spriteBatch, _pixel);
         InitPlay();
         ApplyTuneOptions();
+        if (Options.TuneMode) _tuneController = new TuneController(_tune.All, _tune.Line, Options.TuneStartTick, _fileSystem, _time, Console.Out);
         if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
     }
+
+    StressRunInfo? StressRun() => Options.Stress.HasValue
+        ? new StressRunInfo(Options.Stress.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, Options.InternalHeight, StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room))
+        : null;
 
     /// <summary>
     /// The jitter trace measures the first torch's pool, so it needs one. Checked here, before the trace file is created, under the same
@@ -233,7 +221,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// <summary>One red texel per map tile holding the wall height (0..MaxWallHeightUnits units over 0..255); the light shader samples it for shadows.</summary>
     void CreateHeightTexture()
     {
-        var map = _world.Map;
+        var map = _session.World.Map;
         _wallHeightTexture = new Texture2D(GraphicsDevice, map.Width, map.Depth);
         var texels = new Color[map.Width * map.Depth];
         for (int z = 0; z < map.Depth; z++)
@@ -302,15 +290,50 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     // ---------------- simulation ----------------
 
+    /// <summary>Tune mode: a new world stepped to the tick. The anim is replaced first, so the rebuild's events feed the new one.</summary>
+    void SetTick(int tick)
+    {
+        _anim = new Anim(_sheets);
+        _session.Rebuild(tick, SubmitCommandsForThisTick);
+    }
+
+    bool WasPressed(Keys key) => _keyboard.IsKeyDown(key) && _keyboardPrev.IsKeyUp(key);
+
+    TuneKeys ReadTuneKeys() => new(
+        EscapePressed: WasPressed(Keys.Escape),
+        UpPressed: WasPressed(Keys.Up),
+        DownPressed: WasPressed(Keys.Down),
+        LeftPressed: WasPressed(Keys.Left),
+        RightPressed: WasPressed(Keys.Right),
+        LeftHeld: _keyboard.IsKeyDown(Keys.Left),
+        RightHeld: _keyboard.IsKeyDown(Keys.Right),
+        ShiftHeld: _keyboard.IsKeyDown(Keys.LeftShift) || _keyboard.IsKeyDown(Keys.RightShift),
+        CtrlHeld: _keyboard.IsKeyDown(Keys.LeftControl) || _keyboard.IsKeyDown(Keys.RightControl),
+        ResetPressed: WasPressed(Keys.R),
+        PrintPressed: WasPressed(Keys.P),
+        ShotPressed: WasPressed(Keys.S),
+        TorchesPressed: WasPressed(Keys.L),
+        PresetTickPressed: WasPressed(Keys.F),
+        StartTickPressed: WasPressed(Keys.T));
+
+    void UpdateTune(GameTime gameTime)
+    {
+        _cadence.Tune();
+        _keyboardPrev = _keyboard;
+        _keyboard = Keyboard.GetState();
+        if (!IsActive) return;
+        var update = _tuneController.Update(ReadTuneKeys(), gameTime.ElapsedGameTime.TotalSeconds);
+        if (update.Exit)
+        {
+            Exit();
+            return;
+        }
+        foreach (int tick in update.RebuildTicks) SetTick(tick);
+    }
+
     void StepWorld()
     {
-        SubmitCommandsForThisTick();
-        _prevPos.Clear();
-        _ticksSinceFrame++;
-        foreach (var entity in _world.Entities) _prevPos[entity.Id] = entity.Pos;
-        _world.Tick();
-        foreach (var worldEvent in _world.DrainEvents()) HandleWorldEvent(worldEvent);
-        _impacts.RemoveAll(impact => _world.TickCount - impact.Tick > ImpactRetentionTicks);
+        _session.Step(SubmitCommandsForThisTick);
     }
 
     void SubmitCommandsForThisTick()
@@ -320,17 +343,13 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             PlayTick();
             return;
         }
-        foreach (var command in FixedScene.CommandsAt(_world.TickCount)) _world.Submit(command);
+        foreach (var command in FixedScene.CommandsAt(_session.World.TickCount)) _session.World.Submit(command);
     }
 
     void HandleWorldEvent(WorldEvent worldEvent)
     {
         _anim.OnEvent(worldEvent);
         if (Playing) PlayEvent(worldEvent);
-        if (_shotPrefix != null) Console.WriteLine($"EVENT t={worldEvent.Tick} {worldEvent.Kind} e={worldEvent.EntityId} amount={worldEvent.Amount} pos=({worldEvent.Pos.X:F1},{worldEvent.Pos.Y:F1},{worldEvent.Pos.Z:F1})");
-        if (worldEvent.Kind is not (EventKind.FireballLanded or EventKind.FireballHitWall)) return;
-        var impactPos = new Vector3(worldEvent.Pos.X, worldEvent.Pos.Y, worldEvent.Pos.Z);
-        _impacts.Add(new Impact(impactPos, worldEvent.Tick, worldEvent.Kind == EventKind.FireballHitWall));
     }
 
     protected override void Update(GameTime gameTime)
@@ -348,25 +367,13 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             UpdateJitterTrace();
             return;
         }
-        // One tick per drawn frame; the first frame shows tick 0.
-        if (_drawn)
-        {
-            StepWorld();
-            _drawn = false;
-        }
-        _alpha = 0;
+        _cadence.Screenshot(StepWorld);
     }
 
     /// <summary>Two display frames per tick, like a 60 Hz window on a 30 Hz Core.</summary>
     void UpdateJitterTrace()
     {
-        if (_drawn)
-        {
-            _traceFrame++;
-            if (_traceFrame % TraceFramesPerTick == 0) StepWorld();
-            _drawn = false;
-        }
-        _alpha = (_traceFrame % TraceFramesPerTick) * TraceAlphaStep;
+        _cadence.Trace(StepWorld);
     }
 
     // Frames updated in live mode with logging on; the ACTIVE line prints on every 60th.
@@ -386,7 +393,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (!IsActive)
         {
             if (Playing) CancelPointer();
-            _alpha = (float)(_tickAccumulatorSeconds / GameConfig.TickSeconds);
+            _cadence.HoldAlpha();
             return;
         }
         // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
@@ -394,15 +401,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _keyboard = Keyboard.GetState();
         if (WasPressed(Keys.R)) RestartPlay();
         if (Playing && !Options.StressMode) PollPointer();
-        _tickAccumulatorSeconds += gameTime.ElapsedGameTime.TotalSeconds;
-        long tickStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        while (_tickAccumulatorSeconds >= GameConfig.TickSeconds)
-        {
-            StepWorld();
-            _tickAccumulatorSeconds -= GameConfig.TickSeconds;
-        }
-        _tickMsSinceFrame += ElapsedMs(tickStart, System.Diagnostics.Stopwatch.GetTimestamp());
-        _alpha = (float)(_tickAccumulatorSeconds / GameConfig.TickSeconds);
+        _cadence.Live(gameTime.ElapsedGameTime.TotalSeconds, StepWorld);
     }
 
     // ---------------- projection ----------------
@@ -416,12 +415,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// <summary>Where an entity is drawn: between its previous and current tick position in the smooth modes, else its tick position.</summary>
     Vec3 RenderPos(Entity entity)
     {
-        if (!Smooth || !_prevPos.TryGetValue(entity.Id, out var previous)) return entity.Pos;
-        var current = entity.Pos;
-        float dx = current.X - previous.X;
-        float dz = current.Z - previous.Z;
-        if (dx * dx + dz * dz > TeleportDistanceSquaredUnits) return current; // a jump (teleport), not a walk
-        return new Vec3(previous.X + dx * _alpha, previous.Y + (current.Y - previous.Y) * _alpha, previous.Z + dz * _alpha);
+        return _session.RenderPos(entity, _cadence.Alpha);
     }
 
     void PlaceCamera()
@@ -434,9 +428,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     (float X, float Z) LegacyCameraFocus()
     {
         if (Options.FocusOverride.HasValue) return (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y);
-        var hero = _world.Hero.Pos;
+        var hero = _session.World.Hero.Pos;
         Vec3 other = hero;
-        foreach (var entity in _world.Entities)
+        foreach (var entity in _session.World.Entities)
         {
             if (entity.Kind != EntityKind.Banshee) continue;
             other = entity.Pos;
@@ -451,10 +445,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// </summary>
     (float X, float Z) SmoothCameraFocus()
     {
-        var heroPos = RenderPos(_world.Hero);
+        var heroPos = RenderPos(_session.World.Hero);
         bool bansheeAlive = false;
         Entity? banshee = null;
-        foreach (var entity in _world.Entities)
+        foreach (var entity in _session.World.Entities)
         {
             if (entity.Kind != EntityKind.Banshee) continue;
             banshee = entity;
@@ -470,16 +464,16 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         var presentation = GraphicsDevice.PresentationParameters;
         if (presentation.BackBufferHeight / InternalHeight != _scale || presentation.BackBufferWidth / _scale != _internalWidth) CreateTargets();
-        _drawn = true;
-        long drawStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        _cadence.FrameDrawn();
+        long drawStart = _time.GetTimestamp();
         _frameSeconds = Options.JitterTrace != null ? DefaultFrameSeconds : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
-        float fractionalTick = _world.TickCount + _alpha;
+        float fractionalTick = _session.World.TickCount + _cadence.Alpha;
         PlaceCamera();
-        RecordFrame(drawStart);
+        _recorder.RecordFrame(drawStart, _cadence.Alpha, _scale, _shadowCasterCount, _cadence.TakeStepMs);
         BuildSceneTimed(fractionalTick);
         DrawLitScene(fractionalTick);
         PresentToBackBuffer(presentation);
-        if (_frameStats != null || Options.StressMode) _lastDrawMs = ElapsedMs(drawStart, System.Diagnostics.Stopwatch.GetTimestamp());
+        _recorder.DrawFinished(ElapsedMs(drawStart, _time.GetTimestamp()));
         if (Options.TuneMode)
         {
             DrawTuneFrame(gameTime);
@@ -494,14 +488,14 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         base.Draw(gameTime);
     }
 
-    /// <summary>Milliseconds between two Stopwatch timestamps.</summary>
-    static double ElapsedMs(long startTimestamp, long endTimestamp) => (endTimestamp - startTimestamp) * MsPerSecond / System.Diagnostics.Stopwatch.Frequency;
+    /// <summary>Milliseconds between two timestamps of the clock.</summary>
+    double ElapsedMs(long startTimestamp, long endTimestamp) => Timing.ElapsedMs(startTimestamp, endTimestamp, _time.TimestampFrequency);
 
     void BuildSceneTimed(float fractionalTick)
     {
-        long sceneStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        long sceneStart = _time.GetTimestamp();
         BuildScene(fractionalTick);
-        _sceneMs = ElapsedMs(sceneStart, System.Diagnostics.Stopwatch.GetTimestamp());
+        _recorder.SceneBuilt(ElapsedMs(sceneStart, _time.GetTimestamp()));
         if (Playing) BuildHitBoxes();
     }
 
@@ -520,18 +514,17 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     void PresentToBackBuffer(PresentationParameters presentation)
     {
         Present(null, presentation.BackBufferWidth, presentation.BackBufferHeight);
-        if (Playing) _hud.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight, _world, HeroDead, ChestBanner);
-        if (Options.ShowFps && _fpsText.Length > 0) DrawFps(presentation.BackBufferWidth);
+        if (Playing) _hud.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight, _session.World, HeroDead, ChestBanner);
+        if (Options.ShowFps && _recorder.FpsText.Length > 0) DrawFps(presentation.BackBufferWidth);
     }
 
     /// <summary>Tune mode: count frames, take a shot on request (S key) or automatically on frame 3 (--tune-shot), then draw the overlay.</summary>
     void DrawTuneFrame(GameTime gameTime)
     {
-        _tuneFrames++;
-        bool autoShot = Options.TuneAutoShot != null && _tuneFrames == TuneAutoShotFrame;
-        if (_shotRequested || autoShot)
+        bool autoShotFrame = _tuneController.FrameDrawn();
+        bool autoShot = Options.TuneAutoShot != null && autoShotFrame;
+        if (_tuneController.TakeShotRequest() || autoShot)
         {
-            _shotRequested = false;
             SaveTuneShot(autoShot);
         }
         DrawTuneOverlay();
@@ -545,7 +538,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         using (var shotTarget = new RenderTarget2D(GraphicsDevice, shotWidth, shotHeight, false, SurfaceFormat.Color, DepthFormat.None))
         {
             Present(shotTarget, shotWidth, shotHeight);
-            string path = autoShot ? Options.TuneAutoShot! : NextFreeTuneShotPath();
+            string path = autoShot ? Options.TuneAutoShot! : _tuneController.NextShotPath();
             Save(shotTarget, path);
             ReportShot(path);
             if (autoShot) SaveTuneOverlayShot(shotTarget, path);
@@ -559,20 +552,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         GraphicsDevice.SetRenderTarget(shotTarget);
         DrawTuneOverlay();
-        string overlayPath = shotPath.Replace(PngExtension, TuneOverlayShotSuffix + PngExtension);
+        string overlayPath = shotPath.Replace(ShotFiles.PngExtension, TuneOverlayShotSuffix + ShotFiles.PngExtension);
         Save(shotTarget, overlayPath);
         ReportShot(overlayPath);
-    }
-
-    string NextFreeTuneShotPath()
-    {
-        string path;
-        do
-        {
-            path = $"{TuneShotDirectory}/tune-{++_tuneShotCount}{PngExtension}";
-        }
-        while (File.Exists(path));
-        return path;
     }
 
     /// <summary>Screenshot mode: when the clock reaches the next requested tick, save the frame (and the passes) and move on; exit after the last.</summary>
@@ -580,14 +562,14 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         if (_shotPrefix == null) return;
         if (_shotIndex >= ShotTicks.Length) return;
-        if (ShotClock != ShotTicks[_shotIndex]) return;
+        if (_session.ShotClock != ShotTicks[_shotIndex]) return;
         int shotWidth = _internalWidth * _scale;
         int shotHeight = InternalHeight * _scale;
         using (var shotTarget = new RenderTarget2D(GraphicsDevice, shotWidth, shotHeight, false, SurfaceFormat.Color, DepthFormat.None))
         {
             Present(shotTarget, shotWidth, shotHeight);
-            if (Playing) _hud.Draw(shotWidth, shotHeight, _world, HeroDead, ChestBanner);
-            string shotPath = $"{_shotPrefix}-t{ShotClock:D3}{PngExtension}";
+            if (Playing) _hud.Draw(shotWidth, shotHeight, _session.World, HeroDead, ChestBanner);
+            string shotPath = $"{_shotPrefix}-t{_session.ShotClock:D3}{ShotFiles.PngExtension}";
             Save(shotTarget, shotPath);
             ReportShot(shotPath);
             if (_debugPasses) SaveDebugPasses();
@@ -606,7 +588,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     void SavePass(RenderTarget2D target, RenderPass pass)
     {
-        string path = $"{_shotPrefix}-t{ShotClock:D3}-{pass.FileLabel}{PngExtension}";
+        string path = $"{_shotPrefix}-t{_session.ShotClock:D3}-{pass.FileLabel}{ShotFiles.PngExtension}";
         Save(target, path);
         ReportShot(path);
     }

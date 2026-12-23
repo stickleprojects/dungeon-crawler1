@@ -12,6 +12,22 @@ public readonly record struct PxRect(int X, int Y, int W, int H)
     public int CenterX => X + W / 2;
     public int CenterY => Y + H / 2;
     public bool Contains(int px, int py) => px >= X && px < X + W && py >= Y && py < Y + H;
+
+    /// <summary>True when the two overlap by at least one pixel; rectangles that only touch along an edge do not. Same rule as XNA's <c>Rectangle.Intersects</c>.</summary>
+    public bool Intersects(PxRect other) => other.X < Right && X < other.Right && other.Y < Bottom && Y < other.Bottom;
+
+    /// <summary>The overlap of the two, or <see cref="Empty"/> when they do not overlap. Same result as XNA's <c>Rectangle.Intersect</c>.</summary>
+    public static PxRect Intersect(PxRect first, PxRect second)
+    {
+        if (!first.Intersects(second)) return Empty;
+        int left = Math.Max(first.X, second.X);
+        int top = Math.Max(first.Y, second.Y);
+        int right = Math.Min(first.Right, second.Right);
+        int bottom = Math.Min(first.Bottom, second.Bottom);
+        return new PxRect(left, top, right - left, bottom - top);
+    }
+
+    public static PxRect Empty => new(0, 0, 0, 0);
 }
 
 /// <summary>HUD sizes and positions at physical resolution. Pure maths: sizes are in dp times the density.</summary>

@@ -7,29 +7,6 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client;
 
-/// <summary>One live-tunable value. Defaults are the tuned look (see Tune._tuned); Tune.Factory starts from the neutral values.</summary>
-public sealed class TuneParam
-{
-    public string Name { get; }
-    public float Step { get; }
-    public float Min { get; }
-    public float Max { get; }
-    /// <summary>The value the reset keys go back to.</summary>
-    public float Default { get; internal set; }
-    /// <summary>The live value; the tune overlay and the start settings write it, the renderer reads it.</summary>
-    public float Value { get; set; }
-
-    public TuneParam(string name, float defaultValue, float step, float min, float max)
-    {
-        Name = name;
-        Default = defaultValue;
-        Value = defaultValue;
-        Step = step;
-        Min = min;
-        Max = max;
-    }
-}
-
 /// <summary>
 /// All look parameters in one place. LookGame reads them every frame (normal mode just never changes them,
 /// so the defaults are the look). Names are the machine-readable keys listed in docs/archive/DECISIONS-to-2026-12-23.md.
@@ -45,7 +22,6 @@ public sealed class Tune
     const int CharacterKinds = 2;
     const int HeroIndex = 0;
     const int BansheeIndex = 1;
-    const string ValueFormat = "0.###";
 
     public readonly List<TuneParam> All = new();
     readonly Dictionary<string, TuneParam> _paramsByName = new();
@@ -160,7 +136,7 @@ public sealed class Tune
         parameters[KneeParameter].SetValue(this[TuneNames.Knee]);
     }
 
-    public string Line() => string.Join(" ", All.Select(param => param.Name + "=" + param.Value.ToString(ValueFormat, CultureInfo.InvariantCulture)));
+    public string Line() => string.Join(" ", All.Select(param => param.Name + "=" + param.Value.ToString(TuneParam.ValueFormat, CultureInfo.InvariantCulture)));
 }
 
 /// <summary>A tiny 5x7 pixel font made in code (upper case, digits, a few symbols); lower case is shown as upper case.</summary>

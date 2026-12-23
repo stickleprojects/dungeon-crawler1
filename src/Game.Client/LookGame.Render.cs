@@ -135,7 +135,7 @@ public sealed partial class LookGame
 
     void AddTileItems()
     {
-        var map = _world.Map;
+        var map = _session.World.Map;
         for (int z = 0; z < map.Depth; z++)
         {
             for (int x = 0; x < map.Width; x++)
@@ -166,8 +166,8 @@ public sealed partial class LookGame
     /// <summary>The torch hangs on the room-side face of its wall tile; this is where, on the floor plane.</summary>
     static (float X, float Z) TorchMountPoint(Torch torch)
     {
-        float groundX = torch.TileX + TileCentreUnits + torch.FaceDir.X * TorchMountOffsetUnits;
-        float groundZ = torch.TileZ + TileCentreUnits + torch.FaceDir.Y * TorchMountOffsetUnits;
+        float groundX = torch.TileX + TileCentreUnits + torch.FaceDirX * TorchMountOffsetUnits;
+        float groundZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * TorchMountOffsetUnits;
         return (groundX, groundZ);
     }
 
@@ -176,7 +176,7 @@ public sealed partial class LookGame
         foreach (var torch in ActiveTorches)
         {
             var (groundX, groundZ) = TorchMountPoint(torch);
-            int direction = (Anim.DirIndex(torch.FaceDir.X, torch.FaceDir.Y) + Options.TorchDirOffset) & DirectionMask;
+            int direction = (Anim.DirIndex(torch.FaceDirX, torch.FaceDirZ) + Options.TorchDirOffset) & DirectionMask;
             var sheet = _sheets.Torch;
             var sourceRect = new Rectangle(0, direction * sheet.FrameH, sheet.FrameW, sheet.FrameH);
             var item = MakeItem(sheet, sourceRect, new Vec3(groundX, 0, groundZ), groundX + groundZ + TorchSortOffset, false);
@@ -186,7 +186,7 @@ public sealed partial class LookGame
 
     void AddEntityItems(float fractionalTick)
     {
-        foreach (var entity in _world.Entities)
+        foreach (var entity in _session.World.Entities)
         {
             if (entity.Kind == EntityKind.Chest) AddChestItem(entity);
             else AddCharacterItem(entity, fractionalTick);
@@ -212,7 +212,7 @@ public sealed partial class LookGame
     /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>
     void FadeWallsOverHero()
     {
-        var heroPos = RenderPos(_world.Hero);
+        var heroPos = RenderPos(_session.World.Hero);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
         int bodyHeightPx = (int)BodyHeightPx(Ppu);
         var heroRect = new Rectangle(heroFeet.X - (int)(BodyHalfWidthUnits * Ppu), heroFeet.Y - bodyHeightPx - FadeBoxTopPaddingPx, (int)(BodyWidthUnits * Ppu) + FadeBoxWidthPaddingPx, bodyHeightPx + FadeBoxHeightPaddingPx);
@@ -335,7 +335,7 @@ public sealed partial class LookGame
     static float Flicker(float fractionalTick, float amplitude, float rate, float secondAmplitude, float secondRate) =>
         1f + amplitude * MathF.Sin(fractionalTick * rate) + secondAmplitude * MathF.Sin(fractionalTick * secondRate + FlickerSecondWavePhaseRadians);
 
-    bool TorchesAreOff => _tune[TuneNames.TorchesOn] < TorchesOnThreshold;
+    bool TorchesAreOff => _tune[TuneNames.TorchesOn] < TuneController.TorchesOnThreshold;
 
     /// <summary>One light per torch on the room-side face of its wall; returns how many were added (the shader needs the count).</summary>
     int AddTorchLights(List<Vector3> positions, List<Vector3> colours, float torchFlicker)
@@ -345,8 +345,8 @@ public sealed partial class LookGame
         {
             if (TorchesAreOff) break;
             // Its own expression, not the mount point plus an offset: that sum rounds differently.
-            float lightX = torch.TileX + TileCentreUnits + torch.FaceDir.X * (TorchMountOffsetUnits + TorchLightOutUnits);
-            float lightZ = torch.TileZ + TileCentreUnits + torch.FaceDir.Y * (TorchMountOffsetUnits + TorchLightOutUnits);
+            float lightX = torch.TileX + TileCentreUnits + torch.FaceDirX * (TorchMountOffsetUnits + TorchLightOutUnits);
+            float lightZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * (TorchMountOffsetUnits + TorchLightOutUnits);
             positions.Add(ToScene(lightX, TorchLightHeightUnits, lightZ));
             colours.Add(_torchLightColour * torchFlicker * _tune[TuneNames.TorchMultiplier]);
             torchCount++;
@@ -356,7 +356,7 @@ public sealed partial class LookGame
 
     void AddFireballLights(List<Vector3> positions, List<Vector3> colours)
     {
-        foreach (var fireball in _world.Fireballs)
+        foreach (var fireball in _session.World.Fireballs)
         {
             var fireballPos = fireball.Position;
             positions.Add(ToScene(fireballPos.X, fireballPos.Y, fireballPos.Z));
@@ -367,12 +367,12 @@ public sealed partial class LookGame
     /// <summary>A fading light at each recent impact; a wall impact is moved towards the hero so the light sits in the room.</summary>
     void AddImpactLights(List<Vector3> positions, List<Vector3> colours)
     {
-        var heroPos = _world.Hero.Pos;
-        foreach (var impact in _impacts)
+        var heroPos = _session.World.Hero.Pos;
+        foreach (var impact in _session.Impacts)
         {
-            float age = _world.TickCount + _alpha - impact.Tick;
+            float age = _session.World.TickCount + _cadence.Alpha - impact.Tick;
             if (age < 0 || age > ImpactLightTicks) continue;
-            var lightPos = impact.WorldPos;
+            var lightPos = new Vector3(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
             if (impact.IsWall)
             {
                 float dx = heroPos.X - lightPos.X;
@@ -392,14 +392,14 @@ public sealed partial class LookGame
     List<Caster> SelectShadowCasters()
     {
         var candidates = new List<CasterCandidate>();
-        foreach (var entity in _world.Entities)
+        foreach (var entity in _session.World.Entities)
         {
             if (!entity.IsAlive) continue;
             var renderPos = RenderPos(entity);
             var screen = _cam.Proj(renderPos.X, renderPos.Y, renderPos.Z);
             candidates.Add(new CasterCandidate(entity.Id, entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
         }
-        return ShadowCasters.Select(candidates, _world.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * Ppu);
+        return ShadowCasters.Select(candidates, _session.World.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * Ppu);
     }
 
     void SetLitEffectParameters(Vector3[] lightPositions, Vector3[] lightColours, int lightCount, Vector3[] casterPositions, Vector3[] casterRadii, int casterCount, int torchCount, float flicker)
@@ -408,7 +408,7 @@ public sealed partial class LookGame
         shader["Ppu"].SetValue(Ppu);
         shader["Res"].SetValue(new Vector2(RenderTargetWidth, RenderTargetHeight));
         shader["Origin"].SetValue(new Vector2(_cam.Ox, _cam.Oy));
-        shader["MapSize"].SetValue(new Vector2(_world.Map.Width, _world.Map.Depth));
+        shader["MapSize"].SetValue(new Vector2(_session.World.Map.Width, _session.World.Map.Depth));
         shader["LightPos"].SetValue(lightPositions);
         shader["LightCol"].SetValue(lightColours);
         shader["LightCount"].SetValue((float)lightCount);
@@ -474,10 +474,10 @@ public sealed partial class LookGame
     /// <summary>Each fireball: a short ember trail (positions of the last 6 ticks), then the glowing ball with a flicker.</summary>
     void DrawFireballs(float fractionalTick)
     {
-        foreach (var fireball in _world.Fireballs)
+        foreach (var fireball in _session.World.Fireballs)
         {
             for (int ticksBack = EmberTrailTicks; ticksBack >= 1; ticksBack--) DrawEmberTrailPuff(fireball, ticksBack);
-            var ballPos = FireballPositionAt(fireball, fireball.Age + _alpha);
+            var ballPos = FireballPositionAt(fireball, fireball.Age + _cadence.Alpha);
             var ballScreen = _cam.ProjI(ballPos.X, ballPos.Y, ballPos.Z);
             float flicker = Flicker(fractionalTick, FireballFlickerAmplitude, FireballFlickerRate, FireballFlickerSecondAmplitude, FireballFlickerSecondRate);
             int ballSize = (int)MathF.Round(_fireball.Width * flicker);
@@ -487,7 +487,7 @@ public sealed partial class LookGame
 
     void DrawEmberTrailPuff(Fireball fireball, int ticksBack)
     {
-        float age = Math.Max(0, fireball.Age + _alpha - ticksBack);
+        float age = Math.Max(0, fireball.Age + _cadence.Alpha - ticksBack);
         var puffPos = FireballPositionAt(fireball, age);
         var puffScreen = _cam.ProjI(puffPos.X, puffPos.Y, puffPos.Z);
         int puffSize = Math.Max(MinTrailGlowSize, (int)MathF.Round(_fireballTrail.Width * (EmberSizeStart - ticksBack * EmberSizeShrinkPerTick))) | 1;
@@ -498,9 +498,9 @@ public sealed partial class LookGame
     /// <summary>Each recent impact: an expanding burst, and for its first moments a short bright flash.</summary>
     void DrawImpactBursts()
     {
-        foreach (var impact in _impacts)
+        foreach (var impact in _session.Impacts)
         {
-            float age = _world.TickCount + _alpha - impact.Tick;
+            float age = _session.World.TickCount + _cadence.Alpha - impact.Tick;
             if (age < 0 || age > ImpactBurstTicks) continue;
             var screen = _cam.ProjI(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
             int burstSize = (int)((BurstSizeBase + age * BurstSizeGrowthPerTick) * _pixelEffectScale * BurstScale) + BurstSizePaddingPx;
@@ -543,4 +543,40 @@ public sealed partial class LookGame
     }
 
     static void ReportShot(string path) => Console.WriteLine("SHOT " + path);
+
+    // ---------------- tune overlay ----------------
+
+    // Tune overlay layout, in px. Text is drawn at scale 2 for the rows and scale 1 for the help lines.
+    const int TuneOverlayRowTextScale = 2;
+    const int TuneOverlayColumns = 34; // characters across the box
+    const int TuneOverlayMarginPx = 4;
+    const int TuneOverlayHelpLineHeightPx = PixelFont.H + 1;
+    const int TuneOverlayBoxPaddingPx = 8;
+    const int TuneOverlayBackdropAlpha = 170; // of 255
+    const int TuneOverlaySelectionInsetPx = 2;
+    static readonly Color _tuneSelectionColour = new(200, 140, 20, 220);
+    static readonly Color _tuneRowColour = new(230, 230, 200);
+
+    void DrawTuneOverlay()
+    {
+        const int rowHeight = (PixelFont.H + 1) * TuneOverlayRowTextScale;
+        var overlay = _tuneController.OverlayText();
+        int paramCount = overlay.Rows.Count;
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        _spriteBatch.Draw(_pixel, new Rectangle(0, 0, TuneOverlayColumns * PixelFont.W * TuneOverlayRowTextScale + TuneOverlayBoxPaddingPx, paramCount * rowHeight + overlay.HelpLines.Count * rowHeight + TuneOverlayBoxPaddingPx), new Color(0, 0, 0, TuneOverlayBackdropAlpha));
+        for (int line = 0; line < overlay.HelpLines.Count; line++)
+        {
+            PixelFont.Draw(_spriteBatch, _pixel, overlay.HelpLines[line], TuneOverlayMarginPx, TuneOverlayMarginPx + line * TuneOverlayHelpLineHeightPx, 1, Color.White);
+        }
+        for (int i = 0; i < paramCount; i++) DrawTuneRow(overlay, i, rowHeight, TuneOverlayRowTextScale);
+        _spriteBatch.End();
+    }
+
+    void DrawTuneRow(TuneOverlay overlay, int index, int rowHeight, int textScale)
+    {
+        var row = overlay.Rows[index];
+        int y = TuneOverlayMarginPx + overlay.HelpLines.Count * TuneOverlayHelpLineHeightPx + index * rowHeight;
+        if (row.IsSelected) _spriteBatch.Draw(_pixel, new Rectangle(TuneOverlaySelectionInsetPx, y - TuneOverlaySelectionInsetPx, TuneOverlayColumns * PixelFont.W * textScale + 2 * TuneOverlaySelectionInsetPx, rowHeight), _tuneSelectionColour);
+        PixelFont.Draw(_spriteBatch, _pixel, row.Text, TuneOverlayMarginPx, y, textScale, row.IsSelected ? Color.White : _tuneRowColour);
+    }
 }
