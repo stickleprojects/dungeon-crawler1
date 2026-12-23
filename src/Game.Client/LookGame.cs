@@ -32,7 +32,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const float BodyWidthUnits = 0.9f;
     const float BodyHalfWidthUnits = BodyWidthUnits / 2f; // kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2
     const float BodyHalfHeightUnits = BodyHeightUnits / 2f; // body centre height, for the fade centre and the script targets
-    const float TorchesOnThreshold = 0.5f; // the torches_on tune value counts as on at or above this
 
     /// <summary>Height of the body box on screen in internal px (it stands on the floor plane, so Cos30 foreshortens it).</summary>
     static float BodyHeightPx(float ppu) => BodyHeightUnits * ppu * Camera.Cos30;
@@ -48,7 +47,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const float MaxFrameSeconds = 0.1f;
 
     const int LiveLogFrameInterval = 60; // live frames between ACTIVE log lines: about one a second at 60 Hz
-    const int TuneAutoShotFrame = 3; // --tune-shot saves on the third drawn tune frame
 
     // Window shapes. A live desktop window gets the phone's shape (2340 x 1080 = 390 internal px wide at height 176).
     const float DesktopWindowHeightPx = 704f;
@@ -74,9 +72,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     static readonly Color[] _flashRamp = { new(255, 255, 235, 255), new(255, 230, 140, 220), new(255, 170, 60, 140) };
     static readonly Color[] _burstRamp = { new(255, 230, 150, 200), new(255, 160, 50, 120), new(200, 80, 20, 70) };
 
-    // Screenshot files. The tune mode writes numbered files here; the others use the --shot prefix.
-    const string PngExtension = ".png";
-    const string TuneShotDirectory = "screenshots/m3p";
+    // Screenshot files: the overlay shot sits beside the tune auto shot.
     const string TuneOverlayShotSuffix = "-overlay";
 
     static int InternalHeight => Options.InternalHeight;
@@ -152,6 +148,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     // Hand-tuned (torches warm orange, fire a little hotter); changing them changes every lit screenshot.
     static readonly Vector3 _torchLightColour = new(3.2f, 1.6f, 0.65f);
     static readonly Vector3 _fireLightColour = new(4.0f, 1.7f, 0.5f);
+    // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
+    readonly Tune _tune = new();
+    TuneController _tuneController = null!; // made in LoadContent, in tune mode only
     KeyboardState _keyboard;
     KeyboardState _keyboardPrev;
     static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
@@ -200,6 +199,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _hud = new Hud(_spriteBatch, _pixel);
         InitPlay();
         ApplyTuneOptions();
+        if (Options.TuneMode) _tuneController = new TuneController(_tune.All, _tune.Line, Options.TuneStartTick, _fileSystem, _time, Console.Out);
         if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
     }
 
@@ -284,6 +284,47 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     RenderTarget2D NewTarget() => new(GraphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
 
     // ---------------- simulation ----------------
+
+    /// <summary>Tune mode: a new world stepped to the tick. The anim is replaced first, so the rebuild's events feed the new one.</summary>
+    void SetTick(int tick)
+    {
+        _anim = new Anim(_sheets);
+        _session.Rebuild(tick, SubmitCommandsForThisTick);
+    }
+
+    bool WasPressed(Keys key) => _keyboard.IsKeyDown(key) && _keyboardPrev.IsKeyUp(key);
+
+    TuneKeys ReadTuneKeys() => new(
+        EscapePressed: WasPressed(Keys.Escape),
+        UpPressed: WasPressed(Keys.Up),
+        DownPressed: WasPressed(Keys.Down),
+        LeftPressed: WasPressed(Keys.Left),
+        RightPressed: WasPressed(Keys.Right),
+        LeftHeld: _keyboard.IsKeyDown(Keys.Left),
+        RightHeld: _keyboard.IsKeyDown(Keys.Right),
+        ShiftHeld: _keyboard.IsKeyDown(Keys.LeftShift) || _keyboard.IsKeyDown(Keys.RightShift),
+        CtrlHeld: _keyboard.IsKeyDown(Keys.LeftControl) || _keyboard.IsKeyDown(Keys.RightControl),
+        ResetPressed: WasPressed(Keys.R),
+        PrintPressed: WasPressed(Keys.P),
+        ShotPressed: WasPressed(Keys.S),
+        TorchesPressed: WasPressed(Keys.L),
+        PresetTickPressed: WasPressed(Keys.F),
+        StartTickPressed: WasPressed(Keys.T));
+
+    void UpdateTune(GameTime gameTime)
+    {
+        _cadence.Tune();
+        _keyboardPrev = _keyboard;
+        _keyboard = Keyboard.GetState();
+        if (!IsActive) return;
+        var update = _tuneController.Update(ReadTuneKeys(), gameTime.ElapsedGameTime.TotalSeconds);
+        if (update.Exit)
+        {
+            Exit();
+            return;
+        }
+        foreach (int tick in update.RebuildTicks) SetTick(tick);
+    }
 
     void StepWorld()
     {
@@ -475,11 +516,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// <summary>Tune mode: count frames, take a shot on request (S key) or automatically on frame 3 (--tune-shot), then draw the overlay.</summary>
     void DrawTuneFrame(GameTime gameTime)
     {
-        _tuneFrames++;
-        bool autoShot = Options.TuneAutoShot != null && _tuneFrames == TuneAutoShotFrame;
-        if (_shotRequested || autoShot)
+        bool autoShotFrame = _tuneController.FrameDrawn();
+        bool autoShot = Options.TuneAutoShot != null && autoShotFrame;
+        if (_tuneController.TakeShotRequest() || autoShot)
         {
-            _shotRequested = false;
             SaveTuneShot(autoShot);
         }
         DrawTuneOverlay();
@@ -493,7 +533,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         using (var shotTarget = new RenderTarget2D(GraphicsDevice, shotWidth, shotHeight, false, SurfaceFormat.Color, DepthFormat.None))
         {
             Present(shotTarget, shotWidth, shotHeight);
-            string path = autoShot ? Options.TuneAutoShot! : NextFreeTuneShotPath();
+            string path = autoShot ? Options.TuneAutoShot! : _tuneController.NextShotPath();
             Save(shotTarget, path);
             ReportShot(path);
             if (autoShot) SaveTuneOverlayShot(shotTarget, path);
@@ -507,20 +547,9 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         GraphicsDevice.SetRenderTarget(shotTarget);
         DrawTuneOverlay();
-        string overlayPath = shotPath.Replace(PngExtension, TuneOverlayShotSuffix + PngExtension);
+        string overlayPath = shotPath.Replace(ShotFiles.PngExtension, TuneOverlayShotSuffix + ShotFiles.PngExtension);
         Save(shotTarget, overlayPath);
         ReportShot(overlayPath);
-    }
-
-    string NextFreeTuneShotPath()
-    {
-        string path;
-        do
-        {
-            path = $"{TuneShotDirectory}/tune-{++_tuneShotCount}{PngExtension}";
-        }
-        while (File.Exists(path));
-        return path;
     }
 
     /// <summary>Screenshot mode: when the clock reaches the next requested tick, save the frame (and the passes) and move on; exit after the last.</summary>
@@ -535,7 +564,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         {
             Present(shotTarget, shotWidth, shotHeight);
             if (Playing) _hud.Draw(shotWidth, shotHeight, _session.World, HeroDead, ChestBanner);
-            string shotPath = $"{_shotPrefix}-t{_session.ShotClock:D3}{PngExtension}";
+            string shotPath = $"{_shotPrefix}-t{_session.ShotClock:D3}{ShotFiles.PngExtension}";
             Save(shotTarget, shotPath);
             ReportShot(shotPath);
             if (_debugPasses) SaveDebugPasses();
@@ -554,7 +583,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     void SavePass(RenderTarget2D target, RenderPass pass)
     {
-        string path = $"{_shotPrefix}-t{_session.ShotClock:D3}-{pass.FileLabel}{PngExtension}";
+        string path = $"{_shotPrefix}-t{_session.ShotClock:D3}-{pass.FileLabel}{ShotFiles.PngExtension}";
         Save(target, path);
         ReportShot(path);
     }

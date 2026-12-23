@@ -335,7 +335,7 @@ public sealed partial class LookGame
     static float Flicker(float fractionalTick, float amplitude, float rate, float secondAmplitude, float secondRate) =>
         1f + amplitude * MathF.Sin(fractionalTick * rate) + secondAmplitude * MathF.Sin(fractionalTick * secondRate + FlickerSecondWavePhaseRadians);
 
-    bool TorchesAreOff => _tune[TuneNames.TorchesOn] < TorchesOnThreshold;
+    bool TorchesAreOff => _tune[TuneNames.TorchesOn] < TuneController.TorchesOnThreshold;
 
     /// <summary>One light per torch on the room-side face of its wall; returns how many were added (the shader needs the count).</summary>
     int AddTorchLights(List<Vector3> positions, List<Vector3> colours, float torchFlicker)
@@ -543,4 +543,40 @@ public sealed partial class LookGame
     }
 
     static void ReportShot(string path) => Console.WriteLine("SHOT " + path);
+
+    // ---------------- tune overlay ----------------
+
+    // Tune overlay layout, in px. Text is drawn at scale 2 for the rows and scale 1 for the help lines.
+    const int TuneOverlayRowTextScale = 2;
+    const int TuneOverlayColumns = 34; // characters across the box
+    const int TuneOverlayMarginPx = 4;
+    const int TuneOverlayHelpLineHeightPx = PixelFont.H + 1;
+    const int TuneOverlayBoxPaddingPx = 8;
+    const int TuneOverlayBackdropAlpha = 170; // of 255
+    const int TuneOverlaySelectionInsetPx = 2;
+    static readonly Color _tuneSelectionColour = new(200, 140, 20, 220);
+    static readonly Color _tuneRowColour = new(230, 230, 200);
+
+    void DrawTuneOverlay()
+    {
+        const int rowHeight = (PixelFont.H + 1) * TuneOverlayRowTextScale;
+        var overlay = _tuneController.OverlayText();
+        int paramCount = overlay.Rows.Count;
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        _spriteBatch.Draw(_pixel, new Rectangle(0, 0, TuneOverlayColumns * PixelFont.W * TuneOverlayRowTextScale + TuneOverlayBoxPaddingPx, paramCount * rowHeight + overlay.HelpLines.Count * rowHeight + TuneOverlayBoxPaddingPx), new Color(0, 0, 0, TuneOverlayBackdropAlpha));
+        for (int line = 0; line < overlay.HelpLines.Count; line++)
+        {
+            PixelFont.Draw(_spriteBatch, _pixel, overlay.HelpLines[line], TuneOverlayMarginPx, TuneOverlayMarginPx + line * TuneOverlayHelpLineHeightPx, 1, Color.White);
+        }
+        for (int i = 0; i < paramCount; i++) DrawTuneRow(overlay, i, rowHeight, TuneOverlayRowTextScale);
+        _spriteBatch.End();
+    }
+
+    void DrawTuneRow(TuneOverlay overlay, int index, int rowHeight, int textScale)
+    {
+        var row = overlay.Rows[index];
+        int y = TuneOverlayMarginPx + overlay.HelpLines.Count * TuneOverlayHelpLineHeightPx + index * rowHeight;
+        if (row.IsSelected) _spriteBatch.Draw(_pixel, new Rectangle(TuneOverlaySelectionInsetPx, y - TuneOverlaySelectionInsetPx, TuneOverlayColumns * PixelFont.W * textScale + 2 * TuneOverlaySelectionInsetPx, rowHeight), _tuneSelectionColour);
+        PixelFont.Draw(_spriteBatch, _pixel, row.Text, TuneOverlayMarginPx, y, textScale, row.IsSelected ? Color.White : _tuneRowColour);
+    }
 }
