@@ -104,7 +104,7 @@ public sealed class World
             if (!InAttackRange(t.Pos) && !CanReach(t.Pos)) return CommandResult.Reject("no path");
             ClearOrder(Hero);
             Hero.Order = CommandOrder.Attack;
-            Hero.OrderTargetId = id;
+            Hero.OrderTargetId = at.TargetId.Value;
             return CommandResult.Ok;
         }
         var p = at.TargetPoint!.Value;
