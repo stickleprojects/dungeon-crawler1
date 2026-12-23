@@ -14,6 +14,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - `src/Game.Client`: shared rendering, input and audio (no game rules). Included as source by both launchers.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers.
 - `tools/sprites`: Blender export script and helpers that turn the 3D models into the sprite sheets (colour, normal and height images).
+- `tools/tiled`: builds the Tiled tileset (`assets/tiled`) from a manifest of models, and checks sample maps; see its README.
 
 ## Running (desktop)
 
