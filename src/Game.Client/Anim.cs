@@ -15,7 +15,7 @@ public sealed class Anim
 
     public Anim(Sheets sheets) { _sheets = sheets; }
 
-    public void OnEvent(WorldEvent e, World w)
+    public void OnEvent(WorldEvent e)
     {
         switch (e.Kind)
         {
@@ -35,7 +35,7 @@ public sealed class Anim
         return (int)MathF.Round(a / 45f) % 8;
     }
 
-    public (Sheet, Rectangle) Frame(Entity e, World w, float tickF)
+    public (Sheet, Rectangle) Frame(Entity e, float tickF)
     {
         int dir = DirIndex(MathF.Sin(e.Facing), MathF.Cos(e.Facing));
         var set = e.Kind == EntityKind.Hero ? _sheets.Hero : _sheets.Banshee;
