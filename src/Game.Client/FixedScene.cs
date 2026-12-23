@@ -3,8 +3,8 @@ using Game.Core;
 
 namespace Game.Client;
 
-/// <summary>The fixed room, and the fixed command list that the demo and the screenshot mode play on the real Core world.</summary>
-public static class DemoScript
+/// <summary>The fixed scene: the room, and the fixed command list that --screenshot and --tune play on the real Core world (the reference look is judged on it).</summary>
+public static class FixedScene
 {
     public const int HeroId = 0, ChestId = 1, BansheeId = 2;
 

@@ -90,7 +90,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     KeyboardState _kb, _kbPrev;
     double _repeat;
     bool _wantShot;
-    static int[] ShotTicks => Options.ShotTickOverride ?? DemoScript.ShotTicks;
+    static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
 
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
@@ -160,7 +160,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     void StepWorld()
     {
-        if (UseDemoScript) { foreach (var c in DemoScript.CommandsAt(_world.TickCount)) _world.Submit(c); }
+        if (UseFixedScene) { foreach (var c in FixedScene.CommandsAt(_world.TickCount)) _world.Submit(c); }
         else PlayTick();
         _prevPos.Clear();
         _ticksSince++;
@@ -216,7 +216,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     void SetTick(int n)
     {
-        _world = DemoScript.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear();
+        _world = FixedScene.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear();
         while (_world.TickCount < n) StepWorld();
         _tuneTick = n;
     }
@@ -774,7 +774,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _stressLast = now; _tickMsAcc = 0;
     }
 
-    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp) : DemoScript.CreateWorld();
+    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp) : FixedScene.CreateWorld();
     readonly StressBot _bot = new();
 
     void AddStressLights(List<Vector3> pos, List<Vector3> col, float tickF)

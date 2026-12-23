@@ -15,8 +15,8 @@ namespace Game.Client;
 public sealed partial class LookGame
 {
 
-    bool UseDemoScript => Options.TuneMode || (_shotPrefix != null && Options.PlayScript == null);
-    bool Playing => !UseDemoScript;
+    bool UseFixedScene => Options.TuneMode || (_shotPrefix != null && Options.PlayScript == null);
+    bool Playing => !UseFixedScene;
 
     PlayInput _input = null!;
     readonly List<HitBox> _boxes = new();
