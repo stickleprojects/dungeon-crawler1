@@ -11,6 +11,7 @@
 #                                     $BASELINE_ROOT/<full commit>/{run1,run2}
 #   verify   <worktree>               record the worktree, then compare with the baseline for its merge-base
 #                                     with origin/main (retakes are asked for, never silent)
+#                                     (the scratch record is removed on success and kept, with its path printed, on failure)
 set -euo pipefail
 
 BASELINE_ROOT="${LOOKGAME_BASELINE_ROOT:-$HOME/.local/share/dungeon-crawler1/lookgame-baseline}"
@@ -38,7 +39,7 @@ A5_VALUES_LINES=('# tune values for the verification run' 'amb_r=0.3,amb_g=0.2 t
 
 die() { echo "lookgame-artefacts: $*" >&2; exit 2; }
 
-usage() { sed -n '2,14p' "$0"; exit 2; }
+usage() { sed -n "2,15p" "$0"; exit 2; }
 
 # ---- one run -----------------------------------------------------------------------------------------------
 
@@ -58,7 +59,8 @@ run_case() {
   if [[ $rc == "$HEAVY_REFUSED_EXIT" ]]; then die "heavy refused or gave up (exit 75) in case $name: $(cat "$dest/stderr.txt")"; fi
   if [[ $rc != "$expect" ]]; then die "case $name exited $rc, expected $expect; stderr: $(tail -5 "$dest/stderr.txt")"; fi
   echo "$rc" > "$dest/exit-code.txt"
-  grep -E "$KEPT_STDOUT_PREFIXES" "$run/stdout.raw" | sed "s|$run|\$RUN|g" > "$dest/stdout.txt" || true
+  # perl \Q..\E matches the path literally (a run directory with | or & in it broke the sed this replaced)
+  grep -E "$KEPT_STDOUT_PREFIXES" "$run/stdout.raw" | RUN_PATH="$run" perl -pe 's/\Q$ENV{RUN_PATH}\E/\$RUN/g' > "$dest/stdout.txt" || true
   # the stderr is kept for reading but is never compared (SDL and OpenAL noise under xvfb)
   mv "$dest/stderr.txt" "$dest/stderr.log"
   (cd "$run/out" && find . -type f | sort | while read -r f; do mkdir -p "$dest/$(dirname "$f")"; cp "$f" "$dest/$f"; done)
@@ -116,7 +118,7 @@ write_manifest() {
     (cd "$OUT" && find . -name '*.png' | sort | while read -r f; do echo "  $f $(file -b "$f" | cut -d, -f2)"; done)
     echo "sha256 of every artefact:"
   } > "$OUT/MANIFEST"
-  (cd "$OUT" && find . -type f ! -name MANIFEST ! -name SHA256SUMS ! -name commands.txt ! -name build.log ! -name stderr.log | sort | xargs sha256sum | tee SHA256SUMS | sed 's/^/  /') >> "$OUT/MANIFEST"
+  (cd "$OUT" && find . -type f ! -name MANIFEST ! -name SHA256SUMS ! -name commands.txt ! -name build.log ! -name stderr.log -print0 | sort -z | xargs -0 sha256sum | tee SHA256SUMS | sed 's/^/  /') >> "$OUT/MANIFEST"
   echo "wrote $OUT/MANIFEST"
 }
 
@@ -195,9 +197,11 @@ verify() {
     else die "src, assets or tools/tune changed between $PINNED_COMMIT and merge-base $base: run '$0 baseline $base' first"; fi
   fi
   [[ -d $dir ]] || die "no baseline at $dir"
-  local scratch; scratch=$(mktemp -d)
-  record "$wt" "$scratch"
-  compare "$dir" "$scratch"
+  VERIFY_SCRATCH=$(mktemp -d) || die "mktemp failed"
+  # Removed when verify succeeds; kept when it fails (a difference, a failed run) so the files can be read and diffed.
+  trap 'status=$?; if [[ $status == 0 ]]; then rm -rf "$VERIFY_SCRATCH"; else echo "lookgame-artefacts: verify failed, scratch kept at $VERIFY_SCRATCH" >&2; fi' EXIT
+  record "$wt" "$VERIFY_SCRATCH"
+  compare "$dir" "$VERIFY_SCRATCH"
 }
 
 case "${1:-}" in

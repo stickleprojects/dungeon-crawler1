@@ -22,16 +22,37 @@ A3_SCRIPT="0,tap,btn:fire;2,tap,floor@3.5,5.5;10,down,floor@3.5,3.5;12,move,floo
 A3_STEP_COUNT=$(tr ';' '\n' <<< "$A3_SCRIPT" | grep -c .)
 FAILED=0
 
-# check <name> <expected Property> <prelude: none|values|ghost|dupvalues|nolog> <args...>
+# The reference map with its chest object removed; tileset sources are made absolute because the map is read from out/.
+write_map_without_chest() {
+  python3 -I - "$WORKTREE/assets/tiled" "$1" <<'PY'
+import json, os, sys
+tiled_dir, target = sys.argv[1], sys.argv[2]
+tiled_map = json.load(open(os.path.join(tiled_dir, "reference-room.tmj")))
+for tileset in tiled_map["tilesets"]:
+    tileset["source"] = os.path.join(tiled_dir, tileset["source"])
+for layer in tiled_map["layers"]:
+    if layer["type"] == "objectgroup":
+        layer["objects"] = [obj for obj in layer["objects"] if obj["type"] != "chest"]
+json.dump(tiled_map, open(target, "w"))
+PY
+}
+
+# check <name> <expected Property> <prelude> <args...>
+# prelude: none (the tune log is copied in) | values | ghost | dupvalues | nolog (no tune log) | commentlog (a tune log of only
+# comments) | line:<text> (out/line.txt holds a comment and <text> as its values line) | nochest (out/nochest.tmj: the
+# reference map without its chest, tilesets by absolute path)
 check() {
   local name=$1 property=$2 prelude=$3; shift 3
-  local run; run=$(mktemp -d)
+  local run; run=$(mktemp -d) || exit 2
   mkdir -p "$run/out" "$run/tools/tune"
   case $prelude in
     values) printf '%s\n' '# values' 'amb_r=0.3,amb_g=0.2' > "$run/out/values.txt" ;;
     ghost) cp "$WORKTREE/tools/tune/tune-values-ghost.txt" "$run/out/ghost.txt" ;;
     dupvalues) printf '%s\n' 'amb_r=0.2,amb_r=0.3' > "$run/out/dup.txt" ;;
     nolog) ;;
+    commentlog) printf '%s\n' '# only a note' '# nothing to apply' > "$run/tools/tune/tune-values.txt" ;;
+    line:*) printf '%s\n' '# values' "${prelude#line:}" > "$run/out/line.txt" ;;
+    nochest) write_map_without_chest "$run/out/nochest.tmj" ;;
     *) cp "$WORKTREE/tools/tune/tune-values.txt" "$run/tools/tune/tune-values.txt" ;;
   esac
   local rc=0
@@ -56,12 +77,19 @@ check tune-values-missing       'tune-values'          none $SHOT --tune-values 
 check tune-values-no-values-line 'tune-values'         ghost $SHOT --tune-values out/ghost.txt
 check tune-set-file-missing-log 'tune-set'             nolog $SHOT --tune-set file
 check tune-set-file-and-values  'tune-set'             values $SHOT --tune-set file --tune-values out/values.txt
+check tune-set-file-comment-log 'tune-set'             commentlog $SHOT --tune-set file
+check tune-values-pair-no-equals 'tune-values\[1\]'     'line:amb_r=0.3 stray' $SHOT --tune-values out/line.txt
+check tune-values-unknown-name  'tune-values\[0\]\.name' 'line:nosuch=1' $SHOT --tune-values out/line.txt
+check tune-values-bad-number    'tune-values\[0\]\.value' 'line:amb_r=x' $SHOT --tune-values out/line.txt
 check tune-set-file-in-list     'tune-set\[0\]'        none $SHOT --tune-set file,amb_r=1
 check script-bad-tick           'play-script\[0\]\.tick' none $SHOT --play-script "x,tap,chest"
 check script-negative-tick      'play-script\[0\]\.tick' none $SHOT --play-script "-1,tap,chest"
 check script-unknown-action     'play-script\[0\]\.action' none $SHOT --play-script "1,poke,chest"
 check script-unknown-target     'play-script\[0\]\.target' none $SHOT --play-script "1,tap,dragon"
 check script-bad-button         'play-script\[0\]\.target' none $SHOT --play-script "1,tap,btn:shield"
+check script-case-sensitive-target 'play-script\[0\]\.target' none $SHOT --play-script "1,tap,Banshee"
+check script-floor-three-numbers 'play-script\[0\]\.target' none $SHOT --play-script "1,tap,floor@1,2,3"
+check script-no-chest-on-map    'play-script\[0\]\.target' nochest $SHOT --map out/nochest.tmj --play-script "1,tap,chest"
 check script-floor-one-number   'play-script\[0\]\.target' none $SHOT --play-script "1,tap,floor@1"
 check script-one-part           'play-script\[0\]'     none $SHOT --play-script "1"
 check script-empty-target-first 'play-script\[0\]\.target' none $SHOT --play-script "0,tap"
@@ -69,8 +97,8 @@ check script-dead-banshee       "play-script\\[$A3_STEP_COUNT\\]\\.target" none 
 check jitter-no-torch           'jitter-trace'         none $SHOT --jitter-trace out/j.csv --map stress-room.tmj
 
 # --tune keeps ignoring --jitter-trace: it must still run to the end and write no CSV.
-run=$(mktemp -d); mkdir -p "$run/out" "$run/tools/tune"; cp "$WORKTREE/tools/tune/tune-values.txt" "$run/tools/tune/"
+run=$(mktemp -d) || exit 2; mkdir -p "$run/out" "$run/tools/tune"; cp "$WORKTREE/tools/tune/tune-values.txt" "$run/tools/tune/"
 rc=0; (cd "$run" && "$HEAVY" --timeout "$RUN_TIMEOUT_SECONDS" env -u DC_LOG LC_ALL=C.UTF-8 xvfb-run -a -s "$XVFB_SCREEN" dotnet "$DLL" --tune --tune-shot out/tune.png --jitter-trace out/j.csv --map stress-room.tmj) > /dev/null 2> "$run/stderr.txt" || rc=$?
-if [[ $rc == 0 && -e $run/out/tune.png ]]; then echo "tune-ignores-jitter-trace          exit=0    PASS"; else echo "tune-ignores-jitter-trace          exit=$rc FAIL"; FAILED=1; tail -3 "$run/stderr.txt"; fi
+if [[ $rc == 0 && -e $run/out/tune.png && ! -e $run/out/j.csv ]]; then echo "tune-ignores-jitter-trace          exit=0    PASS (tune.png written, no out/j.csv)"; else echo "tune-ignores-jitter-trace          exit=$rc FAIL (needs exit 0, out/tune.png and no out/j.csv)"; FAILED=1; tail -3 "$run/stderr.txt"; fi
 rm -rf "$run"
 exit $FAILED
