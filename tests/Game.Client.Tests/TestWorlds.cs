@@ -11,11 +11,11 @@ static class TestWorlds
     /// <summary>Tiles kept clear of the wall when a test picks a start position.</summary>
     public const int RoomMargin = 3;
 
-    /// <summary>An open room (all floor) with the hero at <paramref name="hero"/>, and no banshees or chest.</summary>
-    public static World OpenRoom(Vec3 hero, ulong seed, IEnumerable<Vec3>? banshees = null)
+    /// <summary>An open room (all floor) with the hero at <paramref name="hero"/>, and no banshees or chest unless given.</summary>
+    public static World OpenRoom(Vec3 hero, ulong seed, IEnumerable<Vec3>? banshees = null, Vec3? chest = null)
     {
         var rows = new string[RoomSize];
         for (int z = 0; z < RoomSize; z++) rows[z] = new string('.', RoomSize);
-        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, banshees ?? new List<Vec3>(), null));
+        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, banshees ?? new List<Vec3>(), chest));
     }
 }

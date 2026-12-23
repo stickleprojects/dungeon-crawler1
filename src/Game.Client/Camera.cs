@@ -20,6 +20,9 @@ public sealed class Camera
     /// <summary>Internal view width and height in pixels (without the margin), the whole-number upscale, and the margin of the targets.</summary>
     public int Width = 256, Height = 176, Scale = 4, Margin;
 
+    /// <summary>The whole render target in target px: the internal view plus the margin on every side. What sits outside it is never drawn.</summary>
+    public PxRect TargetRect => new(0, 0, Width + 2 * Margin, Height + 2 * Margin);
+
     /// <summary>The whole-pixel origin the scene is drawn with, in target px.</summary>
     public float Ox, Oy;
     /// <summary>The exact (unrounded) origin in target px.</summary>

@@ -120,6 +120,22 @@ public class WorldSessionTests
     }
 
     [Fact]
+    public void ARebuildToTickZeroAfterARebuildToALaterTickGivesBackTheStartingWorld()
+    {
+        var start = AnyHeroStart();
+        var (session, worlds, _) = Make(start);
+        session.Rebuild(AnyStepCount, () => session.World.Submit(new MoveTo(new Vec3(start.X + 1f, 0f, start.Z))));
+        var movedHero = session.World.Hero.Pos;
+        Assert.NotEqual(start, movedHero);
+
+        session.Rebuild(0, DoNothing);
+
+        Assert.Equal(start, session.World.Hero.Pos);
+        Assert.Equal(0, session.World.TickCount);
+        Assert.Equal(3, worlds.Count);
+    }
+
+    [Fact]
     public void RebuildRunsTheHookOnEveryTickItSteps()
     {
         var (session, _, _) = Make(AnyHeroStart());

@@ -1,0 +1,358 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Game.Core;
+
+namespace Game.Client;
+
+/// <summary>Where the last accepted move was, and the tick it was accepted on; the overlay draws a ring there that grows and fades.</summary>
+public readonly record struct MoveMark(float X, float Z, int Tick);
+
+/// <summary>
+/// Turns pointer input and the play script into commands for the hero, and keeps the play state the HUD and the overlay show (move mark,
+/// hero death, chest banner, hit boxes). It decides which finger owns a press, when a tap after death restarts, and where a script
+/// target is on the screen. It is not <see cref="PlayInput"/>: that class turns one finger's events into gestures (tap, hold to run,
+/// hold to aim); this one decides which events reach it and what the HUD shows around it.
+/// </summary>
+/// <remarks>
+/// Insets are read through a function on every call, never copied: the activity rewrites them on each focus change (rotation, system bars).
+/// Nothing here keeps the world, the input or a script step across a call that can restart: a restart replaces them in the middle of a tick.
+/// </remarks>
+public sealed class PlayController
+{
+    const int NoTick = -1; // "has not happened": a death or script release that is not pending
+    // A tick far enough back that no timer built on it (the 90-tick banner, the 15-tick mark) is still running.
+    const int LongAgoTick = -1000;
+    const int NoTouchId = -1; // no finger owns the press; real touch ids are never negative
+    const int NoEntityId = -1; // a pick that hit the floor, not an entity
+
+    const int ChestBannerSeconds = 3;
+
+    /// <summary>How many ticks the chest banner shows, counting the tick the chest opened on.</summary>
+    public const int ChestBannerTicks = ChestBannerSeconds * GameConfig.TickRate;
+
+    // The chest hit box, in world units: a 1 unit wide, 0.8 unit high box on the floor plane.
+    const float ChestWidthUnits = 1f;
+    const float ChestHalfWidthUnits = ChestWidthUnits / 2f;
+    const float ChestHeightUnits = 0.8f;
+    const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
+
+    const float PixelCentreUnits = 0.5f; // a script target is the centre of an internal pixel, not its corner
+
+    readonly WorldSession _session;
+    readonly Camera _camera;
+    readonly Func<(int Width, int Height)> _viewSize;
+    readonly float _density;
+    readonly Func<int> _safeBottom;
+    readonly Func<float> _alpha;
+    readonly IReadOnlyList<ScriptStep> _script;
+    readonly Action _restart;
+    readonly TextWriter _log;
+    readonly bool _logPointer;
+    readonly bool _logCommands;
+    readonly List<HitBox> _hitBoxes = new();
+    PlayInput _input;
+    (int X, int Y)? _scriptPointerPx;
+    int _scriptUpTick = NoTick;
+    int _heroDeadTick = NoTick;
+    int _chestOpenedTick = LongAgoTick;
+    int _touchId = NoTouchId;
+    int _lastTouchX;
+    int _lastTouchY;
+    bool _mouseDown;
+
+    /// <param name="viewSize">The physical view (the shot size or the back buffer); read on every call, as the window can be resized.</param>
+    /// <param name="density">Screen density (dp to px); set once before the game is made.</param>
+    /// <param name="safeBottom">The bottom inset in px, read on every call: it changes with focus.</param>
+    /// <param name="alpha">The interpolation alpha of the frame being stepped or drawn, for where a script target is on screen.</param>
+    /// <param name="script">The play script; empty for none.</param>
+    /// <param name="restart">The shell's restart: new session world, new anim, accumulator reset, then <see cref="ResetAfterRestart"/>.</param>
+    /// <param name="log">Where the PTR, SCRIPT and CMD lines go.</param>
+    /// <param name="logPointer">Write a PTR line for each pointer phase except Move.</param>
+    /// <param name="logCommands">Write a CMD line for each command submitted.</param>
+    public PlayController(WorldSession session, Camera camera, Func<(int Width, int Height)> viewSize, float density, Func<int> safeBottom, Func<float> alpha,
+        IReadOnlyList<ScriptStep> script, Action restart, TextWriter log, bool logPointer, bool logCommands)
+    {
+        _session = session;
+        _camera = camera;
+        _viewSize = viewSize;
+        _density = density;
+        _safeBottom = safeBottom;
+        _alpha = alpha;
+        _script = script;
+        _restart = restart;
+        _log = log;
+        _logPointer = logPointer;
+        _logCommands = logCommands;
+        _input = new PlayInput(ButtonAt, Pick);
+    }
+
+    public bool HeroDead => !_session.World.Hero.IsAlive;
+
+    public bool ChestBanner => _session.World.TickCount - _chestOpenedTick < ChestBannerTicks;
+
+    public MoveMark MoveMark { get; private set; } = new(0f, 0f, LongAgoTick);
+
+    /// <summary>A finger is held long enough to be aiming a fireball.</summary>
+    public bool Aiming => _input.Aiming;
+
+    /// <summary>While aiming: what is under the finger.</summary>
+    public PickResult AimPick => _input.AimPick;
+
+    /// <summary>Hit boxes in internal pixels for the living banshees and the closed chest, from the scene as just built.</summary>
+    public IReadOnlyList<HitBox> HitBoxes => _hitBoxes;
+
+    /// <summary>
+    /// Live: feed the first touch (the mouse acts as one when no touch is down). The mouse state is always given, because a touch in
+    /// charge still sets whether the mouse button counts as held, which <see cref="CancelPointer"/> uses.
+    /// </summary>
+    public void Poll(IReadOnlyList<PointerState> touches, bool mouseDown, int mouseX, int mouseY)
+    {
+        var activeTouch = FindActiveTouch(touches);
+        // Desktop: the TouchPanel mouse point did not report in trials, so the mouse is read directly.
+        if (activeTouch is null && _touchId < 0 && touches.Count == 0)
+        {
+            PollMouse(mouseDown, mouseX, mouseY);
+            return;
+        }
+        if (_touchId < 0) return;
+        // One source per press: a touch is in charge, so the mouse must not start a second press from the same click.
+        _mouseDown = mouseDown;
+        if (activeTouch is null)
+        {
+            // The finger vanished without a real Up.
+            Feed(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
+            _touchId = NoTouchId;
+            return;
+        }
+        FeedTouch(activeTouch.Value);
+    }
+
+    /// <summary>Focus lost (or similar): drop any press in progress without firing anything.</summary>
+    public void CancelPointer()
+    {
+        if (_touchId >= 0 || _mouseDown) _input.OnPointer(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
+        _touchId = NoTouchId;
+        _mouseDown = false;
+    }
+
+    /// <summary>The per-tick hook: the script steps due now, then the gestures that became commands, submitted to the world.</summary>
+    public void Tick()
+    {
+        if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
+        foreach (var command in _input.Process(_session.World.TickCount, _session.World.Hero.Weapon)) SubmitInputCommand(command);
+    }
+
+    public void OnWorldEvent(WorldEvent worldEvent)
+    {
+        if (worldEvent.Kind == EventKind.ChestOpened) _chestOpenedTick = _session.World.TickCount;
+        if (worldEvent.Kind == EventKind.EntityDied && worldEvent.EntityId == _session.World.Hero.Id) _heroDeadTick = _session.World.TickCount;
+    }
+
+    /// <summary>Called by the shell's restart, after the session has a new world: forget the old input, death, banner, mark and touch.</summary>
+    public void ResetAfterRestart()
+    {
+        _input = new PlayInput(ButtonAt, Pick);
+        _heroDeadTick = NoTick;
+        _chestOpenedTick = LongAgoTick;
+        MoveMark = MoveMark with { Tick = LongAgoTick };
+        _touchId = NoTouchId;
+    }
+
+    /// <summary>Rebuilds the boxes from the scene as just built; <see cref="PlayInput"/> picks against them in the next update.</summary>
+    public void BuildHitBoxes()
+    {
+        _hitBoxes.Clear();
+        float ppu = _camera.Ppu;
+        float bodyHeight = SceneMetrics.BodyHeightPx(ppu);
+        foreach (var entity in _session.World.Entities)
+        {
+            if (entity.Kind == EntityKind.Banshee && entity.IsAlive)
+            {
+                var renderPos = _session.RenderPos(entity, _alpha());
+                var feet = _camera.ProjI(renderPos.X, renderPos.Y, renderPos.Z);
+                _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - SceneMetrics.BodyHalfWidthUnits * ppu, feet.Y - bodyHeight, SceneMetrics.BodyWidthUnits * ppu, bodyHeight));
+            }
+            else if (entity.Kind == EntityKind.Chest && !entity.Opened)
+            {
+                var chestFeet = _camera.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
+                float chestHeight = ChestHeightUnits * ppu * Camera.Cos30;
+                _hitBoxes.Add(new HitBox(PickKind.Chest, entity.Id, chestFeet.X - ChestHalfWidthUnits * ppu, chestFeet.Y - chestHeight, ChestWidthUnits * ppu, chestHeight));
+            }
+        }
+    }
+
+    // ---------------- pointer ----------------
+
+    /// <summary>The touch that owns the press: a new Down touch when none is owned yet, else the one with the owned id.</summary>
+    PointerState? FindActiveTouch(IReadOnlyList<PointerState> touches)
+    {
+        foreach (var touch in touches)
+        {
+            if (_touchId < 0 && touch.Phase == PointerPhase.Down)
+            {
+                _touchId = touch.Id;
+                return touch;
+            }
+            if (touch.Id == _touchId) return touch;
+        }
+        return null;
+    }
+
+    void FeedTouch(PointerState touch)
+    {
+        _lastTouchX = touch.X;
+        _lastTouchY = touch.Y;
+        Feed(touch.Phase, _lastTouchX, _lastTouchY);
+        if (touch.Phase is PointerPhase.Up or PointerPhase.Cancel) _touchId = NoTouchId;
+    }
+
+    void PollMouse(bool down, int x, int y)
+    {
+        if (down && !_mouseDown) Feed(PointerPhase.Down, x, y);
+        else if (down) Feed(PointerPhase.Move, x, y);
+        else if (_mouseDown) Feed(PointerPhase.Up, x, y);
+        _mouseDown = down;
+    }
+
+    void Feed(PointerPhase phase, int x, int y)
+    {
+        if (phase == PointerPhase.Down && HeroDead && _session.World.TickCount - _heroDeadTick >= GameConfig.TickRate)
+        {
+            _restart();
+            return;
+        }
+        if (_logPointer && phase != PointerPhase.Move)
+        {
+            var (viewWidth, viewHeight) = _viewSize();
+            _log.WriteLine($"PTR {phase} at {x},{y} view {viewWidth}x{viewHeight} density {_density}");
+        }
+        _input.OnPointer(phase, x, y);
+    }
+
+    void SubmitInputCommand(Command command)
+    {
+        var result = _session.World.Submit(command);
+        if (command is MoveTo moveTo && result.Accepted) MoveMark = new MoveMark(moveTo.Target.X, moveTo.Target.Z, _session.World.TickCount);
+        if (_logCommands) _log.WriteLine($"CMD t={_session.World.TickCount} {command} -> {(result.Accepted ? "ok" : "rejected: " + result.Reason)}");
+    }
+
+    // ---------------- picking ----------------
+
+    WeaponKind? ButtonAt(int px, int py)
+    {
+        var (width, height) = _viewSize();
+        for (int i = 0; i < HudLayout.ButtonCount; i++)
+        {
+            if (HudLayout.ButtonRect(i, width, height, _density, _safeBottom()).Contains(px, py)) return HudLayout.ButtonWeapons[i];
+        }
+        return null;
+    }
+
+    PickResult Pick(int px, int py)
+    {
+        var view = View();
+        var (internalX, internalY) = view.ToInternal(px, py);
+        var map = _session.World.Map;
+        var (floorX, floorZ, _) = Iso.ToWorldVisible(internalX, internalY, _camera.Ox, _camera.Oy, _camera.Ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
+        var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
+        return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ) : new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
+    }
+
+    ViewMap View()
+    {
+        var (width, height) = _viewSize();
+        return new ViewMap(width, height, _camera.Width, _camera.Height, _camera.ShiftX, _camera.ShiftY, _camera.Margin);
+    }
+
+    // ---------------- play script (desktop test aid) ----------------
+
+    void RunScript()
+    {
+        int clock = _session.ShotClock;
+        if (_scriptUpTick == clock && _scriptPointerPx.HasValue)
+        {
+            Feed(PointerPhase.Up, _scriptPointerPx.Value.X, _scriptPointerPx.Value.Y);
+            _scriptUpTick = NoTick;
+        }
+        for (int stepIndex = 0; stepIndex < _script.Count; stepIndex++)
+        {
+            if (_script[stepIndex].Tick != clock) continue;
+            RunScriptStep(stepIndex, clock);
+        }
+    }
+
+    void RunScriptStep(int stepIndex, int clock)
+    {
+        var step = _script[stepIndex];
+        var (px, py) = TargetToScreen(step, stepIndex, clock);
+        _scriptPointerPx = (px, py);
+        _log.WriteLine($"SCRIPT t={clock} {PlayScriptParser.WordOf(step.Action)} {step.TargetText} -> screen ({px},{py})");
+        switch (step.Action)
+        {
+            case ScriptAction.Tap:
+                Feed(PointerPhase.Down, px, py);
+                _scriptUpTick = clock + 1;
+                break;
+            case ScriptAction.Down:
+                Feed(PointerPhase.Down, px, py);
+                break;
+            case ScriptAction.Move:
+                Feed(PointerPhase.Move, px, py);
+                break;
+            case ScriptAction.Up:
+                Feed(PointerPhase.Up, px, py);
+                break;
+            case ScriptAction.Cancel:
+                Feed(PointerPhase.Cancel, px, py);
+                break;
+            default:
+                throw new InvalidOperationException($"unhandled script action {step.Action}");
+        }
+    }
+
+    /// <summary>Project a script target to physical screen pixels, the way a finger would touch it. Throws when the target cannot be found at this tick (no living banshee, no chest, or no earlier point to repeat).</summary>
+    (int X, int Y) TargetToScreen(ScriptStep step, int stepIndex, int clock)
+    {
+        if (step.Target is ScriptTarget.Previous) return _scriptPointerPx ?? throw TargetNotFound(stepIndex, clock, "no earlier step has put the pointer anywhere to repeat");
+        if (step.Target is ScriptTarget.Button button) return ButtonCentre(button.Weapon);
+        var internalPoint = ScriptPointInInternalPixels(step, stepIndex, clock);
+        var (physicalX, physicalY) = View().ToPhysical(internalPoint.X + PixelCentreUnits, internalPoint.Y + PixelCentreUnits);
+        return ((int)MathF.Round(physicalX), (int)MathF.Round(physicalY));
+    }
+
+    (int X, int Y) ButtonCentre(WeaponKind weapon)
+    {
+        var (width, height) = _viewSize();
+        var buttonRect = HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), width, height, _density, _safeBottom());
+        return (buttonRect.CenterX, buttonRect.CenterY);
+    }
+
+    /// <summary>The internal-pixel point of an entity or floor target.</summary>
+    (float X, float Y) ScriptPointInInternalPixels(ScriptStep step, int stepIndex, int clock)
+    {
+        if (step.Target is ScriptTarget.Floor floor) return _camera.Proj(floor.X, 0, floor.Z);
+        if (step.Target is ScriptTarget.Entity entityTarget)
+        {
+            var targetEntity = FindScriptTargetEntity(entityTarget.Kind) ?? throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} to point at");
+            var renderPos = _session.RenderPos(targetEntity, _alpha());
+            float bodyCentreHeight = entityTarget.Kind == EntityKind.Banshee ? SceneMetrics.BodyHalfHeightUnits : ChestCentreHeightUnits;
+            return _camera.Proj(renderPos.X, renderPos.Y + bodyCentreHeight, renderPos.Z);
+        }
+        throw new InvalidOperationException($"unhandled script target {step.Target}");
+    }
+
+    static InputFormatException TargetNotFound(int stepIndex, int clock, string reason) =>
+        new(PlayScriptParser.TargetProperty(stepIndex), $"{reason} (at tick {clock})");
+
+    /// <summary>The first living banshee, or the first chest (open or not), depending on the kind.</summary>
+    Entity? FindScriptTargetEntity(EntityKind kind)
+    {
+        foreach (var entity in _session.World.Entities)
+        {
+            bool matches = kind == EntityKind.Banshee ? entity.Kind == EntityKind.Banshee && entity.IsAlive : entity.Kind == kind;
+            if (matches) return entity;
+        }
+        return null;
+    }
+}

@@ -1,6 +1,6 @@
 # Map size and per-frame CPU cost (23 Dec 2026)
 
-Question: every tile is visited each frame (`BuildScene` in `LookGame.Render.cs`). What does a 50 by 50 map cost?
+Question: every tile is visited each frame (`DrawListBuilder.Build`; it was `BuildScene` in `LookGame.Render.cs` when measured). What does a 50 by 50 map cost?
 
 ## Method
 

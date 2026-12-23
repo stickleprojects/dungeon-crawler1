@@ -127,6 +127,7 @@ public enum PointerPhase { Down, Move, Up, Cancel }
 /// <summary>
 /// One finger: weapon buttons, tap, hold to run, hold to aim. Events are queued by OnPointer and handled in Process
 /// (once per Core tick, before the tick runs), so what happens depends on ticks held, not on frame timing.
+/// It knows nothing about which touch or mouse button owns the press, the play script, the hit boxes or the HUD: <see cref="PlayController"/> decides what reaches it.
 /// </summary>
 public sealed class PlayInput
 {

@@ -1,6 +1,11 @@
 using System;
+using System.Collections.Generic;
+using Game.Core;
 
 namespace Game.Client;
+
+/// <summary>Where the smooth camera leans: whether a banshee exists, whether she lives, and the point to lean towards (the hero when there is none).</summary>
+public readonly record struct LeanInputs(bool HasEnemy, bool EnemyAlive, float EnemyX, float EnemyZ);
 
 /// <summary>Pure camera maths (no MonoGame), so it can be unit-tested.</summary>
 public static class CameraFollow
@@ -24,5 +29,31 @@ public static class CameraFollow
         if (seconds <= 0f) return goal;
         float step = Math.Max(0f, dt) / seconds;
         return weight < goal ? MathF.Min(goal, weight + step) : MathF.Max(goal, weight - step);
+    }
+
+    /// <summary>The old look's focus: the --focus override, else the midpoint between the hero and the first banshee (dead or alive), else the hero.</summary>
+    public static (float X, float Z) LegacyFocus(Vec3 hero, IEnumerable<Entity> entities, (float X, float Z)? focusOverride)
+    {
+        if (focusOverride.HasValue) return focusOverride.Value;
+        Vec3 other = hero;
+        foreach (var entity in entities)
+        {
+            if (entity.Kind != EntityKind.Banshee) continue;
+            other = entity.Pos;
+            break;
+        }
+        return ((hero.X + other.X) / 2, (hero.Z + other.Z) / 2);
+    }
+
+    /// <summary>The first banshee (dead or alive) as the smooth camera's lean target, at the position <paramref name="renderPos"/> gives; with no banshee the target is the hero's position.</summary>
+    public static LeanInputs LeanInputsOf(IEnumerable<Entity> entities, Vec3 heroPos, Func<Entity, Vec3> renderPos)
+    {
+        foreach (var entity in entities)
+        {
+            if (entity.Kind != EntityKind.Banshee) continue;
+            var target = renderPos(entity);
+            return new LeanInputs(true, entity.IsAlive, target.X, target.Z);
+        }
+        return new LeanInputs(false, false, heroPos.X, heroPos.Z);
     }
 }
