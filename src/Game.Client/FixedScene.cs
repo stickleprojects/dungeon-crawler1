@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 
 namespace Game.Client;
@@ -8,23 +9,12 @@ public static class FixedScene
 {
     public const int HeroId = 0, ChestId = 1, BansheeId = 2;
 
-    public static World CreateWorld() => new(new WorldSetup(
-        TileMap.FromRows(
-            "HHHHHHHHHHHHHH",
-            "H............m",
-            "H............m",
-            "H............m",
-            "H............m",
-            "H............m",
-            "H............m",
-            "H...lllll....m",
-            "H............m",
-            "H............m",
-            "mmmmmmmmmmmmmm"),
-        Seed: 7,
-        HeroStart: new Vec3(5.5f, 0, 4.5f),
-        Banshees: new[] { new Vec3(7.4f, 0, 2.9f) },
-        Chest: new Vec3(1.8f, 0, 7.0f)));
+    /// <summary>The room, hero, chest and first banshee come from the loaded Tiled map (assets/tiled/sample-room.tmj), the same layout as the earlier hard-coded room.</summary>
+    public static World CreateWorld() => new(Rooms.FixedSetup(Rooms.Sample, Seed));
+    public const ulong Seed = 7;
+
+    /// <summary>The torches of the reference scene: the first two in the map (the third is only in the live demo).</summary>
+    public static readonly IReadOnlyList<TorchSpec> Torches = Rooms.Torches(Rooms.Sample).Take(2).ToList();
 
     /// <summary>Commands to submit when the world is at this tick (before the tick runs).</summary>
     public static IEnumerable<Command> CommandsAt(int tick)

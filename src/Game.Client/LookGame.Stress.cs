@@ -19,7 +19,7 @@ public sealed partial class LookGame
     Color[]? _prevStrip;
 
     double _lastDrawMs, _prevDrawMs; float _prevEffOx, _prevEffOy; bool _haveEff;
-    static readonly (float X, float Z)[] TorchPts = Torches.Select(t => (t.TileX + 0.5f, t.TileZ + 0.5f)).ToArray();
+    static readonly (float X, float Z)[] TorchPts = FixedTorches.Select(t => (t.TileX + 0.5f, t.TileZ + 0.5f)).ToArray();
 
     /// <summary>Frame statistics (intent extra log / DC_LOG=1, and the fps overlay): once per second one FRAMES line.</summary>
     void RecordFrame(long drawStart)
@@ -80,7 +80,7 @@ public sealed partial class LookGame
         _stressLast = now; _tickMsAcc = 0;
     }
 
-    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp, Options.StressSize) : FixedScene.CreateWorld();
+    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp, Options.StressSize) : UseFixedScene ? FixedScene.CreateWorld() : new World(Rooms.Sample.ToSetup(FixedScene.Seed));
     readonly StressBot _bot = new();
 
     void AddStressLights(List<Vector3> pos, List<Vector3> col, float tickF)
