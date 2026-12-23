@@ -14,6 +14,42 @@ namespace Game.Client;
 // the HUD at physical resolution. Core is not touched.
 public sealed partial class LookGame
 {
+    // ---------------- constants ----------------
+
+    const int NoTick = -1; // "has not happened": a death or script release that is not pending
+    // A tick far enough back that no timer built on it (the 90-tick banner, the 15-tick mark) is still running.
+    const int LongAgoTick = -1000;
+    const int NoTouchId = -1; // no finger owns the press; real touch ids are never negative
+    const int NoEntityId = -1; // a pick that hit the floor, not an entity
+
+    const int ChestBannerTicks = 90; // 3 s at the 30 Hz Core tick
+
+    // The chest hit box, in world units: a 1 unit wide, 0.8 unit high box on the floor plane.
+    const float ChestWidthUnits = 1f;
+    const float ChestHalfWidthUnits = ChestWidthUnits / 2f;
+    const float ChestHeightUnits = 0.8f;
+    const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
+
+    const float PixelCentreUnits = 0.5f; // a script target is the centre of an internal pixel, not its corner
+
+    // The move mark: a ring that appears where a move was accepted, grows and fades over MoveMarkTicks.
+    const float MoveMarkTicks = 15f;
+    const float MoveMarkStartRadiusUnits = 0.3f;
+    const float MoveMarkGrowthUnits = 0.35f;
+    static readonly Color _moveMarkColour = new(255, 245, 190);
+
+    // Aim preview, in internal px unless stated.
+    const int RingDotSizePx = 1;
+    const int ArcDotSizePx = 2;
+    const int ArcDotSpacingPx = 6; // the walking (Manhattan) distance between drawn arc dots
+    const int CrossOutlineDotSizePx = 4; // the black outline is drawn first with bigger dots
+    const int CrossDotSizePx = 2;
+    const float InnerSplashRingShare = 0.5f; // the inner landing ring is half the splash radius
+    static readonly Color _arcColour = new(255, 235, 150);
+    static readonly Color _splashRingColour = new(255, 250, 200);
+    static readonly Color _innerSplashRingColour = new(255, 235, 140);
+    static readonly Color _wallHitCrossColour = new(255, 40, 40);
+
     bool UseFixedScene => Options.TuneMode || (_shotPrefix != null && Options.PlayScript == null);
     bool Playing => !UseFixedScene;
 
@@ -21,16 +57,16 @@ public sealed partial class LookGame
     readonly List<HitBox> _hitBoxes = new();
     readonly List<(int Tick, string Action, string Target)> _script = new();
     (int X, int Y)? _scriptPointerPx;
-    int _scriptUpTick = -1;
+    int _scriptUpTick = NoTick;
     float _moveMarkX;
     float _moveMarkZ;
-    int _moveMarkTick = -1000;
+    int _moveMarkTick = LongAgoTick;
     /// <summary>Screenshot clock: world ticks plus the ticks of earlier worlds, so a play script and --ticks keep counting across a restart.</summary>
     int _clockOffset;
     int ShotClock => _world.TickCount + _clockOffset;
-    int _heroDeadTick = -1;
-    int _chestOpenedTick = -1000;
-    int _touchId = -1;
+    int _heroDeadTick = NoTick;
+    int _chestOpenedTick = LongAgoTick;
+    int _touchId = NoTouchId;
     int _lastTouchX;
     int _lastTouchY;
 
@@ -50,10 +86,10 @@ public sealed partial class LookGame
         _prevPos.Clear();
         _tickAccumulatorSeconds = 0;
         _input = new PlayInput(ButtonAt, Pick);
-        _heroDeadTick = -1;
-        _chestOpenedTick = -1000;
-        _moveMarkTick = -1000;
-        _touchId = -1;
+        _heroDeadTick = NoTick;
+        _chestOpenedTick = LongAgoTick;
+        _moveMarkTick = LongAgoTick;
+        _touchId = NoTouchId;
     }
 
     (int W, int H) ViewSize()
@@ -89,7 +125,7 @@ public sealed partial class LookGame
         {
             // The finger vanished without a real Up.
             Feed(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
-            _touchId = -1;
+            _touchId = NoTouchId;
             return;
         }
         FeedTouch(activeTouch.Value);
@@ -124,11 +160,11 @@ public sealed partial class LookGame
                 break;
             case TouchLocationState.Released:
                 Feed(PointerPhase.Up, _lastTouchX, _lastTouchY);
-                _touchId = -1;
+                _touchId = NoTouchId;
                 break;
             default: // Invalid: the touch was cancelled
                 Feed(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
-                _touchId = -1;
+                _touchId = NoTouchId;
                 break;
         }
     }
@@ -138,7 +174,7 @@ public sealed partial class LookGame
     void CancelPointer()
     {
         if (_touchId >= 0 || _mouseDown) _input.OnPointer(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
-        _touchId = -1;
+        _touchId = NoTouchId;
         _mouseDown = false;
     }
 
@@ -168,7 +204,7 @@ public sealed partial class LookGame
     }
 
     bool HeroDead => !_world.Hero.IsAlive;
-    bool ChestBanner => _world.TickCount - _chestOpenedTick < 90;
+    bool ChestBanner => _world.TickCount - _chestOpenedTick < ChestBannerTicks;
 
     void PlayTick()
     {
@@ -206,7 +242,7 @@ public sealed partial class LookGame
         var (width, height) = ViewSize();
         for (int i = 0; i < HudLayout.ButtonCount; i++)
         {
-            if (HudLayout.ButtonRect(i, width, height, Options.Density, Options.SafeBottom).Contains(px, py)) return i == 0 ? WeaponKind.Melee : WeaponKind.Fireball;
+            if (HudLayout.ButtonRect(i, width, height, Options.Density, Options.SafeBottom).Contains(px, py)) return HudLayout.ButtonWeapons[i];
         }
         return null;
     }
@@ -216,29 +252,29 @@ public sealed partial class LookGame
         var view = View();
         var (internalX, internalY) = view.ToInternal(px, py);
         var map = _world.Map;
-        var (floorX, floorZ, _) = Iso.ToWorldVisible(internalX, internalY, _cam.Ox, _cam.Oy, Ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
+        var (floorX, floorZ, _) = Iso.ToWorldVisible(internalX, internalY, _cam.Ox, _cam.Oy, Ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, MaxWallHeightUnits);
         var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * Options.Density / view.Scale);
-        return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ) : new PickResult(PickKind.Floor, -1, floorX, floorZ);
+        return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ) : new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
     }
 
     /// <summary>Hit boxes in internal pixels for the living banshees and the closed chest, from the scene as just built.</summary>
     void BuildHitBoxes()
     {
         _hitBoxes.Clear();
-        float bodyHeight = 1.8f * Ppu * Camera.Cos30;
+        float bodyHeight = BodyHeightPx(Ppu);
         foreach (var entity in _world.Entities)
         {
             if (entity.Kind == EntityKind.Banshee && entity.IsAlive)
             {
                 var renderPos = RenderPos(entity);
                 var feet = _cam.ProjI(renderPos.X, renderPos.Y, renderPos.Z);
-                _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - 0.45f * Ppu, feet.Y - bodyHeight, 0.9f * Ppu, bodyHeight));
+                _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - BodyHalfWidthUnits * Ppu, feet.Y - bodyHeight, BodyWidthUnits * Ppu, bodyHeight));
             }
             else if (entity.Kind == EntityKind.Chest && !entity.Opened)
             {
                 var chestFeet = _cam.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
-                float chestHeight = 0.8f * Ppu * Camera.Cos30;
-                _hitBoxes.Add(new HitBox(PickKind.Chest, entity.Id, chestFeet.X - 0.5f * Ppu, chestFeet.Y - chestHeight, Ppu, chestHeight));
+                float chestHeight = ChestHeightUnits * Ppu * Camera.Cos30;
+                _hitBoxes.Add(new HitBox(PickKind.Chest, entity.Id, chestFeet.X - ChestHalfWidthUnits * Ppu, chestFeet.Y - chestHeight, ChestWidthUnits * Ppu, chestHeight));
             }
         }
     }
@@ -262,7 +298,7 @@ public sealed partial class LookGame
         if (_scriptUpTick == clock && _scriptPointerPx.HasValue)
         {
             Feed(PointerPhase.Up, _scriptPointerPx.Value.X, _scriptPointerPx.Value.Y);
-            _scriptUpTick = -1;
+            _scriptUpTick = NoTick;
         }
         foreach (var (tick, action, target) in _script)
         {
@@ -311,7 +347,7 @@ public sealed partial class LookGame
         var (width, height) = ViewSize();
         if (target.StartsWith("btn:"))
         {
-            var buttonRect = HudLayout.ButtonRect(target == "btn:sword" ? 0 : 1, width, height, Options.Density, Options.SafeBottom);
+            var buttonRect = HudLayout.ButtonRect(HudLayout.ButtonOf(target == "btn:sword" ? WeaponKind.Melee : WeaponKind.Fireball), width, height, Options.Density, Options.SafeBottom);
             return (buttonRect.CenterX, buttonRect.CenterY);
         }
         (float X, float Y) internalPoint;
@@ -320,7 +356,7 @@ public sealed partial class LookGame
             var targetEntity = FindScriptTargetEntity(target);
             if (targetEntity == null) return null;
             var renderPos = RenderPos(targetEntity);
-            internalPoint = _cam.Proj(renderPos.X, renderPos.Y + (target == "banshee" ? 0.9f : 0.4f), renderPos.Z); // body centre
+            internalPoint = _cam.Proj(renderPos.X, renderPos.Y + (target == "banshee" ? BodyHalfHeightUnits : ChestCentreHeightUnits), renderPos.Z); // body centre
         }
         else if (target.StartsWith("floor@"))
         {
@@ -331,7 +367,7 @@ public sealed partial class LookGame
         {
             throw new ArgumentException("unknown play-script target: " + target);
         }
-        var (physicalX, physicalY) = View().ToPhysical(internalPoint.X + 0.5f, internalPoint.Y + 0.5f);
+        var (physicalX, physicalY) = View().ToPhysical(internalPoint.X + PixelCentreUnits, internalPoint.Y + PixelCentreUnits);
         return ((int)MathF.Round(physicalX), (int)MathF.Round(physicalY));
     }
 
@@ -352,10 +388,10 @@ public sealed partial class LookGame
     {
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
         float age = fractionalTick - _moveMarkTick;
-        if (age >= 0 && age < 15)
+        if (age >= 0 && age < MoveMarkTicks)
         {
-            var colour = new Color(255, 245, 190) * (1f - age / 15f);
-            DrawFloorRing(_moveMarkX, _moveMarkZ, 0.3f + 0.35f * age / 15f, colour);
+            var colour = _moveMarkColour * (1f - age / MoveMarkTicks);
+            DrawFloorRing(_moveMarkX, _moveMarkZ, MoveMarkStartRadiusUnits + MoveMarkGrowthUnits * age / MoveMarkTicks, colour);
         }
         if (_input.Aiming && _world.Hero.IsAlive) DrawAim();
         _spriteBatch.End();
@@ -371,7 +407,7 @@ public sealed partial class LookGame
         for (int i = 0; i < dotCount; i++)
         {
             float angle = i * MathF.Tau / dotCount;
-            DrawDot((int)MathF.Round(centre.X + MathF.Cos(angle) * radius * Ppu), (int)MathF.Round(centre.Y + MathF.Sin(angle) * radius * Ppu * Camera.Sin30), 1, colour);
+            DrawDot((int)MathF.Round(centre.X + MathF.Cos(angle) * radius * Ppu), (int)MathF.Round(centre.Y + MathF.Sin(angle) * radius * Ppu * Camera.Sin30), RingDotSizePx, colour);
         }
     }
 
@@ -401,16 +437,16 @@ public sealed partial class LookGame
         {
             float s = preview.S * i / arcSegments;
             var point = _cam.ProjI(from.X + (target.X - from.X) * s, FireballTrace.HeightAt(from, target, apex, s), from.Z + (target.Z - from.Z) * s);
-            if (i != 0 && MathF.Abs(point.X - lastDot.X) + MathF.Abs(point.Y - lastDot.Y) < 6) continue;
-            DrawDot(point.X, point.Y, 2, new Color(255, 235, 150));
+            if (i != 0 && MathF.Abs(point.X - lastDot.X) + MathF.Abs(point.Y - lastDot.Y) < ArcDotSpacingPx) continue;
+            DrawDot(point.X, point.Y, ArcDotSizePx, _arcColour);
             lastDot = point;
         }
     }
 
     void DrawLandingRings(FireballResult preview)
     {
-        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash, new Color(255, 250, 200));
-        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash * 0.5f, new Color(255, 235, 140));
+        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash, _splashRingColour);
+        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash * InnerSplashRingShare, _innerSplashRingColour);
     }
 
     /// <summary>A red cross with a black outline where the fireball would hit the wall.</summary>
@@ -418,8 +454,8 @@ public sealed partial class LookGame
     {
         var centre = _cam.ProjI(preview.Impact.X, preview.Impact.Y, preview.Impact.Z);
         const int crossArm = 5; // dots from the centre along each diagonal
-        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, 4, Color.Black);
-        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, 2, new Color(255, 40, 40));
+        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, CrossOutlineDotSizePx, Color.Black);
+        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, CrossDotSizePx, _wallHitCrossColour);
     }
 
     void DrawCrossDots((int X, int Y) centre, int offset, int dotSize, Color colour)

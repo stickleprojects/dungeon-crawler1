@@ -17,6 +17,81 @@ namespace Game.Client;
 /// </summary>
 public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 {
+    // ---------------- constants ----------------
+
+    // Heights travel through textures as bytes: units / MaxWallHeightUnits * MaxTexelValue. The shaders decode with "* 4"
+    // (Lit.fx:63, 98, 161; Sprite.fx:48-49), so changing MaxWallHeightUnits alone makes every shadow and height wrong.
+    const float MaxWallHeightUnits = 4f;
+    const float MaxTexelValue = 255f; // largest value of one 8-bit channel
+    const float RoundHalfUp = 0.5f; // added before the byte cast so the cast rounds half up
+
+    // The hero and banshee body box, in world units. The wall fade, the hit boxes and the script targets must agree on it,
+    // or a tap that looks like a hit misses. The two meanings of 0.9 are two names so that changing one cannot move the other.
+    const float BodyHeightUnits = 1.8f;
+    const float BodyWidthUnits = 0.9f;
+    const float BodyHalfWidthUnits = BodyWidthUnits / 2f; // kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2
+    const float BodyHalfHeightUnits = 0.9f; // body centre height, for the fade centre and the script targets
+    const float TorchesOnThreshold = 0.5f; // the torches_on tune value counts as on at or above this
+
+    /// <summary>Height of the body box on screen in internal px (it stands on the floor plane, so Cos30 foreshortens it).</summary>
+    static float BodyHeightPx(float ppu) => BodyHeightUnits * ppu * Camera.Cos30;
+
+    // Torches hang on the room-side face of their wall tile: half a tile from the tile centre. The light sits a bit further out.
+    const float TileCentreUnits = 0.5f; // map tile corner to tile centre
+    const float TorchMountOffsetUnits = 0.5f;
+    const float TorchFlameHeightUnits = 1.85f; // above the floor; the flame sprite and the jitter trace window sit here
+
+    // Seconds per frame when no real frame time applies: the first frame, and the jitter trace (a fixed 60 Hz display).
+    const float DefaultFrameSeconds = 1f / 60f;
+    const float MinFrameSeconds = 1f / 240f; // clamp of the measured frame time: a stall must not teleport the camera
+    const float MaxFrameSeconds = 0.1f;
+
+    const double MsPerSecond = 1000.0;
+
+    // Ticks an impact is kept: at least the longest effect that reads it (the 8-tick light, the 6-tick burst).
+    const int ImpactRetentionTicks = 10;
+    // Two entities further apart than this squared distance (2 units) between ticks teleported; they are not interpolated.
+    const float TeleportDistanceSquaredUnits = 4f;
+
+    const int LiveLogFrameInterval = 60; // live frames between ACTIVE log lines: about one a second at 60 Hz
+    const int TuneAutoShotFrame = 3; // --tune-shot saves on the third drawn tune frame
+
+    // Window shapes. A live desktop window gets the phone's shape (2340 x 1080 = 390 internal px wide at height 176).
+    const float DesktopWindowHeightPx = 704f;
+    const int ScreenshotWindowWidthPx = 1024; // the reference images are 1024 wide
+    const float PhoneInternalWidthPx = 390f;
+    const int MinInternalWidthPx = 64; // a window narrower than this still gets a usable target
+
+    // The jitter trace simulates a 60 Hz display on the 30 Hz Core: two display frames per tick.
+    const int TraceFramesPerTick = 2;
+    const float TraceAlphaStep = 1f / TraceFramesPerTick;
+
+    // Glow textures are sized for the sprite scale. 40 is the pixels per unit they were designed at.
+    const float EffectReferencePpu = 40f;
+    const int MinFireballGlowSize = 5;
+    const int FireballGlowBaseSize = 28; // px at the reference scale: about 10 px at 22 px characters
+    const int MinBurstGlowSize = 9;
+    const int BurstGlowBaseSize = 25;
+    const float BurstScale = 1.4f; // burst and flash are drawn this much larger than the base size
+    const int MinTrailGlowSize = 3;
+    const int TrailSizeNumerator = 3; // the trail is 3/4 of the fireball; keep the multiply before the divide (integer maths)
+    const int TrailSizeDenominator = 4;
+    const int FlashGlowSize = 33;
+
+    // Glow colour ramps, centre to edge, RGBA bytes. Hand-tuned to the look; changing one changes the screenshots.
+    static readonly Color[] _fireballRamp = { new(255, 250, 210, 255), new(255, 205, 80, 255), new(255, 125, 25, 255), new(190, 45, 10, 255) };
+    static readonly Color[] _fireballTrailRamp = { new(255, 190, 70, 255), new(230, 100, 25, 255), new(140, 40, 10, 255) };
+    static readonly Color[] _flashRamp = { new(255, 255, 235, 255), new(255, 230, 140, 220), new(255, 170, 60, 140) };
+    static readonly Color[] _burstRamp = { new(255, 230, 150, 200), new(255, 160, 50, 120), new(200, 80, 20, 70) };
+
+    // Screenshot files. The tune mode writes numbered files here; the others use the --shot prefix.
+    const string PngExtension = ".png";
+    const string TuneShotDirectory = "screenshots/m3p";
+    const string TuneOverlayShotSuffix = "-overlay";
+
+    /// <summary>The value of --tune-set that means "use the last values line of the tune log".</summary>
+    const string TuneSetFromLogWord = "file";
+
     static int InternalHeight => Options.InternalHeight;
 
     readonly string? _shotPrefix;
@@ -36,14 +111,14 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     Texture2D _burst = null!;
     Texture2D _flash = null!;
     Texture2D _pixel = null!;
-    int _internalWidth = 256;
-    int _scale = 4;
+    int _internalWidth; // set by CreateTargets
+    int _scale; // whole-number upscale of the internal image, set by CreateTargets
     readonly Camera _cam = new();
     Hud _hud = null!;
     /// <summary>Pixels per world unit; the sprite JSON sets it, and the camera holds it.</summary>
     float Ppu => _cam.Ppu;
-    // Scales effects whose size is given in pixels (glows, flames) to the sprite scale.
-    float _pixelEffectScale = 14f / 40f;
+    // Scales effects whose size is given in pixels (glows, flames) to the sprite scale; set in LoadContent.
+    float _pixelEffectScale;
 
     World _world = null!;
     Anim _anim = null!;
@@ -69,7 +144,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     }
     int _shadowCasterCount;    // casters sent to the shader this frame
     readonly Dictionary<int, Vec3> _prevPos = new();
-    float _frameSeconds = 1f / 60f;
+    float _frameSeconds = DefaultFrameSeconds;
 
     readonly record struct Impact(Vector3 WorldPos, int Tick, bool IsWall);
 
@@ -90,6 +165,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly Torch[] _torches;
     Torch[] ActiveTorches => Options.StressMode ? NoTorches : _torches;
     // lighting: light = ambient + sum(colour * max(0, n.l) / (1 + Atten * d^2) * shadow), then stepped to Levels
+    // Light colours are linear RGB multipliers where 1 is full white; above 1 they overexpose and the level steps clip them.
+    // Hand-tuned (torches warm orange, fire a little hotter); changing them changes every lit screenshot.
     static readonly Vector3 _torchLightColour = new(3.2f, 1.6f, 0.65f);
     static readonly Vector3 _fireLightColour = new(4.0f, 1.7f, 0.5f);
     KeyboardState _keyboard;
@@ -104,8 +181,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _torches = TorchesOf(_loadedMap);
         // Screenshots keep the old 1024-wide window (reference images). A live desktop window gets the phone's shape (2340 x 1080
         // = 390 internal px wide at height 176), so it shows the same amount of room as the phone and not a narrower, more zoomed view.
-        int windowHeight = InternalHeight * Math.Max(1, (int)MathF.Round(704f / InternalHeight));
-        int windowWidth = shotPrefix != null ? 1024 : (int)(390f * InternalHeight / 176f) * (windowHeight / InternalHeight);
+        int windowHeight = InternalHeight * Math.Max(1, (int)MathF.Round(DesktopWindowHeightPx / InternalHeight));
+        int windowWidth = shotPrefix != null ? ScreenshotWindowWidthPx : (int)(PhoneInternalWidthPx * InternalHeight / Options.DefaultInternalHeight) * (windowHeight / InternalHeight);
         // The manager registers itself with the game; nothing else needs to read it.
         _ = new GraphicsDeviceManager(this)
         {
@@ -124,7 +201,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _litEffect = Content.Load<Effect>("Lit");
         _sheets = new Sheets(Content);
         _cam.Ppu = _sheets.Ppu;
-        _pixelEffectScale = Ppu / 40f;
+        _pixelEffectScale = Ppu / EffectReferencePpu;
         _world = NewWorld();
         _anim = new Anim(_sheets);
         if (Options.TuneMode) IsFixedTimeStep = true;
@@ -140,7 +217,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
     }
 
-    /// <summary>One red texel per map tile holding the wall height (0..4 units over 0..255); the light shader samples it for shadows.</summary>
+    /// <summary>One red texel per map tile holding the wall height (0..MaxWallHeightUnits units over 0..255); the light shader samples it for shadows.</summary>
     void CreateHeightTexture()
     {
         var map = _world.Map;
@@ -150,25 +227,31 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         {
             for (int x = 0; x < map.Width; x++)
             {
-                texels[z * map.Width + x] = new Color((byte)Math.Min(255, map.HeightAt(x, z) / 4f * 255f + 0.5f), 0, 0);
+                texels[z * map.Width + x] = new Color(EncodeMapHeight(map.HeightAt(x, z)), 0, 0);
             }
         }
         _wallHeightTexture.SetData(texels);
     }
 
+    /// <summary>Map tile height to a byte, rounding half up (the cast truncates after the added half).</summary>
+    static byte EncodeMapHeight(float heightUnits) => (byte)Math.Min(MaxTexelValue, heightUnits / MaxWallHeightUnits * MaxTexelValue + RoundHalfUp);
+
+    /// <summary>Sprite height or lift to a byte, rounding half to even (MathF.Round) and clamping. Not the same rounding as <see cref="EncodeMapHeight"/>; the screenshots depend on each.</summary>
+    static byte EncodeSpriteHeight(float heightUnits) => (byte)Math.Clamp((int)MathF.Round(heightUnits / MaxWallHeightUnits * MaxTexelValue), 0, (int)MaxTexelValue);
+
     void CreateGlowTextures()
     {
-        _fireball = Glow.Blob(GraphicsDevice, FireballSize, new[] { new Color(255, 250, 210, 255), new Color(255, 205, 80, 255), new Color(255, 125, 25, 255), new Color(190, 45, 10, 255) });
-        _fireballTrail = Glow.Blob(GraphicsDevice, Math.Max(3, FireballSize * 3 / 4) | 1, new[] { new Color(255, 190, 70, 255), new Color(230, 100, 25, 255), new Color(140, 40, 10, 255) });
-        _flash = Glow.Blob(GraphicsDevice, 33, new[] { new Color(255, 255, 235, 255), new Color(255, 230, 140, 220), new Color(255, 170, 60, 140) });
-        _burst = Glow.Blob(GraphicsDevice, BurstSize, new[] { new Color(255, 230, 150, 200), new Color(255, 160, 50, 120), new Color(200, 80, 20, 70) });
+        _fireball = Glow.Blob(GraphicsDevice, FireballSize, _fireballRamp);
+        _fireballTrail = Glow.Blob(GraphicsDevice, Math.Max(MinTrailGlowSize, FireballSize * TrailSizeNumerator / TrailSizeDenominator) | 1, _fireballTrailRamp);
+        _flash = Glow.Blob(GraphicsDevice, FlashGlowSize, _flashRamp);
+        _burst = Glow.Blob(GraphicsDevice, BurstSize, _burstRamp);
         _flame = Glow.Flame(GraphicsDevice, _pixelEffectScale);
     }
 
     /// <summary>Applies --tune-values (the last values line of a file) and then --tune-set, so a set overrides the file.</summary>
     void ApplyTuneOptions()
     {
-        if (Options.TuneSet == "file" && Options.TuneValues == null)
+        if (Options.TuneSet == TuneSetFromLogWord && Options.TuneValues == null)
         {
             Options.TuneValues = TuneLogPath;
             Options.TuneSet = null;
@@ -215,15 +298,15 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     }
 
     // The glow sizes scale with the sprite scale; |1 keeps them odd so they have a centre pixel.
-    int FireballSize => Math.Max(5, (int)MathF.Round(28 * _pixelEffectScale)) | 1; // about 10 px at 22 px characters
-    int BurstSize => Math.Max(9, (int)MathF.Round(25 * _pixelEffectScale * 1.4f)) | 1;
+    int FireballSize => Math.Max(MinFireballGlowSize, (int)MathF.Round(FireballGlowBaseSize * _pixelEffectScale)) | 1;
+    int BurstSize => Math.Max(MinBurstGlowSize, (int)MathF.Round(BurstGlowBaseSize * _pixelEffectScale * BurstScale)) | 1;
 
     void CreateTargets()
     {
         int backBufferWidth = GraphicsDevice.PresentationParameters.BackBufferWidth;
         int backBufferHeight = GraphicsDevice.PresentationParameters.BackBufferHeight;
         _scale = Math.Max(1, backBufferHeight / InternalHeight);
-        _internalWidth = Math.Max(64, backBufferWidth / _scale);
+        _internalWidth = Math.Max(MinInternalWidthPx, backBufferWidth / _scale);
         _colour?.Dispose();
         _normal?.Dispose();
         _height?.Dispose();
@@ -247,7 +330,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         foreach (var entity in _world.Entities) _prevPos[entity.Id] = entity.Pos;
         _world.Tick();
         foreach (var worldEvent in _world.DrainEvents()) HandleWorldEvent(worldEvent);
-        _impacts.RemoveAll(impact => _world.TickCount - impact.Tick > 10);
+        _impacts.RemoveAll(impact => _world.TickCount - impact.Tick > ImpactRetentionTicks);
     }
 
     void SubmitCommandsForThisTick()
@@ -300,10 +383,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (_drawn)
         {
             _traceFrame++;
-            if (_traceFrame % 2 == 0) StepWorld();
+            if (_traceFrame % TraceFramesPerTick == 0) StepWorld();
             _drawn = false;
         }
-        _alpha = (_traceFrame % 2) * 0.5f;
+        _alpha = (_traceFrame % TraceFramesPerTick) * TraceAlphaStep;
     }
 
     // Frames updated in live mode with logging on; the ACTIVE line prints on every 60th.
@@ -311,7 +394,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     void LogActiveEvery60thFrame()
     {
-        bool isDue = _liveLogFrames % 60 == 0;
+        bool isDue = _liveLogFrames % LiveLogFrameInterval == 0;
         _liveLogFrames++;
         if (isDue) Console.WriteLine($"ACTIVE {IsActive} touches {TouchPanel.GetState().Count} mouse {Mouse.GetState().LeftButton}");
     }
@@ -338,7 +421,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             StepWorld();
             _tickAccumulatorSeconds -= GameConfig.TickSeconds;
         }
-        _tickMsSinceFrame += (System.Diagnostics.Stopwatch.GetTimestamp() - tickStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        _tickMsSinceFrame += ElapsedMs(tickStart, System.Diagnostics.Stopwatch.GetTimestamp());
         _alpha = (float)(_tickAccumulatorSeconds / GameConfig.TickSeconds);
     }
 
@@ -357,7 +440,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         var current = entity.Pos;
         float dx = current.X - previous.X;
         float dz = current.Z - previous.Z;
-        if (dx * dx + dz * dz > 4f) return current; // a jump (teleport), not a walk
+        if (dx * dx + dz * dz > TeleportDistanceSquaredUnits) return current; // a jump (teleport), not a walk
         return new Vec3(previous.X + dx * _alpha, previous.Y + (current.Y - previous.Y) * _alpha, previous.Z + dz * _alpha);
     }
 
@@ -409,14 +492,14 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (presentation.BackBufferHeight / InternalHeight != _scale || presentation.BackBufferWidth / _scale != _internalWidth) CreateTargets();
         _drawn = true;
         long drawStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        _frameSeconds = Options.JitterTrace != null ? 1f / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 1f / 240f, 0.1f);
+        _frameSeconds = Options.JitterTrace != null ? DefaultFrameSeconds : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
         float fractionalTick = _world.TickCount + _alpha;
         PlaceCamera();
         RecordFrame(drawStart);
         BuildSceneTimed(fractionalTick);
         DrawLitScene(fractionalTick);
         PresentToBackBuffer(presentation);
-        if (_frameStats != null || Options.StressMode) _lastDrawMs = (System.Diagnostics.Stopwatch.GetTimestamp() - drawStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (_frameStats != null || Options.StressMode) _lastDrawMs = ElapsedMs(drawStart, System.Diagnostics.Stopwatch.GetTimestamp());
         if (Options.TuneMode)
         {
             DrawTuneFrame(gameTime);
@@ -431,20 +514,23 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         base.Draw(gameTime);
     }
 
+    /// <summary>Milliseconds between two Stopwatch timestamps.</summary>
+    static double ElapsedMs(long startTimestamp, long endTimestamp) => (endTimestamp - startTimestamp) * MsPerSecond / System.Diagnostics.Stopwatch.Frequency;
+
     void BuildSceneTimed(float fractionalTick)
     {
         long sceneStart = System.Diagnostics.Stopwatch.GetTimestamp();
         BuildScene(fractionalTick);
-        _sceneMs = (System.Diagnostics.Stopwatch.GetTimestamp() - sceneStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        _sceneMs = ElapsedMs(sceneStart, System.Diagnostics.Stopwatch.GetTimestamp());
         if (Playing) BuildHitBoxes();
     }
 
     /// <summary>Colour, normal and height passes, the light pass, then the glows and the aim overlay, all in the low-res targets.</summary>
     void DrawLitScene(float fractionalTick)
     {
-        DrawPass(_colour, "Colour", 0);
-        DrawPass(_normal, "Normal", 1);
-        DrawPass(_height, "Height", 2);
+        DrawPass(_colour, RenderPass.Colour);
+        DrawPass(_normal, RenderPass.Normal);
+        DrawPass(_height, RenderPass.Height);
         LightPass(fractionalTick);
         GraphicsDevice.SetRenderTarget(_lit);
         Overlays(fractionalTick);
@@ -462,7 +548,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     void DrawTuneFrame(GameTime gameTime)
     {
         _tuneFrames++;
-        bool autoShot = Options.TuneAutoShot != null && _tuneFrames == 3;
+        bool autoShot = Options.TuneAutoShot != null && _tuneFrames == TuneAutoShotFrame;
         if (_shotRequested || autoShot)
         {
             _shotRequested = false;
@@ -493,7 +579,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         GraphicsDevice.SetRenderTarget(shotTarget);
         DrawTuneOverlay();
-        string overlayPath = shotPath.Replace(".png", "-overlay.png");
+        string overlayPath = shotPath.Replace(PngExtension, TuneOverlayShotSuffix + PngExtension);
         Save(shotTarget, overlayPath);
         ReportShot(overlayPath);
     }
@@ -503,7 +589,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         string path;
         do
         {
-            path = $"screenshots/m3p/tune-{++_tuneShotCount}.png";
+            path = $"{TuneShotDirectory}/tune-{++_tuneShotCount}{PngExtension}";
         }
         while (File.Exists(path));
         return path;
@@ -521,7 +607,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         {
             Present(shotTarget, shotWidth, shotHeight);
             if (Playing) _hud.Draw(shotWidth, shotHeight, _world, HeroDead, ChestBanner);
-            string shotPath = $"{_shotPrefix}-t{ShotClock:D3}.png";
+            string shotPath = $"{_shotPrefix}-t{ShotClock:D3}{PngExtension}";
             Save(shotTarget, shotPath);
             ReportShot(shotPath);
             if (_debugPasses) SaveDebugPasses();
@@ -533,15 +619,15 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     void SaveDebugPasses()
     {
-        SavePass(_colour, "colour");
-        SavePass(_normal, "normal");
-        SavePass(_height, "height");
+        SavePass(_colour, RenderPass.Colour);
+        SavePass(_normal, RenderPass.Normal);
+        SavePass(_height, RenderPass.Height);
     }
 
-    void SavePass(RenderTarget2D pass, string passName)
+    void SavePass(RenderTarget2D target, RenderPass pass)
     {
-        string path = $"{_shotPrefix}-t{ShotClock:D3}-{passName}.png";
-        Save(pass, path);
+        string path = $"{_shotPrefix}-t{ShotClock:D3}-{pass.FileLabel}{PngExtension}";
+        Save(target, path);
         ReportShot(path);
     }
 }

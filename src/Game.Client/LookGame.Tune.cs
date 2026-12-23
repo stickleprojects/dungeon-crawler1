@@ -9,6 +9,31 @@ namespace Game.Client;
 
 public sealed partial class LookGame
 {
+    // ---------------- constants ----------------
+
+    // Arrow keys change a value once on the press, then repeat after a wait.
+    const double KeyRepeatDelaySeconds = 0.35;
+    const double KeyRepeatIntervalSeconds = 0.06;
+    const float FineStepMultiplier = 0.1f; // shift
+    const float CoarseStepMultiplier = 10f; // ctrl
+    const float TuneValueRoundingScale = 10000f; // values are rounded to 4 decimals so repeated steps do not drift
+    const float ChangedValueTolerance = 1e-5f; // a value this close to its default is not marked as changed
+    const int TunePresetTick = 6; // the tick the F key jumps to (the T key jumps to tick 0)
+
+    // Tune overlay layout, in px. Text is drawn at scale 2 for the rows and scale 1 for the two help lines.
+    const int TuneOverlayRowTextScale = 2;
+    const int TuneOverlayColumns = 34; // characters across the box
+    const int TuneOverlayMarginPx = 4;
+    const int TuneOverlayHelpLines = 2;
+    const int TuneOverlayHelpLineHeightPx = PixelFont.H + 1;
+    const int TuneOverlayBoxPaddingPx = 8;
+    const int TuneOverlayBackdropAlpha = 170; // of 255
+    const int TuneOverlaySelectionInsetPx = 2;
+    const int TuneOverlayNameWidth = 17; // characters
+    const int TuneOverlayValueWidth = 7; // characters
+    static readonly Color _tuneSelectionColour = new(200, 140, 20, 220);
+    static readonly Color _tuneRowColour = new(230, 230, 200);
+
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
     readonly Tune _tune = new();
     /// <summary>The tune mode's append-only log (P key); --tune-set file reads its last line. Relative to the working directory (the repo root).</summary>
@@ -57,8 +82,8 @@ public sealed partial class LookGame
         if (WasPressed(Keys.R)) ResetTune(selected, shift);
         if (WasPressed(Keys.P)) AppendTuneLog();
         if (WasPressed(Keys.S)) _shotRequested = true;
-        if (WasPressed(Keys.L)) _tune.All.First(param => param.Name == "torches_on").Value = _tune["torches_on"] < 0.5f ? 1f : 0f;
-        if (WasPressed(Keys.F) && _tuneTick != 6) SetTick(6);
+        if (WasPressed(Keys.L)) _tune.All.First(param => param.Name == TuneNames.TorchesOn).Value = TorchesAreOff ? 1f : 0f;
+        if (WasPressed(Keys.F) && _tuneTick != TunePresetTick) SetTick(TunePresetTick);
         if (WasPressed(Keys.T) && _tuneTick != 0) SetTick(0);
     }
 
@@ -72,12 +97,12 @@ public sealed partial class LookGame
             _keyRepeatSeconds = 0;
             return;
         }
-        if (fresh) _keyRepeatSeconds = -0.35; // wait before auto-repeat
+        if (fresh) _keyRepeatSeconds = -KeyRepeatDelaySeconds; // wait before auto-repeat
         else _keyRepeatSeconds += gameTime.ElapsedGameTime.TotalSeconds;
-        if (!fresh && _keyRepeatSeconds < 0.06) return;
+        if (!fresh && _keyRepeatSeconds < KeyRepeatIntervalSeconds) return;
         if (!fresh) _keyRepeatSeconds = 0;
-        float stepMultiplier = shift ? 0.1f : ctrl ? 10f : 1f;
-        selected.Value = Math.Clamp(MathF.Round((selected.Value + direction * selected.Step * stepMultiplier) * 10000f) / 10000f, selected.Min, selected.Max);
+        float stepMultiplier = shift ? FineStepMultiplier : ctrl ? CoarseStepMultiplier : 1f;
+        selected.Value = Math.Clamp(MathF.Round((selected.Value + direction * selected.Step * stepMultiplier) * TuneValueRoundingScale) / TuneValueRoundingScale, selected.Min, selected.Max);
     }
 
     void ResetTune(TuneParam selected, bool all)
@@ -100,13 +125,13 @@ public sealed partial class LookGame
 
     void DrawTuneOverlay()
     {
-        const int textScale = 2;
+        const int textScale = TuneOverlayRowTextScale;
         const int rowHeight = (PixelFont.H + 1) * textScale;
         int paramCount = _tune.All.Count;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        _spriteBatch.Draw(_pixel, new Rectangle(0, 0, 34 * PixelFont.W * textScale + 8, paramCount * rowHeight + 2 * rowHeight + 8), new Color(0, 0, 0, 170));
-        PixelFont.Draw(_spriteBatch, _pixel, $"TICK {_tuneTick}  UP/DN SEL  L/R CHANGE  SHIFT FINE CTRL COARSE", 4, 4, 1, Color.White);
-        PixelFont.Draw(_spriteBatch, _pixel, "R RESET  SHIFT+R ALL  P PRINT  S SHOT  F/T TICK 6/0  ESC", 4, 4 + 9, 1, Color.White);
+        _spriteBatch.Draw(_pixel, new Rectangle(0, 0, TuneOverlayColumns * PixelFont.W * textScale + TuneOverlayBoxPaddingPx, paramCount * rowHeight + TuneOverlayHelpLines * rowHeight + TuneOverlayBoxPaddingPx), new Color(0, 0, 0, TuneOverlayBackdropAlpha));
+        PixelFont.Draw(_spriteBatch, _pixel, $"TICK {_tuneTick}  UP/DN SEL  L/R CHANGE  SHIFT FINE CTRL COARSE", TuneOverlayMarginPx, TuneOverlayMarginPx, 1, Color.White);
+        PixelFont.Draw(_spriteBatch, _pixel, "R RESET  SHIFT+R ALL  P PRINT  S SHOT  F/T TICK 6/0  ESC", TuneOverlayMarginPx, TuneOverlayMarginPx + TuneOverlayHelpLineHeightPx, 1, Color.White);
         for (int i = 0; i < paramCount; i++) DrawTuneRow(i, rowHeight, textScale);
         _spriteBatch.End();
     }
@@ -114,12 +139,12 @@ public sealed partial class LookGame
     void DrawTuneRow(int index, int rowHeight, int textScale)
     {
         var param = _tune.All[index];
-        int y = 4 + 2 * 9 + index * rowHeight;
+        int y = TuneOverlayMarginPx + TuneOverlayHelpLines * TuneOverlayHelpLineHeightPx + index * rowHeight;
         bool isSelected = index == _selectedTuneIndex;
-        if (isSelected) _spriteBatch.Draw(_pixel, new Rectangle(2, y - 2, 34 * PixelFont.W * textScale + 4, rowHeight), new Color(200, 140, 20, 220));
+        if (isSelected) _spriteBatch.Draw(_pixel, new Rectangle(TuneOverlaySelectionInsetPx, y - TuneOverlaySelectionInsetPx, TuneOverlayColumns * PixelFont.W * textScale + 2 * TuneOverlaySelectionInsetPx, rowHeight), _tuneSelectionColour);
         string value = param.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-        string changedMark = Math.Abs(param.Value - param.Default) > 1e-5f ? "*" : " ";
-        string row = (isSelected ? ">" : " ") + param.Name.PadRight(17) + value.PadLeft(7) + changedMark;
-        PixelFont.Draw(_spriteBatch, _pixel, row, 4, y, textScale, isSelected ? Color.White : new Color(230, 230, 200));
+        string changedMark = Math.Abs(param.Value - param.Default) > ChangedValueTolerance ? "*" : " ";
+        string row = (isSelected ? ">" : " ") + param.Name.PadRight(TuneOverlayNameWidth) + value.PadLeft(TuneOverlayValueWidth) + changedMark;
+        PixelFont.Draw(_spriteBatch, _pixel, row, TuneOverlayMarginPx, y, textScale, isSelected ? Color.White : _tuneRowColour);
     }
 }

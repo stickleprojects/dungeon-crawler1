@@ -10,6 +10,37 @@ namespace Game.Client;
 
 public sealed partial class LookGame
 {
+    // ---------------- constants ----------------
+
+    // FPS overlay (internal text drawn at physical resolution).
+    const int FpsTextMinScale = 2;
+    const int FpsTopPaddingPx = 2; // below the top safe inset
+    const int FpsBackdropAlpha = 150; // of 255: dark enough to read white text over any room
+
+    // Jitter trace: the ticks that are recorded, a window that is long enough to see the hero walk and turn.
+    const int TraceFirstTick = 100;
+    const int TraceLastTick = 340;
+
+    // Wall scroll measurement: the best whole-pixel shift is searched within this many px either way, and the compare
+    // skips a border so that the shifted rows still overlap.
+    const int ScrollSearchRangePx = 4;
+    const int ScrollCompareBorderPx = 6;
+
+    // Torch pool measurement: a window of this size around the first torch's flame, on the lit target.
+    const int TorchWindowWidthPx = 72;
+    const int TorchWindowHeightPx = 48;
+    const int TorchWindowHalfWidthPx = TorchWindowWidthPx / 2;
+    const int TorchWindowHalfHeightPx = TorchWindowHeightPx / 2;
+    // The trace torch point: the first torch's tile, 1 unit further in z than its centre (it ignores facing; ROADMAP).
+    const float TraceTorchDepthOffsetUnits = 1f;
+    // A pixel counts as a band edge when its neighbour is brighter or darker by more than 8% in luma.
+    const float EdgeLumaRatio = 1.08f;
+    // Luma weights (the usual 0.3, 0.59, 0.11 of RGB, summing to 1) and a floor of 1 so a black pixel never divides by zero.
+    const float LumaRedWeight = 0.3f;
+    const float LumaGreenWeight = 0.59f;
+    const float LumaBlueWeight = 0.11f;
+    const float LumaFloor = 1f;
+
     FrameStats? _frameStats;
     long _lastFrameTimestamp;
     int _ticksSinceFrame;
@@ -26,7 +57,7 @@ public sealed partial class LookGame
     float _prevEffectiveOy;
     bool _havePrevEffective;
     (float X, float Z)[]? _torchPoints;
-    (float X, float Z)[] TorchPoints => _torchPoints ??= _torches.Select(torch => (torch.TileX + 0.5f, torch.TileZ + 0.5f)).ToArray();
+    (float X, float Z)[] TorchPoints => _torchPoints ??= _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray();
 
     /// <summary>Frame statistics (intent extra log / DC_LOG=1, and the fps overlay): once per second one FRAMES line.</summary>
     void RecordFrame(long drawStart)
@@ -51,12 +82,12 @@ public sealed partial class LookGame
         var heroPos = RenderPos(_world.Hero);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
         var lag = HeroLag();
-        Console.WriteLine($"CAM {_cam.PhysX(_cam.Ox)} {_cam.PhysY(_cam.Oy)} {_cam.PhysX(heroFeet.X)} {_cam.PhysY(heroFeet.Y)} lag {lag.X * _scale:F1} {lag.Y * _scale:F1} t {System.Diagnostics.Stopwatch.GetTimestamp() * 1000 / System.Diagnostics.Stopwatch.Frequency}");
+        Console.WriteLine($"CAM {_cam.PhysX(_cam.Ox)} {_cam.PhysY(_cam.Oy)} {_cam.PhysX(heroFeet.X)} {_cam.PhysY(heroFeet.Y)} lag {lag.X * _scale:F1} {lag.Y * _scale:F1} t {System.Diagnostics.Stopwatch.GetTimestamp() * (long)MsPerSecond / System.Diagnostics.Stopwatch.Frequency}");
     }
 
     void AddFrameSample(long now)
     {
-        double frameMs = (now - _lastFrameTimestamp) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        double frameMs = ElapsedMs(_lastFrameTimestamp, now);
         float cameraDelta = _havePrevEffective ? MathF.Max(MathF.Abs(_cam.EffOx - _prevEffectiveOx), MathF.Abs(_cam.EffOy - _prevEffectiveOy)) : 0f;
         _frameStats!.Add(frameMs, _ticksSinceFrame, cameraDelta, _prevDrawMs);
         if (!_frameStats.Due) return;
@@ -82,7 +113,7 @@ public sealed partial class LookGame
     /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after Options.StressSeconds print the STRESS_SUMMARY line once.</summary>
     void RecordStress(long now)
     {
-        double ticksToMs = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        double ticksToMs = MsPerSecond / System.Diagnostics.Stopwatch.Frequency;
         if (_stressStartTimestamp == 0)
         {
             _stressStartTimestamp = now;
@@ -90,7 +121,7 @@ public sealed partial class LookGame
         }
         else if (!_stressDone)
         {
-            double secondsSinceStart = (now - _stressStartTimestamp) * ticksToMs / 1000.0;
+            double secondsSinceStart = (now - _stressStartTimestamp) * ticksToMs / MsPerSecond;
             if (secondsSinceStart >= Options.StressWarmup) CollectStressSample(now, secondsSinceStart, ticksToMs);
         }
         _stressLastTimestamp = now;
@@ -125,12 +156,13 @@ public sealed partial class LookGame
 
     void DrawFps(int backBufferWidth)
     {
-        int textScale = Math.Max(2, (int)MathF.Round(Options.Density));
+        int textScale = Math.Max(FpsTextMinScale, (int)MathF.Round(Options.Density));
         int textWidth = _fpsText.Length * (PixelFont.W + 1) * textScale;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
         int x = (backBufferWidth - textWidth) / 2;
-        int y = Options.SafeTop + 2;
-        _spriteBatch.Draw(_pixel, new Rectangle(x - textScale, y - textScale, textWidth + 2 * textScale, (PixelFont.H + 2) * textScale), new Color(0, 0, 0, 150));
+        // The backdrop pads the text by one text pixel (textScale px) on every side.
+        int y = Options.SafeTop + FpsTopPaddingPx;
+        _spriteBatch.Draw(_pixel, new Rectangle(x - textScale, y - textScale, textWidth + 2 * textScale, (PixelFont.H + 2) * textScale), new Color(0, 0, 0, FpsBackdropAlpha));
         PixelFont.Draw(_spriteBatch, _pixel, _fpsText, x, y, textScale, Color.White);
         _spriteBatch.End();
     }
@@ -151,9 +183,9 @@ public sealed partial class LookGame
         var heroScreen = _cam.Proj(heroPos.X, 0, heroPos.Z);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
         var lag = HeroLag();
-        if (tick >= 100 && tick <= 340)
+        if (tick >= TraceFirstTick && tick <= TraceLastTick)
             _traceWriter.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_cam.Ox:F0},{_cam.Oy:F0},{heroScreen.X:F2},{heroScreen.Y:F2},{scrollDx},{scrollDy},{torchEdgesMoved},{_cam.PhysX(_cam.Ox):F0},{_cam.PhysY(_cam.Oy):F0},{_cam.PhysX(heroFeet.X):F0},{_cam.PhysY(heroFeet.Y):F0},{lag.X:F3},{lag.Y:F3}");
-        if (tick > 340)
+        if (tick > TraceLastTick)
         {
             _traceWriter.Dispose();
             Exit();
@@ -173,14 +205,14 @@ public sealed partial class LookGame
         if (_prevStrip != null)
         {
             long bestErrors = long.MaxValue;
-            for (int dy = -4; dy <= 4; dy++)
+            for (int dy = -ScrollSearchRangePx; dy <= ScrollSearchRangePx; dy++)
             {
-                for (int dx = -4; dx <= 4; dx++)
+                for (int dx = -ScrollSearchRangePx; dx <= ScrollSearchRangePx; dx++)
                 {
                     long errors = 0;
-                    for (int y = 6; y < stripRows - 6; y++)
+                    for (int y = ScrollCompareBorderPx; y < stripRows - ScrollCompareBorderPx; y++)
                     {
-                        for (int x = 6; x < _internalWidth - 6; x++)
+                        for (int x = ScrollCompareBorderPx; x < _internalWidth - ScrollCompareBorderPx; x++)
                         {
                             if (strip[y * _internalWidth + x] != _prevStrip[(y - dy) * _internalWidth + (x - dx)]) errors++;
                         }
@@ -199,11 +231,11 @@ public sealed partial class LookGame
     /// <summary>Torch-pool pixels: a window on the lit target around the first torch flame, compared with the previous frame.</summary>
     int CountTorchEdgesMoved()
     {
-        var flame = _cam.ProjI(_torches[0].TileX + 0.5f, 1.85f, _torches[0].TileZ + 1f);
-        var window = Rectangle.Intersect(new Rectangle(flame.X - 36, flame.Y - 24, 72, 48), new Rectangle(0, 0, _internalWidth, InternalHeight));
+        var flame = _cam.ProjI(_torches[0].TileX + TileCentreUnits, TorchFlameHeightUnits, _torches[0].TileZ + TraceTorchDepthOffsetUnits);
+        var window = Rectangle.Intersect(new Rectangle(flame.X - TorchWindowHalfWidthPx, flame.Y - TorchWindowHalfHeightPx, TorchWindowWidthPx, TorchWindowHeightPx), new Rectangle(0, 0, _internalWidth, InternalHeight));
         var litPixels = new Color[window.Width * window.Height];
         _lit.GetData(0, window, litPixels, 0, litPixels.Length);
-        // Band edges: pixels whose right or lower neighbour differs by more than 8% in luma; count edge pixels that appear or vanish.
+        // Band edges: pixels whose right or lower neighbour differs by more than EdgeLumaRatio in luma; count edge pixels that appear or vanish.
         var edge = new bool[litPixels.Length];
         for (int y = 0; y < window.Height - 1; y++)
         {
@@ -212,7 +244,7 @@ public sealed partial class LookGame
                 float luma = Luma(litPixels[y * window.Width + x]);
                 float lumaRight = Luma(litPixels[y * window.Width + x + 1]);
                 float lumaBelow = Luma(litPixels[(y + 1) * window.Width + x]);
-                edge[y * window.Width + x] = MathF.Max(luma, lumaRight) / MathF.Min(luma, lumaRight) > 1.08f || MathF.Max(luma, lumaBelow) / MathF.Min(luma, lumaBelow) > 1.08f;
+                edge[y * window.Width + x] = MathF.Max(luma, lumaRight) / MathF.Min(luma, lumaRight) > EdgeLumaRatio || MathF.Max(luma, lumaBelow) / MathF.Min(luma, lumaBelow) > EdgeLumaRatio;
             }
         }
         int moved = 0;
@@ -227,5 +259,5 @@ public sealed partial class LookGame
         return moved;
     }
 
-    static float Luma(Color colour) => 0.3f * colour.R + 0.59f * colour.G + 0.11f * colour.B + 1f;
+    static float Luma(Color colour) => LumaRedWeight * colour.R + LumaGreenWeight * colour.G + LumaBlueWeight * colour.B + LumaFloor;
 }
