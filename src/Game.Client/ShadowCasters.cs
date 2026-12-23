@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using Game.Core;
@@ -35,34 +37,22 @@ public static class ShadowCasters
     public static List<Caster> Select(IReadOnlyList<CasterCandidate> all, int heroId, float screenW, float screenH, float marginPx, int max = Max)
     {
         var chosen = new List<Caster>();
-        CasterCandidate? hero = FindHero(all, heroId);
+        CasterCandidate? hero = all.Where(candidate => candidate.Id == heroId).Cast<CasterCandidate?>().FirstOrDefault();
         if (hero.HasValue) chosen.Add(ToCaster(hero.Value));
-        var others = new List<(float DistanceSquared, int Index)>();
-        for (int i = 0; i < all.Count; i++)
-        {
-            var candidate = all[i];
-            if (candidate.Id == heroId) continue;
-            if (IsOffScreen(candidate, screenW, screenH, marginPx)) continue;
-            float dx = candidate.X - (hero?.X ?? candidate.X);
-            float dz = candidate.Z - (hero?.Z ?? candidate.Z);
-            others.Add((dx * dx + dz * dz, i));
-        }
-        others.Sort((a, b) => a.DistanceSquared != b.DistanceSquared ? a.DistanceSquared.CompareTo(b.DistanceSquared) : a.Index.CompareTo(b.Index));
-        foreach (var (_, index) in others)
-        {
-            if (chosen.Count >= max) break;
-            chosen.Add(ToCaster(all[index]));
-        }
+        // OrderBy is stable, so equal distances keep input order.
+        var nearestFirst = all
+            .Where(candidate => candidate.Id != heroId && !IsOffScreen(candidate, screenW, screenH, marginPx))
+            .OrderBy(candidate => DistanceSquared(candidate, hero))
+            .Take(Math.Max(0, max - chosen.Count));
+        foreach (var candidate in nearestFirst) chosen.Add(ToCaster(candidate));
         return chosen;
     }
 
-    static CasterCandidate? FindHero(IReadOnlyList<CasterCandidate> all, int heroId)
+    static float DistanceSquared(CasterCandidate candidate, CasterCandidate? hero)
     {
-        foreach (var candidate in all)
-        {
-            if (candidate.Id == heroId) return candidate;
-        }
-        return null;
+        float dx = candidate.X - (hero?.X ?? candidate.X);
+        float dz = candidate.Z - (hero?.Z ?? candidate.Z);
+        return dx * dx + dz * dz;
     }
 
     static bool IsOffScreen(CasterCandidate candidate, float screenW, float screenH, float marginPx) =>

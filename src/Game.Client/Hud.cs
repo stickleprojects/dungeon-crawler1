@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -172,16 +173,13 @@ public sealed class Hud
     /// <summary>The first living banshee, top right.</summary>
     void DrawEnemyBar(World world, int bw, float density, HudMetrics metrics)
     {
-        foreach (var entity in world.Entities)
-        {
-            if (entity.Kind != EntityKind.Banshee || !entity.IsAlive) continue;
-            var bar = HudLayout.EnemyBar(bw, density, Options.SafeRight, Options.SafeTop);
-            Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, _enemyBarColour);
-            string label = $"{BansheeHpLabel} {entity.Hp}/{entity.MaxHp}";
-            int x = bw - Options.SafeRight - metrics.Pad - TextWidth(label, metrics.FontScale);
-            Text(label, x, LabelY(metrics), metrics.FontScale, Color.White);
-            return;
-        }
+        var entity = world.Entities.FirstOrDefault(e => e.Kind == EntityKind.Banshee && e.IsAlive);
+        if (entity == null) return;
+        var bar = HudLayout.EnemyBar(bw, density, Options.SafeRight, Options.SafeTop);
+        Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, _enemyBarColour);
+        string label = $"{BansheeHpLabel} {entity.Hp}/{entity.MaxHp}";
+        int x = bw - Options.SafeRight - metrics.Pad - TextWidth(label, metrics.FontScale);
+        Text(label, x, LabelY(metrics), metrics.FontScale, Color.White);
     }
 
     /// <summary>The text under a bar: below the bar's top inset, a bar high and half a pad down.</summary>
