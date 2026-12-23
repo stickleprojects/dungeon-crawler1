@@ -1,6 +1,6 @@
 # Milestone 5: stress test report (23 Dec 2026)
 
-Brief (PROMPT.md): 8 moving lights with shadows and 30 enemies on the phone; average and worst frame time over 60 s; if 60 fps is missed, what costs most and what to cut. Details and raw numbers: `DECISIONS.md` ("Milestone 5", "Shadow casters"), `screenshots/m5/`, `screenshots/m6/`.
+Brief (PROMPT.md): 8 moving lights with shadows and 30 enemies on the phone; average and worst frame time over 60 s; if 60 fps is missed, what costs most and what to cut. Details and raw numbers: `docs/archive/DECISIONS-to-2026-12-23.md` ("Milestone 5", "Shadow casters"), `screenshots/m5/`, `screenshots/m6/`.
 
 Device: Galaxy S24 FE. Internal height 176 only (the size played; Kieron limited the scope). Units are world units.
 

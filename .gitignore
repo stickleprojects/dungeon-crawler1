@@ -5,3 +5,5 @@ obj/
 build/
 .idea/
 private/
+__pycache__/
+*.pyc
