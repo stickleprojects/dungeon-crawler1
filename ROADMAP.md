@@ -2,12 +2,9 @@
 
 Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in `DECISIONS.md`. Nothing here is committed to: Kieron decides what goes ahead (23 Dec 2026). Units are world units (1 = one floor tile).
 
-## Now: milestone 5, the stress test
-- Core-level **driver** first: a small layer on the command pattern that issues `MoveTo`, `Attack`, `OpenChest` and `SelectWeapon` by intent ("go to the chest", "attack the nearest enemy", "wait until the banshee is dead"), with conditions read from world state and a tick limit as a safety net. No Core changes. Written test-first. Used for repeatable bots in the stress test.
-- Stress run on the phone: 1 to 8 moving lights with shadows, 0 to 30 enemies, internal heights 176, 264 and 352. Average and worst frame time over 60 s each, thermal readings, what costs most and what to cut if 60 fps is missed.
-- The screen caps at 60 fps, so the frame time cannot show spare capacity by itself: add load until a frame no longer fits in 16.7 ms, and consider a GPU-time reading.
-- Known limits to design around: the shader has 8 lights and 6 shadow-casting characters (30 enemies do not fit the 6), 16 shadow steps per light (24 at most), wall height capped at 4 in the lighting data.
-- Then: fresh reviewer agent, report, go/no-go decision by Kieron.
+## Done: milestone 5, the stress test (23 Dec 2026)
+- Driver, stress mode and phone runs are done; 60 fps holds at height 176 with 8 lights and 30 enemies. Report: `MILESTONE5.md`. Go/no-go is Kieron's decision.
+- Open from it: 264 and 352 runs, trying 16 shadow casters, a boss (own shadow radius row in `ShadowCasters.RadiusOf`; sprite rendered bigger from the 3D model, not an enlarged bitmap; Core reach and hit points).
 
 ## Soon: small fixes after milestone 5
 - Restart button in the HUD, away from the weapon buttons.
