@@ -3,15 +3,10 @@ using Game.Core;
 
 namespace Game.Client;
 
-/// <summary>The fixed scene: the room, and the fixed command list that --screenshot and --tune play on the real Core world (the reference look is judged on it).</summary>
+/// <summary>The command list that --screenshot and --tune play on the real Core world (the reference look is judged on it).</summary>
 public static class FixedScene
 {
     public const int HeroId = 0, ChestId = 1, BansheeId = 2;
-
-    /// <summary>The world from the Tiled map. The scripted runs (screenshots, tuning) pass 1: the reference look and the command list assume one banshee.</summary>
-    public static World CreateWorld(int maxBanshees = int.MaxValue) => new(RoomMap.Current.ToSetup(Seed, maxBanshees));
-
-    const ulong Seed = 7;
 
     /// <summary>Commands to submit when the world is at this tick (before the tick runs).</summary>
     public static IEnumerable<Command> CommandsAt(int tick)
@@ -47,7 +42,7 @@ public static class FixedScene
     static int[] BuildSchedule(out int chestTick)
     {
         var ticks = new int[WalkRoute.Length];
-        var from = RoomMap.Current.HeroStart;
+        var from = new Vec3(5.5f, 0, 4.5f);
         int t = 100;
         for (int i = 0; i < ticks.Length; i++)
         {

@@ -1,0 +1,6 @@
+<Project>
+  <!-- Applies to every project under src/. Package versions for runtime code live here only (the test projects import this file too). -->
+  <PropertyGroup>
+    <SystemIoAbstractionsVersion>23.1.1</SystemIoAbstractionsVersion>
+  </PropertyGroup>
+</Project>

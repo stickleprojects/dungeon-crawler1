@@ -59,10 +59,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly record struct Torch(int TileX, int TileZ, Vector2 FaceDir); // FaceDir: map direction the torch faces
 
     static readonly Torch[] NoTorches = Array.Empty<Torch>();
-    static Torch[] ActiveTorches => Options.StressMode ? NoTorches : Torches;
-
-    /// <summary>The torches placed in the Tiled map (<c>torch</c> objects with a <c>facing</c>).</summary>
-    static readonly Torch[] Torches = RoomMap.Current.Torches.Select(t => new Torch(t.TileX, t.TileZ, new Vector2(t.Dir.X, t.Dir.Z))).ToArray();
+    static Torch[] TorchesOf(LoadedMap map) => map.Objects.Where(o => o.Type == MapObjectTypes.Torch)
+        .Select(o => { var d = o.Facing.Direction(); return new Torch((int)MathF.Floor(o.Pos.X), (int)MathF.Floor(o.Pos.Z), new Vector2(d.X, d.Z)); }).ToArray();
+    readonly LoadedMap _loaded;
+    readonly Torch[] _torches;
+    Torch[] ActiveTorches => Options.StressMode ? NoTorches : _torches;
     // lighting: light = ambient + sum(colour * max(0, n.l) / (1 + Atten * d^2) * shadow), then stepped to Levels
     static readonly Vector3 TorchCol = new(3.2f, 1.6f, 0.65f), FireCol = new(4.0f, 1.7f, 0.5f);
     KeyboardState _kb, _kbPrev;
@@ -71,6 +72,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
         _shotPrefix = shotPrefix; _debugPasses = debugPasses;
+        _loaded = Rooms.Load(Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap));
+        _torches = TorchesOf(_loaded);
         // Screenshots keep the old 1024-wide window (reference images). A live desktop window gets the phone's shape (2340 x 1080
         // = 390 internal px wide at height 176), so it shows the same amount of room as the phone and not a narrower, more zoomed view.
         int winH = TargetH * Math.Max(1, (int)MathF.Round(704f / TargetH));

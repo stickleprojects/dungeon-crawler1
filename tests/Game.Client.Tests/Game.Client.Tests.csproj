@@ -9,6 +9,8 @@
     <IncludeTestAssembly>true</IncludeTestAssembly>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
+    <PackageReference Include="System.IO.Abstractions.TestingHelpers" Version="$(SystemIoAbstractionsVersion)" />
     <!-- Game.Client is a source folder linked into the Desktop and Android projects, not a library. The pure input logic
          (no MonoGame types) is linked here so it can be tested without a graphics device. -->
     <Compile Include="..\..\src\Game.Client\PlayInput.cs" Link="PlayInput.cs" />
@@ -17,9 +19,10 @@
     <Compile Include="..\..\src\Game.Client\HudLayout.cs" Link="HudLayout.cs" />
     <Compile Include="..\..\src\Game.Client\FrameStats.cs" Link="FrameStats.cs" />
     <Compile Include="..\..\src\Game.Client\Stress.cs" Link="Stress.cs" />
+    <Compile Include="..\..\src\Game.Client\Rooms.cs" Link="Rooms.cs" />
+    <EmbeddedResource Include="..\..\assets\tiled\*.tmj;..\..\assets\tiled\*.tsx" LogicalName="tiled/%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Game.Client\ShadowCasters.cs" Link="ShadowCasters.cs" />
-    <Compile Include="..\..\src\Game.Client\RoomMap.cs" Link="RoomMap.cs" />
-    <EmbeddedResource Include="..\..\assets\tiled\sample-room.tmj" LogicalName="sample-room.tmj" />
+    <EmbeddedResource Include="..\..\screenshots\reference-room.hash" LogicalName="reference-room.hash" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
   </ItemGroup>
 </Project>

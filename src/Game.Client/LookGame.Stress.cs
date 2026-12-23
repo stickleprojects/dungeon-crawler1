@@ -19,7 +19,8 @@ public sealed partial class LookGame
     Color[]? _prevStrip;
 
     double _lastDrawMs, _prevDrawMs; float _prevEffOx, _prevEffOy; bool _haveEff;
-    static readonly (float X, float Z)[] TorchPts = Torches.Select(t => (t.TileX + 0.5f, t.TileZ + 0.5f)).ToArray();
+    (float X, float Z)[]? _torchPts;
+    (float X, float Z)[] TorchPts => _torchPts ??= _torches.Select(t => (t.TileX + 0.5f, t.TileZ + 0.5f)).ToArray();
 
     /// <summary>Frame statistics (intent extra log / DC_LOG=1, and the fps overlay): once per second one FRAMES line.</summary>
     void RecordFrame(long drawStart)
@@ -55,7 +56,7 @@ public sealed partial class LookGame
     readonly RunSummary _run = new();
     long _stressStart, _stressLast; bool _stressDone;
     double _tickMsAcc, _sceneMs;
-    string _stressInfo => $"lights={Options.Stress!.Value.Lights} enemies={Options.Stress!.Value.Enemies} height={Options.InternalHeight} load={Options.StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_world.Entities.Count(e => e.IsAlive)} warmup={Options.StressWarmup.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+    string _stressInfo => $"lights={Options.Stress!.Value.Lights} enemies={Options.Stress!.Value.Enemies} height={Options.InternalHeight} load={Options.StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_world.Entities.Count(e => e.IsAlive)} {StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room)} warmup={Options.StressWarmup.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
 
     /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after Options.StressSeconds print the STRESS_SUMMARY line once.</summary>
     void RecordStress(long now)
@@ -80,7 +81,7 @@ public sealed partial class LookGame
         _stressLast = now; _tickMsAcc = 0;
     }
 
-    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp) : FixedScene.CreateWorld(UseFixedScene ? 1 : int.MaxValue);
+    World NewWorld() => Options.Stress is { } sp ? StressWorld.Create(sp) : new World(_loaded.ToSetup(Rooms.Seed));
     readonly StressBot _bot = new();
 
     void AddStressLights(List<Vector3> pos, List<Vector3> col, float tickF)
@@ -135,7 +136,7 @@ public sealed partial class LookGame
         }
         _prevStrip = strip;
         // torch-pool pixels: a window on the lit target around the first torch flame, compared with the previous frame
-        var tp = ProjI(Torches[0].TileX + 0.5f, 1.85f, Torches[0].TileZ + 1f);
+        var tp = ProjI(_torches[0].TileX + 0.5f, 1.85f, _torches[0].TileZ + 1f);
         var win = Rectangle.Intersect(new Rectangle(tp.X - 36, tp.Y - 24, 72, 48), new Rectangle(0, 0, _w, TargetH));
         var lit = new Color[win.Width * win.Height];
         _lit.GetData(0, win, lit, 0, lit.Length);
