@@ -89,8 +89,8 @@ internal sealed class MapBuilder
             var t = Tiles[id];
             var tile = new XElement("tile", new XAttribute("id", id), new XAttribute("type", t.Name));
             var props = new List<XElement>();
-            if (t.Height is { } h) props.Add(new XElement("property", new XAttribute("name", "height"), new XAttribute("type", "float"), new XAttribute("value", h.ToString(System.Globalization.CultureInfo.InvariantCulture))));
-            if (t.Facing is { } f) props.Add(new XElement("property", new XAttribute("name", "facing"), new XAttribute("type", "string"), new XAttribute("value", f)));
+            if (t.Height.HasValue) props.Add(new XElement("property", new XAttribute("name", "height"), new XAttribute("type", "float"), new XAttribute("value", t.Height.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+            if (t.Facing != null) props.Add(new XElement("property", new XAttribute("name", "facing"), new XAttribute("type", "string"), new XAttribute("value", t.Facing)));
             if (props.Count > 0) tile.Add(new XElement("properties", props));
             set.Add(tile);
         }

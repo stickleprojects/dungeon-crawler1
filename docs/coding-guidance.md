@@ -29,7 +29,7 @@ Drawn from Kieron's review of PR #10 (23 Dec 2026), the project rules in `CLAUDE
 
 ## 4. Readability
 
-- **Do not unwrap with property patterns.** `if (x is not { } y) throw ...` and `x is { } y ? ... : ...` are hard to read. Prefer, in this order: a helper that returns a plain value or throws (`FindLayer(...)`), `??` and `?? throw`, `TryGet...` with `out`, or an explicit null check. Kieron called this form "awful" in the loader review. The existing uses in `src` and `tests` are to be rewritten in a tidy-up change.
+- **Do not unwrap with property patterns.** `if (x is not { } y) throw ...` and `x is { } y ? ... : ...` are hard to read. Prefer, in this order: a helper that returns a plain value or throws (`FindLayer(...)`), `??` and `?? throw`, `TryGet...` with `out`, or an explicit null check. Kieron called this form "awful" in the loader review.
 - **Short and flat.** A guard clause that exits early beats nested ifs. A line that needs a comment to be understood needs rewriting.
 - **Comments say why, not what.** Name the unit (units, not feet or metres; 1 world unit = one floor tile), the source of a number and what breaks if it changes.
 

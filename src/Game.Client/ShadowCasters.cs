@@ -34,7 +34,7 @@ public static class ShadowCasters
         var res = new List<Caster>();
         CasterCandidate? hero = null;
         foreach (var c in all) if (c.Id == heroId) { hero = c; break; }
-        if (hero is { } h) res.Add(ToCaster(h));
+        if (hero.HasValue) res.Add(ToCaster(hero.Value));
         var others = new List<(float d, int i)>();
         for (int i = 0; i < all.Count; i++)
         {

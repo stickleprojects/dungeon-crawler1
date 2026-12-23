@@ -152,9 +152,10 @@ public sealed class PlayInput
     void Down(int tick, int x, int y, ref WeaponKind weapon, List<Command> cmds)
     {
         _x = x; _y = y; _downTick = tick; Aiming = false;
-        if (_buttonAt(x, y) is { } w)
+        var button = _buttonAt(x, y);
+        if (button.HasValue)
         {
-            weapon = w; cmds.Add(new SelectWeapon(w)); _mode = Mode.Consumed; return;
+            weapon = button.Value; cmds.Add(new SelectWeapon(button.Value)); _mode = Mode.Consumed; return;
         }
         _downPick = _pick(x, y);
         if (_downPick.Kind == PickKind.Chest) { cmds.Add(new OpenChest(_downPick.Id)); _mode = Mode.ChestOrEnemyDone; return; }

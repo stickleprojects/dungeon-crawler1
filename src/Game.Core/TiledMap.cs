@@ -167,15 +167,16 @@ public static class TiledMap
         }
 
         var placed = new List<MapObject>();
-        if (objectsLayer is { } layer)
+        if (objectsLayer.HasValue)
         {
             int n = 0;
-            foreach (var o in layer.GetProperty("objects").EnumerateArray())
+            foreach (var o in objectsLayer.Value.GetProperty("objects").EnumerateArray())
             {
                 string at = $"objects[{n++}]";
                 int gid = o.TryGetProperty("gid", out var g) ? (int)(g.GetUInt32() & GidMask) : 0;
                 tiles.TryGetValue(gid, out var info);
-                string type = o.TryGetProperty("type", out var tp) && tp.GetString() is { Length: > 0 } s ? s : info?.Type ?? "";
+                string typeField = o.TryGetProperty("type", out var tp) ? tp.GetString() ?? "" : "";
+                string type = typeField.Length > 0 ? typeField : info?.Type ?? "";
                 if (type.Length == 0) throw new MapFormatException(at + ".type", "object has no type (no type field, and its tile has none)");
                 if (!MapObjectTypes.All.Contains(type)) throw new MapFormatException(at + ".type", $"unknown object type '{type}' (expected one of {string.Join(", ", MapObjectTypes.All)})");
                 var facing = info?.Facing ?? Facing.South;   // the tile's default; an object's own property overrides it

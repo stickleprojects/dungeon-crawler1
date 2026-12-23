@@ -32,8 +32,8 @@ public sealed class World
         Map = setup.Map;
         _rng = new Rng(setup.Seed);
         _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = TypeTables.Entity(EntityKind.Hero).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Hero).MaxHp });
-        if (setup.Chest is { } c)
-            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = c, Hp = TypeTables.Entity(EntityKind.Chest).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Chest).MaxHp });
+        if (setup.Chest.HasValue)
+            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = setup.Chest.Value, Hp = TypeTables.Entity(EntityKind.Chest).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Chest).MaxHp });
         foreach (var b in setup.Banshees)
             _entities.Add(new Entity
             {
@@ -96,9 +96,9 @@ public sealed class World
     CommandResult SubmitAttack(Attack at)
     {
         if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
-        if (at.TargetId is { } id)
+        if (at.TargetId.HasValue)
         {
-            var t = Find(id);
+            var t = Find(at.TargetId.Value);
             if (t is null || t.Kind != EntityKind.Banshee) return CommandResult.Reject("not an enemy");
             if (!t.IsAlive) return CommandResult.Reject("already dead");
             if (!InAttackRange(t.Pos) && !CanReach(t.Pos)) return CommandResult.Reject("no path");

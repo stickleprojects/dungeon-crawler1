@@ -147,7 +147,7 @@ public sealed partial class LookGame
         var map = _world.Map;
         var (fx, fz, _) = Iso.ToWorldVisible(ix, iy, _cam.Ox, _cam.Oy, _ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
         var hit = HitTester.Pick(_boxes, ix, iy, HudLayout.MinHitDp * Options.Density / vm.Scale);
-        return hit is { } h ? new PickResult(h.Kind, h.Id, fx, fz) : new PickResult(PickKind.Floor, -1, fx, fz);
+        return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, fx, fz) : new PickResult(PickKind.Floor, -1, fx, fz);
     }
 
     /// <summary>Hit boxes in internal pixels for the living banshees and the closed chest, from the scene as just built.</summary>
@@ -187,7 +187,7 @@ public sealed partial class LookGame
     void RunScript()
     {
         int t = ShotClock;
-        if (_scriptUpTick == t && _scriptPx is { } up) { Feed(PointerPhase.Up, up.X, up.Y); _scriptUpTick = -1; }
+        if (_scriptUpTick == t && _scriptPx.HasValue) { Feed(PointerPhase.Up, _scriptPx.Value.X, _scriptPx.Value.Y); _scriptUpTick = -1; }
         foreach (var (tick, action, target) in _script)
         {
             if (tick != t) continue;
@@ -268,8 +268,9 @@ public sealed partial class LookGame
     void DrawAim()
     {
         var pick = _input.AimPick;
-        Vec3 target = pick.Kind == PickKind.Enemy && _world.Entities.FirstOrDefault(e => e.Id == pick.Id) is { } en
-            ? new Vec3(en.Pos.X, en.Pos.Y + GameConfig.BansheeAimHeight, en.Pos.Z)
+        Entity? enemy = pick.Kind == PickKind.Enemy ? _world.Entities.FirstOrDefault(e => e.Id == pick.Id) : null;
+        Vec3 target = enemy != null
+            ? new Vec3(enemy.Pos.X, enemy.Pos.Y + GameConfig.BansheeAimHeight, enemy.Pos.Z)
             : new Vec3(pick.X, 0f, pick.Z);
         var res = _world.PreviewFireball(target);
         var h = _world.Hero.Pos;

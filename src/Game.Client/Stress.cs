@@ -19,7 +19,7 @@ public readonly record struct StressSpec(int Lights, int Enemies)
     {
         spec = default;
         var p = s?.Split(':');
-        if (p is not { Length: 2 }) return false;
+        if (p == null || p.Length != 2) return false;
         if (!int.TryParse(p[0], NumberStyles.None, CultureInfo.InvariantCulture, out int l)) return false;
         if (!int.TryParse(p[1], NumberStyles.None, CultureInfo.InvariantCulture, out int e)) return false;
         spec = new StressSpec(Math.Min(l, MaxLights), Math.Min(e, MaxEnemies));

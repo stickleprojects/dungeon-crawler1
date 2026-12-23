@@ -68,7 +68,7 @@ public sealed class Camera
         {
             fx += (ex - hx) * bias * _leanW; fz += (ez - hz) * bias * _leanW;
         }
-        if (focusOverride is { } fo) { fx = fo.X; fz = fo.Z; }
+        if (focusOverride.HasValue) { fx = focusOverride.Value.X; fz = focusOverride.Value.Z; }
         if (tau > 0) // trial aid (--cam-tau): the old eased camera, to compare
         {
             if (!_camInit) { _camX = fx; _camZ = fz; }

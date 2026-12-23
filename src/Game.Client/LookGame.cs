@@ -220,7 +220,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             Vec3 other = hero;
             foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { other = e.Pos; break; }
             fx = (hero.X + other.X) / 2; fz = (hero.Z + other.Z) / 2;
-            if (Options.FocusOverride is { } fo) { fx = fo.X; fz = fo.Y; }
+            if (Options.FocusOverride.HasValue) { fx = Options.FocusOverride.Value.X; fz = Options.FocusOverride.Value.Y; }
         }
         else
         {
@@ -230,7 +230,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             bool alive = false; Entity? banshee = null;
             foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { banshee = e; alive = e.IsAlive; break; }
             var q = banshee != null ? RenderPos(banshee) : h;
-            (float, float)? fo = Options.FocusOverride is { } o ? (o.X, o.Y) : null;
+            (float, float)? fo = Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null;
             (fx, fz) = _cam.SmoothFocus(h.X, h.Z, banshee != null, alive, q.X, q.Z, _frameDt, Options.EnemyBias, Options.CamTau, fo);
         }
         _cam.Place(fx, fz, Smooth && !Options.NoSubpixel);
