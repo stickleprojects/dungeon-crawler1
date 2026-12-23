@@ -87,20 +87,6 @@ public class TuneStartSettingsTests
     }
 
     [Fact]
-    public void A_set_entry_overrides_a_file_entry_of_the_same_name_when_applied_in_order()
-    {
-        string name = _any.AnyKnownName();
-        float fromFile = _any.AnyTuneValue();
-        float fromSet = fromFile + 1f; // a different number, whatever the file's was
-        var ordered = TuneStartSettings.OrderedSettings(new[] { new TuneSetting(name, fromFile) }, new[] { new TuneSetting(name, fromSet) });
-
-        var applied = new Dictionary<string, float>();
-        foreach (var setting in ordered) applied[setting.Name] = setting.Value;
-
-        Assert.Equal(fromSet, applied[name]);
-    }
-
-    [Fact]
     public void A_name_in_both_sources_is_not_a_duplicate_and_comes_back_file_first()
     {
         string name = _any.AnyKnownName();
@@ -116,7 +102,10 @@ public class TuneStartSettingsTests
     {
         string name = _any.AnyKnownName();
         float value = _any.AnyTuneValue();
-        var fileSystem = FileSystemWith(TuneStartSettings.TuneLogPath, $"# stamp\n{name}={AnyInput.Text(value)}\n");
+        var fileSystem = FileSystemWith(TuneStartSettings.TuneLogPath, $"""
+            # stamp
+            {name}={AnyInput.Text(value)}
+            """);
 
         Assert.Equal(new[] { new TuneSetting(name, value) }, Load(fileSystem, TuneStartSettings.TuneSetFromLogWord, null));
     }

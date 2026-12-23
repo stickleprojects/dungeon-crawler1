@@ -52,6 +52,7 @@ public class PlayScriptParserTests
     {
         var exception = ParseFails($"{_any.AnyTick()},tap,Banshee");
         Assert.Equal("play-script[0].target", exception.Property);
+        Assert.Contains("Banshee", exception.Reason);
     }
 
     [Fact]
@@ -81,7 +82,9 @@ public class PlayScriptParserTests
     [Fact]
     public void An_entry_index_counts_only_the_entries_that_are_not_empty()
     {
-        Assert.Equal("play-script[1].tick", ParseFails(";;1,tap,chest;; ;x,tap").Property);
+        var exception = ParseFails(";;1,tap,chest;; ;x,tap");
+        Assert.Equal("play-script[1].tick", exception.Property);
+        Assert.Contains("'x'", exception.Reason);
     }
 
     [Fact]
@@ -143,18 +146,22 @@ public class PlayScriptParserTests
     [Fact]
     public void An_entry_with_only_a_tick_throws_naming_the_entry()
     {
-        var exception = ParseFails($"{_any.AnyTick()},tap,chest;{_any.AnyTick()}");
+        string tickOnly = _any.AnyTick().ToString();
+        var exception = ParseFails($"{_any.AnyTick()},tap,chest;{tickOnly}");
         Assert.Equal("play-script[1]", exception.Property);
+        Assert.Contains($"'{tickOnly}'", exception.Reason);
     }
 
     [Theory]
-    [InlineData("x,tap")]
-    [InlineData("1.5,tap")]
-    [InlineData(",tap,chest")]
-    [InlineData("99999999999,tap")]
-    public void A_tick_that_is_not_a_whole_number_throws_naming_the_tick(string entry)
+    [InlineData("x,tap", "x")]
+    [InlineData("1.5,tap", "1.5")]
+    [InlineData(",tap,chest", "")]
+    [InlineData("99999999999,tap", "99999999999")]
+    public void A_tick_that_is_not_a_whole_number_throws_naming_the_tick(string entry, string wrongTick)
     {
-        Assert.Equal("play-script[0].tick", ParseFails(entry).Property);
+        var exception = ParseFails(entry);
+        Assert.Equal("play-script[0].tick", exception.Property);
+        Assert.Contains($"'{wrongTick}'", exception.Reason);
     }
 
     [Fact]
@@ -176,7 +183,9 @@ public class PlayScriptParserTests
     [Fact]
     public void An_empty_action_throws_naming_the_action()
     {
-        Assert.Equal("play-script[0].action", ParseFails($"{_any.AnyTick()},,chest").Property);
+        var exception = ParseFails($"{_any.AnyTick()},,chest");
+        Assert.Equal("play-script[0].action", exception.Property);
+        Assert.Contains("unknown action ''", exception.Reason);
     }
 
     [Fact]
@@ -188,29 +197,45 @@ public class PlayScriptParserTests
     }
 
     [Theory]
-    [InlineData("btn:shield")]
-    [InlineData("btn:")]
-    [InlineData("btn:Sword")]
-    public void A_button_that_is_not_sword_or_fire_throws_naming_the_target_where_it_used_to_be_the_fire_button(string target)
+    [InlineData("btn:shield", "shield")]
+    [InlineData("btn:", "")]
+    [InlineData("btn:Sword", "Sword")]
+    public void A_button_that_is_not_sword_or_fire_throws_naming_the_target_where_it_used_to_be_the_fire_button(string target, string wrongButton)
     {
-        Assert.Equal("play-script[0].target", ParseFails($"{_any.AnyTick()},tap,{target}").Property);
+        var exception = ParseFails($"{_any.AnyTick()},tap,{target}");
+        Assert.Equal("play-script[0].target", exception.Property);
+        Assert.Contains($"'{wrongButton}'", exception.Reason);
     }
 
     [Theory]
-    [InlineData("floor@")]
-    [InlineData("floor@1")]
-    [InlineData("floor@1,2,3")]
-    [InlineData("floor@a,2")]
-    [InlineData("floor@1,b")]
-    [InlineData("floor@1,")]
-    public void A_floor_target_without_exactly_two_numbers_throws_naming_the_target(string target)
+    [InlineData("floor@", "floor@")]
+    [InlineData("floor@1", "floor@1")]
+    [InlineData("floor@1,2,3", "floor@1,2,3")]
+    [InlineData("floor@a,2", "a")]
+    [InlineData("floor@1,b", "b")]
+    [InlineData("floor@1,", "")]
+    public void A_floor_target_without_exactly_two_numbers_throws_naming_the_target(string target, string wrongText)
     {
-        Assert.Equal("play-script[0].target", ParseFails($"{_any.AnyTick()},tap,{target}").Property);
+        var exception = ParseFails($"{_any.AnyTick()},tap,{target}");
+        Assert.Equal("play-script[0].target", exception.Property);
+        Assert.Contains($"'{wrongText}'", exception.Reason);
     }
 
     [Fact]
     public void The_failing_entry_is_named_by_its_position_in_the_script()
     {
-        Assert.Equal("play-script[2].action", ParseFails("1,tap,chest;2,up;3,poke").Property);
+        var exception = ParseFails("1,tap,chest;2,up;3,poke");
+        Assert.Equal("play-script[2].action", exception.Property);
+        Assert.Contains("poke", exception.Reason);
+    }
+
+    [Fact]
+    public void The_target_property_of_a_step_is_the_one_a_target_that_fails_to_parse_reports()
+    {
+        // Run-time errors (target not found) build the Property through this method; it must name the same place as a parse error does.
+        int stepIndex = _any.AnyTick();
+        string script = string.Concat(Enumerable.Repeat("1,tap,chest;", stepIndex)) + "1,tap,dragon";
+
+        Assert.Equal(PlayScriptParser.TargetProperty(stepIndex), ParseFails(script).Property);
     }
 }

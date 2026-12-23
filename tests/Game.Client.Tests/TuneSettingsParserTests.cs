@@ -12,6 +12,8 @@ public class TuneSettingsParserTests
     const string SetSource = "tune-set";
     const string ValuesSource = "tune-values";
     const string ValuesPath = "values.txt";
+    /// <summary>An empty name or value is quoted in the reason as two quote marks.</summary>
+    const string EmptyTextInQuotes = "''";
 
     readonly AnyInput _any;
 
@@ -107,7 +109,9 @@ public class TuneSettingsParserTests
     [Fact]
     public void The_word_file_inside_a_list_is_an_entry_without_equals()
     {
-        Assert.Equal("tune-set[0]", ParseFails($"file,{_any.AnyKnownName()}=1").Property);
+        var exception = ParseFails($"file,{_any.AnyKnownName()}=1");
+        Assert.Equal("tune-set[0]", exception.Property);
+        Assert.Contains("file", exception.Reason);
     }
 
     [Fact]
@@ -122,13 +126,18 @@ public class TuneSettingsParserTests
     [Fact]
     public void A_name_in_the_wrong_case_is_unknown()
     {
-        Assert.Equal("tune-set[0].name", ParseFails($"{_any.AnyKnownName().ToUpperInvariant()}=1").Property);
+        string wrongCase = _any.AnyKnownName().ToUpperInvariant();
+        var exception = ParseFails($"{wrongCase}=1");
+        Assert.Equal("tune-set[0].name", exception.Property);
+        Assert.Contains(wrongCase, exception.Reason);
     }
 
     [Fact]
     public void An_empty_name_is_unknown()
     {
-        Assert.Equal("tune-set[0].name", ParseFails("=1").Property);
+        var exception = ParseFails("=1");
+        Assert.Equal("tune-set[0].name", exception.Property);
+        Assert.Contains(EmptyTextInQuotes, exception.Reason);
     }
 
     [Fact]
@@ -151,25 +160,33 @@ public class TuneSettingsParserTests
     [Fact]
     public void An_empty_value_throws_naming_the_value_part_of_the_entry()
     {
-        Assert.Equal("tune-set[0].value", ParseFails($"{_any.AnyKnownName()}=").Property);
+        var exception = ParseFails($"{_any.AnyKnownName()}=");
+        Assert.Equal("tune-set[0].value", exception.Property);
+        Assert.Contains(EmptyTextInQuotes, exception.Reason);
     }
 
     [Fact]
     public void A_space_after_equals_leaves_the_value_empty_and_throws_where_float_Parse_used_to_trim_it()
     {
-        Assert.Equal("tune-set[0].value", ParseFails($"{_any.AnyKnownName()}= 0.3").Property);
+        var exception = ParseFails($"{_any.AnyKnownName()}= 0.3");
+        Assert.Equal("tune-set[0].value", exception.Property);
+        Assert.Contains(EmptyTextInQuotes, exception.Reason);
     }
 
     [Fact]
     public void Entries_are_counted_after_empty_ones_are_dropped()
     {
-        Assert.Equal("tune-set[0].name", ParseFails(",, ,nosuch=1").Property);
+        var exception = ParseFails(",, ,nosuch=1");
+        Assert.Equal("tune-set[0].name", exception.Property);
+        Assert.Contains("nosuch", exception.Reason);
     }
 
     [Fact]
     public void The_property_starts_with_the_source_the_text_came_from()
     {
-        Assert.Equal("tune-values[0].value", ParseFails($"{_any.AnyKnownName()}=x", ValuesSource).Property);
+        var exception = ParseFails($"{_any.AnyKnownName()}=x", ValuesSource);
+        Assert.Equal("tune-values[0].value", exception.Property);
+        Assert.Contains("x", exception.Reason);
     }
 
     // ---- values file ----
@@ -203,7 +220,13 @@ public class TuneSettingsParserTests
     {
         string name = _any.AnyKnownName();
         float value = _any.AnyTuneValue();
-        var fileSystem = FileWith($"{Entry(name, value)}\n\n   \n# trailing note\n   # indented note\n");
+        var fileSystem = FileWith($"""
+            {Entry(name, value)}
+
+               
+            # trailing note
+               # indented note
+            """);
 
         Assert.Equal(new[] { new TuneSetting(name, value) }, Read(fileSystem));
     }
@@ -213,7 +236,10 @@ public class TuneSettingsParserTests
     {
         // Only the last values line counts, so an older line may hold anything.
         string name = _any.AnyKnownName();
-        var fileSystem = FileWith($"{_any.AnyUnknownName()}=1\n{name}=2\n");
+        var fileSystem = FileWith($"""
+            {_any.AnyUnknownName()}=1
+            {name}=2
+            """);
 
         Assert.Equal(new[] { new TuneSetting(name, 2f) }, Read(fileSystem));
     }
@@ -238,13 +264,19 @@ public class TuneSettingsParserTests
     [Fact]
     public void A_missing_tune_log_reached_through_tune_set_throws_with_tune_set_as_the_property()
     {
-        Assert.Equal("tune-set", ReadFails(new MockFileSystem(), "tools/tune/tune-values.txt", SetSource).Property);
+        const string LogPath = "tools/tune/tune-values.txt";
+        var exception = ReadFails(new MockFileSystem(), LogPath, SetSource);
+        Assert.Equal("tune-set", exception.Property);
+        Assert.Contains(LogPath, exception.Reason);
     }
 
     [Fact]
     public void A_file_of_only_comments_has_no_values_line_and_throws()
     {
-        var exception = ReadFails(FileWith("# notes only\n# nothing to apply\n"), ValuesPath, ValuesSource);
+        var exception = ReadFails(FileWith("""
+            # notes only
+            # nothing to apply
+            """), ValuesPath, ValuesSource);
         Assert.Equal("tune-values", exception.Property);
         Assert.Contains("no values line", exception.Reason);
     }
@@ -252,31 +284,42 @@ public class TuneSettingsParserTests
     [Fact]
     public void An_empty_file_has_no_values_line_and_throws()
     {
-        Assert.Equal("tune-values", ReadFails(FileWith(""), ValuesPath, ValuesSource).Property);
+        var exception = ReadFails(FileWith(""), ValuesPath, ValuesSource);
+        Assert.Equal("tune-values", exception.Property);
+        Assert.Contains("no values line", exception.Reason);
     }
 
     [Fact]
     public void A_pair_without_equals_on_the_values_line_throws_where_the_old_reader_dropped_it()
     {
-        Assert.Equal("tune-values[1]", ReadFails(FileWith($"{_any.AnyKnownName()}=1 stray"), ValuesPath, ValuesSource).Property);
+        var exception = ReadFails(FileWith($"{_any.AnyKnownName()}=1 stray"), ValuesPath, ValuesSource);
+        Assert.Equal("tune-values[1]", exception.Property);
+        Assert.Contains("stray", exception.Reason);
     }
 
     [Fact]
     public void An_unknown_name_on_the_values_line_throws_naming_the_name()
     {
-        Assert.Equal("tune-values[0].name", ReadFails(FileWith($"{_any.AnyUnknownName()}=1"), ValuesPath, ValuesSource).Property);
+        string unknown = _any.AnyUnknownName();
+        var exception = ReadFails(FileWith($"{unknown}=1"), ValuesPath, ValuesSource);
+        Assert.Equal("tune-values[0].name", exception.Property);
+        Assert.Contains(unknown, exception.Reason);
     }
 
     [Fact]
     public void A_name_twice_on_the_values_line_throws_where_the_last_used_to_win()
     {
         string name = _any.AnyKnownName();
-        Assert.Equal("tune-values[1].name", ReadFails(FileWith($"{name}=1,{name}=2"), ValuesPath, ValuesSource).Property);
+        var exception = ReadFails(FileWith($"{name}=1,{name}=2"), ValuesPath, ValuesSource);
+        Assert.Equal("tune-values[1].name", exception.Property);
+        Assert.Contains(name, exception.Reason);
     }
 
     [Fact]
     public void A_bad_entry_in_the_tune_log_is_blamed_on_tune_set()
     {
-        Assert.Equal("tune-set[0].value", ReadFails(FileWith($"{_any.AnyKnownName()}=x"), ValuesPath, SetSource).Property);
+        var exception = ReadFails(FileWith($"{_any.AnyKnownName()}=x"), ValuesPath, SetSource);
+        Assert.Equal("tune-set[0].value", exception.Property);
+        Assert.Contains("x", exception.Reason);
     }
 }
