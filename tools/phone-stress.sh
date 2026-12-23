@@ -5,7 +5,7 @@
 #   subset : all three heights at 8 lights / 30 enemies, plus lights {1,8} x enemies {0,30} at 176 and 352 (load 1)  = 11 runs
 #   probe  : spare-capacity sweep: load {1,2,4,8} at 176/8/30 and 352/8/30 (and 352/1/0), see the log of what fits in 16.7 ms
 #   one "H L E LOAD" : a single run (any mix of modes can be given: they run in order)
-# Env: DUR=60 (measured seconds) WARM=5 (warm-up seconds, not measured) COOL_C=34.0 (wait until battery <= this, deg C)
+# Env: KEEP_AWAKE=1 (do not restore stay_on_while_plugged_in on exit, so the phone does not lock between invocations; restore it yourself at the very end), LOADADD=1 (draw the extra load passes additively so none can be discarded), DUR=60 (measured seconds) WARM=5 (warm-up seconds, not measured) COOL_C=34.0 (wait until battery <= this, deg C)
 #      COOL_MAX=300 (longest wait per run, s) OUT=screenshots/m5 (csv, raw logs)
 # Needs the phone awake and unlocked: it checks before every run and stops otherwise (it never unlocks the phone).
 # While it runs it sets stay_on_while_plugged_in so the screen does not time out mid-matrix, and restores the old value on exit.
@@ -29,7 +29,7 @@ batt_c() { $A shell dumpsys battery | grep -m1 "temperature:" | tr -dc '0-9' | a
 therm() { $A shell dumpsys thermalservice | grep -m1 'Thermal Status' | tr -dc '0-9'; }
 
 OLDSTAY=$($A shell settings get global stay_on_while_plugged_in | tr -d '\r')
-restore() { $A shell settings put global stay_on_while_plugged_in "${OLDSTAY:-0}" >/dev/null 2>&1; $A shell am force-stop $PKG; }
+restore() { [ -n "${KEEP_AWAKE:-}" ] || $A shell settings put global stay_on_while_plugged_in "${OLDSTAY:-0}" >/dev/null 2>&1; $A shell am force-stop $PKG; }
 trap restore EXIT
 $A shell settings put global stay_on_while_plugged_in 7 >/dev/null
 awake_unlocked || { echo "STOP: device asleep or locked"; exit 2; }
@@ -46,7 +46,7 @@ run_one() {   # height lights enemies load
   while [ "$(awk -v t="$t" -v c="$COOL_C" 'BEGIN{print (t>c)?1:0}')" = 1 ] && [ $waited -lt "$COOL_MAX" ]; do sleep 10; waited=$((waited+10)); t=$(batt_c); done
   local b0 t0; b0=$(batt_c); t0=$(therm)
   $A logcat -c
-  $A shell am start -n $ACT --es log 1 --es stress "$L:$E" --es height "$H" --es load "$LD" --es stressdur "$DUR" --es stresswarm "$WARM" >/dev/null
+  $A shell am start -n $ACT --es log 1 --es stress "$L:$E" --es height "$H" --es load "$LD" ${LOADADD:+--es loadadd 1} --es stressdur "$DUR" --es stresswarm "$WARM" >/dev/null
   local deadline=$(( $(date +%s) + DUR + WARM + 60 )) bmax=$b0 tmax=$t0 line=""
   while [ "$(date +%s)" -lt "$deadline" ]; do
     sleep 10

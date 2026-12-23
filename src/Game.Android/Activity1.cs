@@ -29,6 +29,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         if (Intent?.GetStringExtra("fps") != null) LookGame.ShowFps = true;
         // Milestone 5 stress run: --es stress 8:30 (lights:enemies); optional --es load N (extra light passes), --es stressdur 60 (seconds measured), --es stresswarm 5.
         if (StressSpec.TryParse(Intent?.GetStringExtra("stress"), out var sp)) LookGame.Stress = sp;
+        LookGame.LoadAdditive = Intent?.GetStringExtra("loadadd") == "1";
         if (int.TryParse(Intent?.GetStringExtra("load"), out int ld)) LookGame.StressLoad = Math.Clamp(ld, 1, 64);
         if (double.TryParse(Intent?.GetStringExtra("stressdur"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sd)) LookGame.StressSeconds = Math.Max(1, sd);
         if (double.TryParse(Intent?.GetStringExtra("stresswarm"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sw)) LookGame.StressWarmup = Math.Max(0, sw);

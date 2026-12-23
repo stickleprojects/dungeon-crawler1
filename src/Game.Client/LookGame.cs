@@ -95,6 +95,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     public static StressSpec? Stress;
     /// <summary>Stress mode: how many times the light pass is drawn (extra load=N, --load N); 1 = normal. Extra passes show how much spare GPU time there is.</summary>
     public static int StressLoad = 1;
+    /// <summary>Stress probe: draw the extra lit passes additively so no pass is fully overdrawn (a driver could drop an opaque pass that is overwritten and never read). The picture saturates; use for timing only.</summary>
+    public static bool LoadAdditive;
     /// <summary>Stress mode: seconds measured (after the warm-up) before the summary line.</summary>
     public static double StressSeconds = 60, StressWarmup = 5;
     static bool StressMode => Stress != null;
@@ -590,7 +592,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         GraphicsDevice.SetRenderTarget(_lit);
         GraphicsDevice.Clear(Color.Black);
         for (int i = 0; i < 4; i++) GraphicsDevice.SamplerStates[i] = SamplerState.PointClamp;
-        GraphicsDevice.BlendState = BlendState.Opaque;
+        GraphicsDevice.BlendState = StressMode && StressLoad > 1 && LoadAdditive ? BlendState.Additive : BlendState.Opaque;
         for (int pass = 0; pass < Math.Max(1, StressMode ? StressLoad : 1); pass++) // extra passes redraw the same picture: spare-capacity probe
         {
             _litFx.CurrentTechnique.Passes[0].Apply();

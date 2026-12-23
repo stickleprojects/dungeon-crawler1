@@ -158,9 +158,9 @@ public class StressLightTests
     }
 
     [Fact]
-    public void Colours_are_bright_enough_to_reach_the_pixels()
+    public void Colours_are_bright_enough_to_register_but_do_not_white_out()
     {
-        for (int i = 0; i < 8; i++) { var (r, g, b) = StressLights.Colour(i); Assert.InRange(r + g + b, 3f, 12f); }
+        for (int i = 0; i < 8; i++) { var (r, g, b) = StressLights.Colour(i); Assert.InRange(r + g + b, 1.5f, 3.2f); } // a torch is 5.45; eight of these together stay near that
     }
 }
 
@@ -193,5 +193,18 @@ public class RunSummaryTests
         string line = s.Compute().Line("lights=4 enemies=10");
         Assert.StartsWith("STRESS_SUMMARY ", line);
         Assert.Contains("frames=1", line); Assert.Contains("avg=16.70", line); Assert.Contains("lights=4", line);
+    }
+}
+
+public class StressChestTests
+{
+    [Fact]
+    public void Stress_world_has_one_chest_on_a_floor_tile_that_no_enemy_shares()
+    {
+        var w = StressWorld.Create(new StressSpec(8, 60));
+        var chests = w.Entities.Where(e => e.Kind == EntityKind.Chest).ToList();
+        Assert.Single(chests);
+        Assert.True(w.Map.IsFloor(chests[0].Pos.TileX, chests[0].Pos.TileZ));
+        Assert.DoesNotContain(w.Entities.Where(e => e.Kind == EntityKind.Banshee), e => e.Pos.TileX == chests[0].Pos.TileX && e.Pos.TileZ == chests[0].Pos.TileZ);
     }
 }

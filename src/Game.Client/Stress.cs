@@ -33,6 +33,8 @@ public static class StressWorld
     public const int Size = 30;
     public static readonly Vec3 HeroStart = new(14.5f, 0f, 14.5f);
     public const ulong Seed = 11;
+    /// <summary>The one chest (Core's WorldSetup takes at most one): 3 tiles north of the hero start, in the enemy ring so it is in view, off the patrol line.</summary>
+    public static readonly Vec3 ChestPos = new(14.5f, 0f, 11.5f);
 
     public static TileMap CreateMap()
     {
@@ -59,7 +61,7 @@ public static class StressWorld
     public static List<Vec3> Spawns(TileMap map, Vec3 hero, int count, ulong seed)
     {
         var rng = new Rng(seed);
-        var used = new HashSet<(int, int)>();
+        var used = new HashSet<(int, int)> { ((int)ChestPos.X, (int)ChestPos.Z) }; // nobody spawns on the chest
         var result = new List<Vec3>();
         float outer = 6.5f;
         int attempts = 0;
@@ -81,7 +83,7 @@ public static class StressWorld
     public static World Create(StressSpec spec)
     {
         var map = CreateMap();
-        var w = new World(new WorldSetup(map, Seed, HeroStart, Spawns(map, HeroStart, spec.Enemies, Seed), null));
+        var w = new World(new WorldSetup(map, Seed, HeroStart, Spawns(map, HeroStart, spec.Enemies, Seed), ChestPos));
         w.Immortal = true;
         return w;
     }
@@ -136,8 +138,8 @@ public static class StressLights
 
     static readonly (float, float, float)[] Cols =
     {
-        (3.0f, 1.8f, 0.8f), (0.9f, 1.8f, 3.0f), (3.0f, 0.9f, 1.6f), (1.2f, 3.0f, 1.2f),
-        (3.0f, 2.4f, 1.0f), (1.8f, 1.2f, 3.0f), (3.0f, 1.2f, 0.6f), (1.2f, 2.6f, 2.6f),
+        (1.05f, 0.63f, 0.28f), (0.32f, 0.63f, 1.05f), (1.05f, 0.32f, 0.56f), (0.42f, 1.05f, 0.42f),
+        (1.05f, 0.84f, 0.35f), (0.63f, 0.42f, 1.05f), (1.05f, 0.42f, 0.21f), (0.42f, 0.91f, 0.91f), // 0.35 x the first stress set: 8 stacked lights whited the hero out; a torch is (3.2, 1.6, 0.65)
     };
     public static (float R, float G, float B) Colour(int index) => Cols[index % Cols.Length];
 }
