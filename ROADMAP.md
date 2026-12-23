@@ -5,7 +5,7 @@ Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in
 Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lights and 30 enemies); report in `docs/performance-s24fe-2026-12-23.md`.
 
 ## Now
-- Nothing in progress; tidy step 2 and the Tiled tileset (`tools/tiled`, `assets/tiled/sample-room.tmj`) are merged. Kieron to open `assets/tiled/` in Tiled and check the sample looks right.
+- Nothing in progress; the build warnings are fixed (Android insets and display size are version-gated), the test packages are set once in `tests/Directory.Build.props`, and tidy step 2 and the Tiled tileset (`tools/tiled`, `assets/tiled/sample-room.tmj`) are merged. Kieron to open `assets/tiled/` in Tiled and check the sample looks right.
 
 ## Next
 - Tidy step 3: entity and item type tables in data (with a `look` id only), a Tiled map loader in Core (reads `.tmj`: `walls` layer heights, `objects` layer spawns, positions divided by 10), equipment slots in the state hash.
@@ -27,5 +27,5 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - **Zoom:** keep 264 and 352 as options (default 176); decide once more graphics exist and tap sizes are tested on the phone.
 - **MonoGame.Extended:** not adopted (flat 2D tilemaps do not fit our lit renderer). Spike only if camera helpers, collision shapes or bitmap fonts become the bottleneck; needs Kieron's approval as a dependency.
 - **Banshee art:** the stand-in ghost is parked.
-- **Tests and pipelines:** no CI yet.
+- **Tests and pipelines:** tests have a 90% line-coverage gate (run locally with `-p:CollectCoverage=true`, see README); no CI runs it yet. Rendering code needs a graphics device and is not measured: decide whether to test it headless.
 - **iOS:** needs a Mac.
