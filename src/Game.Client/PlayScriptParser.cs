@@ -75,6 +75,11 @@ public static class PlayScriptParser
         ("fire", WeaponKind.Fireball),
     };
 
+    /// <summary>The Property of the target of step <paramref name="stepIndex"/> (zero-based, over the non-empty entries), for errors found while the script runs.</summary>
+    public static string TargetProperty(int stepIndex) => $"{StepProperty(stepIndex)}{TargetSuffix}";
+
+    static string StepProperty(int stepIndex) => $"{Option}[{stepIndex}]";
+
     /// <summary>The word the script uses for an action (what the SCRIPT log line prints).</summary>
     public static string WordOf(ScriptAction action) => _actionWords.Single(entry => entry.Action == action).Word;
 
@@ -84,17 +89,18 @@ public static class PlayScriptParser
         var entries = text.Split(StepSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         for (int index = 0; index < entries.Length; index++)
         {
-            steps.Add(ParseStep(entries[index], $"{Option}[{index}]"));
+            steps.Add(ParseStep(entries[index], index));
         }
         return steps;
     }
 
-    static ScriptStep ParseStep(string entry, string property)
+    static ScriptStep ParseStep(string entry, int index)
     {
+        string property = StepProperty(index);
         var parts = entry.Split(PartSeparator, MaxParts);
         if (parts.Length < MinParts) throw new InputFormatException(property, $"'{entry}' needs at least tick,action");
         string targetText = parts.Length > MinParts ? parts[MinParts].Trim() : "";
-        return new ScriptStep(ParseTick(parts[0], property + TickSuffix), ParseAction(parts[1], property + ActionSuffix), ParseTarget(targetText, property + TargetSuffix), targetText);
+        return new ScriptStep(ParseTick(parts[0], property + TickSuffix), ParseAction(parts[1], property + ActionSuffix), ParseTarget(targetText, TargetProperty(index)), targetText);
     }
 
     static int ParseTick(string text, string property)

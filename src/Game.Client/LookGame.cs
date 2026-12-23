@@ -227,7 +227,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     void RejectJitterTraceWithoutTorches()
     {
         bool traceWillRun = Options.JitterTrace != null && !Options.TuneMode;
-        if (traceWillRun && _torches.Length == 0) throw new InputFormatException("jitter-trace", $"map '{_mapFileName}' has no torch for the trace to measure");
+        if (traceWillRun && _torches.Length == 0) throw new InputFormatException(Options.JitterTraceOption, $"map '{_mapFileName}' has no torch for the trace to measure");
     }
 
     /// <summary>One red texel per map tile holding the wall height (0..MaxWallHeightUnits units over 0..255); the light shader samples it for shadows.</summary>

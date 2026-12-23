@@ -357,7 +357,7 @@ public sealed partial class LookGame
     }
 
     static InputFormatException TargetNotFound(int stepIndex, int clock, string reason) =>
-        new($"{PlayScriptParser.Option}[{stepIndex}].target", $"{reason} (at tick {clock})");
+        new(PlayScriptParser.TargetProperty(stepIndex), $"{reason} (at tick {clock})");
 
     /// <summary>The first living banshee, or the first chest (open or not), depending on the kind.</summary>
     Entity? FindScriptTargetEntity(EntityKind kind)

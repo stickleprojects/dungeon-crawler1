@@ -13,6 +13,8 @@ public static class Options
     /// <summary>Internal render height in pixels: the one place the zoom is set (more pixels = more room, smaller upscale).</summary>
     public static int InternalHeight = DefaultInternalHeight;
 
+    /// <summary>The name of the option as typed (--jitter-trace), the Property of errors about it.</summary>
+    public const string JitterTraceOption = "jitter-trace";
     /// <summary>Trial aid (--jitter-trace &lt;csv&gt;, screenshot mode): replay the demo at 60 Hz display frames (two per tick) from tick 100 to 340 and write per-frame camera and scroll measurements.</summary>
     public static string? JitterTrace;
     /// <summary>Trial aid, with --jitter-trace: hold the torch flicker at 1 (to compare band edges with and without it).</summary>
