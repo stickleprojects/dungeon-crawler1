@@ -31,16 +31,26 @@ public sealed class World
     {
         Map = setup.Map;
         _rng = new Rng(setup.Seed);
-        _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = GameConfig.HeroHp, MaxHp = GameConfig.HeroHp });
+        _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = TypeTables.Entity(EntityKind.Hero).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Hero).MaxHp });
         if (setup.Chest is { } c)
-            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = c, Hp = 1, MaxHp = 1 });
+            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = c, Hp = TypeTables.Entity(EntityKind.Chest).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Chest).MaxHp });
         foreach (var b in setup.Banshees)
             _entities.Add(new Entity
             {
                 Id = _entities.Count, Kind = EntityKind.Banshee,
                 Pos = new Vec3(b.X, GameConfig.BansheeFloatHeight, b.Z),
-                Hp = GameConfig.BansheeHp, MaxHp = GameConfig.BansheeHp,
+                Hp = TypeTables.Entity(EntityKind.Banshee).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Banshee).MaxHp,
             });
+    }
+
+    /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
+    public bool Equip(int entityId, EquipSlot slot, int itemId)
+    {
+        var e = Find(entityId);
+        if (e == null) return false;
+        if (itemId != TypeTables.NoItem && TypeTables.Item(itemId)?.Slot != slot) return false;
+        e.Equipment[(int)slot] = itemId;
+        return true;
     }
 
     public List<WorldEvent> DrainEvents()
@@ -374,6 +384,7 @@ public sealed class World
             Mix((ulong)e.Id); Mix((ulong)e.Kind); Mix((ulong)e.Hp); Mix((ulong)e.Cooldown);
             MixF(e.Pos.X); MixF(e.Pos.Y); MixF(e.Pos.Z); MixF(e.Facing);
             Mix((ulong)e.State); Mix((ulong)e.Order); Mix((ulong)(e.OrderTargetId + 1)); Mix((ulong)e.Weapon);
+            foreach (var item in e.Equipment) Mix((ulong)item);
             Mix(e.Opened ? 1UL : 0UL); Mix((ulong)e.PathIndex); Mix((ulong)e.Path.Count);
         }
         foreach (var f in _fireballs) { Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
