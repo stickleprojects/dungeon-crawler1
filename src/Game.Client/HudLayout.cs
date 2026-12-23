@@ -1,4 +1,5 @@
 using System;
+using Game.Core;
 
 namespace Game.Client;
 
@@ -16,7 +17,18 @@ public readonly record struct PxRect(int X, int Y, int W, int H)
 public static class HudLayout
 {
     public const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
-    public const int ButtonCount = 2; // 0 = sword (melee), 1 = fireball
+
+    /// <summary>The weapon of each button, left to right. The one place that says which button is which weapon.</summary>
+    public static readonly WeaponKind[] ButtonWeapons = { WeaponKind.Melee, WeaponKind.Fireball };
+
+    public static int ButtonCount => ButtonWeapons.Length;
+
+    public static int ButtonOf(WeaponKind weapon)
+    {
+        int index = Array.IndexOf(ButtonWeapons, weapon);
+        if (index < 0) throw new ArgumentOutOfRangeException(nameof(weapon), weapon, "no button for this weapon");
+        return index;
+    }
 
     /// <summary>One of the two weapon buttons: centred as a pair, above the bottom inset.</summary>
     public static PxRect ButtonRect(int index, int bw, int bh, float density, int safeBottom)

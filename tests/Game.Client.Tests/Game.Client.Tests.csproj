@@ -17,6 +17,7 @@
     <Compile Include="..\..\src\Game.Client\CameraFollow.cs" Link="CameraFollow.cs" />
     <Compile Include="..\..\src\Game.Client\Camera.cs" Link="Camera.cs" />
     <Compile Include="..\..\src\Game.Client\HudLayout.cs" Link="HudLayout.cs" />
+    <Compile Include="..\..\src\Game.Client\TuneNames.cs" Link="TuneNames.cs" />
     <Compile Include="..\..\src\Game.Client\FrameStats.cs" Link="FrameStats.cs" />
     <Compile Include="..\..\src\Game.Client\Stress.cs" Link="Stress.cs" />
     <Compile Include="..\..\src\Game.Client\Rooms.cs" Link="Rooms.cs" />

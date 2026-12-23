@@ -83,14 +83,15 @@ public sealed class Hud
         // weapon buttons
         for (int i = 0; i < HudLayout.ButtonCount; i++)
         {
-            bool sel = (world.Hero.Weapon == WeaponKind.Melee) == (i == 0);
+            var buttonWeapon = HudLayout.ButtonWeapons[i];
+            bool sel = world.Hero.Weapon == buttonWeapon;
             var r = ToRect(HudLayout.ButtonRect(i, bw, bh, density, Options.SafeBottom));
             _sb.Draw(_pixel, r, new Color(15, 12, 20, 200));
             int bd = Math.Max(2, (int)MathF.Round(2 * density));
             var bc = sel ? new Color(255, 230, 120) : new Color(110, 100, 110);
             _sb.Draw(_pixel, new Rectangle(r.X, r.Y, r.Width, bd), bc); _sb.Draw(_pixel, new Rectangle(r.X, r.Bottom - bd, r.Width, bd), bc);
             _sb.Draw(_pixel, new Rectangle(r.X, r.Y, bd, r.Height), bc); _sb.Draw(_pixel, new Rectangle(r.Right - bd, r.Y, bd, r.Height), bc);
-            if (i == 0) Icon(SwordIcon, r, new Color(215, 225, 240), new Color(160, 100, 50));
+            if (buttonWeapon == WeaponKind.Melee) Icon(SwordIcon, r, new Color(215, 225, 240), new Color(160, 100, 50));
             else Icon(FireballIcon, r, new Color(255, 140, 30), new Color(255, 235, 150));
             if (!sel) _sb.Draw(_pixel, r, new Color(0, 0, 0, 90));
         }
