@@ -26,6 +26,7 @@ sealed class AnyInput
     const int MaxAnyTick = 1000;
     const float MaxAnyMagnitude = 10f;
     const int RoundedDecimals = 3;
+    const float TileCentre = 0.5f;
 
     readonly Random _random;
 
@@ -53,6 +54,17 @@ sealed class AnyInput
 
     /// <summary>A valid, non-negative script tick.</summary>
     public int AnyTick() => _random.Next(MaxAnyTick);
+
+    /// <summary>A seed for a world; any value gives a valid world.</summary>
+    public ulong AnyWorldSeed() => (ulong)_random.Next(1, MaxAnyTick);
+
+    /// <summary>The centre of a random tile of an open room that is <paramref name="size"/> tiles on a side, at least <paramref name="margin"/> tiles from every wall.</summary>
+    public Game.Core.Vec3 AnyFloorPosition(int size, int margin)
+    {
+        int tileX = _random.Next(margin, size - margin);
+        int tileZ = _random.Next(margin, size - margin);
+        return new Game.Core.Vec3(tileX + TileCentre, 0f, tileZ + TileCentre);
+    }
 
     /// <summary>A name that no tune setting has.</summary>
     public string AnyUnknownName() => "unknown_" + _random.Next(MaxAnyTick);

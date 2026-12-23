@@ -135,7 +135,7 @@ public sealed partial class LookGame
 
     void AddTileItems()
     {
-        var map = _world.Map;
+        var map = _session.World.Map;
         for (int z = 0; z < map.Depth; z++)
         {
             for (int x = 0; x < map.Width; x++)
@@ -186,7 +186,7 @@ public sealed partial class LookGame
 
     void AddEntityItems(float fractionalTick)
     {
-        foreach (var entity in _world.Entities)
+        foreach (var entity in _session.World.Entities)
         {
             if (entity.Kind == EntityKind.Chest) AddChestItem(entity);
             else AddCharacterItem(entity, fractionalTick);
@@ -212,7 +212,7 @@ public sealed partial class LookGame
     /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>
     void FadeWallsOverHero()
     {
-        var heroPos = RenderPos(_world.Hero);
+        var heroPos = RenderPos(_session.World.Hero);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
         int bodyHeightPx = (int)BodyHeightPx(Ppu);
         var heroRect = new Rectangle(heroFeet.X - (int)(BodyHalfWidthUnits * Ppu), heroFeet.Y - bodyHeightPx - FadeBoxTopPaddingPx, (int)(BodyWidthUnits * Ppu) + FadeBoxWidthPaddingPx, bodyHeightPx + FadeBoxHeightPaddingPx);
@@ -356,7 +356,7 @@ public sealed partial class LookGame
 
     void AddFireballLights(List<Vector3> positions, List<Vector3> colours)
     {
-        foreach (var fireball in _world.Fireballs)
+        foreach (var fireball in _session.World.Fireballs)
         {
             var fireballPos = fireball.Position;
             positions.Add(ToScene(fireballPos.X, fireballPos.Y, fireballPos.Z));
@@ -367,10 +367,10 @@ public sealed partial class LookGame
     /// <summary>A fading light at each recent impact; a wall impact is moved towards the hero so the light sits in the room.</summary>
     void AddImpactLights(List<Vector3> positions, List<Vector3> colours)
     {
-        var heroPos = _world.Hero.Pos;
-        foreach (var impact in _impacts)
+        var heroPos = _session.World.Hero.Pos;
+        foreach (var impact in _session.Impacts)
         {
-            float age = _world.TickCount + _alpha - impact.Tick;
+            float age = _session.World.TickCount + _alpha - impact.Tick;
             if (age < 0 || age > ImpactLightTicks) continue;
             var lightPos = new Vector3(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
             if (impact.IsWall)
@@ -392,14 +392,14 @@ public sealed partial class LookGame
     List<Caster> SelectShadowCasters()
     {
         var candidates = new List<CasterCandidate>();
-        foreach (var entity in _world.Entities)
+        foreach (var entity in _session.World.Entities)
         {
             if (!entity.IsAlive) continue;
             var renderPos = RenderPos(entity);
             var screen = _cam.Proj(renderPos.X, renderPos.Y, renderPos.Z);
             candidates.Add(new CasterCandidate(entity.Id, entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
         }
-        return ShadowCasters.Select(candidates, _world.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * Ppu);
+        return ShadowCasters.Select(candidates, _session.World.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * Ppu);
     }
 
     void SetLitEffectParameters(Vector3[] lightPositions, Vector3[] lightColours, int lightCount, Vector3[] casterPositions, Vector3[] casterRadii, int casterCount, int torchCount, float flicker)
@@ -408,7 +408,7 @@ public sealed partial class LookGame
         shader["Ppu"].SetValue(Ppu);
         shader["Res"].SetValue(new Vector2(RenderTargetWidth, RenderTargetHeight));
         shader["Origin"].SetValue(new Vector2(_cam.Ox, _cam.Oy));
-        shader["MapSize"].SetValue(new Vector2(_world.Map.Width, _world.Map.Depth));
+        shader["MapSize"].SetValue(new Vector2(_session.World.Map.Width, _session.World.Map.Depth));
         shader["LightPos"].SetValue(lightPositions);
         shader["LightCol"].SetValue(lightColours);
         shader["LightCount"].SetValue((float)lightCount);
@@ -474,7 +474,7 @@ public sealed partial class LookGame
     /// <summary>Each fireball: a short ember trail (positions of the last 6 ticks), then the glowing ball with a flicker.</summary>
     void DrawFireballs(float fractionalTick)
     {
-        foreach (var fireball in _world.Fireballs)
+        foreach (var fireball in _session.World.Fireballs)
         {
             for (int ticksBack = EmberTrailTicks; ticksBack >= 1; ticksBack--) DrawEmberTrailPuff(fireball, ticksBack);
             var ballPos = FireballPositionAt(fireball, fireball.Age + _alpha);
@@ -498,9 +498,9 @@ public sealed partial class LookGame
     /// <summary>Each recent impact: an expanding burst, and for its first moments a short bright flash.</summary>
     void DrawImpactBursts()
     {
-        foreach (var impact in _impacts)
+        foreach (var impact in _session.Impacts)
         {
-            float age = _world.TickCount + _alpha - impact.Tick;
+            float age = _session.World.TickCount + _alpha - impact.Tick;
             if (age < 0 || age > ImpactBurstTicks) continue;
             var screen = _cam.ProjI(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
             int burstSize = (int)((BurstSizeBase + age * BurstSizeGrowthPerTick) * _pixelEffectScale * BurstScale) + BurstSizePaddingPx;

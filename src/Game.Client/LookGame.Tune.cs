@@ -50,11 +50,8 @@ public sealed partial class LookGame
 
     void SetTick(int tick)
     {
-        _world = NewWorld();
         _anim = new Anim(_sheets);
-        _impacts.Clear();
-        _prevPos.Clear();
-        while (_world.TickCount < tick) StepWorld();
+        _session.Rebuild(tick, SubmitCommandsForThisTick);
         _tuneTick = tick;
     }
 

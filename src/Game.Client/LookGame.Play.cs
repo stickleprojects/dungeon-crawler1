@@ -61,9 +61,6 @@ public sealed partial class LookGame
     float _moveMarkX;
     float _moveMarkZ;
     int _moveMarkTick = LongAgoTick;
-    /// <summary>Screenshot clock: world ticks plus the ticks of earlier worlds, so a play script and --ticks keep counting across a restart.</summary>
-    int _clockOffset;
-    int ShotClock => _world.TickCount + _clockOffset;
     int _heroDeadTick = NoTick;
     int _chestOpenedTick = LongAgoTick;
     int _touchId = NoTouchId;
@@ -79,11 +76,8 @@ public sealed partial class LookGame
 
     void RestartPlay()
     {
-        _clockOffset += _world.TickCount;
-        _world = NewWorld();
+        _session.Restart();
         _anim = new Anim(_sheets);
-        _impacts.Clear();
-        _prevPos.Clear();
         _tickAccumulatorSeconds = 0;
         _input = new PlayInput(ButtonAt, Pick);
         _heroDeadTick = NoTick;
@@ -190,7 +184,7 @@ public sealed partial class LookGame
 
     void Feed(PointerPhase phase, int x, int y)
     {
-        if (phase == PointerPhase.Down && HeroDead && _world.TickCount - _heroDeadTick >= GameConfig.TickRate)
+        if (phase == PointerPhase.Down && HeroDead && _session.World.TickCount - _heroDeadTick >= GameConfig.TickRate)
         {
             RestartPlay();
             return;
@@ -203,36 +197,36 @@ public sealed partial class LookGame
         _input.OnPointer(phase, x, y);
     }
 
-    bool HeroDead => !_world.Hero.IsAlive;
-    bool ChestBanner => _world.TickCount - _chestOpenedTick < ChestBannerTicks;
+    bool HeroDead => !_session.World.Hero.IsAlive;
+    bool ChestBanner => _session.World.TickCount - _chestOpenedTick < ChestBannerTicks;
 
     void PlayTick()
     {
         if (Options.StressMode)
         {
-            foreach (var command in _stressBot.Next(_world)) _world.Submit(command);
+            foreach (var command in _stressBot.Next(_session.World)) _session.World.Submit(command);
             return;
         }
         if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
-        foreach (var command in _input.Process(_world.TickCount, _world.Hero.Weapon)) SubmitInputCommand(command);
+        foreach (var command in _input.Process(_session.World.TickCount, _session.World.Hero.Weapon)) SubmitInputCommand(command);
     }
 
     void SubmitInputCommand(Command command)
     {
-        var result = _world.Submit(command);
+        var result = _session.World.Submit(command);
         if (command is MoveTo moveTo && result.Accepted)
         {
             _moveMarkX = moveTo.Target.X;
             _moveMarkZ = moveTo.Target.Z;
-            _moveMarkTick = _world.TickCount;
+            _moveMarkTick = _session.World.TickCount;
         }
-        if (_shotPrefix != null || Options.LogCommands) Console.WriteLine($"CMD t={_world.TickCount} {command} -> {(result.Accepted ? "ok" : "rejected: " + result.Reason)}");
+        if (_shotPrefix != null || Options.LogCommands) Console.WriteLine($"CMD t={_session.World.TickCount} {command} -> {(result.Accepted ? "ok" : "rejected: " + result.Reason)}");
     }
 
     void PlayEvent(WorldEvent worldEvent)
     {
-        if (worldEvent.Kind == EventKind.ChestOpened) _chestOpenedTick = _world.TickCount;
-        if (worldEvent.Kind == EventKind.EntityDied && worldEvent.EntityId == _world.Hero.Id) _heroDeadTick = _world.TickCount;
+        if (worldEvent.Kind == EventKind.ChestOpened) _chestOpenedTick = _session.World.TickCount;
+        if (worldEvent.Kind == EventKind.EntityDied && worldEvent.EntityId == _session.World.Hero.Id) _heroDeadTick = _session.World.TickCount;
     }
 
     // ---------------- picking ----------------
@@ -251,7 +245,7 @@ public sealed partial class LookGame
     {
         var view = View();
         var (internalX, internalY) = view.ToInternal(px, py);
-        var map = _world.Map;
+        var map = _session.World.Map;
         var (floorX, floorZ, _) = Iso.ToWorldVisible(internalX, internalY, _cam.Ox, _cam.Oy, Ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, MaxWallHeightUnits);
         var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * Options.Density / view.Scale);
         return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ) : new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
@@ -262,7 +256,7 @@ public sealed partial class LookGame
     {
         _hitBoxes.Clear();
         float bodyHeight = BodyHeightPx(Ppu);
-        foreach (var entity in _world.Entities)
+        foreach (var entity in _session.World.Entities)
         {
             if (entity.Kind == EntityKind.Banshee && entity.IsAlive)
             {
@@ -283,7 +277,7 @@ public sealed partial class LookGame
 
     void RunScript()
     {
-        int clock = ShotClock;
+        int clock = _session.ShotClock;
         if (_scriptUpTick == clock && _scriptPointerPx.HasValue)
         {
             Feed(PointerPhase.Up, _scriptPointerPx.Value.X, _scriptPointerPx.Value.Y);
@@ -362,7 +356,7 @@ public sealed partial class LookGame
     /// <summary>The first living banshee, or the first chest (open or not), depending on the kind.</summary>
     Entity? FindScriptTargetEntity(EntityKind kind)
     {
-        foreach (var entity in _world.Entities)
+        foreach (var entity in _session.World.Entities)
         {
             bool matches = kind == EntityKind.Banshee ? entity.Kind == EntityKind.Banshee && entity.IsAlive : entity.Kind == kind;
             if (matches) return entity;
@@ -381,7 +375,7 @@ public sealed partial class LookGame
             var colour = _moveMarkColour * (1f - age / MoveMarkTicks);
             DrawFloorRing(_moveMarkX, _moveMarkZ, MoveMarkStartRadiusUnits + MoveMarkGrowthUnits * age / MoveMarkTicks, colour);
         }
-        if (_input.Aiming && _world.Hero.IsAlive) DrawAim();
+        if (_input.Aiming && _session.World.Hero.IsAlive) DrawAim();
         _spriteBatch.End();
     }
 
@@ -402,11 +396,11 @@ public sealed partial class LookGame
     void DrawAim()
     {
         var pick = _input.AimPick;
-        Entity? enemy = pick.Kind == PickKind.Enemy ? _world.Entities.FirstOrDefault(entity => entity.Id == pick.Id) : null;
+        Entity? enemy = pick.Kind == PickKind.Enemy ? _session.World.Entities.FirstOrDefault(entity => entity.Id == pick.Id) : null;
         Vec3 target = enemy != null
             ? new Vec3(enemy.Pos.X, enemy.Pos.Y + GameConfig.BansheeAimHeight, enemy.Pos.Z)
             : new Vec3(pick.X, 0f, pick.Z);
-        var preview = _world.PreviewFireball(target);
+        var preview = _session.World.PreviewFireball(target);
         DrawAimArc(target, preview);
         if (preview.Outcome == FireballOutcome.Landed) DrawLandingRings(preview);
         else DrawWallHitCross(preview);
@@ -415,7 +409,7 @@ public sealed partial class LookGame
     /// <summary>A dotted arc from the launch point to where the fireball ends (a landing or the wall).</summary>
     void DrawAimArc(Vec3 target, FireballResult preview)
     {
-        var heroPos = _world.Hero.Pos;
+        var heroPos = _session.World.Hero.Pos;
         var from = new Vec3(heroPos.X, GameConfig.FireballLaunchHeight, heroPos.Z);
         float distance = heroPos.GroundDistanceTo(target);
         float apex = GameConfig.FireballApex(distance);

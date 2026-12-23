@@ -43,7 +43,7 @@ public sealed partial class LookGame
 
     FrameStats? _frameStats;
     long _lastFrameTimestamp;
-    int _ticksSinceFrame;
+    int _lastStepCount;
     string _fpsText = "";
 
     int _traceFrame;
@@ -70,7 +70,7 @@ public sealed partial class LookGame
         long now = drawStart;
         if (_lastFrameTimestamp != 0) AddFrameSample(now);
         _lastFrameTimestamp = now;
-        _ticksSinceFrame = 0;
+        _lastStepCount = _session.StepCount;
         _prevEffectiveOx = _cam.EffOx;
         _prevEffectiveOy = _cam.EffOy;
         _havePrevEffective = true;
@@ -79,7 +79,7 @@ public sealed partial class LookGame
 
     void LogCamera()
     {
-        var heroPos = RenderPos(_world.Hero);
+        var heroPos = RenderPos(_session.World.Hero);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
         var lag = HeroLag();
         Console.WriteLine($"CAM {_cam.PhysX(_cam.Ox)} {_cam.PhysY(_cam.Oy)} {_cam.PhysX(heroFeet.X)} {_cam.PhysY(heroFeet.Y)} lag {lag.X * _scale:F1} {lag.Y * _scale:F1} t {System.Diagnostics.Stopwatch.GetTimestamp() * (long)MsPerSecond / System.Diagnostics.Stopwatch.Frequency}");
@@ -89,11 +89,11 @@ public sealed partial class LookGame
     {
         double frameMs = ElapsedMs(_lastFrameTimestamp, now);
         float cameraDelta = _havePrevEffective ? MathF.Max(MathF.Abs(_cam.EffOx - _prevEffectiveOx), MathF.Abs(_cam.EffOy - _prevEffectiveOy)) : 0f;
-        _frameStats!.Add(frameMs, _ticksSinceFrame, cameraDelta, _prevDrawMs);
+        _frameStats!.Add(frameMs, _session.StepCount - _lastStepCount, cameraDelta, _prevDrawMs);
         if (!_frameStats.Due) return;
-        var heroPos = _world.Hero.Pos;
+        var heroPos = _session.World.Hero.Pos;
         float nearestTorchDistance = FrameStats.NearestDistance(heroPos.X, heroPos.Z, TorchPoints);
-        string extra = string.Format(CultureInfo.InvariantCulture, "hero ({0:F1},{1:F1}) torchDist {2:F1} fireball {3} shift {4},{5}", heroPos.X, heroPos.Z, nearestTorchDistance, _world.Fireballs.Count > 0 ? 1 : 0, _cam.ShiftX, _cam.ShiftY);
+        string extra = string.Format(CultureInfo.InvariantCulture, "hero ({0:F1},{1:F1}) torchDist {2:F1} fireball {3} shift {4},{5}", heroPos.X, heroPos.Z, nearestTorchDistance, _session.World.Fireballs.Count > 0 ? 1 : 0, _cam.ShiftX, _cam.ShiftY);
         _fpsText = FrameStats.Overlay(_frameStats.AvgMs, _frameStats.WorstMs);
         // TakeLine also resets the window, so it is called even when the line is not printed.
         string line = _frameStats.TakeLine(extra);
@@ -108,7 +108,7 @@ public sealed partial class LookGame
     double _tickMsSinceFrame;
     double _sceneMs;
 
-    string StressInfoText() => $"lights={Options.Stress!.Value.Lights} enemies={Options.Stress!.Value.Enemies} height={Options.InternalHeight} load={Options.StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_world.Entities.Count(entity => entity.IsAlive)} {StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room)} warmup={Options.StressWarmup.ToString(CultureInfo.InvariantCulture)}";
+    string StressInfoText() => $"lights={Options.Stress!.Value.Lights} enemies={Options.Stress!.Value.Enemies} height={Options.InternalHeight} load={Options.StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_session.World.Entities.Count(entity => entity.IsAlive)} {StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room)} warmup={Options.StressWarmup.ToString(CultureInfo.InvariantCulture)}";
 
     /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after Options.StressSeconds print the STRESS_SUMMARY line once.</summary>
     void RecordStress(long now)
@@ -143,7 +143,7 @@ public sealed partial class LookGame
 
     void AddStressLights(List<Vector3> positions, List<Vector3> colours, float fractionalTick)
     {
-        var heroPos = RenderPos(_world.Hero);
+        var heroPos = RenderPos(_session.World.Hero);
         float seconds = fractionalTick * GameConfig.TickSeconds;
         for (int i = 0; i < Options.Stress!.Value.Lights; i++)
         {
@@ -176,10 +176,10 @@ public sealed partial class LookGame
             _traceWriter = new System.IO.StreamWriter(Options.JitterTrace!);
             _traceWriter.WriteLine("frame,tick,alpha,ox,oy,hero_x,hero_y,scroll_dx,scroll_dy,torch_edge_moved_px,origin_phys_x,origin_phys_y,hero_phys_x,hero_phys_y,lag_x_internal,lag_y_internal");
         }
-        int tick = _world.TickCount;
+        int tick = _session.World.TickCount;
         var (scrollDx, scrollDy) = MeasureWallScroll();
         int torchEdgesMoved = CountTorchEdgesMoved();
-        var heroPos = RenderPos(_world.Hero);
+        var heroPos = RenderPos(_session.World.Hero);
         var heroScreen = _cam.Proj(heroPos.X, 0, heroPos.Z);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
         var lag = HeroLag();
