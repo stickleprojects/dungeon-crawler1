@@ -27,3 +27,14 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options in Program.cs)
 
 Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`.
+
+### Coverage
+
+Test package versions (xunit, runner, Test SDK, coverlet) are set once in `tests/Directory.Build.props`. To measure coverage and enforce the 90% line threshold:
+
+```
+dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
+dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
+```
+
+A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Client.Tests` measures only the MonoGame-free client files linked into it (input, camera, HUD layout, stress, shadow casters). The rendering code (`LookGame*`, `Hud`, `Sheets`, `Anim`, and so on) needs a graphics device and is not measured. Test files are excluded. `coverlet.collector` is also installed, for `dotnet test --collect:"XPlat Code Coverage"` (it has no threshold).

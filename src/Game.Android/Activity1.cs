@@ -37,10 +37,20 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         // The back buffer must be the real screen. MonoGame Android keeps the aspect of PreferredBackBuffer (1024x704 on desktop)
         // and fits it to the screen height (1570x1080 on a 2340x1080 phone): the picture then fills 2/3 of the width and the
         // touch positions are scaled into that buffer, so taps land far from what is drawn. Landscape, so long edge is the width.
-        var real = new DisplayMetrics();
-        WindowManager?.DefaultDisplay?.GetRealMetrics(real);
-        if (real.WidthPixels > 0 && real.HeightPixels > 0)
-            Options.WindowSize = new Microsoft.Xna.Framework.Point(Math.Max(real.WidthPixels, real.HeightPixels), Math.Min(real.WidthPixels, real.HeightPixels));
+        int realW = 0, realH = 0;
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            var bounds = WindowManager?.CurrentWindowMetrics.Bounds; // API 30+: GetRealMetrics is obsolete there
+            if (bounds != null) { realW = bounds.Width(); realH = bounds.Height(); }
+        }
+        else
+        {
+            var real = new DisplayMetrics();
+            WindowManager?.DefaultDisplay?.GetRealMetrics(real);
+            realW = real.WidthPixels; realH = real.HeightPixels;
+        }
+        if (realW > 0 && realH > 0)
+            Options.WindowSize = new Microsoft.Xna.Framework.Point(Math.Max(realW, realH), Math.Min(realW, realH));
         var game = new LookGame();
         SetContentView((View)game.Services.GetService(typeof(View))!);
         game.Run();
@@ -50,8 +60,21 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
     public override void OnWindowFocusChanged(bool hasFocus)
     {
         base.OnWindowFocusChanged(hasFocus);
-        var ins = Window?.DecorView?.RootWindowInsets?.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
-        if (ins != null) { Options.SafeLeft = ins.Left; Options.SafeTop = ins.Top; Options.SafeRight = ins.Right; Options.SafeBottom = ins.Bottom; }
+        var rootInsets = Window?.DecorView?.RootWindowInsets;
+        if (rootInsets != null)
+        {
+            if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            {
+                var ins = rootInsets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
+                if (ins != null) { Options.SafeLeft = ins.Left; Options.SafeTop = ins.Top; Options.SafeRight = ins.Right; Options.SafeBottom = ins.Bottom; }
+            }
+            else
+            {
+                // Before API 30 the system window insets already include the bars; the cutout is separate (API 28+).
+                Options.SafeLeft = rootInsets.SystemWindowInsetLeft; Options.SafeTop = rootInsets.SystemWindowInsetTop;
+                Options.SafeRight = rootInsets.SystemWindowInsetRight; Options.SafeBottom = rootInsets.SystemWindowInsetBottom;
+            }
+        }
         if (Options.LogCommands) Console.WriteLine($"INSETS l{Options.SafeLeft} t{Options.SafeTop} r{Options.SafeRight} b{Options.SafeBottom} window {Options.WindowSize}");
     }
 }

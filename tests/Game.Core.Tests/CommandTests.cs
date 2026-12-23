@@ -114,7 +114,7 @@ public class CommandTests
 
         Assert.False(w.Submit(new OpenChest(chest.Id)).Accepted, "a chest opens once");
         Run(w, 30);
-        Assert.Empty(w.DrainEvents().Where(e => e.Kind == EventKind.ChestOpened));
+        Assert.DoesNotContain(w.DrainEvents(), e => e.Kind == EventKind.ChestOpened);
     }
 
     [Fact]
