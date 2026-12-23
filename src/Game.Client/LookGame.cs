@@ -16,14 +16,9 @@ namespace Game.Client;
 /// (no multiple render targets on Android), a light pass shades them, glows are added, and the result is
 /// scaled up by a whole number with point sampling. Reads state from Core; holds no game rules.
 /// </summary>
-public sealed partial class LookGame : Microsoft.Xna.Framework.Game
+public sealed class LookGame : Microsoft.Xna.Framework.Game
 {
     // ---------------- constants ----------------
-
-    const float MaxTexelValue = 255f; // largest value of one 8-bit channel
-    const float RoundHalfUp = 0.5f; // added before the byte cast so the cast rounds half up
-
-    const float TorchFlameHeightUnits = 1.85f; // above the floor; the flame sprite and the jitter trace window sit here
 
     // Seconds per frame when no real frame time applies: the first frame, and the jitter trace (a fixed 60 Hz display).
     const float DefaultFrameSeconds = 1f / 60f;
@@ -36,25 +31,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const float DesktopWindowHeightPx = 704f;
     const int ScreenshotWindowWidthPx = 1024; // the reference images are 1024 wide
     const float PhoneInternalWidthPx = 390f; // 2340 px wide phone / (1080 px high / 176 internal px, rounded down to a whole scale of 6); valid at the default height 176 only
-    const int MinInternalWidthPx = 64; // a window narrower than this still gets a usable target
-
-    // Glow textures are sized for the sprite scale. 40 is the pixels per unit they were designed at.
-    const float EffectReferencePpu = 40f;
-    const int MinFireballGlowSize = 5;
-    const int FireballGlowBaseSize = 28; // px at the reference scale: about 10 px at 22 px characters
-    const int MinBurstGlowSize = 9;
-    const int BurstGlowBaseSize = 25;
-    const float BurstScale = 1.4f; // burst and flash are drawn this much larger than the base size
-    const int MinTrailGlowSize = 3;
-    const int TrailSizeNumerator = 3; // the trail is 3/4 of the fireball; keep the multiply before the divide (integer maths)
-    const int TrailSizeDenominator = 4;
-    const int FlashGlowSize = 33;
-
-    // Glow colour ramps, centre to edge, RGBA bytes. Hand-tuned to the look; changing one changes the screenshots.
-    static readonly Color[] _fireballRamp = { new(255, 250, 210, 255), new(255, 205, 80, 255), new(255, 125, 25, 255), new(190, 45, 10, 255) };
-    static readonly Color[] _fireballTrailRamp = { new(255, 190, 70, 255), new(230, 100, 25, 255), new(140, 40, 10, 255) };
-    static readonly Color[] _flashRamp = { new(255, 255, 235, 255), new(255, 230, 140, 220), new(255, 170, 60, 140) };
-    static readonly Color[] _burstRamp = { new(255, 230, 150, 200), new(255, 160, 50, 120), new(200, 80, 20, 70) };
 
     // Screenshot files: the overlay shot sits beside the tune auto shot.
     const string TuneOverlayShotSuffix = "-overlay";
@@ -64,35 +40,17 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly string? _shotPrefix;
     readonly bool _debugPasses;
     SpriteBatch _spriteBatch = null!;
-    Effect _spriteEffect = null!;
-    Effect _litEffect = null!;
     Sheets _sheets = null!;
-    RenderTarget2D _colour = null!;
-    RenderTarget2D _normal = null!;
-    RenderTarget2D _height = null!;
-    RenderTarget2D _lit = null!;
-    Texture2D _wallHeightTexture = null!;
-    Texture2D _fireball = null!;
-    Texture2D _fireballTrail = null!;
-    Texture2D _flame = null!;
-    Texture2D _burst = null!;
-    Texture2D _flash = null!;
-    Texture2D _pixel = null!;
-    int _internalWidth; // set by CreateTargets
-    int _scale; // whole-number upscale of the internal image, set by CreateTargets
     readonly Camera _cam = new();
     readonly TimeProvider _time = TimeProvider.System;
     readonly StepCadence _cadence;
     FrameRecorder _recorder = null!; // made in LoadContent, once the session exists
     Hud _hud = null!;
+    FramePainter _painter = null!; // made in LoadContent: it needs the graphics device
+    OverlayPainter _overlays = null!;
     DrawListBuilder<Sheet> _drawList = null!; // made in LoadContent, once the session and the anim exist
     PlayController _play = null!; // made in LoadContent, once the session exists
     readonly List<PointerState> _touches = new(); // one frame's touches, reused
-    /// <summary>Pixels per world unit; the sprite JSON sets it, and the camera holds it.</summary>
-    float Ppu => _cam.Ppu;
-    // Scales effects whose size is given in pixels (glows, flames) to the sprite scale; set in LoadContent.
-    float _pixelEffectScale;
-
     WorldSession _session = null!;
     Anim _anim = null!;
     int _shotIndex;
@@ -102,17 +60,12 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     // Sub-pixel camera: in the smooth modes the targets have a 1 px margin on every side; the scene is drawn with the whole-pixel
     // origin as before and Present shifts the picture by the remainder, rounded to whole PHYSICAL pixels (0..scale/2), so every
     // internal pixel stays scale px wide and crisp. Screenshot and tune modes have no margin and no shift.
-    int Margin => Smooth ? 1 : 0;
-    int RenderTargetWidth => _internalWidth + 2 * Margin;
-    int RenderTargetHeight => InternalHeight + 2 * Margin;
     /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
     (float X, float Y) HeroLag()
     {
         var heroPos = RenderPos(_session.World.Hero);
         return _cam.Lag(heroPos.X, heroPos.Z);
     }
-    int _shadowCasterCount;    // casters sent to the shader this frame
-    float _frameSeconds = DefaultFrameSeconds;
 
     static readonly Torch[] NoTorches = Array.Empty<Torch>();
     static Torch[] TorchesOf(LoadedMap map) => map.Objects
@@ -131,11 +84,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly IFileSystem _fileSystem = new FileSystem();
     readonly Torch[] _torches;
     Torch[] ActiveTorches => Options.StressMode ? NoTorches : _torches;
-    // lighting: light = ambient + sum(colour * max(0, n.l) / (1 + Atten * d^2) * shadow), then stepped to Levels
-    // Light colours are linear RGB multipliers where 1 is full white; above 1 they overexpose and the level steps clip them.
-    // Hand-tuned (torches warm orange, fire a little hotter); changing them changes every lit screenshot.
-    static readonly Vector3 _torchLightColour = new(3.2f, 1.6f, 0.65f);
-    static readonly Vector3 _fireLightColour = new(4.0f, 1.7f, 0.5f);
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
     readonly Tune _tune = new();
     TuneController _tuneController = null!; // made in LoadContent, in tune mode only
@@ -170,11 +118,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         RejectJitterTraceWithoutTorches();
         _spriteBatch = new SpriteBatch(GraphicsDevice);
-        _spriteEffect = Content.Load<Effect>("Sprite");
-        _litEffect = Content.Load<Effect>("Lit");
         _sheets = new Sheets(Content);
         _cam.Ppu = _sheets.Ppu;
-        _pixelEffectScale = Ppu / EffectReferencePpu;
         _session = new WorldSession(NewWorld, Smooth, HandleWorldEvent, _shotPrefix != null ? Console.Out : null);
         _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: _shotPrefix == null && !Options.TuneMode, logFrames: Options.LogCommands, showFps: Options.ShowFps,
             logCamera: Options.CamLog, StressRun(), _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray());
@@ -182,12 +127,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _drawList = new DrawListBuilder<Sheet>(new SheetSprites(_sheets, () => _anim), Anim.DirIndex, _cam, _session, ActiveTorches, Options.TorchDirOffset);
         if (Options.TuneMode) IsFixedTimeStep = true;
 
-        CreateHeightTexture();
-        CreateGlowTextures();
-        _pixel = new Texture2D(GraphicsDevice, 1, 1);
-        _pixel.SetData(new[] { Color.White });
-        CreateTargets();
-        _hud = new Hud(_spriteBatch, _pixel);
+        _painter = new FramePainter(GraphicsDevice, Content, _spriteBatch, _cam, _session, _tune, ActiveTorches, _fileSystem, InternalHeight, Smooth,
+            Options.Stress, Options.StressLoad, Options.LoadAdditive, Options.NoFlicker);
+        _hud = new Hud(_spriteBatch, _painter.Pixel);
+        _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _cam, _session, () => Options.SafeTop, Options.Density);
         InitPlay();
         ApplyTuneOptions();
         if (Options.TuneMode) _tuneController = new TuneController(_tune.All, _tune.Line, Options.TuneStartTick, _fileSystem, _time, Console.Out);
@@ -208,37 +151,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (traceWillRun && _torches.Length == 0) throw new InputFormatException(Options.JitterTraceOption, $"map '{_mapFileName}' has no torch for the trace to measure");
     }
 
-    /// <summary>One red texel per map tile holding the wall height (0..MaxWallHeightUnits units over 0..255); the light shader samples it for shadows.</summary>
-    void CreateHeightTexture()
-    {
-        var map = _session.World.Map;
-        _wallHeightTexture = new Texture2D(GraphicsDevice, map.Width, map.Depth);
-        var texels = new Color[map.Width * map.Depth];
-        for (int z = 0; z < map.Depth; z++)
-        {
-            for (int x = 0; x < map.Width; x++)
-            {
-                texels[z * map.Width + x] = new Color(EncodeMapHeight(map.HeightAt(x, z)), 0, 0);
-            }
-        }
-        _wallHeightTexture.SetData(texels);
-    }
-
-    /// <summary>Map tile height to a byte, rounding half up (the cast truncates after the added half).</summary>
-    static byte EncodeMapHeight(float heightUnits) => (byte)Math.Min(MaxTexelValue, heightUnits / MaxWallHeightUnits * MaxTexelValue + RoundHalfUp);
-
-    /// <summary>Sprite height or lift to a byte, rounding half to even (MathF.Round) and clamping. Not the same rounding as <see cref="EncodeMapHeight"/>; the screenshots depend on each.</summary>
-    static byte EncodeSpriteHeight(float heightUnits) => (byte)Math.Clamp((int)MathF.Round(heightUnits / MaxWallHeightUnits * MaxTexelValue), 0, (int)MaxTexelValue);
-
-    void CreateGlowTextures()
-    {
-        _fireball = Glow.Blob(GraphicsDevice, FireballSize, _fireballRamp);
-        _fireballTrail = Glow.Blob(GraphicsDevice, Math.Max(MinTrailGlowSize, FireballSize * TrailSizeNumerator / TrailSizeDenominator) | 1, _fireballTrailRamp);
-        _flash = Glow.Blob(GraphicsDevice, FlashGlowSize, _flashRamp);
-        _burst = Glow.Blob(GraphicsDevice, BurstSize, _burstRamp);
-        _flame = Glow.Flame(GraphicsDevice, _pixelEffectScale);
-    }
-
     /// <summary>Applies --tune-values (or the tune log, for --tune-set file) and then --tune-set, so a set overrides the file. Throws on bad input before the first frame.</summary>
     void ApplyTuneOptions()
     {
@@ -254,29 +166,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         // The parser has already checked the name against this list, so exactly one parameter matches.
         _tune.All.Single(param => param.Name == setting.Name).Value = setting.Value;
     }
-
-    // The glow sizes scale with the sprite scale; |1 keeps them odd so they have a centre pixel.
-    int FireballSize => Math.Max(MinFireballGlowSize, (int)MathF.Round(FireballGlowBaseSize * _pixelEffectScale)) | 1;
-    int BurstSize => Math.Max(MinBurstGlowSize, (int)MathF.Round(BurstGlowBaseSize * _pixelEffectScale * BurstScale)) | 1;
-
-    void CreateTargets()
-    {
-        int backBufferWidth = GraphicsDevice.PresentationParameters.BackBufferWidth;
-        int backBufferHeight = GraphicsDevice.PresentationParameters.BackBufferHeight;
-        _scale = Math.Max(1, backBufferHeight / InternalHeight);
-        _internalWidth = Math.Max(MinInternalWidthPx, backBufferWidth / _scale);
-        _colour?.Dispose();
-        _normal?.Dispose();
-        _height?.Dispose();
-        _lit?.Dispose();
-        _cam.Configure(_cam.Ppu, _internalWidth, InternalHeight, _scale, Margin);
-        _colour = NewTarget();
-        _normal = NewTarget();
-        _height = NewTarget();
-        _lit = NewTarget();
-    }
-
-    RenderTarget2D NewTarget() => new(GraphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
 
     // ---------------- simulation ----------------
 
@@ -302,7 +191,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     (int Width, int Height) ViewSize()
     {
-        if (_shotPrefix != null) return (_internalWidth * _scale, InternalHeight * _scale);
+        if (_shotPrefix != null) return (_painter.InternalWidth * _painter.Scale, InternalHeight * _painter.Scale);
         var presentation = GraphicsDevice.PresentationParameters;
         return (presentation.BackBufferWidth, presentation.BackBufferHeight);
     }
@@ -450,21 +339,15 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     // ---------------- projection ----------------
 
-    static Vector3 ToScene(float wx, float y, float wz)
-    {
-        var scenePos = Camera.ToScene(wx, y, wz);
-        return new Vector3(scenePos.X, scenePos.Y, scenePos.Z);
-    }
-
     /// <summary>Where an entity is drawn: between its previous and current tick position in the smooth modes, else its tick position.</summary>
     Vec3 RenderPos(Entity entity)
     {
         return _session.RenderPos(entity, _cadence.Alpha);
     }
 
-    void PlaceCamera()
+    void PlaceCamera(float frameSeconds)
     {
-        var (focusX, focusZ) = Smooth ? SmoothCameraFocus() : CameraFollow.LegacyFocus(_session.World.Hero.Pos, _session.World.Entities, FocusOverride());
+        var (focusX, focusZ) = Smooth ? SmoothCameraFocus(frameSeconds) : CameraFollow.LegacyFocus(_session.World.Hero.Pos, _session.World.Entities, FocusOverride());
         _cam.Place(focusX, focusZ, Smooth && !Options.NoSubpixel);
     }
 
@@ -472,28 +355,27 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// Locked on the interpolated hero position (no smoothing: the entities already move smoothly, and an eased camera only
     /// lags behind him and creeps after he stops). Leaning towards a banshee uses a weight that eases only when she appears or dies.
     /// </summary>
-    (float X, float Z) SmoothCameraFocus()
+    (float X, float Z) SmoothCameraFocus(float frameSeconds)
     {
         var heroPos = RenderPos(_session.World.Hero);
         var lean = CameraFollow.LeanInputsOf(_session.World.Entities, heroPos, RenderPos);
-        return _cam.SmoothFocus(heroPos.X, heroPos.Z, lean.HasEnemy, lean.EnemyAlive, lean.EnemyX, lean.EnemyZ, _frameSeconds, Options.EnemyBias, Options.CamTau, FocusOverride());
+        return _cam.SmoothFocus(heroPos.X, heroPos.Z, lean.HasEnemy, lean.EnemyAlive, lean.EnemyX, lean.EnemyZ, frameSeconds, Options.EnemyBias, Options.CamTau, FocusOverride());
     }
 
     static (float X, float Z)? FocusOverride() => Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null;
 
     protected override void Draw(GameTime gameTime)
     {
-        var presentation = GraphicsDevice.PresentationParameters;
-        if (presentation.BackBufferHeight / InternalHeight != _scale || presentation.BackBufferWidth / _scale != _internalWidth) CreateTargets();
+        _painter.EnsureTargetsFit();
         _cadence.FrameDrawn();
         long drawStart = _time.GetTimestamp();
-        _frameSeconds = Options.JitterTrace != null ? DefaultFrameSeconds : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
+        float frameSeconds = Options.JitterTrace != null ? DefaultFrameSeconds : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
         float fractionalTick = _session.World.TickCount + _cadence.Alpha;
-        PlaceCamera();
-        _recorder.RecordFrame(drawStart, _cadence.Alpha, _scale, _shadowCasterCount, _cadence.TakeStepMs);
+        PlaceCamera(frameSeconds);
+        _recorder.RecordFrame(drawStart, _cadence.Alpha, _painter.Scale, _painter.ShadowCasterCount, _cadence.TakeStepMs);
         BuildSceneTimed(fractionalTick);
         DrawLitScene(fractionalTick);
-        PresentToBackBuffer(presentation);
+        PresentToBackBuffer();
         _recorder.DrawFinished(ElapsedMs(drawStart, _time.GetTimestamp()));
         if (Options.TuneMode)
         {
@@ -520,23 +402,19 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (Playing) _play.BuildHitBoxes();
     }
 
-    /// <summary>Colour, normal and height passes, the light pass, then the glows and the aim overlay, all in the low-res targets.</summary>
+    /// <summary>The lit scene in the low-res targets, then the aim overlay on top of it.</summary>
     void DrawLitScene(float fractionalTick)
     {
-        DrawPass(_colour, RenderPass.Colour);
-        DrawPass(_normal, RenderPass.Normal);
-        DrawPass(_height, RenderPass.Height);
-        LightPass(fractionalTick);
-        GraphicsDevice.SetRenderTarget(_lit);
-        Overlays(fractionalTick);
-        if (Playing) PlayOverlay(fractionalTick);
+        _painter.DrawScene(_drawList, fractionalTick, _cadence.Alpha);
+        if (Playing) _overlays.DrawPlay(_play, fractionalTick);
     }
 
-    void PresentToBackBuffer(PresentationParameters presentation)
+    void PresentToBackBuffer()
     {
-        Present(null, presentation.BackBufferWidth, presentation.BackBufferHeight);
+        _painter.PresentToBackBuffer();
+        var presentation = GraphicsDevice.PresentationParameters;
         if (Playing) _hud.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight, _session.World, _play.HeroDead, _play.ChestBanner);
-        if (Options.ShowFps && _recorder.FpsText.Length > 0) DrawFps(presentation.BackBufferWidth);
+        if (Options.ShowFps && _recorder.FpsText.Length > 0) _overlays.DrawFps(_recorder.FpsText, presentation.BackBufferWidth);
     }
 
     /// <summary>Tune mode: count frames, take a shot on request (S key) or automatically on frame 3 (--tune-shot), then draw the overlay.</summary>
@@ -548,33 +426,30 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         {
             SaveTuneShot(autoShot);
         }
-        DrawTuneOverlay();
+        _overlays.DrawTune(_tuneController.OverlayText());
         base.Draw(gameTime);
     }
 
     void SaveTuneShot(bool autoShot)
     {
-        int shotWidth = _internalWidth * _scale;
-        int shotHeight = InternalHeight * _scale;
-        using (var shotTarget = new RenderTarget2D(GraphicsDevice, shotWidth, shotHeight, false, SurfaceFormat.Color, DepthFormat.None))
+        using (var shotTarget = _painter.BeginShot())
         {
-            Present(shotTarget, shotWidth, shotHeight);
+            shotTarget.Present();
             string path = autoShot ? Options.TuneAutoShot! : _tuneController.NextShotPath();
-            Save(shotTarget, path);
+            shotTarget.Save(path);
             ReportShot(path);
             if (autoShot) SaveTuneOverlayShot(shotTarget, path);
         }
-        GraphicsDevice.SetRenderTarget(null);
         if (autoShot) Exit();
     }
 
     /// <summary>Trial aid: the tune overlay as drawn, saved beside the auto shot.</summary>
-    void SaveTuneOverlayShot(RenderTarget2D shotTarget, string shotPath)
+    void SaveTuneOverlayShot(FramePainter.ShotTarget shotTarget, string shotPath)
     {
-        GraphicsDevice.SetRenderTarget(shotTarget);
-        DrawTuneOverlay();
+        shotTarget.Activate();
+        _overlays.DrawTune(_tuneController.OverlayText());
         string overlayPath = shotPath.Replace(ShotFiles.PngExtension, TuneOverlayShotSuffix + ShotFiles.PngExtension);
-        Save(shotTarget, overlayPath);
+        shotTarget.Save(overlayPath);
         ReportShot(overlayPath);
     }
 
@@ -584,33 +459,60 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (_shotPrefix == null) return;
         if (_shotIndex >= ShotTicks.Length) return;
         if (_session.ShotClock != ShotTicks[_shotIndex]) return;
-        int shotWidth = _internalWidth * _scale;
-        int shotHeight = InternalHeight * _scale;
-        using (var shotTarget = new RenderTarget2D(GraphicsDevice, shotWidth, shotHeight, false, SurfaceFormat.Color, DepthFormat.None))
+        using (var shotTarget = _painter.BeginShot())
         {
-            Present(shotTarget, shotWidth, shotHeight);
-            if (Playing) _hud.Draw(shotWidth, shotHeight, _session.World, _play.HeroDead, _play.ChestBanner);
+            shotTarget.Present();
+            if (Playing) _hud.Draw(shotTarget.Width, shotTarget.Height, _session.World, _play.HeroDead, _play.ChestBanner);
             string shotPath = $"{_shotPrefix}-t{_session.ShotClock:D3}{ShotFiles.PngExtension}";
-            Save(shotTarget, shotPath);
+            shotTarget.Save(shotPath);
             ReportShot(shotPath);
-            if (_debugPasses) SaveDebugPasses();
+            if (_debugPasses)
+            {
+                foreach (string passPath in _painter.SaveDebugPasses(_shotPrefix, _session.ShotClock)) ReportShot(passPath);
+            }
         }
-        GraphicsDevice.SetRenderTarget(null);
         _shotIndex++;
         if (_shotIndex >= ShotTicks.Length) Exit();
     }
 
-    void SaveDebugPasses()
+    static void ReportShot(string path) => Console.WriteLine("SHOT " + path);
+
+    // ---------------- stress and trace ----------------
+
+    // The trace torch point: the first torch's tile, 1 unit further in z than its centre (it ignores facing; ROADMAP).
+    const float TraceTorchDepthOffsetUnits = 1f;
+
+    JitterAnalysis? _jitter; // made on the first trace frame, after that frame is drawn, as the trace file always was
+    World NewWorld() => Options.Stress.HasValue ? StressWorld.Create(Options.Stress.Value) : new World(_loadedMap.ToSetup(Rooms.Seed));
+
+    // Trial aid: per display frame, the camera origin, the hero's screen position, the measured scroll of the far wall
+    // (best whole-pixel shift of the top rows of the colour target against the previous frame) and the torch-pool pixels.
+    void RecordJitterFrame(GameTime gameTime)
     {
-        SavePass(_colour, RenderPass.Colour);
-        SavePass(_normal, RenderPass.Normal);
-        SavePass(_height, RenderPass.Height);
+        _jitter ??= new JitterAnalysis(_fileSystem.File.CreateText(Options.JitterTrace!), _painter.InternalWidth, InternalHeight);
+        int tick = _session.World.TickCount;
+        var (scrollDx, scrollDy) = _jitter.MeasureWallScroll(_painter.ReadColourStrip(JitterAnalysis.StripRows));
+        int torchEdgesMoved = CountTorchEdgesMoved();
+        var heroPos = RenderPos(_session.World.Hero);
+        var heroScreen = _cam.Proj(heroPos.X, 0, heroPos.Z);
+        var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
+        var lag = HeroLag();
+        _jitter.WriteRow(new JitterRow(_cadence.TraceFrame, tick, _cadence.Alpha, _cam.Ox, _cam.Oy, heroScreen.X, heroScreen.Y, scrollDx, scrollDy, torchEdgesMoved,
+            _cam.PhysX(_cam.Ox), _cam.PhysY(_cam.Oy), _cam.PhysX(heroFeet.X), _cam.PhysY(heroFeet.Y), lag.X, lag.Y));
+        if (JitterAnalysis.IsPastLastRow(tick))
+        {
+            _jitter.Finish();
+            Exit();
+        }
+        GraphicsDevice.SetRenderTarget(null);
+        base.Draw(gameTime);
     }
 
-    void SavePass(RenderTarget2D target, RenderPass pass)
+    /// <summary>Torch-pool pixels: a window on the lit target around the first torch flame, compared with the previous frame.</summary>
+    int CountTorchEdgesMoved()
     {
-        string path = $"{_shotPrefix}-t{_session.ShotClock:D3}-{pass.FileLabel}{ShotFiles.PngExtension}";
-        Save(target, path);
-        ReportShot(path);
+        var flame = _cam.ProjI(_torches[0].TileX + TileCentreUnits, Torch.FlameHeightUnits, _torches[0].TileZ + TraceTorchDepthOffsetUnits);
+        var window = _jitter!.TorchWindow(flame.X, flame.Y);
+        return _jitter.CountTorchEdgesMoved(_painter.ReadLitWindow(window), window);
     }
 }
