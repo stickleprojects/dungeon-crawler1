@@ -31,8 +31,6 @@ public sealed partial class LookGame
     int _touchId = -1; int _lastTx, _lastTy;
     readonly List<(string Name, string Line)> _log = new();
 
-    // layout in dp
-    const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
 
     void InitPlay()
     {
@@ -112,6 +110,7 @@ public sealed partial class LookGame
     }
 
     bool HeroDead => !_world.Hero.IsAlive;
+    bool ChestBanner => _world.TickCount - _chestOpenedTick < 90;
 
     void PlayTick()
     {
@@ -136,8 +135,8 @@ public sealed partial class LookGame
     WeaponKind? ButtonAt(int px, int py)
     {
         var (w, h) = ViewSize();
-        var r = ButtonRects(w, h);
-        for (int i = 0; i < r.Length; i++) if (r[i].Contains(px, py)) return i == 0 ? WeaponKind.Melee : WeaponKind.Fireball;
+        for (int i = 0; i < HudLayout.ButtonCount; i++)
+            if (HudLayout.ButtonRect(i, w, h, Options.Density, Options.SafeBottom).Contains(px, py)) return i == 0 ? WeaponKind.Melee : WeaponKind.Fireball;
         return null;
     }
 
@@ -147,7 +146,7 @@ public sealed partial class LookGame
         var (ix, iy) = vm.ToInternal(px, py);
         var map = _world.Map;
         var (fx, fz, _) = Iso.ToWorldVisible(ix, iy, _cam.Ox, _cam.Oy, _ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
-        var hit = HitTester.Pick(_boxes, ix, iy, MinHitDp * Options.Density / vm.Scale);
+        var hit = HitTester.Pick(_boxes, ix, iy, HudLayout.MinHitDp * Options.Density / vm.Scale);
         return hit is { } h ? new PickResult(h.Kind, h.Id, fx, fz) : new PickResult(PickKind.Floor, -1, fx, fz);
     }
 
@@ -214,8 +213,8 @@ public sealed partial class LookGame
         var (w, h) = ViewSize();
         if (target.StartsWith("btn:"))
         {
-            var r = ButtonRects(w, h)[target == "btn:sword" ? 0 : 1];
-            return (r.Center.X, r.Center.Y);
+            var r = HudLayout.ButtonRect(target == "btn:sword" ? 0 : 1, w, h, Options.Density, Options.SafeBottom);
+            return (r.CenterX, r.CenterY);
         }
         (float X, float Y) ip;
         if (target == "banshee" || target == "chest")
@@ -306,123 +305,5 @@ public sealed partial class LookGame
                 foreach (var (dx, dy) in new[] { (k, k), (k, -k) })
                     Dot(c.X + dx, c.Y + dy, 2, new Color(255, 40, 40));
         }
-    }
-
-    // ---------------- HUD at physical resolution ----------------
-
-    Rectangle[] ButtonRects(int bw, int bh)
-    {
-        int s = (int)MathF.Round(ButtonDp * Options.Density), gap = (int)MathF.Round(ButtonGapDp * Options.Density), bot = (int)MathF.Round(ButtonBottomDp * Options.Density);
-        int total = s * 2 + gap, x0 = (bw - total) / 2, y = bh - Options.SafeBottom - bot - s;
-        return new[] { new Rectangle(x0, y, s, s), new Rectangle(x0 + s + gap, y, s, s) };
-    }
-
-    static readonly string[] SwordIcon =
-    {
-        "..........##",
-        ".........###",
-        "........###.",
-        ".......###..",
-        "......###...",
-        ".....###....",
-        ".o..###.....",
-        "..o###......",
-        "..ooo.......",
-        ".oo.oo......",
-        "oo...o......",
-        "o...........",
-    };
-    static readonly string[] FireballIcon =
-    {
-        "........o...",
-        ".......##o..",
-        "......###...",
-        "....#.###o..",
-        "...#######..",
-        "..###oo####.",
-        ".####ooo###.",
-        ".###ooooo##.",
-        ".###ooooo##.",
-        ".####ooo###.",
-        "..#########.",
-        "....####....",
-    };
-
-    void Icon(string[] bmp, Rectangle box, Color main, Color second)
-    {
-        int sc = Math.Max(1, (box.Width - 8) / 12);
-        int x0 = box.X + (box.Width - 12 * sc) / 2, y0 = box.Y + (box.Height - 12 * sc) / 2;
-        for (int r = 0; r < 12; r++)
-            for (int c = 0; c < 12; c++)
-            {
-                char ch = bmp[r][c];
-                if (ch == '.') continue;
-                _sb.Draw(_pixel, new Rectangle(x0 + c * sc, y0 + r * sc, sc, sc), ch == '#' ? main : second);
-            }
-    }
-
-    void Text(string s, int x, int y, int scale, Color col)
-    {
-        PixelFont.Draw(_sb, _pixel, s, x + scale, y + scale, scale, Color.Black);
-        PixelFont.Draw(_sb, _pixel, s, x, y, scale, col);
-    }
-
-    static int TextW(string s, int scale) => s.Length * PixelFont.W * scale;
-
-    void Bar(Rectangle r, float frac, Color fill)
-    {
-        _sb.Draw(_pixel, new Rectangle(r.X - 2, r.Y - 2, r.Width + 4, r.Height + 4), new Color(0, 0, 0, 200));
-        _sb.Draw(_pixel, r, new Color(50, 20, 20));
-        _sb.Draw(_pixel, new Rectangle(r.X, r.Y, (int)MathF.Round(r.Width * Math.Clamp(frac, 0f, 1f)), r.Height), fill);
-    }
-
-    /// <summary>Weapon buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size.</summary>
-    void DrawHud(int bw, int bh)
-    {
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        int fs = Math.Max(2, (int)MathF.Round(Options.Density * 1.3f));
-        int pad = (int)MathF.Round(8 * Options.Density), barW = (int)MathF.Round(120 * Options.Density), barH = (int)MathF.Round(10 * Options.Density);
-        // weapon buttons
-        var rects = ButtonRects(bw, bh);
-        for (int i = 0; i < 2; i++)
-        {
-            bool sel = (_world.Hero.Weapon == WeaponKind.Melee) == (i == 0);
-            var r = rects[i];
-            _sb.Draw(_pixel, r, new Color(15, 12, 20, 200));
-            int bd = Math.Max(2, (int)MathF.Round(2 * Options.Density));
-            var bc = sel ? new Color(255, 230, 120) : new Color(110, 100, 110);
-            _sb.Draw(_pixel, new Rectangle(r.X, r.Y, r.Width, bd), bc); _sb.Draw(_pixel, new Rectangle(r.X, r.Bottom - bd, r.Width, bd), bc);
-            _sb.Draw(_pixel, new Rectangle(r.X, r.Y, bd, r.Height), bc); _sb.Draw(_pixel, new Rectangle(r.Right - bd, r.Y, bd, r.Height), bc);
-            if (i == 0) Icon(SwordIcon, r, new Color(215, 225, 240), new Color(160, 100, 50));
-            else Icon(FireballIcon, r, new Color(255, 140, 30), new Color(255, 235, 150));
-            if (!sel) _sb.Draw(_pixel, r, new Color(0, 0, 0, 90));
-        }
-        // hero HP top left
-        var hero = _world.Hero;
-        Bar(new Rectangle(pad + Options.SafeLeft, pad + Options.SafeTop, barW, barH), hero.MaxHp > 0 ? (float)hero.Hp / hero.MaxHp : 0, new Color(200, 40, 40));
-        Text($"HP {Math.Max(0, hero.Hp)}/{hero.MaxHp}", pad + Options.SafeLeft, pad + Options.SafeTop + barH + pad / 2, fs, Color.White);
-        // first living banshee top right
-        foreach (var e in _world.Entities)
-            if (e.Kind == EntityKind.Banshee && e.IsAlive)
-            {
-                Bar(new Rectangle(bw - Options.SafeRight - pad - barW, pad + Options.SafeTop, barW, barH), (float)e.Hp / e.MaxHp, new Color(150, 120, 230));
-                string t = $"BANSHEE {e.Hp}/{e.MaxHp}";
-                Text(t, bw - Options.SafeRight - pad - TextW(t, fs), pad + Options.SafeTop + barH + pad / 2, fs, Color.White);
-                break;
-            }
-        if (_world.TickCount - _chestOpenedTick < 90)
-        {
-            string t = "CHEST OPENED";
-            Text(t, (bw - TextW(t, fs)) / 2, pad, fs, new Color(255, 230, 120));
-        }
-        if (HeroDead)
-        {
-            string t = "YOU DIED - TAP TO RESTART";
-            int bs = Math.Max(1, Math.Min(fs * 2, (int)(bw * 0.9f) / (t.Length * PixelFont.W)));
-            int ty = bh / 3, padB = bs * 4;
-            _sb.Draw(_pixel, new Rectangle(0, ty - padB, bw, PixelFont.H * bs + padB * 2), new Color(0, 0, 0, 190));
-            Text(t, (bw - TextW(t, bs)) / 2, ty, bs, new Color(255, 90, 70));
-        }
-        _sb.End();
     }
 }

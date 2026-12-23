@@ -29,6 +29,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     Texture2D _tiles = null!, _fireball = null!, _fireballTrail = null!, _flame = null!, _burst = null!, _flash = null!, _pixel = null!;
     int _w = 256, _scale = 4;
     readonly Camera _cam = new();
+    Hud _hud = null!;
     float _ppu => _cam.Ppu; float _k = 14f / 40f; // pixels per world unit (from the sprite JSON, in _cam); _k scales pixel-sized effects
 
     World _world = null!;
@@ -119,6 +120,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _flame = Glow.Flame(GraphicsDevice, _k);
         _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[] { Color.White });
         CreateTargets();
+        _hud = new Hud(_sb, _pixel);
         InitPlay();
         if (Options.TuneSet == "file" && Options.TuneValues == null) { Options.TuneValues = TuneLogPath; Options.TuneSet = null; }
         if (Options.TuneValues != null && File.Exists(Options.TuneValues))
@@ -622,7 +624,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (Playing) PlayOverlay(tickF);
 
         Present(null, pp.BackBufferWidth, pp.BackBufferHeight);
-        if (Playing) DrawHud(pp.BackBufferWidth, pp.BackBufferHeight);
+        if (Playing) _hud.Draw(pp.BackBufferWidth, pp.BackBufferHeight, _world, HeroDead, ChestBanner);
         if (Options.ShowFps && _fpsText.Length > 0) DrawFps(pp.BackBufferWidth);
         if (_stats != null || Options.StressMode) _lastDrawMs = (System.Diagnostics.Stopwatch.GetTimestamp() - drawStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (Options.TuneMode)
@@ -656,7 +658,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             using (var rt = new RenderTarget2D(GraphicsDevice, sw, sh, false, SurfaceFormat.Color, DepthFormat.None))
             {
                 Present(rt, sw, sh);
-                if (Playing) DrawHud(sw, sh);
+                if (Playing) _hud.Draw(sw, sh, _world, HeroDead, ChestBanner);
                 Save(rt, $"{_shotPrefix}-t{ShotClock:D3}.png");
                 if (_debugPasses)
                 {
