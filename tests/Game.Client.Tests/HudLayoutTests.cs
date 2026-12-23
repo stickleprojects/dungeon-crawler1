@@ -1,4 +1,7 @@
+using System;
+using System.Linq;
 using Game.Client;
+using Game.Core;
 using Xunit;
 
 namespace Game.Client.Tests;
@@ -16,6 +19,32 @@ public class HudLayoutTests
         Assert.Equal(a.Y, b.Y);
         Assert.InRange(2340 - b.Right - a.X, -1, 1); // the pair is centred (whole pixels)
         Assert.True(a.Bottom <= 1080 - 72);    // above the gesture bar
+    }
+
+    [Fact]
+    public void EveryWeaponHasExactlyOneButtonAndTheButtonMapsBackToIt()
+    {
+        foreach (var weapon in Enum.GetValues<WeaponKind>())
+        {
+            int button = HudLayout.ButtonOf(weapon);
+            Assert.Equal(weapon, HudLayout.ButtonWeapons[button]);
+            Assert.Single(HudLayout.ButtonWeapons, w => w == weapon);
+        }
+    }
+
+    [Fact]
+    public void EveryWeaponHasAButton()
+    {
+        Assert.Equal(Enum.GetValues<WeaponKind>().Length, HudLayout.ButtonCount);
+    }
+
+    [Fact]
+    public void ButtonOfAnUnknownWeaponThrowsAndNamesIt()
+    {
+        var unknown = (WeaponKind)Enum.GetValues<WeaponKind>().Length;
+        var thrown = Assert.Throws<ArgumentOutOfRangeException>(() => HudLayout.ButtonOf(unknown));
+        Assert.Equal("weapon", thrown.ParamName);
+        Assert.Equal(unknown, thrown.ActualValue);
     }
 
     [Fact]

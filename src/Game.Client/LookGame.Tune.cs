@@ -1,93 +1,147 @@
 using System;
-using System.Linq;
-using System.Collections.Generic;
 using System.IO;
-using Game.Core;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using Microsoft.Xna.Framework.Input.Touch;
 
 namespace Game.Client;
 
 public sealed partial class LookGame
 {
-    // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
-    readonly Tune _t = new();
-    /// <summary>The tune mode's append-only log (P key); --tune-set file reads its last line. Relative to the working directory (the repo root).</summary>
-    const string TuneLogPath = "tools/tune/tune-values.txt";
-    int _sel, _frames, _tuneTick, _tuneShots;
+    // ---------------- constants ----------------
 
-    double _repeat;
-    bool _wantShot;
+    // Arrow keys change a value once on the press, then repeat after a wait.
+    const double KeyRepeatDelaySeconds = 0.35;
+    const double KeyRepeatIntervalSeconds = 0.06;
+    const float FineStepMultiplier = 0.1f; // shift
+    const float CoarseStepMultiplier = 10f; // ctrl
+    const float TuneValueRoundingScale = 10000f; // values are rounded to 4 decimals so repeated steps do not drift
+    const float ChangedValueTolerance = 1e-5f; // a value this close to its default is not marked as changed
+    const int TunePresetTick = 6; // the tick the F key jumps to (the T key jumps to tick 0)
+
+    // Tune overlay layout, in px. Text is drawn at scale 2 for the rows and scale 1 for the two help lines.
+    const int TuneOverlayRowTextScale = 2;
+    const int TuneOverlayColumns = 34; // characters across the box
+    const int TuneOverlayMarginPx = 4;
+    const int TuneOverlayHelpLines = 2;
+    const int TuneOverlayHelpLineHeightPx = PixelFont.H + 1;
+    const int TuneOverlayBoxPaddingPx = 8;
+    const int TuneOverlayBackdropAlpha = 170; // of 255
+    const int TuneOverlaySelectionInsetPx = 2;
+    const int TuneOverlayNameWidth = 17; // characters
+    const int TuneOverlayValueWidth = 7; // characters
+    static readonly Color _tuneSelectionColour = new(200, 140, 20, 220);
+    static readonly Color _tuneRowColour = new(230, 230, 200);
+
+    // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
+    readonly Tune _tune = new();
+
+    // Frames drawn in tune mode (the auto shot is taken on the third).
+    int _tuneFrames;
+    int _selectedTuneIndex;
+    int _tuneTick;
+    int _tuneShotCount;
+
+    double _keyRepeatSeconds;
+    bool _shotRequested;
 
     // ---------------- live tuning ----------------
 
-    void SetTick(int n)
+    void SetTick(int tick)
     {
-        _world = NewWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear();
-        while (_world.TickCount < n) StepWorld();
-        _tuneTick = n;
+        _world = NewWorld();
+        _anim = new Anim(_sheets);
+        _impacts.Clear();
+        _prevPos.Clear();
+        while (_world.TickCount < tick) StepWorld();
+        _tuneTick = tick;
     }
 
-    bool Pressed(Keys k) => _kb.IsKeyDown(k) && _kbPrev.IsKeyUp(k);
+    bool WasPressed(Keys key) => _keyboard.IsKeyDown(key) && _keyboardPrev.IsKeyUp(key);
 
-    void UpdateTune(GameTime gt)
+    void UpdateTune(GameTime gameTime)
     {
         _alpha = 0;
-        _kbPrev = _kb; _kb = Keyboard.GetState();
+        _keyboardPrev = _keyboard;
+        _keyboard = Keyboard.GetState();
         if (!IsActive) return;
-        bool shift = _kb.IsKeyDown(Keys.LeftShift) || _kb.IsKeyDown(Keys.RightShift), ctrl = _kb.IsKeyDown(Keys.LeftControl) || _kb.IsKeyDown(Keys.RightControl);
-        if (Pressed(Keys.Escape)) { Exit(); return; }
-        if (Pressed(Keys.Up)) _sel = (_sel + _t.All.Count - 1) % _t.All.Count;
-        if (Pressed(Keys.Down)) _sel = (_sel + 1) % _t.All.Count;
-        var p = _t.All[_sel];
-        int dir = (_kb.IsKeyDown(Keys.Right) ? 1 : 0) - (_kb.IsKeyDown(Keys.Left) ? 1 : 0);
-        bool fresh = Pressed(Keys.Right) || Pressed(Keys.Left);
-        if (dir == 0) _repeat = 0;
-        else
+        bool shift = _keyboard.IsKeyDown(Keys.LeftShift) || _keyboard.IsKeyDown(Keys.RightShift);
+        bool ctrl = _keyboard.IsKeyDown(Keys.LeftControl) || _keyboard.IsKeyDown(Keys.RightControl);
+        if (WasPressed(Keys.Escape))
         {
-            if (fresh) _repeat = -0.35; // wait before auto-repeat
-            else _repeat += gt.ElapsedGameTime.TotalSeconds;
-            if (fresh || _repeat >= 0.06)
-            {
-                if (!fresh) _repeat = 0;
-                float mul = shift ? 0.1f : ctrl ? 10f : 1f;
-                p.Value = Math.Clamp(MathF.Round((p.Value + dir * p.Step * mul) * 10000f) / 10000f, p.Min, p.Max);
-            }
+            Exit();
+            return;
         }
-        if (Pressed(Keys.R)) { if (shift) foreach (var a in _t.All) a.Value = a.Default; else p.Value = p.Default; }
-        if (Pressed(Keys.P))
+        if (WasPressed(Keys.Up)) _selectedTuneIndex = (_selectedTuneIndex + _tune.All.Count - 1) % _tune.All.Count;
+        if (WasPressed(Keys.Down)) _selectedTuneIndex = (_selectedTuneIndex + 1) % _tune.All.Count;
+        var selected = _tune.All[_selectedTuneIndex];
+        ChangeSelectedWithArrows(selected, shift, ctrl, gameTime);
+        if (WasPressed(Keys.R)) ResetTune(selected, shift);
+        if (WasPressed(Keys.P)) AppendTuneLog();
+        if (WasPressed(Keys.S)) _shotRequested = true;
+        if (WasPressed(Keys.L)) _tune.All.First(param => param.Name == TuneNames.TorchesOn).Value = TorchesAreOff ? 1f : 0f;
+        if (WasPressed(Keys.F) && _tuneTick != TunePresetTick) SetTick(TunePresetTick);
+        if (WasPressed(Keys.T) && _tuneTick != 0) SetTick(0);
+    }
+
+    /// <summary>Left and right change the value: once on the press, then repeating after a wait; shift is fine (0.1x), ctrl is coarse (10x).</summary>
+    void ChangeSelectedWithArrows(TuneParam selected, bool shift, bool ctrl, GameTime gameTime)
+    {
+        int direction = (_keyboard.IsKeyDown(Keys.Right) ? 1 : 0) - (_keyboard.IsKeyDown(Keys.Left) ? 1 : 0);
+        bool fresh = WasPressed(Keys.Right) || WasPressed(Keys.Left);
+        if (direction == 0)
         {
-            string line = _t.Line();
-            Console.WriteLine("TUNE " + line);
-            Directory.CreateDirectory(Path.GetDirectoryName(TuneLogPath)!);
-            File.AppendAllText(TuneLogPath, $"# {DateTime.Now:s} tick={_tuneTick}\n{line}\n");
+            _keyRepeatSeconds = 0;
+            return;
         }
-        if (Pressed(Keys.S)) _wantShot = true;
-        if (Pressed(Keys.L)) _t.All.First(x => x.Name == "torches_on").Value = _t["torches_on"] < 0.5f ? 1f : 0f;
-        if (Pressed(Keys.F) && _tuneTick != 6) SetTick(6);
-        if (Pressed(Keys.T) && _tuneTick != 0) SetTick(0);
+        if (fresh) _keyRepeatSeconds = -KeyRepeatDelaySeconds; // wait before auto-repeat
+        else _keyRepeatSeconds += gameTime.ElapsedGameTime.TotalSeconds;
+        if (!fresh && _keyRepeatSeconds < KeyRepeatIntervalSeconds) return;
+        if (!fresh) _keyRepeatSeconds = 0;
+        float stepMultiplier = shift ? FineStepMultiplier : ctrl ? CoarseStepMultiplier : 1f;
+        selected.Value = Math.Clamp(MathF.Round((selected.Value + direction * selected.Step * stepMultiplier) * TuneValueRoundingScale) / TuneValueRoundingScale, selected.Min, selected.Max);
+    }
+
+    void ResetTune(TuneParam selected, bool all)
+    {
+        if (!all)
+        {
+            selected.Value = selected.Default;
+            return;
+        }
+        foreach (var param in _tune.All) param.Value = param.Default;
+    }
+
+    void AppendTuneLog()
+    {
+        string line = _tune.Line();
+        Console.WriteLine("TUNE " + line);
+        Directory.CreateDirectory(Path.GetDirectoryName(TuneStartSettings.TuneLogPath)!);
+        File.AppendAllText(TuneStartSettings.TuneLogPath, $"# {DateTime.Now:s} tick={_tuneTick}\n{line}\n");
     }
 
     void DrawTuneOverlay()
     {
-        const int sc = 2, rowH = (PixelFont.H + 1) * sc;
-        int n = _t.All.Count;
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        _sb.Draw(_pixel, new Rectangle(0, 0, 34 * PixelFont.W * sc + 8, n * rowH + 2 * rowH + 8), new Color(0, 0, 0, 170));
-        PixelFont.Draw(_sb, _pixel, $"TICK {_tuneTick}  UP/DN SEL  L/R CHANGE  SHIFT FINE CTRL COARSE", 4, 4, 1, Color.White);
-        PixelFont.Draw(_sb, _pixel, "R RESET  SHIFT+R ALL  P PRINT  S SHOT  F/T TICK 6/0  ESC", 4, 4 + 9, 1, Color.White);
-        for (int i = 0; i < n; i++)
-        {
-            var a = _t.All[i];
-            int y = 4 + 2 * 9 + i * rowH;
-            bool sel = i == _sel;
-            if (sel) _sb.Draw(_pixel, new Rectangle(2, y - 2, 34 * PixelFont.W * sc + 4, rowH), new Color(200, 140, 20, 220));
-            string val = a.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
-            string mark = Math.Abs(a.Value - a.Default) > 1e-5f ? "*" : " ";
-            PixelFont.Draw(_sb, _pixel, (sel ? ">" : " ") + a.Name.PadRight(17) + val.PadLeft(7) + mark, 4, y, sc, sel ? Color.White : new Color(230, 230, 200));
-        }
-        _sb.End();
+        const int rowHeight = (PixelFont.H + 1) * TuneOverlayRowTextScale;
+        int paramCount = _tune.All.Count;
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        _spriteBatch.Draw(_pixel, new Rectangle(0, 0, TuneOverlayColumns * PixelFont.W * TuneOverlayRowTextScale + TuneOverlayBoxPaddingPx, paramCount * rowHeight + TuneOverlayHelpLines * rowHeight + TuneOverlayBoxPaddingPx), new Color(0, 0, 0, TuneOverlayBackdropAlpha));
+        PixelFont.Draw(_spriteBatch, _pixel, $"TICK {_tuneTick}  UP/DN SEL  L/R CHANGE  SHIFT FINE CTRL COARSE", TuneOverlayMarginPx, TuneOverlayMarginPx, 1, Color.White);
+        PixelFont.Draw(_spriteBatch, _pixel, $"R RESET  SHIFT+R ALL  P PRINT  S SHOT  F/T TICK {TunePresetTick}/0  ESC", TuneOverlayMarginPx, TuneOverlayMarginPx + TuneOverlayHelpLineHeightPx, 1, Color.White);
+        for (int i = 0; i < paramCount; i++) DrawTuneRow(i, rowHeight, TuneOverlayRowTextScale);
+        _spriteBatch.End();
+    }
+
+    void DrawTuneRow(int index, int rowHeight, int textScale)
+    {
+        var param = _tune.All[index];
+        int y = TuneOverlayMarginPx + TuneOverlayHelpLines * TuneOverlayHelpLineHeightPx + index * rowHeight;
+        bool isSelected = index == _selectedTuneIndex;
+        if (isSelected) _spriteBatch.Draw(_pixel, new Rectangle(TuneOverlaySelectionInsetPx, y - TuneOverlaySelectionInsetPx, TuneOverlayColumns * PixelFont.W * textScale + 2 * TuneOverlaySelectionInsetPx, rowHeight), _tuneSelectionColour);
+        string value = param.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+        string changedMark = Math.Abs(param.Value - param.Default) > ChangedValueTolerance ? "*" : " ";
+        string row = (isSelected ? ">" : " ") + param.Name.PadRight(TuneOverlayNameWidth) + value.PadLeft(TuneOverlayValueWidth) + changedMark;
+        PixelFont.Draw(_spriteBatch, _pixel, row, TuneOverlayMarginPx, y, textScale, isSelected ? Color.White : _tuneRowColour);
     }
 }

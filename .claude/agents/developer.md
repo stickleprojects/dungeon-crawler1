@@ -23,4 +23,4 @@ Before you report done, check your change against the guidance and say so in you
 - Any new magic number or repeated string literal? Any string that is re-mapped after parsing?
 - Does bad input throw and name the wrong value, with a test for it?
 - Did you test each new class through its public interface, and does each test say how it would break?
-- What did you not verify (Android build, phone timing), and why?
+- What did you not verify, and why? Name the exact step. Android can be built and run here (build it, and use the virtual phone, AVD `S24`, headless); only a real-device frame time needs the physical phone.

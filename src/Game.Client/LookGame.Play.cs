@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Game.Core;
 using Microsoft.Xna.Framework;
@@ -14,72 +13,159 @@ namespace Game.Client;
 // the HUD at physical resolution. Core is not touched.
 public sealed partial class LookGame
 {
+    // ---------------- constants ----------------
+
+    const int NoTick = -1; // "has not happened": a death or script release that is not pending
+    // A tick far enough back that no timer built on it (the 90-tick banner, the 15-tick mark) is still running.
+    const int LongAgoTick = -1000;
+    const int NoTouchId = -1; // no finger owns the press; real touch ids are never negative
+    const int NoEntityId = -1; // a pick that hit the floor, not an entity
+
+    const int ChestBannerSeconds = 3;
+    const int ChestBannerTicks = ChestBannerSeconds * GameConfig.TickRate;
+
+    // The chest hit box, in world units: a 1 unit wide, 0.8 unit high box on the floor plane.
+    const float ChestWidthUnits = 1f;
+    const float ChestHalfWidthUnits = ChestWidthUnits / 2f;
+    const float ChestHeightUnits = 0.8f;
+    const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
+
+    const float PixelCentreUnits = 0.5f; // a script target is the centre of an internal pixel, not its corner
+
+    // The move mark: a ring that appears where a move was accepted, grows and fades over MoveMarkTicks.
+    const float MoveMarkTicks = 15f;
+    const float MoveMarkStartRadiusUnits = 0.3f;
+    const float MoveMarkGrowthUnits = 0.35f;
+    static readonly Color _moveMarkColour = new(255, 245, 190);
+
+    // Aim preview, in internal px unless stated.
+    const int RingDotSizePx = 1;
+    const int ArcDotSizePx = 2;
+    const int ArcDotSpacingPx = 6; // the walking (Manhattan) distance between drawn arc dots
+    const int CrossOutlineDotSizePx = 4; // the black outline is drawn first with bigger dots
+    const int CrossDotSizePx = 2;
+    const float InnerSplashRingShare = 0.5f; // the inner landing ring is half the splash radius
+    static readonly Color _arcColour = new(255, 235, 150);
+    static readonly Color _splashRingColour = new(255, 250, 200);
+    static readonly Color _innerSplashRingColour = new(255, 235, 140);
+    static readonly Color _wallHitCrossColour = new(255, 40, 40);
 
     bool UseFixedScene => Options.TuneMode || (_shotPrefix != null && Options.PlayScript == null);
     bool Playing => !UseFixedScene;
 
     PlayInput _input = null!;
-    readonly List<HitBox> _boxes = new();
-    readonly List<(int Tick, string Action, string Target)> _script = new();
-    (int X, int Y)? _scriptPx;
-    int _scriptUpTick = -1;
-    float _markX, _markZ; int _markTick = -1000;
+    readonly List<HitBox> _hitBoxes = new();
+    IReadOnlyList<ScriptStep> _script = Array.Empty<ScriptStep>();
+    (int X, int Y)? _scriptPointerPx;
+    int _scriptUpTick = NoTick;
+    float _moveMarkX;
+    float _moveMarkZ;
+    int _moveMarkTick = LongAgoTick;
     /// <summary>Screenshot clock: world ticks plus the ticks of earlier worlds, so a play script and --ticks keep counting across a restart.</summary>
     int _clockOffset;
     int ShotClock => _world.TickCount + _clockOffset;
-    int _heroDeadTick = -1, _chestOpenedTick = -1000;
-    int _touchId = -1; int _lastTx, _lastTy;
-
+    int _heroDeadTick = NoTick;
+    int _chestOpenedTick = LongAgoTick;
+    int _touchId = NoTouchId;
+    int _lastTouchX;
+    int _lastTouchY;
 
     void InitPlay()
     {
         _input = new PlayInput(ButtonAt, Pick);
         if (_shotPrefix == null) TouchPanel.EnableMouseTouchPoint = true;
-        if (Options.PlayScript != null) ParseScript(Options.PlayScript);
+        if (Options.PlayScript != null) _script = PlayScriptParser.Parse(Options.PlayScript);
     }
 
     void RestartPlay()
     {
         _clockOffset += _world.TickCount;
-        _world = NewWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear(); _acc = 0;
+        _world = NewWorld();
+        _anim = new Anim(_sheets);
+        _impacts.Clear();
+        _prevPos.Clear();
+        _tickAccumulatorSeconds = 0;
         _input = new PlayInput(ButtonAt, Pick);
-        _heroDeadTick = -1; _chestOpenedTick = -1000; _markTick = -1000; _touchId = -1;
+        _heroDeadTick = NoTick;
+        _chestOpenedTick = LongAgoTick;
+        _moveMarkTick = LongAgoTick;
+        _touchId = NoTouchId;
     }
 
     (int W, int H) ViewSize()
     {
-        if (_shotPrefix != null) return (_w * _scale, TargetH * _scale);
-        var pp = GraphicsDevice.PresentationParameters;
-        return (pp.BackBufferWidth, pp.BackBufferHeight);
+        if (_shotPrefix != null) return (_internalWidth * _scale, InternalHeight * _scale);
+        var presentation = GraphicsDevice.PresentationParameters;
+        return (presentation.BackBufferWidth, presentation.BackBufferHeight);
     }
 
-    ViewMap View() { var (w, h) = ViewSize(); return new ViewMap(w, h, _w, TargetH, _cam.ShiftX, _cam.ShiftY, Margin); }
+    ViewMap View()
+    {
+        var (width, height) = ViewSize();
+        return new ViewMap(width, height, _internalWidth, InternalHeight, _cam.ShiftX, _cam.ShiftY, Margin);
+    }
 
     // ---------------- pointer ----------------
 
     /// <summary>Live: read the first touch (the mouse acts as one) and feed OnPointer. Restart by tapping 1 s after the hero died.</summary>
     void PollPointer()
     {
-        var ts = TouchPanel.GetState();
-        TouchLocation? mine = null;
-        foreach (var t in ts)
+        var touches = TouchPanel.GetState();
+        TouchLocation? activeTouch = FindActiveTouch(touches);
+        // Desktop: the TouchPanel mouse point did not report in trials, so the mouse is read directly.
+        if (activeTouch is null && _touchId < 0 && touches.Count == 0)
         {
-            if (_touchId < 0 && t.State == TouchLocationState.Pressed) { _touchId = t.Id; mine = t; break; }
-            if (t.Id == _touchId) { mine = t; break; }
+            PollMouse();
+            return;
         }
-        if (mine is null && _touchId < 0 && ts.Count == 0) { PollMouse(); return; } // desktop: the TouchPanel mouse point did not report in trials, so the mouse is read directly
         if (_touchId < 0) return;
-        // one source per press: a touch is in charge, so the mouse must not start a second press from the same click
+        // One source per press: a touch is in charge, so the mouse must not start a second press from the same click.
         _mouseDown = Microsoft.Xna.Framework.Input.Mouse.GetState().LeftButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed;
-        if (mine is null) { Feed(PointerPhase.Cancel, _lastTx, _lastTy); _touchId = -1; return; } // the finger vanished without a real Up
-        var m = mine.Value;
-        _lastTx = (int)m.Position.X; _lastTy = (int)m.Position.Y;
-        switch (m.State)
+        if (activeTouch is null)
         {
-            case TouchLocationState.Pressed: Feed(PointerPhase.Down, _lastTx, _lastTy); break;
-            case TouchLocationState.Moved: Feed(PointerPhase.Move, _lastTx, _lastTy); break;
-            case TouchLocationState.Released: Feed(PointerPhase.Up, _lastTx, _lastTy); _touchId = -1; break;
-            default: Feed(PointerPhase.Cancel, _lastTx, _lastTy); _touchId = -1; break; // Invalid: the touch was cancelled
+            // The finger vanished without a real Up.
+            Feed(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
+            _touchId = NoTouchId;
+            return;
+        }
+        FeedTouch(activeTouch.Value);
+    }
+
+    /// <summary>The touch that owns the press: a new Pressed touch when none is owned yet, else the one with the owned id.</summary>
+    TouchLocation? FindActiveTouch(TouchCollection touches)
+    {
+        foreach (var touch in touches)
+        {
+            if (_touchId < 0 && touch.State == TouchLocationState.Pressed)
+            {
+                _touchId = touch.Id;
+                return touch;
+            }
+            if (touch.Id == _touchId) return touch;
+        }
+        return null;
+    }
+
+    void FeedTouch(TouchLocation touch)
+    {
+        _lastTouchX = (int)touch.Position.X;
+        _lastTouchY = (int)touch.Position.Y;
+        switch (touch.State)
+        {
+            case TouchLocationState.Pressed:
+                Feed(PointerPhase.Down, _lastTouchX, _lastTouchY);
+                break;
+            case TouchLocationState.Moved:
+                Feed(PointerPhase.Move, _lastTouchX, _lastTouchY);
+                break;
+            case TouchLocationState.Released:
+                Feed(PointerPhase.Up, _lastTouchX, _lastTouchY);
+                _touchId = NoTouchId;
+                break;
+            default: // Invalid: the touch was cancelled
+                Feed(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
+                _touchId = NoTouchId;
+                break;
         }
     }
 
@@ -87,223 +173,282 @@ public sealed partial class LookGame
     /// <summary>Focus lost (or similar): drop any press in progress without firing anything.</summary>
     void CancelPointer()
     {
-        if (_touchId >= 0 || _mouseDown) _input.OnPointer(PointerPhase.Cancel, _lastTx, _lastTy);
-        _touchId = -1; _mouseDown = false;
+        if (_touchId >= 0 || _mouseDown) _input.OnPointer(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
+        _touchId = NoTouchId;
+        _mouseDown = false;
     }
 
     void PollMouse()
     {
-        var m = Microsoft.Xna.Framework.Input.Mouse.GetState();
-        bool down = m.LeftButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed;
-        if (down && !_mouseDown) Feed(PointerPhase.Down, m.X, m.Y);
-        else if (down) Feed(PointerPhase.Move, m.X, m.Y);
-        else if (_mouseDown) Feed(PointerPhase.Up, m.X, m.Y);
+        var mouse = Microsoft.Xna.Framework.Input.Mouse.GetState();
+        bool down = mouse.LeftButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed;
+        if (down && !_mouseDown) Feed(PointerPhase.Down, mouse.X, mouse.Y);
+        else if (down) Feed(PointerPhase.Move, mouse.X, mouse.Y);
+        else if (_mouseDown) Feed(PointerPhase.Up, mouse.X, mouse.Y);
         _mouseDown = down;
     }
 
     void Feed(PointerPhase phase, int x, int y)
     {
-        if (phase == PointerPhase.Down && HeroDead && _world.TickCount - _heroDeadTick >= GameConfig.TickRate) { RestartPlay(); return; }
-        if (Options.LogCommands && phase != PointerPhase.Move) { var (vw, vh) = ViewSize(); Console.WriteLine($"PTR {phase} at {x},{y} view {vw}x{vh} density {Options.Density}"); }
+        if (phase == PointerPhase.Down && HeroDead && _world.TickCount - _heroDeadTick >= GameConfig.TickRate)
+        {
+            RestartPlay();
+            return;
+        }
+        if (Options.LogCommands && phase != PointerPhase.Move)
+        {
+            var (viewWidth, viewHeight) = ViewSize();
+            Console.WriteLine($"PTR {phase} at {x},{y} view {viewWidth}x{viewHeight} density {Options.Density}");
+        }
         _input.OnPointer(phase, x, y);
     }
 
     bool HeroDead => !_world.Hero.IsAlive;
-    bool ChestBanner => _world.TickCount - _chestOpenedTick < 90;
+    bool ChestBanner => _world.TickCount - _chestOpenedTick < ChestBannerTicks;
 
     void PlayTick()
     {
-        if (Options.StressMode) { foreach (var c in _bot.Next(_world)) _world.Submit(c); return; }
-        if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
-        foreach (var c in _input.Process(_world.TickCount, _world.Hero.Weapon))
+        if (Options.StressMode)
         {
-            var r = _world.Submit(c);
-            if (c is MoveTo mt && r.Accepted) { _markX = mt.Target.X; _markZ = mt.Target.Z; _markTick = _world.TickCount; }
-            if (_shotPrefix != null || Options.LogCommands) Console.WriteLine($"CMD t={_world.TickCount} {c} -> {(r.Accepted ? "ok" : "rejected: " + r.Reason)}");
+            foreach (var command in _stressBot.Next(_world)) _world.Submit(command);
+            return;
         }
+        if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
+        foreach (var command in _input.Process(_world.TickCount, _world.Hero.Weapon)) SubmitInputCommand(command);
     }
 
-    void PlayEvent(WorldEvent e)
+    void SubmitInputCommand(Command command)
     {
-        if (e.Kind == EventKind.ChestOpened) _chestOpenedTick = _world.TickCount;
-        if (e.Kind == EventKind.EntityDied && e.EntityId == _world.Hero.Id) _heroDeadTick = _world.TickCount;
+        var result = _world.Submit(command);
+        if (command is MoveTo moveTo && result.Accepted)
+        {
+            _moveMarkX = moveTo.Target.X;
+            _moveMarkZ = moveTo.Target.Z;
+            _moveMarkTick = _world.TickCount;
+        }
+        if (_shotPrefix != null || Options.LogCommands) Console.WriteLine($"CMD t={_world.TickCount} {command} -> {(result.Accepted ? "ok" : "rejected: " + result.Reason)}");
+    }
+
+    void PlayEvent(WorldEvent worldEvent)
+    {
+        if (worldEvent.Kind == EventKind.ChestOpened) _chestOpenedTick = _world.TickCount;
+        if (worldEvent.Kind == EventKind.EntityDied && worldEvent.EntityId == _world.Hero.Id) _heroDeadTick = _world.TickCount;
     }
 
     // ---------------- picking ----------------
 
     WeaponKind? ButtonAt(int px, int py)
     {
-        var (w, h) = ViewSize();
+        var (width, height) = ViewSize();
         for (int i = 0; i < HudLayout.ButtonCount; i++)
-            if (HudLayout.ButtonRect(i, w, h, Options.Density, Options.SafeBottom).Contains(px, py)) return i == 0 ? WeaponKind.Melee : WeaponKind.Fireball;
+        {
+            if (HudLayout.ButtonRect(i, width, height, Options.Density, Options.SafeBottom).Contains(px, py)) return HudLayout.ButtonWeapons[i];
+        }
         return null;
     }
 
     PickResult Pick(int px, int py)
     {
-        var vm = View();
-        var (ix, iy) = vm.ToInternal(px, py);
+        var view = View();
+        var (internalX, internalY) = view.ToInternal(px, py);
         var map = _world.Map;
-        var (fx, fz, _) = Iso.ToWorldVisible(ix, iy, _cam.Ox, _cam.Oy, _ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, 4f);
-        var hit = HitTester.Pick(_boxes, ix, iy, HudLayout.MinHitDp * Options.Density / vm.Scale);
-        return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, fx, fz) : new PickResult(PickKind.Floor, -1, fx, fz);
+        var (floorX, floorZ, _) = Iso.ToWorldVisible(internalX, internalY, _cam.Ox, _cam.Oy, Ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, MaxWallHeightUnits);
+        var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * Options.Density / view.Scale);
+        return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ) : new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
     }
 
     /// <summary>Hit boxes in internal pixels for the living banshees and the closed chest, from the scene as just built.</summary>
     void BuildHitBoxes()
     {
-        _boxes.Clear();
-        float bh = 1.8f * _ppu * Camera.Cos30;
-        foreach (var e in _world.Entities)
+        _hitBoxes.Clear();
+        float bodyHeight = BodyHeightPx(Ppu);
+        foreach (var entity in _world.Entities)
         {
-            if (e.Kind == EntityKind.Banshee && e.IsAlive)
+            if (entity.Kind == EntityKind.Banshee && entity.IsAlive)
             {
-                var rp = RenderPos(e);
-                var feet = ProjI(rp.X, rp.Y, rp.Z);
-                _boxes.Add(new HitBox(PickKind.Enemy, e.Id, feet.X - 0.45f * _ppu, feet.Y - bh, 0.9f * _ppu, bh));
+                var renderPos = RenderPos(entity);
+                var feet = _cam.ProjI(renderPos.X, renderPos.Y, renderPos.Z);
+                _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - BodyHalfWidthUnits * Ppu, feet.Y - bodyHeight, BodyWidthUnits * Ppu, bodyHeight));
             }
-            else if (e.Kind == EntityKind.Chest && !e.Opened)
+            else if (entity.Kind == EntityKind.Chest && !entity.Opened)
             {
-                var c = ProjI(e.Pos.X, e.Pos.Y, e.Pos.Z);
-                float h = 0.8f * _ppu * Camera.Cos30;
-                _boxes.Add(new HitBox(PickKind.Chest, e.Id, c.X - 0.5f * _ppu, c.Y - h, _ppu, h));
+                var chestFeet = _cam.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
+                float chestHeight = ChestHeightUnits * Ppu * Camera.Cos30;
+                _hitBoxes.Add(new HitBox(PickKind.Chest, entity.Id, chestFeet.X - ChestHalfWidthUnits * Ppu, chestFeet.Y - chestHeight, ChestWidthUnits * Ppu, chestHeight));
             }
         }
     }
 
     // ---------------- play script (desktop test aid) ----------------
 
-    void ParseScript(string s)
-    {
-        foreach (var part in s.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var f = part.Split(',', 3);
-            if (f.Length < 2) throw new ArgumentException("bad play-script entry: " + part);
-            _script.Add((int.Parse(f[0], CultureInfo.InvariantCulture), f[1].Trim().ToLowerInvariant(), f.Length > 2 ? f[2].Trim() : ""));
-        }
-    }
-
     void RunScript()
     {
-        int t = ShotClock;
-        if (_scriptUpTick == t && _scriptPx.HasValue) { Feed(PointerPhase.Up, _scriptPx.Value.X, _scriptPx.Value.Y); _scriptUpTick = -1; }
-        foreach (var (tick, action, target) in _script)
+        int clock = ShotClock;
+        if (_scriptUpTick == clock && _scriptPointerPx.HasValue)
         {
-            if (tick != t) continue;
-            var px = target.Length > 0 ? TargetToScreen(target) : _scriptPx;
-            if (px is null) { Console.WriteLine($"SCRIPT t={t} {action} {target}: target not found"); continue; }
-            _scriptPx = px;
-            Console.WriteLine($"SCRIPT t={t} {action} {target} -> screen ({px.Value.X},{px.Value.Y})");
-            switch (action)
-            {
-                case "tap": Feed(PointerPhase.Down, px.Value.X, px.Value.Y); _scriptUpTick = t + 1; break;
-                case "down": Feed(PointerPhase.Down, px.Value.X, px.Value.Y); break;
-                case "move": Feed(PointerPhase.Move, px.Value.X, px.Value.Y); break;
-                case "up": Feed(PointerPhase.Up, px.Value.X, px.Value.Y); break;
-                case "cancel": Feed(PointerPhase.Cancel, px.Value.X, px.Value.Y); break;
-                default: throw new ArgumentException("unknown play-script action: " + action);
-            }
+            Feed(PointerPhase.Up, _scriptPointerPx.Value.X, _scriptPointerPx.Value.Y);
+            _scriptUpTick = NoTick;
+        }
+        for (int stepIndex = 0; stepIndex < _script.Count; stepIndex++)
+        {
+            if (_script[stepIndex].Tick != clock) continue;
+            RunScriptStep(stepIndex, clock);
         }
     }
 
-    /// <summary>Project a script target (banshee, chest, floor@x,z, btn:sword, btn:fire) to physical screen pixels, the way a finger would touch it.</summary>
-    (int X, int Y)? TargetToScreen(string target)
+    void RunScriptStep(int stepIndex, int clock)
     {
-        var (w, h) = ViewSize();
-        if (target.StartsWith("btn:"))
+        var step = _script[stepIndex];
+        var (px, py) = TargetToScreen(step, stepIndex, clock);
+        _scriptPointerPx = (px, py);
+        Console.WriteLine($"SCRIPT t={clock} {PlayScriptParser.WordOf(step.Action)} {step.TargetText} -> screen ({px},{py})");
+        switch (step.Action)
         {
-            var r = HudLayout.ButtonRect(target == "btn:sword" ? 0 : 1, w, h, Options.Density, Options.SafeBottom);
-            return (r.CenterX, r.CenterY);
+            case ScriptAction.Tap:
+                Feed(PointerPhase.Down, px, py);
+                _scriptUpTick = clock + 1;
+                break;
+            case ScriptAction.Down:
+                Feed(PointerPhase.Down, px, py);
+                break;
+            case ScriptAction.Move:
+                Feed(PointerPhase.Move, px, py);
+                break;
+            case ScriptAction.Up:
+                Feed(PointerPhase.Up, px, py);
+                break;
+            case ScriptAction.Cancel:
+                Feed(PointerPhase.Cancel, px, py);
+                break;
+            default:
+                throw new InvalidOperationException($"unhandled script action {step.Action}");
         }
-        (float X, float Y) ip;
-        if (target == "banshee" || target == "chest")
+    }
+
+    /// <summary>Project a script target to physical screen pixels, the way a finger would touch it. Throws when the target cannot be found at this tick (no living banshee, no chest, or no earlier point to repeat).</summary>
+    (int X, int Y) TargetToScreen(ScriptStep step, int stepIndex, int clock)
+    {
+        if (step.Target is ScriptTarget.Previous) return _scriptPointerPx ?? throw TargetNotFound(stepIndex, clock, "no earlier step has put the pointer anywhere to repeat");
+        if (step.Target is ScriptTarget.Button button) return ButtonCentre(button.Weapon);
+        var internalPoint = ScriptPointInInternalPixels(step, stepIndex, clock);
+        var (physicalX, physicalY) = View().ToPhysical(internalPoint.X + PixelCentreUnits, internalPoint.Y + PixelCentreUnits);
+        return ((int)MathF.Round(physicalX), (int)MathF.Round(physicalY));
+    }
+
+    (int X, int Y) ButtonCentre(WeaponKind weapon)
+    {
+        var (width, height) = ViewSize();
+        var buttonRect = HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), width, height, Options.Density, Options.SafeBottom);
+        return (buttonRect.CenterX, buttonRect.CenterY);
+    }
+
+    /// <summary>The internal-pixel point of an entity or floor target.</summary>
+    (float X, float Y) ScriptPointInInternalPixels(ScriptStep step, int stepIndex, int clock)
+    {
+        if (step.Target is ScriptTarget.Floor floor) return _cam.Proj(floor.X, 0, floor.Z);
+        if (step.Target is ScriptTarget.Entity entityTarget)
         {
-            Entity? ent = null;
-            foreach (var e in _world.Entities)
-                if (target == "banshee" ? e.Kind == EntityKind.Banshee && e.IsAlive : e.Kind == EntityKind.Chest) { ent = e; break; }
-            if (ent == null) return null;
-            var rp = RenderPos(ent);
-            ip = Proj(rp.X, rp.Y + (target == "banshee" ? 0.9f : 0.4f), rp.Z); // body centre
+            var targetEntity = FindScriptTargetEntity(entityTarget.Kind) ?? throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} to point at");
+            var renderPos = RenderPos(targetEntity);
+            float bodyCentreHeight = entityTarget.Kind == EntityKind.Banshee ? BodyHalfHeightUnits : ChestCentreHeightUnits;
+            return _cam.Proj(renderPos.X, renderPos.Y + bodyCentreHeight, renderPos.Z);
         }
-        else if (target.StartsWith("floor@"))
+        throw new InvalidOperationException($"unhandled script target {step.Target}");
+    }
+
+    static InputFormatException TargetNotFound(int stepIndex, int clock, string reason) =>
+        new(PlayScriptParser.TargetProperty(stepIndex), $"{reason} (at tick {clock})");
+
+    /// <summary>The first living banshee, or the first chest (open or not), depending on the kind.</summary>
+    Entity? FindScriptTargetEntity(EntityKind kind)
+    {
+        foreach (var entity in _world.Entities)
         {
-            var q = target.Substring(6).Split(',');
-            ip = Proj(float.Parse(q[0], CultureInfo.InvariantCulture), 0, float.Parse(q[1], CultureInfo.InvariantCulture));
+            bool matches = kind == EntityKind.Banshee ? entity.Kind == EntityKind.Banshee && entity.IsAlive : entity.Kind == kind;
+            if (matches) return entity;
         }
-        else throw new ArgumentException("unknown play-script target: " + target);
-        var (px, py) = View().ToPhysical(ip.X + 0.5f, ip.Y + 0.5f);
-        return ((int)MathF.Round(px), (int)MathF.Round(py));
+        return null;
     }
 
     // ---------------- overlay in internal pixels (after Overlays) ----------------
 
-    void PlayOverlay(float tickF)
+    void PlayOverlay(float fractionalTick)
     {
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        float age = tickF - _markTick;
-        if (age >= 0 && age < 15)
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        float age = fractionalTick - _moveMarkTick;
+        if (age >= 0 && age < MoveMarkTicks)
         {
-            var col = new Color(255, 245, 190) * (1f - age / 15f);
-            Ring(_markX, _markZ, 0.3f + 0.35f * age / 15f, col);
+            var colour = _moveMarkColour * (1f - age / MoveMarkTicks);
+            DrawFloorRing(_moveMarkX, _moveMarkZ, MoveMarkStartRadiusUnits + MoveMarkGrowthUnits * age / MoveMarkTicks, colour);
         }
         if (_input.Aiming && _world.Hero.IsAlive) DrawAim();
-        _sb.End();
+        _spriteBatch.End();
     }
 
-    void Dot(int x, int y, int size, Color c) => _sb.Draw(_pixel, new Rectangle(x - size / 2, y - size / 2, size, size), c);
+    void DrawDot(int x, int y, int size, Color colour) => _spriteBatch.Draw(_pixel, new Rectangle(x - size / 2, y - size / 2, size, size), colour);
 
     /// <summary>A ring on the floor: a circle of this radius in world units, seen in the isometric view.</summary>
-    void Ring(float wx, float wz, float r, Color c)
+    void DrawFloorRing(float wx, float wz, float radius, Color colour)
     {
-        var o = Proj(wx, 0, wz);
-        const int n = 32;
-        for (int i = 0; i < n; i++)
+        var centre = _cam.Proj(wx, 0, wz);
+        const int dotCount = 32; // enough dots that the ring reads as a smooth ellipse at the largest mark and splash radius
+        for (int i = 0; i < dotCount; i++)
         {
-            float a = i * MathF.Tau / n;
-            Dot((int)MathF.Round(o.X + MathF.Cos(a) * r * _ppu), (int)MathF.Round(o.Y + MathF.Sin(a) * r * _ppu * Camera.Sin30), 1, c);
+            float angle = i * MathF.Tau / dotCount;
+            DrawDot((int)MathF.Round(centre.X + MathF.Cos(angle) * radius * Ppu), (int)MathF.Round(centre.Y + MathF.Sin(angle) * radius * Ppu * Camera.Sin30), RingDotSizePx, colour);
         }
     }
 
     void DrawAim()
     {
         var pick = _input.AimPick;
-        Entity? enemy = pick.Kind == PickKind.Enemy ? _world.Entities.FirstOrDefault(e => e.Id == pick.Id) : null;
+        Entity? enemy = pick.Kind == PickKind.Enemy ? _world.Entities.FirstOrDefault(entity => entity.Id == pick.Id) : null;
         Vec3 target = enemy != null
             ? new Vec3(enemy.Pos.X, enemy.Pos.Y + GameConfig.BansheeAimHeight, enemy.Pos.Z)
             : new Vec3(pick.X, 0f, pick.Z);
-        var res = _world.PreviewFireball(target);
-        var h = _world.Hero.Pos;
-        var from = new Vec3(h.X, GameConfig.FireballLaunchHeight, h.Z);
-        float d = h.GroundDistanceTo(target);
-        float apex = GameConfig.FireballApex(d);
-        // dotted arc from the launch point to where it ends (a landing or the wall)
-        (int X, int Y) last = (int.MinValue, int.MinValue);
-        const int steps = 80;
-        for (int i = 0; i <= steps; i++)
+        var preview = _world.PreviewFireball(target);
+        DrawAimArc(target, preview);
+        if (preview.Outcome == FireballOutcome.Landed) DrawLandingRings(preview);
+        else DrawWallHitCross(preview);
+    }
+
+    /// <summary>A dotted arc from the launch point to where the fireball ends (a landing or the wall).</summary>
+    void DrawAimArc(Vec3 target, FireballResult preview)
+    {
+        var heroPos = _world.Hero.Pos;
+        var from = new Vec3(heroPos.X, GameConfig.FireballLaunchHeight, heroPos.Z);
+        float distance = heroPos.GroundDistanceTo(target);
+        float apex = GameConfig.FireballApex(distance);
+        (int X, int Y) lastDot = (int.MinValue, int.MinValue);
+        const int arcSegments = 80; // enough points that the dot spacing rule below, not the segment length, normally decides where dots fall
+        for (int i = 0; i <= arcSegments; i++)
         {
-            float s = res.S * i / steps;
-            var p = ProjI(from.X + (target.X - from.X) * s, FireballTrace.HeightAt(from, target, apex, s), from.Z + (target.Z - from.Z) * s);
-            if (i == 0 || MathF.Abs(p.X - last.X) + MathF.Abs(p.Y - last.Y) >= 6) { Dot(p.X, p.Y, 2, new Color(255, 235, 150)); last = p; }
+            float s = preview.S * i / arcSegments;
+            var point = _cam.ProjI(from.X + (target.X - from.X) * s, FireballTrace.HeightAt(from, target, apex, s), from.Z + (target.Z - from.Z) * s);
+            if (i != 0 && MathF.Abs(point.X - lastDot.X) + MathF.Abs(point.Y - lastDot.Y) < ArcDotSpacingPx) continue;
+            DrawDot(point.X, point.Y, ArcDotSizePx, _arcColour);
+            lastDot = point;
         }
-        if (res.Outcome == FireballOutcome.Landed)
-        {
-            Ring(res.Impact.X, res.Impact.Z, GameConfig.FireballSplash, new Color(255, 250, 200));
-            Ring(res.Impact.X, res.Impact.Z, GameConfig.FireballSplash * 0.5f, new Color(255, 235, 140));
-        }
-        else
-        {
-            var c = ProjI(res.Impact.X, res.Impact.Y, res.Impact.Z);
-            int arm = 5;
-            for (int k = -arm; k <= arm; k++)
-            {
-                foreach (var (dx, dy) in new[] { (k, k), (k, -k) })
-                {
-                    Dot(c.X + dx, c.Y + dy, 4, Color.Black);
-                }
-            }
-            for (int k = -arm; k <= arm; k++)
-                foreach (var (dx, dy) in new[] { (k, k), (k, -k) })
-                    Dot(c.X + dx, c.Y + dy, 2, new Color(255, 40, 40));
-        }
+    }
+
+    void DrawLandingRings(FireballResult preview)
+    {
+        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash, _splashRingColour);
+        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash * InnerSplashRingShare, _innerSplashRingColour);
+    }
+
+    /// <summary>A red cross with a black outline where the fireball would hit the wall.</summary>
+    void DrawWallHitCross(FireballResult preview)
+    {
+        var centre = _cam.ProjI(preview.Impact.X, preview.Impact.Y, preview.Impact.Z);
+        const int crossArm = 5; // dots from the centre along each diagonal
+        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, CrossOutlineDotSizePx, Color.Black);
+        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, CrossDotSizePx, _wallHitCrossColour);
+    }
+
+    void DrawCrossDots((int X, int Y) centre, int offset, int dotSize, Color colour)
+    {
+        DrawDot(centre.X + offset, centre.Y + offset, dotSize, colour);
+        DrawDot(centre.X + offset, centre.Y - offset, dotSize, colour);
     }
 }
