@@ -20,7 +20,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         // LookGame in play mode (tap controls; no scripted demo here).
         // Internal render height from the launch intent, e.g. adb shell am start -n <activity> --es height 264 (default 176).
         var h = Intent?.GetStringExtra("height");
-        if (int.TryParse(h, out int ih)) Options.InternalHeight = Math.Clamp(ih, 64, 1080);
+        if (int.TryParse(h, out int ih)) Options.InternalHeight = Math.Clamp(ih, Options.MinInternalHeight, Options.MaxInternalHeight);
         Options.Density = Resources?.DisplayMetrics?.Density ?? 1f; // pixels per dp, for tap and button sizes
         if (Intent?.GetStringExtra("log") != null) Options.LogCommands = true;
         if (float.TryParse(Intent?.GetStringExtra("camtau"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float ct)) Options.CamTau = ct;
@@ -30,7 +30,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         // Milestone 5 stress run: --es stress 8:30 (lights:enemies); optional --es load N (extra light passes), --es stressdur 60 (seconds measured), --es stresswarm 5.
         if (StressSpec.TryParse(Intent?.GetStringExtra("stress"), out var sp)) Options.Stress = sp;
         Options.LoadAdditive = Intent?.GetStringExtra("loadadd") == "1";
-        if (int.TryParse(Intent?.GetStringExtra("load"), out int ld)) Options.StressLoad = Math.Clamp(ld, 1, 64);
+        if (int.TryParse(Intent?.GetStringExtra("load"), out int ld)) Options.StressLoad = Math.Clamp(ld, Options.MinStressLoad, Options.MaxStressLoad);
         if (double.TryParse(Intent?.GetStringExtra("stressdur"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sd)) Options.StressSeconds = Math.Max(1, sd);
         if (double.TryParse(Intent?.GetStringExtra("stresswarm"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sw)) Options.StressWarmup = Math.Max(0, sw);
         if (Intent?.GetStringExtra("nosub") != null) Options.NoSubpixel = true; // trial aid: the old whole-pixel camera, for comparing

@@ -10,6 +10,10 @@ namespace Game.Client;
 public static class Options
 {
     public const int DefaultInternalHeight = 176;
+    /// <summary>The range an internal height from the command line or an intent extra is clamped to (pixels). Both launchers use it, so they cannot disagree.</summary>
+    public const int MinInternalHeight = 64, MaxInternalHeight = 1080;
+    /// <summary>The range of extra light passes (--load, intent extra "load"), clamped by both launchers.</summary>
+    public const int MinStressLoad = 1, MaxStressLoad = 64;
     /// <summary>Internal render height in pixels: the one place the zoom is set (more pixels = more room, smaller upscale).</summary>
     public static int InternalHeight = DefaultInternalHeight;
 
