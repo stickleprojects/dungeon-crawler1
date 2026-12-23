@@ -23,8 +23,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const float MaxTexelValue = 255f; // largest value of one 8-bit channel
     const float RoundHalfUp = 0.5f; // added before the byte cast so the cast rounds half up
 
-    // Torches hang on the room-side face of their wall tile: half a tile from the tile centre. The light sits a bit further out.
-    const float TorchMountOffsetUnits = 0.5f;
     const float TorchFlameHeightUnits = 1.85f; // above the floor; the flame sprite and the jitter trace window sit here
 
     // Seconds per frame when no real frame time applies: the first frame, and the jitter trace (a fixed 60 Hz display).
@@ -87,6 +85,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly StepCadence _cadence;
     FrameRecorder _recorder = null!; // made in LoadContent, once the session exists
     Hud _hud = null!;
+    DrawListBuilder<Sheet> _drawList = null!; // made in LoadContent, once the session and the anim exist
     PlayController _play = null!; // made in LoadContent, once the session exists
     readonly List<PointerState> _touches = new(); // one frame's touches, reused
     /// <summary>Pixels per world unit; the sprite JSON sets it, and the camera holds it.</summary>
@@ -180,6 +179,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: _shotPrefix == null && !Options.TuneMode, logFrames: Options.LogCommands, showFps: Options.ShowFps,
             logCamera: Options.CamLog, StressRun(), _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray());
         _anim = new Anim(_sheets);
+        _drawList = new DrawListBuilder<Sheet>(new SheetSprites(_sheets, () => _anim), Anim.DirIndex, _cam, _session, ActiveTorches, Options.TorchDirOffset);
         if (Options.TuneMode) IsFixedTimeStep = true;
 
         CreateHeightTexture();
@@ -515,7 +515,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     void BuildSceneTimed(float fractionalTick)
     {
         long sceneStart = _time.GetTimestamp();
-        BuildScene(fractionalTick);
+        _drawList.Build(fractionalTick, _cadence.Alpha);
         _recorder.SceneBuilt(ElapsedMs(sceneStart, _time.GetTimestamp()));
         if (Playing) _play.BuildHitBoxes();
     }

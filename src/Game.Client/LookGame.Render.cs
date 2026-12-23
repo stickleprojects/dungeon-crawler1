@@ -13,25 +13,6 @@ public sealed partial class LookGame
 {
     // ---------------- constants ----------------
 
-    // Floor variant hash: scatters the floor tile variants over the map. Changing a factor reshuffles every floor.
-    const int FloorHashXFactor = 7;
-    const int FloorHashZFactor = 13;
-
-    // Draw order: items sort by x + z (tiles further from the viewer first) plus an offset that puts one kind in front of
-    // another on the same tile. Changing an offset makes walls, torches or characters draw in the wrong order.
-    const float WallSortOffset = 1f;
-    const float TorchSortOffset = 0.6f;
-    const float StandingSortOffset = 0.3f; // chests, characters and the hero's own key (walls fade only in front of the hero)
-
-    const int DirectionMask = 7; // the scene has 8 directions (Anim.DirIndex); the torch direction offset wraps with this mask
-
-    // Wall fade: the box around the hero that fades the walls overlapping him, in internal px beyond the body box.
-    const int FadeBoxTopPaddingPx = 2;
-    const int FadeBoxWidthPaddingPx = 1;
-    const int FadeBoxHeightPaddingPx = FadeBoxTopPaddingPx + 1; // top padding plus 1 below the feet
-    const float FadeRadiusBodyUnits = 0.85f; // a little under the half height, so the fade hugs the body
-    const int FadeRadiusPaddingPx = 3;
-
     // Normal pass: the colour of a surface facing the viewer (0.5, 0.5, 1 in the 0..255 normal encoding), and the alpha that
     // marks a character in it (the lit shader reads it). Hero 0.5, banshee 0.4 of full alpha. Lit.fx:61-62 treats alpha below 0.75
     // as a character and below 0.45 as a banshee, so the hero value must stay in [0.45, 0.75) and the banshee value below 0.45.
@@ -89,149 +70,6 @@ public sealed partial class LookGame
     const int FlashSizeGrowthPerTick = 14;
     const int FlashSizePaddingPx = 5;
 
-    // ---------------- draw list ----------------
-
-    /// <summary>One sprite in the draw list. Immutable: the fade fields are set by copying with <c>with</c>.</summary>
-    readonly record struct Item(
-        Sheet Sheet,
-        Rectangle SourceRect,
-        Point TopLeft,
-        float Key,
-        bool IsWall,
-        int Sequence,
-        float Lift = 0f,
-        bool IsFaded = false,
-        bool IsCharacter = false,
-        bool IsBanshee = false,
-        Vector2 FadeCentre = default,
-        float FadeRadius = 0f)
-    {
-        public Rectangle Rect => new(TopLeft.X, TopLeft.Y, SourceRect.Width, SourceRect.Height);
-    }
-
-    readonly List<Item> _floorItems = new();
-    readonly List<Item> _standingItems = new();
-
-    /// <summary>Sequence is the item's index in the standing list when it is made, so equal sort keys keep their creation order.</summary>
-    Item MakeItem(Sheet sheet, Rectangle sourceRect, Vec3 ground, float key, bool isWall)
-    {
-        var screen = _cam.ProjI(ground.X, ground.Y, ground.Z);
-        var topLeft = new Point(screen.X - sheet.AnchorX, screen.Y - sheet.AnchorY);
-        return new Item(sheet, sourceRect, topLeft, key, isWall, _standingItems.Count);
-    }
-
-    bool IsVisible(Rectangle rect) => rect.Right > 0 && rect.Bottom > 0 && rect.X < RenderTargetWidth && rect.Y < RenderTargetHeight;
-
-    void BuildScene(float fractionalTick)
-    {
-        _floorItems.Clear();
-        _standingItems.Clear();
-        AddTileItems();
-        AddTorchItems();
-        AddEntityItems(fractionalTick);
-        _standingItems.Sort(CompareDrawOrder);
-        FadeWallsOverHero();
-    }
-
-    static int CompareDrawOrder(Item a, Item b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Sequence.CompareTo(b.Sequence);
-
-    void AddTileItems()
-    {
-        var map = _session.World.Map;
-        for (int z = 0; z < map.Depth; z++)
-        {
-            for (int x = 0; x < map.Width; x++)
-            {
-                float wallHeight = map.HeightAt(x, z);
-                var tileCentre = new Vec3(x + TileCentreUnits, 0, z + TileCentreUnits);
-                if (wallHeight <= 0) AddFloorItem(x, z, tileCentre);
-                else AddWallItem(x, z, wallHeight, tileCentre);
-            }
-        }
-    }
-
-    void AddFloorItem(int x, int z, Vec3 tileCentre)
-    {
-        int variant = (x * FloorHashXFactor + z * FloorHashZFactor + (x * z)) % _sheets.FloorVariants;
-        var floor = _sheets.Floor;
-        var item = MakeItem(floor, new Rectangle(variant * floor.FrameW, 0, floor.FrameW, floor.FrameH), tileCentre, 0, false);
-        if (IsVisible(item.Rect)) _floorItems.Add(item);
-    }
-
-    void AddWallItem(int x, int z, float wallHeight, Vec3 tileCentre)
-    {
-        var wallSheet = _sheets.WallFor(wallHeight);
-        var item = MakeItem(wallSheet, new Rectangle(0, 0, wallSheet.FrameW, wallSheet.FrameH), tileCentre, x + z + WallSortOffset, true);
-        if (IsVisible(item.Rect)) _standingItems.Add(item);
-    }
-
-    /// <summary>The torch hangs on the room-side face of its wall tile; this is where, on the floor plane.</summary>
-    static (float X, float Z) TorchMountPoint(Torch torch)
-    {
-        float groundX = torch.TileX + TileCentreUnits + torch.FaceDirX * TorchMountOffsetUnits;
-        float groundZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * TorchMountOffsetUnits;
-        return (groundX, groundZ);
-    }
-
-    void AddTorchItems()
-    {
-        foreach (var torch in ActiveTorches)
-        {
-            var (groundX, groundZ) = TorchMountPoint(torch);
-            int direction = (Anim.DirIndex(torch.FaceDirX, torch.FaceDirZ) + Options.TorchDirOffset) & DirectionMask;
-            var sheet = _sheets.Torch;
-            var sourceRect = new Rectangle(0, direction * sheet.FrameH, sheet.FrameW, sheet.FrameH);
-            var item = MakeItem(sheet, sourceRect, new Vec3(groundX, 0, groundZ), groundX + groundZ + TorchSortOffset, false);
-            if (IsVisible(item.Rect)) _standingItems.Add(item);
-        }
-    }
-
-    void AddEntityItems(float fractionalTick)
-    {
-        foreach (var entity in _session.World.Entities)
-        {
-            if (entity.Kind == EntityKind.Chest) AddChestItem(entity);
-            else AddCharacterItem(entity, fractionalTick);
-        }
-    }
-
-    void AddChestItem(Entity chest)
-    {
-        var sheet = chest.Opened ? _sheets.ChestOpen : _sheets.ChestClosed;
-        var sourceRect = new Rectangle(0, 0, sheet.FrameW, sheet.FrameH);
-        _standingItems.Add(MakeItem(sheet, sourceRect, chest.Pos, chest.Pos.X + chest.Pos.Z + StandingSortOffset, false));
-    }
-
-    void AddCharacterItem(Entity character, float fractionalTick)
-    {
-        var (sheet, sourceRect) = _anim.Frame(character, fractionalTick);
-        var renderPos = RenderPos(character);
-        // Feet at the entity's height (the banshee floats).
-        var item = MakeItem(sheet, sourceRect, renderPos, renderPos.X + renderPos.Z + StandingSortOffset, false);
-        _standingItems.Add(item with { IsCharacter = true, IsBanshee = character.Kind == EntityKind.Banshee, Lift = character.Pos.Y });
-    }
-
-    /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>
-    void FadeWallsOverHero()
-    {
-        var heroPos = RenderPos(_session.World.Hero);
-        var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
-        int bodyHeightPx = (int)SceneMetrics.BodyHeightPx(Ppu);
-        var heroRect = new Rectangle(heroFeet.X - (int)(BodyHalfWidthUnits * Ppu), heroFeet.Y - bodyHeightPx - FadeBoxTopPaddingPx, (int)(BodyWidthUnits * Ppu) + FadeBoxWidthPaddingPx, bodyHeightPx + FadeBoxHeightPaddingPx);
-        float heroKey = heroPos.X + heroPos.Z + StandingSortOffset;
-        for (int i = 0; i < _standingItems.Count; i++)
-        {
-            var item = _standingItems[i];
-            if (!item.IsWall || item.Key <= heroKey || !item.Rect.Intersects(heroRect)) continue;
-            _standingItems[i] = item with
-            {
-                IsFaded = true,
-                FadeCentre = new Vector2(heroFeet.X, heroFeet.Y - BodyHalfHeightUnits * Ppu * Camera.Cos30),
-                FadeRadius = FadeRadiusBodyUnits * Ppu * Camera.Cos30 + FadeRadiusPaddingPx,
-            };
-        }
-    }
-
     // ---------------- passes ----------------
 
     // Parameter of Sprite.fx that the wall fade sets.
@@ -244,8 +82,8 @@ public sealed partial class LookGame
         _spriteEffect.CurrentTechnique = _spriteEffect.Techniques[pass.TechniqueName];
         _spriteEffect.Parameters[FadeOnParameter]?.SetValue(0f);
         BeginSprites();
-        foreach (var item in _floorItems) DrawItem(item, pass);
-        foreach (var item in _standingItems)
+        foreach (var item in _drawList.FloorItems) DrawItem(item, pass);
+        foreach (var item in _drawList.StandingItems)
         {
             if (item.IsFaded) DrawFadedItem(item, pass);
             else DrawItem(item, pass);
@@ -254,13 +92,13 @@ public sealed partial class LookGame
     }
 
     /// <summary>A faded wall is drawn in its own batch, because the fade parameters belong to that one sprite.</summary>
-    void DrawFadedItem(Item item, RenderPass pass)
+    void DrawFadedItem(DrawItem<Sheet> item, RenderPass pass)
     {
         _spriteBatch.End();
         _spriteEffect.Parameters[FadeOnParameter]?.SetValue(1f);
         _spriteEffect.Parameters["SpriteOrigin"]?.SetValue(new Vector2(item.TopLeft.X, item.TopLeft.Y));
-        _spriteEffect.Parameters["TexSize"]?.SetValue(new Vector2(item.SourceRect.Width, item.SourceRect.Height));
-        _spriteEffect.Parameters["FadeCentre"]?.SetValue(item.FadeCentre);
+        _spriteEffect.Parameters["TexSize"]?.SetValue(new Vector2(item.Frame.Source.W, item.Frame.Source.H));
+        _spriteEffect.Parameters["FadeCentre"]?.SetValue(new Vector2(item.FadeCentre.X, item.FadeCentre.Y));
         _spriteEffect.Parameters["FadeRadius"]?.SetValue(item.FadeRadius);
         BeginSprites();
         DrawItem(item, pass);
@@ -271,20 +109,20 @@ public sealed partial class LookGame
 
     void BeginSprites() => _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, RasterizerState.CullNone, _spriteEffect);
 
-    void DrawItem(Item item, RenderPass pass)
+    void DrawItem(DrawItem<Sheet> item, RenderPass pass)
     {
-        var texture = pass.SheetTexture(item.Sheet);
+        var texture = pass.SheetTexture(item.Frame.Sheet);
         var tint = Color.White;
         // Character mark in the normal pass: alpha 0.5 for the hero, 0.4 for the banshee.
         if (pass == RenderPass.Normal && item.IsCharacter) tint = new Color(FullAlpha, FullAlpha, FullAlpha, (byte)(item.IsBanshee ? BansheeNormalMarkAlpha : HeroNormalMarkAlpha));
         if (pass == RenderPass.Height) tint = HeightTint(item);
-        _spriteBatch.Draw(texture, new Vector2(item.TopLeft.X, item.TopLeft.Y), item.SourceRect, tint);
+        _spriteBatch.Draw(texture, new Vector2(item.TopLeft.X, item.TopLeft.Y), new Rectangle(item.Frame.Source.X, item.Frame.Source.Y, item.Frame.Source.W, item.Frame.Source.H), tint);
     }
 
     /// <summary>Height pass colour: red is the sprite's height, green its lift off the floor, both as 0..MaxWallHeightUnits units over 0..255.</summary>
-    static Color HeightTint(Item item)
+    static Color HeightTint(DrawItem<Sheet> item)
     {
-        byte spriteHeight = EncodeSpriteHeight(item.Sheet.Scale);
+        byte spriteHeight = EncodeSpriteHeight(item.Frame.Scale);
         byte lift = EncodeSpriteHeight(item.Lift);
         return new Color(spriteHeight, lift, (byte)0, FullAlpha);
     }
@@ -347,8 +185,8 @@ public sealed partial class LookGame
         {
             if (TorchesAreOff) break;
             // Its own expression, not the mount point plus an offset: that sum rounds differently.
-            float lightX = torch.TileX + TileCentreUnits + torch.FaceDirX * (TorchMountOffsetUnits + TorchLightOutUnits);
-            float lightZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * (TorchMountOffsetUnits + TorchLightOutUnits);
+            float lightX = torch.TileX + TileCentreUnits + torch.FaceDirX * (Torch.MountOffsetUnits + TorchLightOutUnits);
+            float lightZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * (Torch.MountOffsetUnits + TorchLightOutUnits);
             positions.Add(ToScene(lightX, TorchLightHeightUnits, lightZ));
             colours.Add(_torchLightColour * torchFlicker * _tune[TuneNames.TorchMultiplier]);
             torchCount++;
@@ -464,7 +302,7 @@ public sealed partial class LookGame
         foreach (var torch in ActiveTorches)
         {
             if (TorchesAreOff) break;
-            var (groundX, groundZ) = TorchMountPoint(torch);
+            var (groundX, groundZ) = torch.MountPoint;
             var flameBase = _cam.ProjI(groundX, TorchFlameHeightUnits, groundZ);
             int sway = (int)MathF.Round(MathF.Sin(fractionalTick * FlameSwayRate + torchIndex * FlameSwayPhasePerTorch));
             int stretch = (((int)(fractionalTick * FlameStretchRate) + torchIndex) % FlameStretchPeriod == 0) ? 1 : 0;
