@@ -78,8 +78,7 @@ public sealed class DrawListBuilder<TSheet>
         return new DrawItem<TSheet>(frame, (screen.X - frame.AnchorX, screen.Y - frame.AnchorY), key, isWall, _standingItems.Count);
     }
 
-    bool IsVisible(PxRect rect) =>
-        rect.Right > 0 && rect.Bottom > 0 && rect.X < _camera.Width + 2 * _camera.Margin && rect.Y < _camera.Height + 2 * _camera.Margin;
+    bool IsVisible(PxRect rect) => rect.Intersects(_camera.TargetRect);
 
     static int CompareDrawOrder(DrawItem<TSheet> a, DrawItem<TSheet> b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Sequence.CompareTo(b.Sequence);
 

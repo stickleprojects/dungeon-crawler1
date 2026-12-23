@@ -156,6 +156,27 @@ public class PlayControllerTests
     }
 
     [Fact]
+    public void ATapAfterTheBansheeKilledTheHeroGivesAFreshWorldWithTheHeroAliveAtTheStart()
+    {
+        var start = _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
+        var rig = Make(banshee: true, heroAt: start);
+        StepUntilHeroDead(rig);
+        Assert.False(rig.Session.World.Hero.IsAlive);
+        var deadWorld = rig.Session.World;
+        Step(rig, GameConfig.TickRate);
+
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 0, 0);
+
+        Assert.NotSame(deadWorld, rig.Session.World);
+        Assert.False(rig.Play.HeroDead);
+        Assert.True(rig.Session.World.Hero.IsAlive);
+        Assert.Equal(start, rig.Session.World.Hero.Pos);
+        Assert.Equal(0, rig.Session.World.TickCount);
+        Assert.False(rig.Play.ChestBanner);
+        Assert.True(rig.Play.MoveMark.Tick < 0);
+    }
+
+    [Fact]
     public void ADownRightAfterARestartDoesNotRestartAgain()
     {
         var rig = Make(banshee: true);
