@@ -8,23 +8,10 @@ public static class FixedScene
 {
     public const int HeroId = 0, ChestId = 1, BansheeId = 2;
 
-    public static World CreateWorld() => new(new WorldSetup(
-        TileMap.FromRows(
-            "HHHHHHHHHHHHHH",
-            "H............m",
-            "H............m",
-            "H............m",
-            "H............m",
-            "H............m",
-            "H............m",
-            "H...lllll....m",
-            "H............m",
-            "H............m",
-            "mmmmmmmmmmmmmm"),
-        Seed: 7,
-        HeroStart: new Vec3(5.5f, 0, 4.5f),
-        Banshees: new[] { new Vec3(7.4f, 0, 2.9f) },
-        Chest: new Vec3(1.8f, 0, 7.0f)));
+    /// <summary>The world from the Tiled map. The scripted runs (screenshots, tuning) pass 1: the reference look and the command list assume one banshee.</summary>
+    public static World CreateWorld(int maxBanshees = int.MaxValue) => new(RoomMap.Current.ToSetup(Seed, maxBanshees));
+
+    const ulong Seed = 7;
 
     /// <summary>Commands to submit when the world is at this tick (before the tick runs).</summary>
     public static IEnumerable<Command> CommandsAt(int tick)
@@ -60,7 +47,7 @@ public static class FixedScene
     static int[] BuildSchedule(out int chestTick)
     {
         var ticks = new int[WalkRoute.Length];
-        var from = new Vec3(5.5f, 0, 4.5f);
+        var from = RoomMap.Current.HeroStart;
         int t = 100;
         for (int i = 0; i < ticks.Length; i++)
         {

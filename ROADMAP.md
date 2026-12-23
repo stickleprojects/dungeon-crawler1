@@ -8,8 +8,7 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Nothing in progress; tidy step 2 and the Tiled tileset (`tools/tiled`, `assets/tiled/sample-room.tmj`) are merged. Kieron to open `assets/tiled/` in Tiled and check the sample looks right.
 
 ## Next
-- Tidy step 3: entity and item type tables in data (with a `look` id only), a Tiled map loader in Core (reads `.tmj`: `walls` layer heights, `objects` layer spawns, positions divided by 10), equipment slots in the state hash.
-- Replace the hard-coded room and torch list with the loaded map; check 50 by 50 maps for CPU cost first (every tile is visited each frame; unmeasured).
+- Tidy step 3 is done (PR open): type tables, Tiled loader (`TiledMap.cs`), the room and torches now come from `assets/tiled/sample-room.tmj` (embedded in the game; set `DC_MAP=path.tmj` to try another without rebuilding), equipment in the state hash. Still to do: check 50 by 50 maps for CPU cost (every tile is visited each frame; unmeasured).
 - Our own Blender sources for tiles: swap the `model` paths in `tools/tiled/tileset.json` (walls and floor are still procedural).
 - Small fixes: restart button in the HUD, away from the weapon buttons; Android app category "game" (it lands in "utilities").
 - Small fixes: redraw the fireball icon as a flame; cooldown indicator on the weapon buttons; a clear sign that a hold has switched to aiming.

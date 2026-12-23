@@ -25,7 +25,7 @@ public sealed partial class LookGame
 
     void SetTick(int n)
     {
-        _world = FixedScene.CreateWorld(); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear();
+        _world = FixedScene.CreateWorld(1); _anim = new Anim(_sheets); _impacts.Clear(); _prevPos.Clear();
         while (_world.TickCount < n) StepWorld();
         _tuneTick = n;
     }
