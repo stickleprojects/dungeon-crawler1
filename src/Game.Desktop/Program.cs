@@ -6,7 +6,6 @@ using System;
 //   --jitter-trace <csv>    with --screenshot: replay at 60 Hz frames, write scroll measurements (trial aid); --no-flicker holds the torch flicker
 //   --torch-dir <n>         torch direction offset (trial aid)
 //   --internal-height <n>   internal render height in pixels (default 176; 264 and 352 show more room)
-//   --demo                  live window: play the old scripted demo instead of the playable game (mouse = one finger otherwise)
 //   --density <f>           pixels per dp for button and hit sizes (default 1; the S24 FE is about 2.6)
 //   --window w,h            backbuffer size in pixels (default 1024 wide, 704 high at the default internal height)
 //   --play-script "<tick>,<action>,<target>;..."   with --screenshot: drive the pointer from a list on the real Core world, from
@@ -15,14 +14,11 @@ using System;
 //   --tune                  live tuning mode: frozen scene, parameter overlay (keys in DECISIONS.md)
 //   --stress L:E            stress run: L moving lights (0..8), E enemies (0..60) in a 30x30 room, hero immortal and driven by a bot; prints STRESS_SUMMARY after the run (needs --fps or DC_LOG=1 to see FRAMES lines)
 //   --load N / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe); measured seconds (60); warm-up seconds (5)
-//   --risk [--screenshot p] [--show-height]   the milestone 1 shader check
 string? shot = null;
-bool showHeight = false, risk = false, passes = false;
+bool passes = false;
 for (int i = 0; i < args.Length; i++)
 {
     if (args[i] == "--screenshot" && i + 1 < args.Length) shot = args[i + 1];
-    if (args[i] == "--show-height") showHeight = true;
-    if (args[i] == "--risk") risk = true;
     if (args[i] == "--debug-passes") passes = true;
     if (args[i] == "--focus" && i + 1 < args.Length) { var f = args[i + 1].Split(','); Game.Client.LookGame.FocusOverride = new Microsoft.Xna.Framework.Vector2(float.Parse(f[0]), float.Parse(f[1])); }
     if (args[i] == "--ticks" && i + 1 < args.Length) Game.Client.LookGame.ShotTickOverride = Array.ConvertAll(args[i + 1].Split(','), int.Parse);
@@ -40,7 +36,6 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--load" && i + 1 < args.Length) Game.Client.LookGame.StressLoad = Math.Clamp(int.Parse(args[i + 1]), 1, 64);
     if (args[i] == "--stress-seconds" && i + 1 < args.Length) Game.Client.LookGame.StressSeconds = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
     if (args[i] == "--stress-warmup" && i + 1 < args.Length) Game.Client.LookGame.StressWarmup = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
-    if (args[i] == "--demo") Game.Client.LookGame.Demo = true;
     if (args[i] == "--density" && i + 1 < args.Length) Game.Client.LookGame.Density = float.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
     if (args[i] == "--window" && i + 1 < args.Length) { var wh = args[i + 1].Split(','); Game.Client.LookGame.WindowSize = new Microsoft.Xna.Framework.Point(int.Parse(wh[0]), int.Parse(wh[1])); }
     if (args[i] == "--play-script" && i + 1 < args.Length) Game.Client.LookGame.PlayScript = args[i + 1];
@@ -52,13 +47,5 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--tune-shot" && i + 1 < args.Length) Game.Client.LookGame.TuneAutoShot = args[i + 1];
     if (args[i] == "--torch-dir" && i + 1 < args.Length) Game.Client.LookGame.TorchDirOffset = int.Parse(args[i + 1]);
 }
-if (risk)
-{
-    using var r = new Game.Client.RiskGame(shot, showHeight);
-    r.Run();
-}
-else
-{
-    using var game = new Game.Client.LookGame(shot, passes);
-    game.Run();
-}
+using var game = new Game.Client.LookGame(shot, passes);
+game.Run();

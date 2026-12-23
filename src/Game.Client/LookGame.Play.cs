@@ -14,8 +14,6 @@ namespace Game.Client;
 // the HUD at physical resolution. Core is not touched.
 public sealed partial class LookGame
 {
-    /// <summary>--demo: keep the old scripted demo in the live window instead of playing.</summary>
-    public static bool Demo;
     /// <summary>Env DC_LOG=1: print accepted and rejected commands in the live window too (trial aid).</summary>
     /// <summary>Trial aid: print commands and touch events (desktop DC_LOG=1; Android: intent extra --es log 1, read with adb logcat -s mono-stdout).</summary>
     public static bool LogCommands = Environment.GetEnvironmentVariable("DC_LOG") == "1";
@@ -28,7 +26,7 @@ public sealed partial class LookGame
     /// <summary>Android: pixels the HUD keeps clear of the camera cutout and system bars (0 on desktop).</summary>
     public static int SafeLeft, SafeTop, SafeRight, SafeBottom;
 
-    bool UseDemoScript => TuneMode || Demo || (_shotPrefix != null && PlayScript == null);
+    bool UseDemoScript => TuneMode || (_shotPrefix != null && PlayScript == null);
     bool Playing => !UseDemoScript;
 
     PlayInput _input = null!;
