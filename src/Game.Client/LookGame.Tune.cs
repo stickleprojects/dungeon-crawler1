@@ -59,7 +59,7 @@ public sealed partial class LookGame
 
     void UpdateTune(GameTime gameTime)
     {
-        _alpha = 0;
+        _cadence.Tune();
         _keyboardPrev = _keyboard;
         _keyboard = Keyboard.GetState();
         if (!IsActive) return;

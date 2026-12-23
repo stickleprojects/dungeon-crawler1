@@ -47,8 +47,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const float MinFrameSeconds = 1f / 240f; // clamp of the measured frame time: a stall must not teleport the camera
     const float MaxFrameSeconds = 0.1f;
 
-    const double MsPerSecond = 1000.0;
-
     const int LiveLogFrameInterval = 60; // live frames between ACTIVE log lines: about one a second at 60 Hz
     const int TuneAutoShotFrame = 3; // --tune-shot saves on the third drawn tune frame
 
@@ -57,10 +55,6 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const int ScreenshotWindowWidthPx = 1024; // the reference images are 1024 wide
     const float PhoneInternalWidthPx = 390f; // 2340 px wide phone / (1080 px high / 176 internal px, rounded down to a whole scale of 6); valid at the default height 176 only
     const int MinInternalWidthPx = 64; // a window narrower than this still gets a usable target
-
-    // The jitter trace simulates a 60 Hz display on the 30 Hz Core: two display frames per tick.
-    const int TraceFramesPerTick = 2;
-    const float TraceAlphaStep = 1f / TraceFramesPerTick;
 
     // Glow textures are sized for the sprite scale. 40 is the pixels per unit they were designed at.
     const float EffectReferencePpu = 40f;
@@ -107,6 +101,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     int _internalWidth; // set by CreateTargets
     int _scale; // whole-number upscale of the internal image, set by CreateTargets
     readonly Camera _cam = new();
+    readonly TimeProvider _time = TimeProvider.System;
+    readonly StepCadence _cadence;
     Hud _hud = null!;
     /// <summary>Pixels per world unit; the sprite JSON sets it, and the camera holds it.</summary>
     float Ppu => _cam.Ppu;
@@ -115,10 +111,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     WorldSession _session = null!;
     Anim _anim = null!;
-    double _tickAccumulatorSeconds;
-    bool _drawn;
     int _shotIndex;
-    float _alpha;
     // Smooth presentation (live demo and the jitter trace): interpolated entity positions, a float smoothed camera and the
     // torch flicker applied after the brightness quantisation. Screenshot and tune modes keep the old look (pixel-identical).
     bool Smooth => !Options.LegacyLook && ((_shotPrefix == null && !Options.TuneMode) || Options.JitterTrace != null);
@@ -166,6 +159,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
         _shotPrefix = shotPrefix;
+        _cadence = new StepCadence(_time);
         _debugPasses = debugPasses;
         _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
         _loadedMap = Rooms.Load(_mapFileName);
@@ -327,25 +321,13 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             UpdateJitterTrace();
             return;
         }
-        // One tick per drawn frame; the first frame shows tick 0.
-        if (_drawn)
-        {
-            StepWorld();
-            _drawn = false;
-        }
-        _alpha = 0;
+        _cadence.Screenshot(StepWorld);
     }
 
     /// <summary>Two display frames per tick, like a 60 Hz window on a 30 Hz Core.</summary>
     void UpdateJitterTrace()
     {
-        if (_drawn)
-        {
-            _traceFrame++;
-            if (_traceFrame % TraceFramesPerTick == 0) StepWorld();
-            _drawn = false;
-        }
-        _alpha = (_traceFrame % TraceFramesPerTick) * TraceAlphaStep;
+        _cadence.Trace(StepWorld);
     }
 
     // Frames updated in live mode with logging on; the ACTIVE line prints on every 60th.
@@ -365,7 +347,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (!IsActive)
         {
             if (Playing) CancelPointer();
-            _alpha = (float)(_tickAccumulatorSeconds / GameConfig.TickSeconds);
+            _cadence.HoldAlpha();
             return;
         }
         // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
@@ -373,15 +355,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _keyboard = Keyboard.GetState();
         if (WasPressed(Keys.R)) RestartPlay();
         if (Playing && !Options.StressMode) PollPointer();
-        _tickAccumulatorSeconds += gameTime.ElapsedGameTime.TotalSeconds;
-        long tickStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        while (_tickAccumulatorSeconds >= GameConfig.TickSeconds)
-        {
-            StepWorld();
-            _tickAccumulatorSeconds -= GameConfig.TickSeconds;
-        }
-        _tickMsSinceFrame += ElapsedMs(tickStart, System.Diagnostics.Stopwatch.GetTimestamp());
-        _alpha = (float)(_tickAccumulatorSeconds / GameConfig.TickSeconds);
+        _cadence.Live(gameTime.ElapsedGameTime.TotalSeconds, StepWorld);
     }
 
     // ---------------- projection ----------------
@@ -395,7 +369,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     /// <summary>Where an entity is drawn: between its previous and current tick position in the smooth modes, else its tick position.</summary>
     Vec3 RenderPos(Entity entity)
     {
-        return _session.RenderPos(entity, _alpha);
+        return _session.RenderPos(entity, _cadence.Alpha);
     }
 
     void PlaceCamera()
@@ -444,16 +418,16 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         var presentation = GraphicsDevice.PresentationParameters;
         if (presentation.BackBufferHeight / InternalHeight != _scale || presentation.BackBufferWidth / _scale != _internalWidth) CreateTargets();
-        _drawn = true;
-        long drawStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        _cadence.FrameDrawn();
+        long drawStart = _time.GetTimestamp();
         _frameSeconds = Options.JitterTrace != null ? DefaultFrameSeconds : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
-        float fractionalTick = _session.World.TickCount + _alpha;
+        float fractionalTick = _session.World.TickCount + _cadence.Alpha;
         PlaceCamera();
         RecordFrame(drawStart);
         BuildSceneTimed(fractionalTick);
         DrawLitScene(fractionalTick);
         PresentToBackBuffer(presentation);
-        if (_frameStats != null || Options.StressMode) _lastDrawMs = ElapsedMs(drawStart, System.Diagnostics.Stopwatch.GetTimestamp());
+        if (_frameStats != null || Options.StressMode) _lastDrawMs = ElapsedMs(drawStart, _time.GetTimestamp());
         if (Options.TuneMode)
         {
             DrawTuneFrame(gameTime);
@@ -468,14 +442,14 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         base.Draw(gameTime);
     }
 
-    /// <summary>Milliseconds between two Stopwatch timestamps.</summary>
-    static double ElapsedMs(long startTimestamp, long endTimestamp) => (endTimestamp - startTimestamp) * MsPerSecond / System.Diagnostics.Stopwatch.Frequency;
+    /// <summary>Milliseconds between two timestamps of the clock.</summary>
+    double ElapsedMs(long startTimestamp, long endTimestamp) => Timing.ElapsedMs(startTimestamp, endTimestamp, _time.TimestampFrequency);
 
     void BuildSceneTimed(float fractionalTick)
     {
-        long sceneStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        long sceneStart = _time.GetTimestamp();
         BuildScene(fractionalTick);
-        _sceneMs = ElapsedMs(sceneStart, System.Diagnostics.Stopwatch.GetTimestamp());
+        _sceneMs = ElapsedMs(sceneStart, _time.GetTimestamp());
         if (Playing) BuildHitBoxes();
     }
 

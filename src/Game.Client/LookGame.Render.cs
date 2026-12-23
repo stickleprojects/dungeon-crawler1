@@ -370,7 +370,7 @@ public sealed partial class LookGame
         var heroPos = _session.World.Hero.Pos;
         foreach (var impact in _session.Impacts)
         {
-            float age = _session.World.TickCount + _alpha - impact.Tick;
+            float age = _session.World.TickCount + _cadence.Alpha - impact.Tick;
             if (age < 0 || age > ImpactLightTicks) continue;
             var lightPos = new Vector3(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
             if (impact.IsWall)
@@ -477,7 +477,7 @@ public sealed partial class LookGame
         foreach (var fireball in _session.World.Fireballs)
         {
             for (int ticksBack = EmberTrailTicks; ticksBack >= 1; ticksBack--) DrawEmberTrailPuff(fireball, ticksBack);
-            var ballPos = FireballPositionAt(fireball, fireball.Age + _alpha);
+            var ballPos = FireballPositionAt(fireball, fireball.Age + _cadence.Alpha);
             var ballScreen = _cam.ProjI(ballPos.X, ballPos.Y, ballPos.Z);
             float flicker = Flicker(fractionalTick, FireballFlickerAmplitude, FireballFlickerRate, FireballFlickerSecondAmplitude, FireballFlickerSecondRate);
             int ballSize = (int)MathF.Round(_fireball.Width * flicker);
@@ -487,7 +487,7 @@ public sealed partial class LookGame
 
     void DrawEmberTrailPuff(Fireball fireball, int ticksBack)
     {
-        float age = Math.Max(0, fireball.Age + _alpha - ticksBack);
+        float age = Math.Max(0, fireball.Age + _cadence.Alpha - ticksBack);
         var puffPos = FireballPositionAt(fireball, age);
         var puffScreen = _cam.ProjI(puffPos.X, puffPos.Y, puffPos.Z);
         int puffSize = Math.Max(MinTrailGlowSize, (int)MathF.Round(_fireballTrail.Width * (EmberSizeStart - ticksBack * EmberSizeShrinkPerTick))) | 1;
@@ -500,7 +500,7 @@ public sealed partial class LookGame
     {
         foreach (var impact in _session.Impacts)
         {
-            float age = _session.World.TickCount + _alpha - impact.Tick;
+            float age = _session.World.TickCount + _cadence.Alpha - impact.Tick;
             if (age < 0 || age > ImpactBurstTicks) continue;
             var screen = _cam.ProjI(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
             int burstSize = (int)((BurstSizeBase + age * BurstSizeGrowthPerTick) * _pixelEffectScale * BurstScale) + BurstSizePaddingPx;

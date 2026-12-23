@@ -46,7 +46,6 @@ public sealed partial class LookGame
     int _lastStepCount;
     string _fpsText = "";
 
-    int _traceFrame;
     System.IO.StreamWriter? _traceWriter;
     Color[]? _prevStrip;
     bool[]? _prevEdge;
@@ -82,7 +81,7 @@ public sealed partial class LookGame
         var heroPos = RenderPos(_session.World.Hero);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
         var lag = HeroLag();
-        Console.WriteLine($"CAM {_cam.PhysX(_cam.Ox)} {_cam.PhysY(_cam.Oy)} {_cam.PhysX(heroFeet.X)} {_cam.PhysY(heroFeet.Y)} lag {lag.X * _scale:F1} {lag.Y * _scale:F1} t {System.Diagnostics.Stopwatch.GetTimestamp() * (long)MsPerSecond / System.Diagnostics.Stopwatch.Frequency}");
+        Console.WriteLine($"CAM {_cam.PhysX(_cam.Ox)} {_cam.PhysY(_cam.Oy)} {_cam.PhysX(heroFeet.X)} {_cam.PhysY(heroFeet.Y)} lag {lag.X * _scale:F1} {lag.Y * _scale:F1} t {_time.GetTimestamp() * (long)Timing.MsPerSecond / _time.TimestampFrequency}");
     }
 
     void AddFrameSample(long now)
@@ -105,7 +104,6 @@ public sealed partial class LookGame
     long _stressStartTimestamp;
     long _stressLastTimestamp;
     bool _stressDone;
-    double _tickMsSinceFrame;
     double _sceneMs;
 
     string StressInfoText() => $"lights={Options.Stress!.Value.Lights} enemies={Options.Stress!.Value.Enemies} height={Options.InternalHeight} load={Options.StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_session.World.Entities.Count(entity => entity.IsAlive)} {StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room)} warmup={Options.StressWarmup.ToString(CultureInfo.InvariantCulture)}";
@@ -113,7 +111,8 @@ public sealed partial class LookGame
     /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after Options.StressSeconds print the STRESS_SUMMARY line once.</summary>
     void RecordStress(long now)
     {
-        double ticksToMs = MsPerSecond / System.Diagnostics.Stopwatch.Frequency;
+        double stepMs = _cadence.TakeStepMs();
+        double ticksToMs = Timing.MsPerSecond / _time.TimestampFrequency;
         if (_stressStartTimestamp == 0)
         {
             _stressStartTimestamp = now;
@@ -121,16 +120,15 @@ public sealed partial class LookGame
         }
         else if (!_stressDone)
         {
-            double secondsSinceStart = (now - _stressStartTimestamp) * ticksToMs / MsPerSecond;
-            if (secondsSinceStart >= Options.StressWarmup) CollectStressSample(now, secondsSinceStart, ticksToMs);
+            double secondsSinceStart = (now - _stressStartTimestamp) * ticksToMs / Timing.MsPerSecond;
+            if (secondsSinceStart >= Options.StressWarmup) CollectStressSample(now, secondsSinceStart, ticksToMs, stepMs);
         }
         _stressLastTimestamp = now;
-        _tickMsSinceFrame = 0;
     }
 
-    void CollectStressSample(long now, double secondsSinceStart, double ticksToMs)
+    void CollectStressSample(long now, double secondsSinceStart, double ticksToMs, double stepMs)
     {
-        _stressSummary.Add((now - _stressLastTimestamp) * ticksToMs, _prevDrawMs, _tickMsSinceFrame, _sceneMs);
+        _stressSummary.Add((now - _stressLastTimestamp) * ticksToMs, _prevDrawMs, stepMs, _sceneMs);
         if (secondsSinceStart < Options.StressWarmup + Options.StressSeconds) return;
         _stressDone = true;
         var result = _stressSummary.Compute();
@@ -184,7 +182,7 @@ public sealed partial class LookGame
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
         var lag = HeroLag();
         if (tick >= TraceFirstTick && tick <= TraceLastTick)
-            _traceWriter.WriteLine($"{_traceFrame},{tick},{_alpha:F1},{_cam.Ox:F0},{_cam.Oy:F0},{heroScreen.X:F2},{heroScreen.Y:F2},{scrollDx},{scrollDy},{torchEdgesMoved},{_cam.PhysX(_cam.Ox):F0},{_cam.PhysY(_cam.Oy):F0},{_cam.PhysX(heroFeet.X):F0},{_cam.PhysY(heroFeet.Y):F0},{lag.X:F3},{lag.Y:F3}");
+            _traceWriter.WriteLine($"{_cadence.TraceFrame},{tick},{_cadence.Alpha:F1},{_cam.Ox:F0},{_cam.Oy:F0},{heroScreen.X:F2},{heroScreen.Y:F2},{scrollDx},{scrollDy},{torchEdgesMoved},{_cam.PhysX(_cam.Ox):F0},{_cam.PhysY(_cam.Oy):F0},{_cam.PhysX(heroFeet.X):F0},{_cam.PhysY(heroFeet.Y):F0},{lag.X:F3},{lag.Y:F3}");
         if (tick > TraceLastTick)
         {
             _traceWriter.Dispose();

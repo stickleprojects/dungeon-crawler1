@@ -78,7 +78,7 @@ public sealed partial class LookGame
     {
         _session.Restart();
         _anim = new Anim(_sheets);
-        _tickAccumulatorSeconds = 0;
+        _cadence.ResetAccumulator();
         _input = new PlayInput(ButtonAt, Pick);
         _heroDeadTick = NoTick;
         _chestOpenedTick = LongAgoTick;

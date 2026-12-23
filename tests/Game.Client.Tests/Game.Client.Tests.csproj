@@ -27,6 +27,8 @@
     <Compile Include="..\..\src\Game.Client\Rooms.cs" Link="Rooms.cs" />
     <Compile Include="..\..\src\Game.Client\Impact.cs" Link="Impact.cs" />
     <Compile Include="..\..\src\Game.Client\WorldSession.cs" Link="WorldSession.cs" />
+    <Compile Include="..\..\src\Game.Client\Timing.cs" Link="Timing.cs" />
+    <Compile Include="..\..\src\Game.Client\StepCadence.cs" Link="StepCadence.cs" />
     <EmbeddedResource Include="..\..\assets\tiled\*.tmj;..\..\assets\tiled\*.tsx" LogicalName="tiled/%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Game.Client\ShadowCasters.cs" Link="ShadowCasters.cs" />
     <EmbeddedResource Include="..\..\screenshots\reference-room.hash" LogicalName="reference-room.hash" />
