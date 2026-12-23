@@ -123,6 +123,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     public static string? TuneSet;
     /// <summary>--tune-values &lt;path&gt;: start from the last key=value line of that file (as written by the P key).</summary>
     public static string? TuneValues;
+    /// <summary>The tune mode's append-only log (P key); --tune-set file reads its last line. Relative to the working directory (the repo root).</summary>
+    const string TuneLogPath = "tools/tune/tune-values.txt";
     int _sel, _frames, _tuneTick, _tuneShots;
     KeyboardState _kb, _kbPrev;
     double _repeat;
@@ -171,7 +173,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[] { Color.White });
         CreateTargets();
         InitPlay();
-        if (TuneSet == "file" && TuneValues == null) { TuneValues = "tune-values.txt"; TuneSet = null; }
+        if (TuneSet == "file" && TuneValues == null) { TuneValues = TuneLogPath; TuneSet = null; }
         if (TuneValues != null && File.Exists(TuneValues))
         {
             var last = File.ReadAllLines(TuneValues).LastOrDefault(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("#"));
@@ -292,7 +294,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         {
             string line = _t.Line();
             Console.WriteLine("TUNE " + line);
-            File.AppendAllText("tune-values.txt", $"# {DateTime.Now:s} tick={_tuneTick}\n{line}\n");
+            Directory.CreateDirectory(Path.GetDirectoryName(TuneLogPath)!);
+            File.AppendAllText(TuneLogPath, $"# {DateTime.Now:s} tick={_tuneTick}\n{line}\n");
         }
         if (Pressed(Keys.S)) _wantShot = true;
         if (Pressed(Keys.L)) _t.All.First(x => x.Name == "torches_on").Value = _t["torches_on"] < 0.5f ? 1f : 0f;

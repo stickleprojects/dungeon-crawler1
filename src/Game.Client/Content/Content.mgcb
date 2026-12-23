@@ -5,12 +5,6 @@
 /profile:Reach
 /compress:False
 
-#begin Risk.fx
-/importer:EffectImporter
-/processor:EffectProcessor
-/processorParam:DebugMode=Auto
-/build:Risk.fx
-
 #begin Sprite.fx
 /importer:EffectImporter
 /processor:EffectProcessor

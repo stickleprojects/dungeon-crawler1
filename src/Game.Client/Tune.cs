@@ -31,7 +31,7 @@ public sealed class Tune
     /// <summary>Start from the old neutral values instead of the tuned look (--tune-factory).</summary>
     public static bool Factory;
 
-    /// <summary>The tuned look (Kieron, 2026-12-22): last line of tune-values.txt plus the H3 ghost values for the banshee.</summary>
+    /// <summary>The tuned look (Kieron, 2026-12-22): last line of tools/tune/tune-values.txt plus the H3 ghost values for the banshee.</summary>
     static readonly Dictionary<string, float> Tuned = new()
     {
         ["hero_gain"] = 1.25f,
