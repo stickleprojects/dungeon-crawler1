@@ -1,8 +1,8 @@
 # Plan: split LookGame into classes that own their state (PR 2)
 
-Branch `plan/lookgame-split`. Status: **PLAN revision 1. Not reviewed, not approved.** It replaces the provisional outline "PR 2: provisional outline (M3 to M8)" in `docs/plan-lookgame-guidance.md`. That file still holds the verification method, the artefacts A1 to A10, decisions D1 to D12 and the PR 1 record, and this plan uses them as they are. This plan was re-made against `origin/main` at `0b623da` (PR 1 merged). Line references are to that commit.
+Branch `plan/lookgame-split`. Status: **PLAN revision 1. Kieron has decided Q1 to Q9 (23 Dec 2026). The plan itself is not yet reviewed.** It replaces the provisional outline "PR 2: provisional outline (M3 to M8)" in `docs/plan-lookgame-guidance.md`. That file still holds the verification method, the artefacts A1 to A10, decisions D1 to D12 and the PR 1 record, and this plan uses them as they are. This plan was re-made against `origin/main` at `0b623da` (PR 1 merged). Line references are to that commit.
 
-Nothing in `src/` or `tests/` changes in this PR. Design choices are Kieron's: the open questions (Q1 to Q9) are at the end, each with a recommendation, and must be answered before the milestone that needs them.
+Nothing in `src/` or `tests/` changes in this PR. Design choices are Kieron's: Q1 to Q9 were decided by him on 23 Dec 2026 (see "Decisions" at the end). The build starts only after the lead has reviewed this plan.
 
 ## Goal and hard constraint
 
@@ -22,7 +22,7 @@ Checked against its two commits (`5a2cf99` Hud, `d873570` Anim and Sheets), 23 D
 
 ## Classes
 
-Each class is MonoGame-free unless stated, lives in its own file in `src/Game.Client/`, and is linked into `Game.Client.Tests` with one `<Compile Include ... Link>` line, so it counts towards the 90% gate. Tests go through the public interface with the dependencies faked (testing guidance 9). Seeded `AnyInput` helpers supply the values a test does not care about. Names marked † are not in D9 and wait on Q2.
+Each class is MonoGame-free unless stated, lives in its own file in `src/Game.Client/`, and is linked into `Game.Client.Tests` with one `<Compile Include ... Link>` line, so it counts towards the 90% gate. Tests go through the public interface with the dependencies faked (testing guidance 9). Seeded `AnyInput` helpers supply the values a test does not care about. Names marked † are not in D9; Q2 approved them.
 
 ### WorldSession
 
@@ -134,7 +134,7 @@ Each commit builds, and each milestone ends with the PR 1 gates: Desktop build w
 
 Order: every later class reads the world through `WorldSession`, so it comes first. Drawing code that leaves a partial file goes to `LookGame.Render.cs` first, and only leaves `Render` in M9b. Each partial file is deleted when it is empty: `LookGame.Tune.cs` after M5, `LookGame.Stress.cs` after M6b, `LookGame.Play.cs` after M7, `LookGame.Render.cs` after M9b.
 
-**PR 2a** (if Q8 says two PRs):
+**PR 2a** (Q8: two PRs, stacked, raised without waiting between them):
 
 | # | Work | Estimate | Deadline (+25%) |
 |---|---|---|---|
@@ -171,26 +171,28 @@ Status updates to the lead at each milestone and at least every 15 minutes: what
 - **Live-only paths not covered** (unchanged from PR 1): the live loop, focus loss, touch versus mouse, `--fps`, `--camlog`, `DC_LOG`, timings. The new unit tests cover their logic for the first time, but not the MonoGame wiring.
 - **Coverage gate.** If a linked class cannot reach 90% without device code, the split is wrong: stop and ask; never lower the gate.
 - **Stacking.** If the tidy PR changes `Tune.cs` names or `Hud`'s inset reads after this plan, M5 and the insets rule change. Re-check before M5 and M7.
-- **Size and review load.** About 3,000 lines in all, which is why Q8 asks for two PRs.
+- **Size and review load.** About 3,000 lines in all, so it is two stacked PRs (Q8). A fix to 2a after review must be merged up into 2b.
 - **Performance.** More indirection per frame (delegates for the insets and view size, a hook per step). No timing gate here; the phone frame time is not measured (needs the S24 FE).
 
-## Open design questions for Kieron
+## Decisions (Kieron, 23 Dec 2026)
 
-| # | Question | Recommendation | Needed before |
-|---|---|---|---|
-| Q1 | Base branch: stack PR 2 on `tidy/game-client-rest`, or wait for it to merge? | Branch from `main` after the tidy PR merges. If it has not merged when work starts, stack on it and merge `main` in later (no force-push). None of its renames reach LookGame call sites (see "Dependencies"). | M2.9 |
-| Q2 | New type names that are not in D9: `StepCadence`, `OverlayPainter`, `PointerSample`, `SpriteFrame` / `ISpriteSource` / `DrawItem` (Q4). (`TuneKeys` is already in D9.) `Torch` and `Impact` move to their own files with the same names. | Approve. Each has its own state or makes logic testable that `LookGame` hides today; without `OverlayPainter`, `FramePainter` has two reasons to change. | M4 |
-| Q3 | Move `TuneParam` out of `Tune.cs` into its own file, so `TuneController` can be tested without MonoGame (`Tune.cs` holds `Apply(Effect)` and `PixelFont`). D6 limited `Tune.cs` to name changes, and `Tune.cs` is in the tidy PR. | Yes, after the tidy PR merges; a move only, with no change to members. | M5 |
-| Q4 | `DrawListBuilder` seam: plain geometry (`PxRect`, `ISpriteSource<TSheet>`), or MonoGame in the test project (D2 allows it) linking `Sheets.cs` and `Anim.cs`? The second puts content-loading code under the 90% gate with no way to cover it. | Plain geometry. | M9a |
-| Q5 | How the classes get their options: plain constructor values that the shell reads once from `Options`, or a settings record per class? | Plain constructor values; settings records belong to the target model (D12), which is out of scope. The insets are the exception: a provider function read per call. | M3 |
-| Q6 | Extract the light list (torch, fireball, impact and stress lights, the cap of 8) into a MonoGame-free `SceneLights` so it can be tested? | Not in PR 2; add it to ROADMAP with the silent-drop item. Moving the `Vector3` maths adds a byte-identity risk to a PR that is already large. | M9b |
-| Q7 | Log lines (`EVENT`, `CMD`, `SCRIPT`, `PTR`, `FRAMES`, `STRESS_*`, `CAM`, `TUNE`): the classes write to a `TextWriter` the shell passes in (`Console.Out`)? | Yes; tests capture lines with `StringWriter`. `ILogger` stays deferred (D10). | M3 |
-| Q8 | One PR or two (2a: session, cadence, tune, recorder, jitter; 2b: play, camera focus, draw list, painters, shell)? | Two. Each is about 1,500 lines and reviewable on its own; 2a leaves `LookGame` working with fewer partial files. | M2.9 |
-| Q9 | Move the camera focus choice (legacy midpoint, smooth focus inputs) from `LookGame` into pure functions in `CameraFollow`, with tests? | Yes. | M8 |
+Q1 to Q9 were asked before this PR opened, and Kieron answered all nine on 23 Dec 2026. No design question is open.
+
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Base branch | **Agreed as recommended:** branch from `main` after the tidy PR (`tidy/game-client-rest`) merges. If it has not merged when work starts, stack on it and merge `main` in later (no force-push). |
+| Q2 | New type names outside D9: `StepCadence`, `OverlayPainter`, `PointerSample`, `SpriteFrame` / `ISpriteSource` / `DrawItem`; `Torch` and `Impact` to their own files with the same names | **Agreed as recommended.** |
+| Q3 | Move `TuneParam` out of `Tune.cs` into its own file | **Agreed as recommended:** after the tidy PR merges; a move only, with no change to members. |
+| Q4 | `DrawListBuilder` seam | **Agreed as recommended:** plain geometry (`PxRect`, `ISpriteSource<TSheet>`); no MonoGame in the test project for this. |
+| Q5 | Options: constructor values or settings records | **Agreed as recommended:** plain constructor values read once by the shell; the insets through a provider function read per call. |
+| Q6 | Extract `SceneLights` | **Agreed as recommended:** not in PR 2; ROADMAP item beside the silent light drop. |
+| Q7 | Log lines through a `TextWriter` | **Agreed:** a `TextWriter` now. The `ILogger` migration (D10) is already on the ROADMAP; the PR links the two, so that change replaces these `TextWriter` parameters. |
+| Q8 | One PR or two | **Two PRs, without waiting between them:** raise 2a and 2b stacked (2b on 2a). Each gets a review opinion on whether it is good to merge; anything found goes back to the builder to fix. |
+| Q9 | Camera focus functions in `CameraFollow` | **Agreed as recommended.** |
 
 ## What I will not do
 
 - No change to rendering output, log lines or timing behaviour for valid input; no new throws.
 - No edits to `Hud.cs`, `Tune.cs` (except Q3's move), `Anim.cs`, `Sheets.cs`, `Activity1.cs`, `Program.cs`, `FixedScene.cs`.
 - No test through `LookGame` of what an extracted class does; no test of a constant against its literal.
-- No design choice Kieron has not made: the questions above are asked before the milestone that needs them.
+- No design choice Kieron has not made: any new question is asked before the milestone that needs it.
