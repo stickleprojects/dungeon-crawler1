@@ -27,7 +27,9 @@ public sealed class PlayController
     const int NoEntityId = -1; // a pick that hit the floor, not an entity
 
     const int ChestBannerSeconds = 3;
-    const int ChestBannerTicks = ChestBannerSeconds * GameConfig.TickRate;
+
+    /// <summary>How many ticks the chest banner shows, counting the tick the chest opened on.</summary>
+    public const int ChestBannerTicks = ChestBannerSeconds * GameConfig.TickRate;
 
     // The chest hit box, in world units: a 1 unit wide, 0.8 unit high box on the floor plane.
     const float ChestWidthUnits = 1f;

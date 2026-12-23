@@ -20,6 +20,7 @@ public class PlayControllerTests
     const int SecondsAfterDeathToTestBanner = 10;
     const float MarkToleranceUnits = 0.25f; // a script target is projected to whole pixels (about 0.07 units at TestPpu)
     const int MaxAnyPixel = 100;
+    const float ChestDistanceUnits = 2f;
     const int InsetShiftPx = 40; // moves the buttons well clear of where they were
     const int BansheeBesideHeroUnits = 1;
 
@@ -182,6 +183,81 @@ public class PlayControllerTests
 
         Step(rig, SecondsAfterDeathToTestBanner * GameConfig.TickRate);
         Assert.False(rig.Play.ChestBanner);
+    }
+
+    // ---- chest banner, the real chain: command, hero walks, Core opens, event, banner ----
+
+    /// <summary>A chest two units from the hero, both anywhere inside the room.</summary>
+    Rig MakeWithChestNearHero()
+    {
+        var hero = _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
+        return Make(chest: new Vec3(hero.X, 0f, hero.Z + ChestDistanceUnits), heroAt: hero);
+    }
+
+    /// <summary>Steps until the chest has opened and the banner has gone again. Before the chest opens there is no banner; on the tick the event arrives there is; it returns how many ticks the banner showed.</summary>
+    static int StepThroughTheBanner(Rig rig, Entity chest)
+    {
+        int bannerTicks = 0;
+        for (int i = 0; i < MaxTicksToKill; i++)
+        {
+            rig.Tick();
+            if (!chest.Opened)
+            {
+                Assert.False(rig.Play.ChestBanner, "the banner showed before the chest opened");
+                continue;
+            }
+            if (!rig.Play.ChestBanner) return bannerTicks;
+            bannerTicks++;
+        }
+        throw new Xunit.Sdk.XunitException("the banner did not go away in time");
+    }
+
+    [Fact]
+    public void TheBannerShowsFromTheTickACommandedChestOpensForExactlyTheBannerLength()
+    {
+        var rig = MakeWithChestNearHero();
+        var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
+        rig.Script.AddRange(PlayScriptParser.Parse("0,tap,chest"));
+        rig.Play.BuildHitBoxes();
+
+        int bannerTicks = StepThroughTheBanner(rig, chest);
+
+        Assert.Equal(PlayController.ChestBannerTicks, bannerTicks);
+    }
+
+    [Fact]
+    public void TheBannerShowsFromTheTickATappedChestOpensForExactlyTheBannerLength()
+    {
+        var rig = MakeWithChestNearHero();
+        var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
+        rig.Play.BuildHitBoxes();
+        var box = rig.Play.HitBoxes.Single();
+        var centre = rig.View.ToPhysical(box.X + box.W / 2, box.Y + box.H / 2);
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, (int)centre.X, (int)centre.Y);
+
+        int bannerTicks = StepThroughTheBanner(rig, chest);
+
+        Assert.Equal(PlayController.ChestBannerTicks, bannerTicks);
+    }
+
+    [Fact]
+    public void ASecondChestOpenedEventWhileTheBannerShowsRestartsItFromThatEventAndDoesNotAddToIt()
+    {
+        var rig = Make();
+        int firstEntity = _any.AnyCount(5);
+        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, firstEntity, 0, default, 0));
+        int ticksBeforeSecond = _any.AnyCount(PlayController.ChestBannerTicks - 1);
+        Step(rig, ticksBeforeSecond);
+        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, firstEntity + 1, 0, default, 0));
+
+        int bannerTicksAfterSecond = 0;
+        while (rig.Play.ChestBanner && bannerTicksAfterSecond < 2 * PlayController.ChestBannerTicks)
+        {
+            bannerTicksAfterSecond++;
+            rig.Tick();
+        }
+
+        Assert.Equal(PlayController.ChestBannerTicks, bannerTicksAfterSecond);
     }
 
     // ---- touch ownership ----
