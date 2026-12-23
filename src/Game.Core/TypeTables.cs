@@ -1,69 +1,43 @@
-using System;
 using System.Collections.Generic;
 
 namespace Game.Core;
 
-/// <summary>Where an item is worn or held. The slot values are part of the state hash, so do not renumber.</summary>
-public enum EquipSlot { Body = 0, Armour = 1, Weapon = 2 }
+public enum EquipSlot { Weapon, Body, Head }
 
 /// <summary>
-/// A kind of entity, as data. <see cref="Look"/> is an id the client maps to a sprite or model; Core never reads it.
+/// A kind of entity: ids, stats and a <see cref="Look"/> id only. Core never draws; the client maps a look id to its sprite layers.
 /// </summary>
-public sealed record EntityType(EntityKind Kind, string Name, int MaxHp, string Look);
+public sealed record EntityType(EntityKind Kind, string Name, string Look, int MaxHp);
 
-/// <summary>A kind of item, as data. Id 0 is reserved for "nothing equipped". <see cref="Look"/> is for rendering only.</summary>
-public sealed record ItemType(int Id, string Name, EquipSlot Slot, string Look);
+/// <summary>A kind of item. <see cref="Look"/> is the client's layer id; the stats are Core's.</summary>
+public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, int Damage);
 
-/// <summary>The entity type table. Hit points come from <see cref="GameConfig"/>.</summary>
-public static class EntityTypes
+/// <summary>The data tables. Item id 0 means "nothing equipped".</summary>
+public static class TypeTables
 {
-    static readonly Dictionary<EntityKind, EntityType> ByKind = new()
+    public const int NoItem = 0;
+
+    static readonly EntityType[] Entities =
     {
-        [EntityKind.Hero] = new(EntityKind.Hero, "hero", GameConfig.HeroHp, "hero"),
-        [EntityKind.Banshee] = new(EntityKind.Banshee, "banshee", GameConfig.BansheeHp, "banshee"),
-        [EntityKind.Chest] = new(EntityKind.Chest, "chest", 1, "chest"),
+        new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp),
+        new(EntityKind.Banshee, "banshee", "banshee", GameConfig.BansheeHp),
+        new(EntityKind.Chest, "chest", "chest", 1),
     };
 
-    public static EntityType Get(EntityKind kind) => ByKind[kind];
-
-    /// <summary>Looks a type up by its map name (the Tiled object type): hero_start maps to the hero.</summary>
-    public static bool TryGetByMapName(string name, out EntityType type)
+    static readonly ItemType[] Items =
     {
-        var kind = name switch
-        {
-            "hero_start" or "hero" => (EntityKind?)EntityKind.Hero,
-            "banshee" => EntityKind.Banshee,
-            "chest" => EntityKind.Chest,
-            _ => null,
-        };
-        if (kind is { } k) { type = ByKind[k]; return true; }
-        type = null!;
-        return false;
-    }
-}
-
-/// <summary>The item type table. Ids are stable: they are stored in the state hash and, later, in saves.</summary>
-public static class ItemTypes
-{
-    public const int None = 0;
-    public const int Sword = 1;
-    public const int Staff = 2;
-
-    static readonly Dictionary<int, ItemType> ById = new()
-    {
-        [Sword] = new(Sword, "sword", EquipSlot.Weapon, "sword"),
-        [Staff] = new(Staff, "staff", EquipSlot.Weapon, "staff"),
+        new(1, "sword", "sword", EquipSlot.Weapon, GameConfig.MeleeDamageMin),
+        new(2, "fire_staff", "fire_staff", EquipSlot.Weapon, GameConfig.FireballDamageMin),
     };
 
-    public static IEnumerable<ItemType> All => ById.Values;
+    public static EntityType Entity(EntityKind kind) => Entities[(int)kind];
 
-    public static bool TryGet(int id, out ItemType type)
+    /// <summary>The item with this id, or null for <see cref="NoItem"/> or an unknown id.</summary>
+    public static ItemType? Item(int id)
     {
-        if (ById.TryGetValue(id, out var t)) { type = t; return true; }
-        type = null!;
-        return false;
+        foreach (var i in Items) if (i.Id == id) return i;
+        return null;
     }
 
-    public static ItemType Get(int id) =>
-        ById.TryGetValue(id, out var t) ? t : throw new ArgumentException($"unknown item type {id}");
+    public static IReadOnlyList<ItemType> AllItems => Items;
 }

@@ -31,16 +31,26 @@ public sealed class World
     {
         Map = setup.Map;
         _rng = new Rng(setup.Seed);
-        _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = EntityTypes.Get(EntityKind.Hero).MaxHp, MaxHp = EntityTypes.Get(EntityKind.Hero).MaxHp });
+        _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = TypeTables.Entity(EntityKind.Hero).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Hero).MaxHp });
         if (setup.Chest is { } c)
-            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = c, Hp = EntityTypes.Get(EntityKind.Chest).MaxHp, MaxHp = EntityTypes.Get(EntityKind.Chest).MaxHp });
+            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = c, Hp = TypeTables.Entity(EntityKind.Chest).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Chest).MaxHp });
         foreach (var b in setup.Banshees)
             _entities.Add(new Entity
             {
                 Id = _entities.Count, Kind = EntityKind.Banshee,
                 Pos = new Vec3(b.X, GameConfig.BansheeFloatHeight, b.Z),
-                Hp = EntityTypes.Get(EntityKind.Banshee).MaxHp, MaxHp = EntityTypes.Get(EntityKind.Banshee).MaxHp,
+                Hp = TypeTables.Entity(EntityKind.Banshee).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Banshee).MaxHp,
             });
+    }
+
+    /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
+    public bool Equip(int entityId, EquipSlot slot, int itemId)
+    {
+        var e = Find(entityId);
+        if (e == null) return false;
+        if (itemId != TypeTables.NoItem && TypeTables.Item(itemId)?.Slot != slot) return false;
+        e.Equipment[(int)slot] = itemId;
+        return true;
     }
 
     public List<WorldEvent> DrainEvents()
@@ -48,15 +58,6 @@ public sealed class World
         var copy = new List<WorldEvent>(_events);
         _events.Clear();
         return copy;
-    }
-
-    /// <summary>Puts an item in a slot of an entity (0 clears it). Setup and loot code call this; it is not a player command. The item must fit the slot.</summary>
-    public void Equip(int entityId, EquipSlot slot, int itemTypeId)
-    {
-        var e = Find(entityId) ?? throw new ArgumentException($"no entity {entityId}");
-        if (itemTypeId != ItemTypes.None && ItemTypes.Get(itemTypeId).Slot != slot)
-            throw new ArgumentException($"item {itemTypeId} does not fit slot {slot}");
-        e.Equipped[(int)slot] = itemTypeId;
     }
 
     // ---- commands ----
@@ -383,7 +384,7 @@ public sealed class World
             Mix((ulong)e.Id); Mix((ulong)e.Kind); Mix((ulong)e.Hp); Mix((ulong)e.Cooldown);
             MixF(e.Pos.X); MixF(e.Pos.Y); MixF(e.Pos.Z); MixF(e.Facing);
             Mix((ulong)e.State); Mix((ulong)e.Order); Mix((ulong)(e.OrderTargetId + 1)); Mix((ulong)e.Weapon);
-            foreach (var item in e.Equipped) Mix((ulong)item);
+            foreach (var item in e.Equipment) Mix((ulong)item);
             Mix(e.Opened ? 1UL : 0UL); Mix((ulong)e.PathIndex); Mix((ulong)e.Path.Count);
         }
         foreach (var f in _fireballs) { Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }

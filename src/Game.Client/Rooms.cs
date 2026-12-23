@@ -16,8 +16,16 @@ public static class Rooms
     /// <summary>The world seed for runs on a loaded map.</summary>
     public const ulong Seed = 7;
 
-    public static LoadedMap Load(string file) =>
-        TiledMap.Parse(ReadResource(file), ReadResource);
+    /// <summary>Loads a map by built-in name, or from disk if the name is a path to a file that exists (its tilesets are read from the same folder).</summary>
+    public static LoadedMap Load(string file)
+    {
+        if (File.Exists(file))
+        {
+            string dir = Path.GetDirectoryName(Path.GetFullPath(file)) ?? ".";
+            return TiledMap.Parse(File.ReadAllText(file), src => File.ReadAllText(Path.Combine(dir, src)));
+        }
+        return TiledMap.Parse(ReadResource(file), ReadResource);
+    }
 
     static string ReadResource(string file)
     {

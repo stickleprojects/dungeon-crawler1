@@ -51,4 +51,22 @@ public class RoomsTests
         for (int z = 0; z < a.Depth; z++)
             for (int x = 0; x < a.Width; x++) Assert.Equal(a.HeightAt(x, z), b.HeightAt(x, z));
     }
+
+    [Fact]
+    public void A_path_loads_from_disk_with_its_tilesets_beside_it()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "dc-rooms-" + System.Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(dir);
+        try
+        {
+            string tsx = "<tileset><tile id=\"0\" type=\"hero_start\"/></tileset>";
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "t.tsx"), tsx);
+            string tmj = "{\"orientation\":\"isometric\",\"width\":1,\"height\":1,\"tileheight\":10,\"tilesets\":[{\"firstgid\":1,\"source\":\"t.tsx\"}],\"layers\":[{\"name\":\"walls\",\"type\":\"tilelayer\",\"data\":[0]},{\"name\":\"objects\",\"type\":\"objectgroup\",\"objects\":[{\"gid\":1,\"x\":5,\"y\":5}]}]}";
+            string path = System.IO.Path.Combine(dir, "m.tmj");
+            System.IO.File.WriteAllText(path, tmj);
+            var m = Rooms.Load(path);
+            Assert.Equal("hero_start", m.Objects.Single().Type);
+        }
+        finally { System.IO.Directory.Delete(dir, true); }
+    }
 }

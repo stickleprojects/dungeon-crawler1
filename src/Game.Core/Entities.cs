@@ -26,9 +26,8 @@ public sealed class Entity
     public int OrderTargetId { get; internal set; } = -1;
     public Vec3? OrderPoint { get; internal set; }
 
-    /// <summary>Item type ids worn or held, one per <see cref="EquipSlot"/> (0 = nothing). Part of the state hash.</summary>
-    internal readonly int[] Equipped = new int[3];
-    public int EquippedItem(EquipSlot slot) => Equipped[(int)slot];
+    /// <summary>Item id per <see cref="EquipSlot"/> (<see cref="TypeTables.NoItem"/> = empty). Part of the state hash.</summary>
+    public int[] Equipment { get; } = new int[System.Enum.GetValues<EquipSlot>().Length];
 
     // Banshee
     public EnemyState State { get; internal set; }
