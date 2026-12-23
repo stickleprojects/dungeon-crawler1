@@ -20,6 +20,13 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Balance: the banshee is very deadly when the hero stands still (hero died in about 12 s in emulator runs). Tuning decision for Kieron.
 - Phone checks: aim dots (2 internal px, about 12 phone px: too coarse?), reverse landscape rotation, real cutout and gesture-bar sizes, tap and hold feel, other phones and Android versions.
 
+- Target model replacing `FixedScene` (D12 of `docs/plan-lookgame-guidance.md`): one game instance started from an immutable settings record (map, command source, screenshot ticks, smooth or legacy look, HUD on or off, capture or exit behaviour); the live, stress, screenshot, play-script, trace and tune runs become presets applied once at start-up, and nothing outside start-up refers to a "fixed scene". It also absorbs: the hard-coded `FixedScene` entity ids (`HeroId = 0`, `ChestId = 1`, `BansheeId = 2`) and its C# walk route; the 88 reads of the static `Options`; and the hand-rolled argument parser in `Program.cs`. Until then `FixedScene` and `UseFixedScene` are an exemption from "nothing names a particular scene".
+- Debt, silent light drop: `LookGame.Render.cs` keeps at most 8 lights (`MaxShaderLights`, the shader array length) and drops the rest without a message. Fixing it changes output, so it needs a decision (warn once, or raise the shader limit).
+- Debt, weapon buttons: `HudLayout.ButtonRect` lays out exactly two buttons, and `Hud.cs` gives every weapon that is not `Melee` the fireball icon silently. A third weapon needs both changed; the one weapon-to-button list is `HudLayout.ButtonWeapons`.
+- Debt, `Tune.Factory` is a mutable static; logging should go through `ILogger` (D10); the jitter trace's torch point ignores facing; in stress mode `TorchPts` uses the loaded map's torches, not `ActiveTorches`; `_traceOut` is not set to null after `Dispose`; unsorted `--ticks` never exits (the shot index waits for a tick already passed; `Program.cs`).
+- Debt, the live window calls `RestartPlay` from inside a scripted step with `_acc = 0` and then subtracts a tick, leaving `_acc` negative (live run with `--play-script` only).
+- Debt, `Options` reads: `LookGame` reads the static `Options` in about 88 places; `Safe*` insets change at run time on Android, so they must be read per frame when this is replaced.
+
 ## Later
 - **Layered equipment looks:** body, armour and weapon as sprite layers in the same frame grid, each with colour, normal and height passes. Needs a spike first (height compositing, weapon alignment per frame, ideally rendered from the same 3D model by `tools/sprites`).
 - **Stress follow-ups:** 264 and 352 runs; try 16 shadow casters.
