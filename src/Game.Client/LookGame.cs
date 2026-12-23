@@ -29,7 +29,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     RenderTarget2D _normal = null!;
     RenderTarget2D _height = null!;
     RenderTarget2D _lit = null!;
-    Texture2D _tiles = null!;
+    Texture2D _wallHeightTexture = null!;
     Texture2D _fireball = null!;
     Texture2D _fireballTrail = null!;
     Texture2D _flame = null!;
@@ -90,9 +90,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly Torch[] _torches;
     Torch[] ActiveTorches => Options.StressMode ? NoTorches : _torches;
     // lighting: light = ambient + sum(colour * max(0, n.l) / (1 + Atten * d^2) * shadow), then stepped to Levels
-    static readonly Vector3 TorchCol = new(3.2f, 1.6f, 0.65f);
-    static readonly Vector3 FireCol = new(4.0f, 1.7f, 0.5f);
-    KeyboardState _keyboard, _keyboardPrev;
+    static readonly Vector3 _torchLightColour = new(3.2f, 1.6f, 0.65f);
+    static readonly Vector3 _fireLightColour = new(4.0f, 1.7f, 0.5f);
+    KeyboardState _keyboard;
+    KeyboardState _keyboardPrev;
     static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
 
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
@@ -143,7 +144,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     void CreateHeightTexture()
     {
         var map = _world.Map;
-        _tiles = new Texture2D(GraphicsDevice, map.Width, map.Depth);
+        _wallHeightTexture = new Texture2D(GraphicsDevice, map.Width, map.Depth);
         var texels = new Color[map.Width * map.Depth];
         for (int z = 0; z < map.Depth; z++)
         {
@@ -152,7 +153,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
                 texels[z * map.Width + x] = new Color((byte)Math.Min(255, map.HeightAt(x, z) / 4f * 255f + 0.5f), 0, 0);
             }
         }
-        _tiles.SetData(texels);
+        _wallHeightTexture.SetData(texels);
     }
 
     void CreateGlowTextures()
@@ -305,10 +306,20 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _alpha = (_traceFrame % 2) * 0.5f;
     }
 
+    // Frames updated in live mode with logging on; the ACTIVE line prints on every 60th.
+    int _liveLogFrames;
+
+    void LogActiveEvery60thFrame()
+    {
+        bool isDue = _liveLogFrames % 60 == 0;
+        _liveLogFrames++;
+        if (isDue) Console.WriteLine($"ACTIVE {IsActive} touches {TouchPanel.GetState().Count} mouse {Mouse.GetState().LeftButton}");
+    }
+
     void UpdateLive(GameTime gameTime)
     {
         // Pause the demo while the window is not in focus (it also stops burning CPU on a shared laptop).
-        if (Options.LogCommands && _liveLogFrames++ % 60 == 0) Console.WriteLine($"ACTIVE {IsActive} touches {TouchPanel.GetState().Count} mouse {Mouse.GetState().LeftButton}");
+        if (Options.LogCommands) LogActiveEvery60thFrame();
         if (!IsActive)
         {
             if (Playing) CancelPointer();
@@ -399,11 +410,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _drawn = true;
         long drawStart = System.Diagnostics.Stopwatch.GetTimestamp();
         _frameSeconds = Options.JitterTrace != null ? 1f / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 1f / 240f, 0.1f);
-        float tickF = _world.TickCount + _alpha;
+        float fractionalTick = _world.TickCount + _alpha;
         PlaceCamera();
         RecordFrame(drawStart);
-        BuildSceneTimed(tickF);
-        DrawLitScene(tickF);
+        BuildSceneTimed(fractionalTick);
+        DrawLitScene(fractionalTick);
         PresentToBackBuffer(presentation);
         if (_frameStats != null || Options.StressMode) _lastDrawMs = (System.Diagnostics.Stopwatch.GetTimestamp() - drawStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (Options.TuneMode)
@@ -420,24 +431,24 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         base.Draw(gameTime);
     }
 
-    void BuildSceneTimed(float tickF)
+    void BuildSceneTimed(float fractionalTick)
     {
         long sceneStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        BuildScene(tickF);
+        BuildScene(fractionalTick);
         _sceneMs = (System.Diagnostics.Stopwatch.GetTimestamp() - sceneStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (Playing) BuildHitBoxes();
     }
 
     /// <summary>Colour, normal and height passes, the light pass, then the glows and the aim overlay, all in the low-res targets.</summary>
-    void DrawLitScene(float tickF)
+    void DrawLitScene(float fractionalTick)
     {
         DrawPass(_colour, "Colour", 0);
         DrawPass(_normal, "Normal", 1);
         DrawPass(_height, "Height", 2);
-        LightPass(tickF);
+        LightPass(fractionalTick);
         GraphicsDevice.SetRenderTarget(_lit);
-        Overlays(tickF);
-        if (Playing) PlayOverlay(tickF);
+        Overlays(fractionalTick);
+        if (Playing) PlayOverlay(fractionalTick);
     }
 
     void PresentToBackBuffer(PresentationParameters presentation)

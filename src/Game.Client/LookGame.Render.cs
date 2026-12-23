@@ -42,13 +42,13 @@ public sealed partial class LookGame
 
     bool IsVisible(Rectangle rect) => rect.Right > 0 && rect.Bottom > 0 && rect.X < RenderTargetWidth && rect.Y < RenderTargetHeight;
 
-    void BuildScene(float tickF)
+    void BuildScene(float fractionalTick)
     {
         _floorItems.Clear();
         _standingItems.Clear();
         AddTileItems();
         AddTorchItems();
-        AddEntityItems(tickF);
+        AddEntityItems(fractionalTick);
         _standingItems.Sort(CompareDrawOrder);
         FadeWallsOverHero();
     }
@@ -100,12 +100,12 @@ public sealed partial class LookGame
         }
     }
 
-    void AddEntityItems(float tickF)
+    void AddEntityItems(float fractionalTick)
     {
         foreach (var entity in _world.Entities)
         {
             if (entity.Kind == EntityKind.Chest) AddChestItem(entity);
-            else AddCharacterItem(entity, tickF);
+            else AddCharacterItem(entity, fractionalTick);
         }
     }
 
@@ -116,9 +116,9 @@ public sealed partial class LookGame
         _standingItems.Add(MakeItem(sheet, sourceRect, chest.Pos, chest.Pos.X + chest.Pos.Z + 0.3f, false));
     }
 
-    void AddCharacterItem(Entity character, float tickF)
+    void AddCharacterItem(Entity character, float fractionalTick)
     {
-        var (sheet, sourceRect) = _anim.Frame(character, tickF);
+        var (sheet, sourceRect) = _anim.Frame(character, fractionalTick);
         var renderPos = RenderPos(character);
         // Feet at the entity's height (the banshee floats).
         var item = MakeItem(sheet, sourceRect, renderPos, renderPos.X + renderPos.Z + 0.3f, false);
@@ -207,24 +207,24 @@ public sealed partial class LookGame
         new(new Vector3(1, -1, 0), Color.White, new Vector2(1, 1)),
     };
 
-    void LightPass(float tickF)
+    void LightPass(float fractionalTick)
     {
         var lightPositions = new List<Vector3>();
         var lightColours = new List<Vector3>();
-        float flicker = 1f + 0.06f * MathF.Sin(tickF * 0.9f) + 0.04f * MathF.Sin(tickF * 2.3f + 1f);
+        float flicker = 1f + 0.06f * MathF.Sin(fractionalTick * 0.9f) + 0.04f * MathF.Sin(fractionalTick * 2.3f + 1f);
         if (Options.NoFlicker) flicker = 1f;
         float torchFlicker = Smooth ? 1f : flicker; // smooth modes: the flicker is applied after quantisation, in the shader
-        if (Options.StressMode) AddStressLights(lightPositions, lightColours, tickF);
+        if (Options.StressMode) AddStressLights(lightPositions, lightColours, fractionalTick);
         int torchCount = AddTorchLights(lightPositions, lightColours, torchFlicker);
         AddFireballLights(lightPositions, lightColours);
         AddImpactLights(lightPositions, lightColours);
         int lightCount = Math.Min(8, lightPositions.Count);
-        var lightPosArray = new Vector3[8];
-        var lightColArray = new Vector3[8];
+        var lightPositionArray = new Vector3[8];
+        var lightColourArray = new Vector3[8];
         for (int i = 0; i < lightCount; i++)
         {
-            lightPosArray[i] = lightPositions[i];
-            lightColArray[i] = lightColours[i];
+            lightPositionArray[i] = lightPositions[i];
+            lightColourArray[i] = lightColours[i];
         }
 
         var casters = SelectShadowCasters();
@@ -239,7 +239,7 @@ public sealed partial class LookGame
         }
         _shadowCasterCount = casterCount;
 
-        SetLitEffectParameters(lightPosArray, lightColArray, lightCount, casterPositions, casterRadii, casterCount, torchCount, flicker);
+        SetLitEffectParameters(lightPositionArray, lightColourArray, lightCount, casterPositions, casterRadii, casterCount, torchCount, flicker);
         DrawLightQuad();
     }
 
@@ -253,7 +253,7 @@ public sealed partial class LookGame
             float lightX = torch.TileX + 0.5f + torch.FaceDir.X * (0.5f + 0.35f);
             float lightZ = torch.TileZ + 0.5f + torch.FaceDir.Y * (0.5f + 0.35f);
             positions.Add(ToScene(lightX, 1.9f, lightZ));
-            colours.Add(TorchCol * torchFlicker * _tune["torch_mul"]);
+            colours.Add(_torchLightColour * torchFlicker * _tune["torch_mul"]);
             torchCount++;
         }
         return torchCount;
@@ -265,7 +265,7 @@ public sealed partial class LookGame
         {
             var fireballPos = fireball.Position;
             positions.Add(ToScene(fireballPos.X, fireballPos.Y, fireballPos.Z));
-            colours.Add(FireCol);
+            colours.Add(_fireLightColour);
         }
     }
 
@@ -290,7 +290,7 @@ public sealed partial class LookGame
                 }
             }
             positions.Add(ToScene(lightPos.X, Math.Max(0.6f, lightPos.Y), lightPos.Z));
-            colours.Add(FireCol * (1f - age / 8f));
+            colours.Add(_fireLightColour * (1f - age / 8f));
         }
     }
 
@@ -335,7 +335,7 @@ public sealed partial class LookGame
         shader["ColourTex"].SetValue(_colour);
         shader["NormalTex"].SetValue(_normal);
         shader["HeightTex"].SetValue(_height);
-        shader["TileTex"].SetValue(_tiles);
+        shader["TileTex"].SetValue(_wallHeightTexture);
     }
 
     void DrawLightQuad()
@@ -352,16 +352,16 @@ public sealed partial class LookGame
         }
     }
 
-    void Overlays(float tickF)
+    void Overlays(float fractionalTick)
     {
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp);
-        DrawTorchFlames(tickF);
-        DrawFireballs(tickF);
+        DrawTorchFlames(fractionalTick);
+        DrawFireballs(fractionalTick);
         DrawImpactBursts();
         _spriteBatch.End();
     }
 
-    void DrawTorchFlames(float tickF)
+    void DrawTorchFlames(float fractionalTick)
     {
         int torchIndex = 0;
         foreach (var torch in ActiveTorches)
@@ -370,22 +370,22 @@ public sealed partial class LookGame
             float groundX = torch.TileX + 0.5f + torch.FaceDir.X * 0.5f;
             float groundZ = torch.TileZ + 0.5f + torch.FaceDir.Y * 0.5f;
             var flameBase = _cam.ProjI(groundX, 1.85f, groundZ);
-            int sway = (int)MathF.Round(MathF.Sin(tickF * 0.7f + torchIndex * 2f));
-            int stretch = (((int)(tickF * 0.5f) + torchIndex) % 3 == 0) ? 1 : 0;
+            int sway = (int)MathF.Round(MathF.Sin(fractionalTick * 0.7f + torchIndex * 2f));
+            int stretch = (((int)(fractionalTick * 0.5f) + torchIndex) % 3 == 0) ? 1 : 0;
             _spriteBatch.Draw(_flame, new Rectangle(flameBase.X - _flame.Width / 2 + sway, flameBase.Y - _flame.Height - stretch, _flame.Width, _flame.Height + stretch), Color.White);
             torchIndex++;
         }
     }
 
     /// <summary>Each fireball: a short ember trail (positions of the last 6 ticks), then the glowing ball with a flicker.</summary>
-    void DrawFireballs(float tickF)
+    void DrawFireballs(float fractionalTick)
     {
         foreach (var fireball in _world.Fireballs)
         {
             for (int ticksBack = 6; ticksBack >= 1; ticksBack--) DrawEmberTrailPuff(fireball, ticksBack);
             var ballPos = FireballPositionAt(fireball, fireball.Age + _alpha);
             var ballScreen = _cam.ProjI(ballPos.X, ballPos.Y, ballPos.Z);
-            float flicker = 1f + 0.08f * MathF.Sin(tickF * 2.1f) + 0.06f * MathF.Sin(tickF * 5.3f + 1f);
+            float flicker = 1f + 0.08f * MathF.Sin(fractionalTick * 2.1f) + 0.06f * MathF.Sin(fractionalTick * 5.3f + 1f);
             int ballSize = (int)MathF.Round(_fireball.Width * flicker);
             _spriteBatch.Draw(_fireball, new Rectangle(ballScreen.X - ballSize / 2, ballScreen.Y - ballSize / 2, ballSize, ballSize), Color.White);
         }

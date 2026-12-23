@@ -22,9 +22,9 @@ public sealed partial class LookGame
     readonly List<(int Tick, string Action, string Target)> _script = new();
     (int X, int Y)? _scriptPointerPx;
     int _scriptUpTick = -1;
-    float _markX;
-    float _markZ;
-    int _markTick = -1000;
+    float _moveMarkX;
+    float _moveMarkZ;
+    int _moveMarkTick = -1000;
     /// <summary>Screenshot clock: world ticks plus the ticks of earlier worlds, so a play script and --ticks keep counting across a restart.</summary>
     int _clockOffset;
     int ShotClock => _world.TickCount + _clockOffset;
@@ -52,7 +52,7 @@ public sealed partial class LookGame
         _input = new PlayInput(ButtonAt, Pick);
         _heroDeadTick = -1;
         _chestOpenedTick = -1000;
-        _markTick = -1000;
+        _moveMarkTick = -1000;
         _touchId = -1;
     }
 
@@ -186,9 +186,9 @@ public sealed partial class LookGame
         var result = _world.Submit(command);
         if (command is MoveTo moveTo && result.Accepted)
         {
-            _markX = moveTo.Target.X;
-            _markZ = moveTo.Target.Z;
-            _markTick = _world.TickCount;
+            _moveMarkX = moveTo.Target.X;
+            _moveMarkZ = moveTo.Target.Z;
+            _moveMarkTick = _world.TickCount;
         }
         if (_shotPrefix != null || Options.LogCommands) Console.WriteLine($"CMD t={_world.TickCount} {command} -> {(result.Accepted ? "ok" : "rejected: " + result.Reason)}");
     }
@@ -348,14 +348,14 @@ public sealed partial class LookGame
 
     // ---------------- overlay in internal pixels (after Overlays) ----------------
 
-    void PlayOverlay(float tickF)
+    void PlayOverlay(float fractionalTick)
     {
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        float age = tickF - _markTick;
+        float age = fractionalTick - _moveMarkTick;
         if (age >= 0 && age < 15)
         {
             var colour = new Color(255, 245, 190) * (1f - age / 15f);
-            DrawFloorRing(_markX, _markZ, 0.3f + 0.35f * age / 15f, colour);
+            DrawFloorRing(_moveMarkX, _moveMarkZ, 0.3f + 0.35f * age / 15f, colour);
         }
         if (_input.Aiming && _world.Hero.IsAlive) DrawAim();
         _spriteBatch.End();
@@ -367,7 +367,7 @@ public sealed partial class LookGame
     void DrawFloorRing(float wx, float wz, float radius, Color colour)
     {
         var centre = _cam.Proj(wx, 0, wz);
-        const int dotCount = 32;
+        const int dotCount = 32; // enough dots that the ring reads as a smooth ellipse at the largest mark and splash radius
         for (int i = 0; i < dotCount; i++)
         {
             float angle = i * MathF.Tau / dotCount;
@@ -396,7 +396,7 @@ public sealed partial class LookGame
         float distance = heroPos.GroundDistanceTo(target);
         float apex = GameConfig.FireballApex(distance);
         (int X, int Y) lastDot = (int.MinValue, int.MinValue);
-        const int arcSegments = 80;
+        const int arcSegments = 80; // enough points that the dot spacing rule below, not the segment length, normally decides where dots fall
         for (int i = 0; i <= arcSegments; i++)
         {
             float s = preview.S * i / arcSegments;
@@ -418,13 +418,13 @@ public sealed partial class LookGame
     {
         var centre = _cam.ProjI(preview.Impact.X, preview.Impact.Y, preview.Impact.Z);
         const int crossArm = 5; // dots from the centre along each diagonal
-        for (int k = -crossArm; k <= crossArm; k++) DrawCrossDots(centre, k, 4, Color.Black);
-        for (int k = -crossArm; k <= crossArm; k++) DrawCrossDots(centre, k, 2, new Color(255, 40, 40));
+        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, 4, Color.Black);
+        for (int offset = -crossArm; offset <= crossArm; offset++) DrawCrossDots(centre, offset, 2, new Color(255, 40, 40));
     }
 
-    void DrawCrossDots((int X, int Y) centre, int k, int dotSize, Color colour)
+    void DrawCrossDots((int X, int Y) centre, int offset, int dotSize, Color colour)
     {
-        DrawDot(centre.X + k, centre.Y + k, dotSize, colour);
-        DrawDot(centre.X + k, centre.Y - k, dotSize, colour);
+        DrawDot(centre.X + offset, centre.Y + offset, dotSize, colour);
+        DrawDot(centre.X + offset, centre.Y - offset, dotSize, colour);
     }
 }

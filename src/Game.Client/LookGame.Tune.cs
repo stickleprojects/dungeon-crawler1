@@ -14,9 +14,8 @@ public sealed partial class LookGame
     /// <summary>The tune mode's append-only log (P key); --tune-set file reads its last line. Relative to the working directory (the repo root).</summary>
     const string TuneLogPath = "tools/tune/tune-values.txt";
 
-    // Frames drawn in tune mode (the auto shot is taken on the third) and frames updated in live mode (the ACTIVE log prints every 60th).
+    // Frames drawn in tune mode (the auto shot is taken on the third).
     int _tuneFrames;
-    int _liveLogFrames;
     int _selectedTuneIndex;
     int _tuneTick;
     int _tuneShotCount;

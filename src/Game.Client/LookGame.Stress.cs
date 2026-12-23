@@ -110,10 +110,10 @@ public sealed partial class LookGame
     World NewWorld() => Options.Stress.HasValue ? StressWorld.Create(Options.Stress.Value) : new World(_loadedMap.ToSetup(Rooms.Seed));
     readonly StressBot _stressBot = new();
 
-    void AddStressLights(List<Vector3> positions, List<Vector3> colours, float tickF)
+    void AddStressLights(List<Vector3> positions, List<Vector3> colours, float fractionalTick)
     {
         var heroPos = RenderPos(_world.Hero);
-        float seconds = tickF * GameConfig.TickSeconds;
+        float seconds = fractionalTick * GameConfig.TickSeconds;
         for (int i = 0; i < Options.Stress!.Value.Lights; i++)
         {
             var (x, y, z) = StressLights.Position(i, Options.Stress!.Value.Lights, heroPos.X, heroPos.Z, seconds);
@@ -165,7 +165,7 @@ public sealed partial class LookGame
     /// <summary>The whole-pixel shift (within 4 px) that best matches the top rows of the colour target to the previous frame's.</summary>
     (int Dx, int Dy) MeasureWallScroll()
     {
-        const int stripRows = 36;
+        const int stripRows = 36; // the top rows of the colour target show the far wall, which scrolls with the camera
         var strip = new Color[_internalWidth * stripRows];
         _colour.GetData(0, new Rectangle(0, 0, _internalWidth, stripRows), strip, 0, strip.Length);
         int bestDx = 0;
