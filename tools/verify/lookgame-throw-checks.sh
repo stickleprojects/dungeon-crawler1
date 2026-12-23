@@ -74,6 +74,7 @@ check tune-set-two-equals       'tune-set\[0\]'        none $SHOT --tune-set amb
 check tune-set-duplicate        'tune-set\[1\]\.name'  none $SHOT --tune-set amb_r=0.2,amb_r=0.3
 check tune-values-duplicate     'tune-values\[1\]\.name' dupvalues $SHOT --tune-values out/dup.txt
 check tune-values-missing       'tune-values'          none $SHOT --tune-values out/missing.txt
+check tune-values-empty-path     'tune-values'          none $SHOT --tune-values ""
 check tune-values-no-values-line 'tune-values'         ghost $SHOT --tune-values out/ghost.txt
 check tune-set-file-missing-log 'tune-set'             nolog $SHOT --tune-set file
 check tune-set-file-and-values  'tune-set'             values $SHOT --tune-set file --tune-values out/values.txt
