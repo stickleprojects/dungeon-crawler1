@@ -305,7 +305,6 @@ sealed class FramePainter
     int FireballSize => Math.Max(MinFireballGlowSize, (int)MathF.Round(FireballGlowBaseSize * _pixelEffectScale)) | 1;
     int BurstSize => Math.Max(MinBurstGlowSize, (int)MathF.Round(BurstGlowBaseSize * _pixelEffectScale * BurstScale)) | 1;
 
-
     void CreateTargets()
     {
         int backBufferWidth = _graphicsDevice.PresentationParameters.BackBufferWidth;
@@ -325,7 +324,6 @@ sealed class FramePainter
 
     RenderTarget2D NewTarget() => new(_graphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
 
-
     void AddStressLights(List<Vector3> positions, List<Vector3> colours, float fractionalTick, float alpha)
     {
         var heroPos = _session.RenderPos(_session.World.Hero, alpha);
@@ -338,7 +336,6 @@ sealed class FramePainter
             colours.Add(new Vector3(red, green, blue));
         }
     }
-
 
     // ---------------- passes ----------------
 
@@ -643,7 +640,6 @@ sealed class FramePainter
         _spriteBatch.Draw(_lit, destination, Color.White);
         _spriteBatch.End();
     }
-
 
     /// <summary>Writes the target as a PNG; the caller reports the SHOT line, so saving and printing stay separate.</summary>
     void Save(RenderTarget2D target, string path)

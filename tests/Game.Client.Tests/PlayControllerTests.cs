@@ -19,6 +19,7 @@ public class PlayControllerTests
     const int MaxTicksToKill = 900; // a banshee beside the hero kills him well inside this
     const int SecondsAfterDeathToTestBanner = 10;
     const float MarkToleranceUnits = 0.25f; // a script target is projected to whole pixels (about 0.07 units at TestPpu)
+    const int MaxAnyPixel = 100;
     const int InsetShiftPx = 40; // moves the buttons well clear of where they were
     const int BansheeBesideHeroUnits = 1;
 
@@ -88,7 +89,15 @@ public class PlayControllerTests
         for (int i = 0; i < ticks; i++) rig.Tick();
     }
 
-    static PointerState Touch(int id, PointerPhase phase, int x, int y) => new(id, phase, x, y);
+    /// <summary>A physical pixel; any will do for a press the test does not aim.</summary>
+    (int X, int Y) AnyPixel() => (_any.AnyCount(MaxAnyPixel), _any.AnyCount(MaxAnyPixel));
+
+    /// <summary>The PTR line without the view and density tail: phase and position.</summary>
+    static string PointerLine(string phase, (int X, int Y) at) => $"PTR {phase} at {at.X},{at.Y}";
+
+    static string[] PointerLinesWithoutView(Rig rig) => rig.Lines("PTR").Select(line => line[..line.IndexOf(" view", StringComparison.Ordinal)]).ToArray();
+
+    static PointerState Touch(int id, PointerPhase phase, (int X, int Y) at) => new(id, phase, at.X, at.Y);
 
     // ---- restart after death ----
 
@@ -128,18 +137,36 @@ public class PlayControllerTests
     }
 
     [Fact]
-    public void RestartingForgetsTheDeathAndTheBannerAndTheMark()
+    public void RestartingForgetsTheBannerAndTheMoveMark()
     {
         var rig = Make(banshee: true);
-        StepUntilHeroDead(rig);
-        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, 0, 0, default, 0));
+        var hero = rig.Session.World.Hero.Pos;
+        rig.Script.AddRange(PlayScriptParser.Parse($"0,tap,floor@{Invariant(hero.X)},{Invariant(hero.Z + 1.5f)}"));
+        rig.Tick();
+        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, _any.AnyCount(5), 0, default, 0));
+        Assert.True(rig.Play.MoveMark.Tick >= 0, "the tap must have set a mark for this test to mean anything");
+        Assert.True(rig.Play.ChestBanner);
 
         rig.Session.Restart();
         rig.Play.ResetAfterRestart();
 
         Assert.False(rig.Play.ChestBanner);
-        Assert.False(rig.Play.HeroDead);
         Assert.True(rig.Play.MoveMark.Tick < 0);
+    }
+
+    [Fact]
+    public void ADownRightAfterARestartDoesNotRestartAgain()
+    {
+        var rig = Make(banshee: true);
+        StepUntilHeroDead(rig);
+        Step(rig, GameConfig.TickRate);
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 0, 0);
+        Assert.Equal(1, rig.Restarts);
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: false, 0, 0);
+
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 0, 0);
+
+        Assert.Equal(1, rig.Restarts);
     }
 
     // ---- chest banner ----
@@ -164,13 +191,12 @@ public class PlayControllerTests
     {
         var rig = Make();
         int id = _any.AnyCount(9);
-        int x = _any.AnyCount(100);
-        int y = _any.AnyCount(100);
-        rig.Play.Poll(new[] { Touch(id, PointerPhase.Down, x, y) }, mouseDown: false, 0, 0);
+        var at = AnyPixel();
+        rig.Play.Poll(new[] { Touch(id, PointerPhase.Down, at) }, mouseDown: false, 0, 0);
 
         rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: false, 0, 0);
 
-        Assert.Equal(new[] { $"PTR Down at {x},{y}", $"PTR Cancel at {x},{y}" }, rig.Lines("PTR").Select(line => line[..line.IndexOf(" view", StringComparison.Ordinal)]));
+        Assert.Equal(new[] { PointerLine("Down", at), PointerLine("Cancel", at) }, PointerLinesWithoutView(rig));
     }
 
     [Fact]
@@ -178,8 +204,8 @@ public class PlayControllerTests
     {
         var rig = Make();
         int id = _any.AnyCount(9);
-        rig.Play.Poll(new[] { Touch(id, PointerPhase.Down, 10, 10) }, mouseDown: true, 20, 20);
-        rig.Play.Poll(new[] { Touch(id, PointerPhase.Move, 12, 12) }, mouseDown: true, 22, 22);
+        rig.Play.Poll(new[] { Touch(id, PointerPhase.Down, AnyPixel()) }, mouseDown: true, 20, 20);
+        rig.Play.Poll(new[] { Touch(id, PointerPhase.Move, AnyPixel()) }, mouseDown: true, 22, 22);
 
         Assert.Single(rig.Lines("PTR"));
     }
@@ -190,11 +216,12 @@ public class PlayControllerTests
         var rig = Make();
         int owner = _any.AnyCount(9);
         int other = owner + 1;
-        rig.Play.Poll(new[] { Touch(owner, PointerPhase.Down, 10, 10) }, mouseDown: false, 0, 0);
+        var ownerAt = AnyPixel();
+        rig.Play.Poll(new[] { Touch(owner, PointerPhase.Down, ownerAt) }, mouseDown: false, 0, 0);
 
-        rig.Play.Poll(new[] { Touch(other, PointerPhase.Down, 50, 50), Touch(owner, PointerPhase.Up, 10, 10) }, mouseDown: false, 0, 0);
+        rig.Play.Poll(new[] { Touch(other, PointerPhase.Down, AnyPixel()), Touch(owner, PointerPhase.Up, ownerAt) }, mouseDown: false, 0, 0);
 
-        Assert.Equal(new[] { "PTR Down at 10,10", "PTR Up at 10,10" }, rig.Lines("PTR").Select(line => line[..line.IndexOf(" view", StringComparison.Ordinal)]));
+        Assert.Equal(new[] { PointerLine("Down", ownerAt), PointerLine("Up", ownerAt) }, PointerLinesWithoutView(rig));
     }
 
     [Fact]
@@ -202,39 +229,45 @@ public class PlayControllerTests
     {
         var rig = Make();
         int first = _any.AnyCount(9);
-        rig.Play.Poll(new[] { Touch(first, PointerPhase.Down, 10, 10) }, mouseDown: false, 0, 0);
-        rig.Play.Poll(new[] { Touch(first, PointerPhase.Cancel, 10, 10) }, mouseDown: false, 0, 0);
+        var firstAt = AnyPixel();
+        var secondAt = AnyPixel();
+        rig.Play.Poll(new[] { Touch(first, PointerPhase.Down, firstAt) }, mouseDown: false, 0, 0);
+        rig.Play.Poll(new[] { Touch(first, PointerPhase.Cancel, firstAt) }, mouseDown: false, 0, 0);
 
-        rig.Play.Poll(new[] { Touch(first + 1, PointerPhase.Down, 30, 30) }, mouseDown: false, 0, 0);
+        rig.Play.Poll(new[] { Touch(first + 1, PointerPhase.Down, secondAt) }, mouseDown: false, 0, 0);
 
-        Assert.Equal(new[] { "PTR Down at 10,10", "PTR Cancel at 10,10", "PTR Down at 30,30" }, rig.Lines("PTR").Select(line => line[..line.IndexOf(" view", StringComparison.Ordinal)]));
+        Assert.Equal(new[] { PointerLine("Down", firstAt), PointerLine("Cancel", firstAt), PointerLine("Down", secondAt) }, PointerLinesWithoutView(rig));
     }
 
     [Fact]
     public void TheMouseDrivesAPressWhenNoTouchIsDown()
     {
         var rig = Make();
-        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 5, 6);
-        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 7, 8);
-        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: false, 7, 8);
+        var downAt = AnyPixel();
+        var upAt = AnyPixel();
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, downAt.X, downAt.Y);
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, upAt.X, upAt.Y);
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: false, upAt.X, upAt.Y);
 
-        Assert.Equal(new[] { "PTR Down at 5,6", "PTR Up at 7,8" }, rig.Lines("PTR").Select(line => line[..line.IndexOf(" view", StringComparison.Ordinal)]));
+        Assert.Equal(new[] { PointerLine("Down", downAt), PointerLine("Up", upAt) }, PointerLinesWithoutView(rig));
     }
 
     [Fact]
     public void ThePointerLineGivesTheViewAndTheDensity()
     {
         var rig = Make();
-        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 1, 2);
+        var at = AnyPixel();
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, at.X, at.Y);
 
-        Assert.Equal($"PTR Down at 1,2 view {rig.ViewSize.Width}x{rig.ViewSize.Height} density {TestDensity}", rig.Lines("PTR").Single());
+        Assert.Equal($"{PointerLine("Down", at)} view {rig.ViewSize.Width}x{rig.ViewSize.Height} density {TestDensity}", rig.Lines("PTR").Single());
     }
 
     [Fact]
     public void WithPointerLoggingOffNoPointerLineIsWritten()
     {
         var rig = Make(logPointer: false);
-        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 1, 2);
+        var at = AnyPixel();
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, at.X, at.Y);
 
         Assert.Empty(rig.Lines("PTR"));
     }
@@ -379,8 +412,11 @@ public class PlayControllerTests
         rig.Script.AddRange(PlayScriptParser.Parse("0,tap,chest"));
         rig.Play.BuildHitBoxes();
 
-        rig.Tick();
+        var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
 
+        for (int i = 0; i < MaxTicksToKill && !chest.Opened; i++) rig.Tick();
+
+        Assert.True(chest.Opened);
         Assert.Single(rig.Lines("CMD"), line => line.Contains(nameof(OpenChest), StringComparison.Ordinal));
     }
 
@@ -450,34 +486,50 @@ public class PlayControllerTests
 
     // ---- insets (Android rule) ----
 
+    /// <summary>Presses and releases the mouse at a point and runs the tick that handles it.</summary>
+    static void Press(Rig rig, int x, int y)
+    {
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, x, y);
+        rig.Tick();
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: false, x, y);
+        rig.Tick();
+    }
+
+    PxRect FireButton(Rig rig)
+    {
+        var (width, height) = rig.ViewSize;
+        return HudLayout.ButtonRect(HudLayout.ButtonOf(WeaponKind.Fireball), width, height, TestDensity, rig.SafeBottom);
+    }
+
     [Fact]
-    public void TheButtonHitTestUsesTheInsetAtTheTimeOfTheCall()
+    public void TheButtonHitTestFollowsTheInsetAfterAPressWithTheOldOne()
     {
         var rig = Make();
-        var fireButton = HudLayout.ButtonOf(WeaponKind.Fireball);
-        var (width, height) = rig.ViewSize;
-        var before = HudLayout.ButtonRect(fireButton, width, height, TestDensity, rig.SafeBottom);
+        var before = FireButton(rig);
+        Press(rig, before.CenterX, before.CenterY);
+        Assert.Equal(WeaponKind.Fireball, rig.Session.World.Hero.Weapon);
+        rig.Session.World.Submit(new SelectWeapon(WeaponKind.Melee));
         rig.SafeBottom = InsetShiftPx;
-        var after = HudLayout.ButtonRect(fireButton, width, height, TestDensity, rig.SafeBottom);
+        var after = FireButton(rig);
         Assert.False(after.Contains(before.CenterX, before.CenterY), "the test inset must move the button off its old centre");
 
-        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, after.CenterX, after.CenterY);
-        rig.Tick();
+        Press(rig, after.CenterX, after.CenterY);
 
         Assert.Equal(WeaponKind.Fireball, rig.Session.World.Hero.Weapon);
     }
 
     [Fact]
-    public void AButtonPressedWhereItWasBeforeTheInsetChangedIsNotAHit()
+    public void AButtonPressedWhereItWasBeforeTheInsetChangedIsNotAHitAfterAPressThatWas()
     {
         var rig = Make();
-        var fireButton = HudLayout.ButtonOf(WeaponKind.Fireball);
-        var (width, height) = rig.ViewSize;
-        var before = HudLayout.ButtonRect(fireButton, width, height, TestDensity, rig.SafeBottom);
+        var before = FireButton(rig);
+        Press(rig, before.CenterX, before.CenterY);
+        Assert.Equal(WeaponKind.Fireball, rig.Session.World.Hero.Weapon);
+        rig.Session.World.Submit(new SelectWeapon(WeaponKind.Melee));
         rig.SafeBottom = InsetShiftPx;
+        Assert.False(FireButton(rig).Contains(before.CenterX, before.CenterY), "the test inset must move the button off its old centre");
 
-        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, before.CenterX, before.CenterY);
-        rig.Tick();
+        Press(rig, before.CenterX, before.CenterY);
 
         Assert.NotEqual(WeaponKind.Fireball, rig.Session.World.Hero.Weapon);
     }

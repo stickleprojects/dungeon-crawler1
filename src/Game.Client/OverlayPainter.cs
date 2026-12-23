@@ -20,7 +20,6 @@ sealed class OverlayPainter
     const int FpsTopPaddingPx = 2; // below the top safe inset
     const int FpsBackdropAlpha = 150; // of 255: dark enough to read white text over any room
 
-
     // The move mark: a ring that appears where a move was accepted, grows and fades over MoveMarkTicks.
     const float MoveMarkTicks = 15f;
     const float MoveMarkStartRadiusUnits = 0.3f;
@@ -39,7 +38,6 @@ sealed class OverlayPainter
     static readonly Color _innerSplashRingColour = new(255, 235, 140);
     static readonly Color _wallHitCrossColour = new(255, 40, 40);
 
-
     // Tune overlay layout, in px. Text is drawn at scale 2 for the rows and scale 1 for the help lines.
     const int TuneOverlayRowTextScale = 2;
     const int TuneOverlayColumns = 34; // characters across the box
@@ -50,7 +48,6 @@ sealed class OverlayPainter
     const int TuneOverlaySelectionInsetPx = 2;
     static readonly Color _tuneSelectionColour = new(200, 140, 20, 220);
     static readonly Color _tuneRowColour = new(230, 230, 200);
-
 
     readonly SpriteBatch _spriteBatch;
     readonly Texture2D _pixel;

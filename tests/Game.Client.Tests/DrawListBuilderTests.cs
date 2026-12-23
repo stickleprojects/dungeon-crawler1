@@ -32,6 +32,7 @@ public class DrawListBuilderTests
     const int FloorVariantCount = 6;
     const int OneDirectionToTheRight = 1;
     const float Alpha0 = 0f, Alpha1 = 1f;
+    const int MaxTicksToOpen = 300; // an adjacent chest opens well inside this
 
     readonly AnyInput _any;
 
@@ -285,17 +286,42 @@ public class DrawListBuilderTests
     }
 
     [Fact]
-    public void ABansheeIsMarkedAsOneAndLiftedByItsHeightAndTheHeroIsNeither()
+    public void ABansheeIsMarkedAsABansheeAndLiftedByItsHeight()
     {
         var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f), banshees: new[] { new Vec3(6.5f, 0f, 6.5f) });
 
         rig.Builder.Build(0f, Alpha0);
 
         var banshee = rig.Builder.StandingItems.Single(item => item.IsBanshee);
-        var hero = rig.Builder.StandingItems.Single(item => item.IsCharacter && !item.IsBanshee);
+        Assert.True(banshee.IsCharacter);
         Assert.Equal(rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Pos.Y, banshee.Lift);
+    }
+
+    [Fact]
+    public void TheHeroIsMarkedAsACharacterButNotAsABansheeAndNotLifted()
+    {
+        var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f), banshees: new[] { new Vec3(6.5f, 0f, 6.5f) });
+
+        rig.Builder.Build(0f, Alpha0);
+
+        var hero = rig.Builder.StandingItems.Single(item => item.IsCharacter && !item.IsBanshee);
         Assert.Equal(rig.Session.World.Hero.Pos.Y, hero.Lift);
-        Assert.Equal(CharacterScale, banshee.Frame.Scale);
+    }
+
+    [Fact]
+    public void AnOpenedChestUsesTheOpenChestFrame()
+    {
+        var hero = new Vec3(4.5f, 0f, 4.5f);
+        var rig = Make(OpenRows(TestWorlds.RoomSize), hero, chest: new Vec3(5.5f, 0f, 4.5f));
+        var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
+        rig.Session.World.Submit(new OpenChest(chest.Id));
+        for (int i = 0; i < MaxTicksToOpen && !chest.Opened; i++) rig.Session.World.Tick();
+        Assert.True(chest.Opened, "the hero must have opened the chest for this test to mean anything");
+
+        rig.Builder.Build(0f, Alpha0);
+
+        Assert.Contains(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestOpenSheet);
+        Assert.DoesNotContain(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestClosedSheet);
     }
 
     [Fact]

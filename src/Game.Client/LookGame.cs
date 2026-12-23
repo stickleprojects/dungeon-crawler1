@@ -12,9 +12,9 @@ using static Game.Client.SceneMetrics;
 namespace Game.Client;
 
 /// <summary>
-/// Milestone 3: the lit room. Colour, normal and height are drawn in separate passes into low-res targets
-/// (no multiple render targets on Android), a light pass shades them, glows are added, and the result is
-/// scaled up by a whole number with point sampling. Reads state from Core; holds no game rules.
+/// The shell of the game: it builds the classes that own the state (world session, play controller, draw list, painters, tune controller,
+/// frame recorder), runs the MonoGame loop and dispatches by mode (live, screenshot, jitter trace, tune). Drawing is <see cref="FramePainter"/>
+/// and <see cref="OverlayPainter"/>; it holds no game rules.
 /// </summary>
 public sealed class LookGame : Microsoft.Xna.Framework.Game
 {
@@ -57,9 +57,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     // Smooth presentation (live demo and the jitter trace): interpolated entity positions, a float smoothed camera and the
     // torch flicker applied after the brightness quantisation. Screenshot and tune modes keep the old look (pixel-identical).
     bool Smooth => !Options.LegacyLook && ((_shotPrefix == null && !Options.TuneMode) || Options.JitterTrace != null);
-    // Sub-pixel camera: in the smooth modes the targets have a 1 px margin on every side; the scene is drawn with the whole-pixel
-    // origin as before and Present shifts the picture by the remainder, rounded to whole PHYSICAL pixels (0..scale/2), so every
-    // internal pixel stays scale px wide and crisp. Screenshot and tune modes have no margin and no shift.
     /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
     (float X, float Y) HeroLag()
     {
