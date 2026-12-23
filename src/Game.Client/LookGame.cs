@@ -17,24 +17,27 @@ namespace Game.Client;
 /// </summary>
 public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 {
-    static int TargetH => Options.InternalHeight;
+    static int InternalHeight => Options.InternalHeight;
 
     readonly string? _shotPrefix;
     readonly bool _debugPasses;
-    SpriteBatch _sb = null!;
-    Effect _spriteFx = null!, _litFx = null!;
+    SpriteBatch _spriteBatch = null!;
+    Effect _spriteEffect = null!, _litEffect = null!;
     Sheets _sheets = null!;
     RenderTarget2D _colour = null!, _normal = null!, _height = null!, _lit = null!;
     Texture2D _tiles = null!, _fireball = null!, _fireballTrail = null!, _flame = null!, _burst = null!, _flash = null!, _pixel = null!;
-    int _w = 256, _scale = 4;
+    int _internalWidth = 256, _scale = 4;
     readonly Camera _cam = new();
     Hud _hud = null!;
-    float _ppu => _cam.Ppu; float _k = 14f / 40f; // pixels per world unit (from the sprite JSON, in _cam); _k scales pixel-sized effects
+    /// <summary>Pixels per world unit; the sprite JSON sets it, and the camera holds it.</summary>
+    float Ppu => _cam.Ppu;
+    // Scales effects whose size is given in pixels (glows, flames) to the sprite scale.
+    float _pixelEffectScale = 14f / 40f;
 
     World _world = null!;
     Anim _anim = null!;
     readonly List<Impact> _impacts = new();
-    double _acc;
+    double _tickAccumulatorSeconds;
     bool _drawn;
     int _shotIndex;
     float _alpha;
@@ -45,13 +48,13 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     // origin as before and Present shifts the picture by the remainder, rounded to whole PHYSICAL pixels (0..scale/2), so every
     // internal pixel stays scale px wide and crisp. Screenshot and tune modes have no margin and no shift.
     int Margin => Smooth ? 1 : 0;
-    int RtW => _w + 2 * Margin;
-    int RtH => TargetH + 2 * Margin;
+    int RenderTargetWidth => _internalWidth + 2 * Margin;
+    int RenderTargetHeight => InternalHeight + 2 * Margin;
     /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
     (float X, float Y) HeroLag() { var h = RenderPos(_world.Hero); return _cam.Lag(h.X, h.Z); }
     int _shadowCasterCount;    // casters sent to the shader this frame
     readonly Dictionary<int, Vec3> _prevPos = new();
-    float _frameDt = 1f / 60f;
+    float _frameSeconds = 1f / 60f;
 
     record struct Impact(Vector3 Map, int Tick, bool Wall);
 
@@ -60,23 +63,23 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     static readonly Torch[] NoTorches = Array.Empty<Torch>();
     static Torch[] TorchesOf(LoadedMap map) => map.Objects.Where(o => o.Type == MapObjectTypes.Torch)
         .Select(o => { var d = o.Facing.Direction(); return new Torch((int)MathF.Floor(o.Pos.X), (int)MathF.Floor(o.Pos.Z), new Vector2(d.X, d.Z)); }).ToArray();
-    readonly LoadedMap _loaded;
+    readonly LoadedMap _loadedMap;
     readonly Torch[] _torches;
     Torch[] ActiveTorches => Options.StressMode ? NoTorches : _torches;
     // lighting: light = ambient + sum(colour * max(0, n.l) / (1 + Atten * d^2) * shadow), then stepped to Levels
     static readonly Vector3 TorchCol = new(3.2f, 1.6f, 0.65f), FireCol = new(4.0f, 1.7f, 0.5f);
-    KeyboardState _kb, _kbPrev;
+    KeyboardState _keyboard, _keyboardPrev;
     static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
 
     public LookGame(string? shotPrefix = null, bool debugPasses = false)
     {
         _shotPrefix = shotPrefix; _debugPasses = debugPasses;
-        _loaded = Rooms.Load(Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap));
-        _torches = TorchesOf(_loaded);
+        _loadedMap = Rooms.Load(Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap));
+        _torches = TorchesOf(_loadedMap);
         // Screenshots keep the old 1024-wide window (reference images). A live desktop window gets the phone's shape (2340 x 1080
         // = 390 internal px wide at height 176), so it shows the same amount of room as the phone and not a narrower, more zoomed view.
-        int winH = TargetH * Math.Max(1, (int)MathF.Round(704f / TargetH));
-        int winW = shotPrefix != null ? 1024 : (int)(390f * TargetH / 176f) * (winH / TargetH);
+        int winH = InternalHeight * Math.Max(1, (int)MathF.Round(704f / InternalHeight));
+        int winW = shotPrefix != null ? 1024 : (int)(390f * InternalHeight / 176f) * (winH / InternalHeight);
         _ = new GraphicsDeviceManager(this) { // registers itself with the game; nothing else needs to read it
             PreferredBackBufferWidth = Options.WindowSize?.X ?? winW, PreferredBackBufferHeight = Options.WindowSize?.Y ?? winH };
         IsMouseVisible = true; // desktop: draw the pointer (Android ignores it)
@@ -86,11 +89,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
 
     protected override void LoadContent()
     {
-        _sb = new SpriteBatch(GraphicsDevice);
-        _spriteFx = Content.Load<Effect>("Sprite");
-        _litFx = Content.Load<Effect>("Lit");
+        _spriteBatch = new SpriteBatch(GraphicsDevice);
+        _spriteEffect = Content.Load<Effect>("Sprite");
+        _litEffect = Content.Load<Effect>("Lit");
         _sheets = new Sheets(Content);
-        _cam.Ppu = _sheets.Ppu; _k = _ppu / 40f;
+        _cam.Ppu = _sheets.Ppu; _pixelEffectScale = Ppu / 40f;
         _world = NewWorld();
         _anim = new Anim(_sheets);
         if (Options.TuneMode) IsFixedTimeStep = true;
@@ -102,39 +105,39 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
                 td[z * _world.Map.Width + x] = new Color((byte)Math.Min(255, _world.Map.HeightAt(x, z) / 4f * 255f + 0.5f), 0, 0);
         _tiles.SetData(td);
 
-        _fireball = Glow.Blob(GraphicsDevice, FbSize, new[] { new Color(255, 250, 210, 255), new Color(255, 205, 80, 255), new Color(255, 125, 25, 255), new Color(190, 45, 10, 255) });
-        _fireballTrail = Glow.Blob(GraphicsDevice, Math.Max(3, FbSize * 3 / 4) | 1, new[] { new Color(255, 190, 70, 255), new Color(230, 100, 25, 255), new Color(140, 40, 10, 255) });
+        _fireball = Glow.Blob(GraphicsDevice, FireballSize, new[] { new Color(255, 250, 210, 255), new Color(255, 205, 80, 255), new Color(255, 125, 25, 255), new Color(190, 45, 10, 255) });
+        _fireballTrail = Glow.Blob(GraphicsDevice, Math.Max(3, FireballSize * 3 / 4) | 1, new[] { new Color(255, 190, 70, 255), new Color(230, 100, 25, 255), new Color(140, 40, 10, 255) });
         _flash = Glow.Blob(GraphicsDevice, 33, new[] { new Color(255, 255, 235, 255), new Color(255, 230, 140, 220), new Color(255, 170, 60, 140) });
         _burst = Glow.Blob(GraphicsDevice, BurstSize, new[] { new Color(255, 230, 150, 200), new Color(255, 160, 50, 120), new Color(200, 80, 20, 70) });
-        _flame = Glow.Flame(GraphicsDevice, _k);
+        _flame = Glow.Flame(GraphicsDevice, _pixelEffectScale);
         _pixel = new Texture2D(GraphicsDevice, 1, 1); _pixel.SetData(new[] { Color.White });
         CreateTargets();
-        _hud = new Hud(_sb, _pixel);
+        _hud = new Hud(_spriteBatch, _pixel);
         InitPlay();
         if (Options.TuneSet == "file" && Options.TuneValues == null) { Options.TuneValues = TuneLogPath; Options.TuneSet = null; }
         if (Options.TuneValues != null && File.Exists(Options.TuneValues))
         {
             var last = File.ReadAllLines(Options.TuneValues).LastOrDefault(l => l.Trim().Length > 0 && !l.TrimStart().StartsWith("#"));
-            if (last != null) foreach (var kv in last.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries)) { var q = kv.Split('='); if (q.Length == 2) foreach (var a in _t.All) if (a.Name == q[0]) a.Value = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture); }
+            if (last != null) foreach (var kv in last.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries)) { var q = kv.Split('='); if (q.Length == 2) foreach (var a in _tune.All) if (a.Name == q[0]) a.Value = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture); }
         }
-        if (Options.TuneSet != null) foreach (var kv in Options.TuneSet.Split(',')) { var q = kv.Split('='); foreach (var a in _t.All) if (a.Name == q[0]) a.Value = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture); }
+        if (Options.TuneSet != null) foreach (var kv in Options.TuneSet.Split(',')) { var q = kv.Split('='); foreach (var a in _tune.All) if (a.Name == q[0]) a.Value = float.Parse(q[1], System.Globalization.CultureInfo.InvariantCulture); }
         if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
     }
 
-    int FbSize => Math.Max(5, (int)MathF.Round(28 * _k)) | 1; // about 10 px at 22 px characters
-    int BurstSize => Math.Max(9, (int)MathF.Round(25 * _k * 1.4f)) | 1;
+    int FireballSize => Math.Max(5, (int)MathF.Round(28 * _pixelEffectScale)) | 1; // about 10 px at 22 px characters
+    int BurstSize => Math.Max(9, (int)MathF.Round(25 * _pixelEffectScale * 1.4f)) | 1;
 
     void CreateTargets()
     {
         int bw = GraphicsDevice.PresentationParameters.BackBufferWidth, bh = GraphicsDevice.PresentationParameters.BackBufferHeight;
-        _scale = Math.Max(1, bh / TargetH);
-        _w = Math.Max(64, bw / _scale);
+        _scale = Math.Max(1, bh / InternalHeight);
+        _internalWidth = Math.Max(64, bw / _scale);
         _colour?.Dispose(); _normal?.Dispose(); _height?.Dispose(); _lit?.Dispose();
-        _cam.Configure(_cam.Ppu, _w, TargetH, _scale, Margin);
-        _colour = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
-        _normal = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
-        _height = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
-        _lit = new RenderTarget2D(GraphicsDevice, RtW, RtH, false, SurfaceFormat.Color, DepthFormat.None);
+        _cam.Configure(_cam.Ppu, _internalWidth, InternalHeight, _scale, Margin);
+        _colour = new RenderTarget2D(GraphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
+        _normal = new RenderTarget2D(GraphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
+        _height = new RenderTarget2D(GraphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
+        _lit = new RenderTarget2D(GraphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
     }
 
     // ---------------- simulation ----------------
@@ -144,7 +147,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (UseFixedScene) { foreach (var c in FixedScene.CommandsAt(_world.TickCount)) _world.Submit(c); }
         else PlayTick();
         _prevPos.Clear();
-        _ticksSince++;
+        _ticksSinceFrame++;
         foreach (var e in _world.Entities) _prevPos[e.Id] = e.Pos;
         _world.Tick();
         foreach (var e in _world.DrainEvents())
@@ -179,16 +182,16 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         {
             // Pause the demo while the window is not in focus (it also stops burning CPU on a shared laptop).
             if (Options.LogCommands && _frames++ % 60 == 0) Console.WriteLine($"ACTIVE {IsActive} touches {TouchPanel.GetState().Count} mouse {Mouse.GetState().LeftButton}");
-            if (!IsActive) { if (Playing) CancelPointer(); _alpha = (float)(_acc / GameConfig.TickSeconds); base.Update(gameTime); return; }
+            if (!IsActive) { if (Playing) CancelPointer(); _alpha = (float)(_tickAccumulatorSeconds / GameConfig.TickSeconds); base.Update(gameTime); return; }
             // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
-            _kbPrev = _kb; _kb = Keyboard.GetState();
-            if (Pressed(Keys.R)) RestartPlay();
+            _keyboardPrev = _keyboard; _keyboard = Keyboard.GetState();
+            if (WasPressed(Keys.R)) RestartPlay();
             if (Playing && !Options.StressMode) PollPointer();
-            _acc += gameTime.ElapsedGameTime.TotalSeconds;
+            _tickAccumulatorSeconds += gameTime.ElapsedGameTime.TotalSeconds;
             long tk0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            while (_acc >= GameConfig.TickSeconds) { StepWorld(); _acc -= GameConfig.TickSeconds; }
-            _tickMsAcc += (System.Diagnostics.Stopwatch.GetTimestamp() - tk0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
-            _alpha = (float)(_acc / GameConfig.TickSeconds);
+            while (_tickAccumulatorSeconds >= GameConfig.TickSeconds) { StepWorld(); _tickAccumulatorSeconds -= GameConfig.TickSeconds; }
+            _tickMsSinceFrame += (System.Diagnostics.Stopwatch.GetTimestamp() - tk0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            _alpha = (float)(_tickAccumulatorSeconds / GameConfig.TickSeconds);
         }
         base.Update(gameTime);
     }
@@ -231,7 +234,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             foreach (var e in _world.Entities) if (e.Kind == EntityKind.Banshee) { banshee = e; alive = e.IsAlive; break; }
             var q = banshee != null ? RenderPos(banshee) : h;
             (float, float)? fo = Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null;
-            (fx, fz) = _cam.SmoothFocus(h.X, h.Z, banshee != null, alive, q.X, q.Z, _frameDt, Options.EnemyBias, Options.CamTau, fo);
+            (fx, fz) = _cam.SmoothFocus(h.X, h.Z, banshee != null, alive, q.X, q.Z, _frameSeconds, Options.EnemyBias, Options.CamTau, fo);
         }
         _cam.Place(fx, fz, Smooth && !Options.NoSubpixel);
     }
@@ -239,10 +242,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     protected override void Draw(GameTime gameTime)
     {
         var pp = GraphicsDevice.PresentationParameters;
-        if (pp.BackBufferHeight / TargetH != _scale || pp.BackBufferWidth / _scale != _w) CreateTargets();
+        if (pp.BackBufferHeight / InternalHeight != _scale || pp.BackBufferWidth / _scale != _internalWidth) CreateTargets();
         _drawn = true;
         long drawStart = System.Diagnostics.Stopwatch.GetTimestamp();
-        _frameDt = Options.JitterTrace != null ? 1f / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 1f / 240f, 0.1f);
+        _frameSeconds = Options.JitterTrace != null ? 1f / 60f : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 1f / 240f, 0.1f);
         float tickF = _world.TickCount + _alpha;
         PlaceCamera();
         RecordFrame(drawStart);
@@ -261,20 +264,20 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         Present(null, pp.BackBufferWidth, pp.BackBufferHeight);
         if (Playing) _hud.Draw(pp.BackBufferWidth, pp.BackBufferHeight, _world, HeroDead, ChestBanner);
         if (Options.ShowFps && _fpsText.Length > 0) DrawFps(pp.BackBufferWidth);
-        if (_stats != null || Options.StressMode) _lastDrawMs = (System.Diagnostics.Stopwatch.GetTimestamp() - drawStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        if (_frameStats != null || Options.StressMode) _lastDrawMs = (System.Diagnostics.Stopwatch.GetTimestamp() - drawStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         if (Options.TuneMode)
         {
             _frames++;
             bool auto = Options.TuneAutoShot != null && _frames == 3;
-            if (_wantShot || auto)
+            if (_shotRequested || auto)
             {
-                _wantShot = false;
-                int sw = _w * _scale, sh = TargetH * _scale;
+                _shotRequested = false;
+                int sw = _internalWidth * _scale, sh = InternalHeight * _scale;
                 using (var rt = new RenderTarget2D(GraphicsDevice, sw, sh, false, SurfaceFormat.Color, DepthFormat.None))
                 {
                     Present(rt, sw, sh);
                     string path = Options.TuneAutoShot ?? "";
-                    if (!auto) { do { path = $"screenshots/m3p/tune-{++_tuneShots}.png"; } while (File.Exists(path)); }
+                    if (!auto) { do { path = $"screenshots/m3p/tune-{++_tuneShotCount}.png"; } while (File.Exists(path)); }
                     Save(rt, path);
                     if (auto) { GraphicsDevice.SetRenderTarget(rt); DrawTuneOverlay(); Save(rt, path.Replace(".png", "-overlay.png")); } // trial aid: the overlay as drawn
                 }
@@ -286,10 +289,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
             return;
         }
 
-        if (Options.JitterTrace != null) { Trace(gameTime); return; }
+        if (Options.JitterTrace != null) { RecordJitterFrame(gameTime); return; }
         if (_shotPrefix != null && _shotIndex < ShotTicks.Length && ShotClock == ShotTicks[_shotIndex])
         {
-            int sw = _w * _scale, sh = TargetH * _scale;
+            int sw = _internalWidth * _scale, sh = InternalHeight * _scale;
             using (var rt = new RenderTarget2D(GraphicsDevice, sw, sh, false, SurfaceFormat.Color, DepthFormat.None))
             {
                 Present(rt, sw, sh);
