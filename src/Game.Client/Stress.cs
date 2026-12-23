@@ -165,13 +165,13 @@ public static class StressLights
     }
 
     // 0.35 x the first stress set: 8 stacked lights whited the hero out; a torch is (3.2, 1.6, 0.65).
-    static readonly (float, float, float)[] Colours =
+    static readonly (float, float, float)[] _colours =
     {
         (1.05f, 0.63f, 0.28f), (0.32f, 0.63f, 1.05f), (1.05f, 0.32f, 0.56f), (0.42f, 1.05f, 0.42f),
         (1.05f, 0.84f, 0.35f), (0.63f, 0.42f, 1.05f), (1.05f, 0.42f, 0.21f), (0.42f, 0.91f, 0.91f),
     };
 
-    public static (float R, float G, float B) Colour(int index) => Colours[index % Colours.Length];
+    public static (float R, float G, float B) Colour(int index) => _colours[index % _colours.Length];
 }
 
 /// <summary>Which room a stress run used, as key=value pairs for the summary line, computed from the loaded map so old and new runs are never confused when the room changes.</summary>

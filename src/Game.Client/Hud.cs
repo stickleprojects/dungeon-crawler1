@@ -21,21 +21,21 @@ public sealed class Hud
     const int IconFreePx = 8;
 
     // Colours, RGB or RGBA 0..255. The alpha of a dark panel is how much of the scene shows through; changing a colour changes the screenshots.
-    static readonly Color ButtonPanelColour = new(15, 12, 20, 200);
-    static readonly Color ButtonBorderSelectedColour = new(255, 230, 120);
-    static readonly Color ButtonBorderIdleColour = new(110, 100, 110);
-    static readonly Color ButtonIdleShadeColour = new(0, 0, 0, 90);
-    static readonly Color SwordMainColour = new(215, 225, 240);
-    static readonly Color SwordSecondColour = new(160, 100, 50);
-    static readonly Color FireballMainColour = new(255, 140, 30);
-    static readonly Color FireballSecondColour = new(255, 235, 150);
-    static readonly Color BarFrameColour = new(0, 0, 0, 200);
-    static readonly Color BarEmptyColour = new(50, 20, 20);
-    static readonly Color HeroBarColour = new(200, 40, 40);
-    static readonly Color EnemyBarColour = new(150, 120, 230);
-    static readonly Color ChestBannerColour = new(255, 230, 120);
-    static readonly Color DeathBackdropColour = new(0, 0, 0, 190);
-    static readonly Color DeathTextColour = new(255, 90, 70);
+    static readonly Color _buttonPanelColour = new(15, 12, 20, 200);
+    static readonly Color _buttonBorderSelectedColour = new(255, 230, 120);
+    static readonly Color _buttonBorderIdleColour = new(110, 100, 110);
+    static readonly Color _buttonIdleShadeColour = new(0, 0, 0, 90);
+    static readonly Color _swordMainColour = new(215, 225, 240);
+    static readonly Color _swordSecondColour = new(160, 100, 50);
+    static readonly Color _fireballMainColour = new(255, 140, 30);
+    static readonly Color _fireballSecondColour = new(255, 235, 150);
+    static readonly Color _barFrameColour = new(0, 0, 0, 200);
+    static readonly Color _barEmptyColour = new(50, 20, 20);
+    static readonly Color _heroBarColour = new(200, 40, 40);
+    static readonly Color _enemyBarColour = new(150, 120, 230);
+    static readonly Color _chestBannerColour = new(255, 230, 120);
+    static readonly Color _deathBackdropColour = new(0, 0, 0, 190);
+    static readonly Color _deathTextColour = new(255, 90, 70);
 
     const float ButtonBorderDp = 2f;        // button border thickness in dp
     const int MinButtonBorderPx = 2;        // ... and never thinner than this many physical pixels
@@ -55,7 +55,7 @@ public sealed class Hud
         _pixel = pixel;
     }
 
-    static readonly string[] SwordIcon =
+    static readonly string[] _swordIcon =
     {
         "..........##",
         ".........###",
@@ -70,7 +70,7 @@ public sealed class Hud
         "oo...o......",
         "o...........",
     };
-    static readonly string[] FireballIcon =
+    static readonly string[] _fireballIcon =
     {
         "........o...",
         ".......##o..",
@@ -117,8 +117,8 @@ public sealed class Hud
     void Bar(Rectangle bounds, float fraction, Color fill)
     {
         var frame = new Rectangle(bounds.X - BarFramePx, bounds.Y - BarFramePx, bounds.Width + 2 * BarFramePx, bounds.Height + 2 * BarFramePx);
-        _spriteBatch.Draw(_pixel, frame, BarFrameColour);
-        _spriteBatch.Draw(_pixel, bounds, BarEmptyColour);
+        _spriteBatch.Draw(_pixel, frame, _barFrameColour);
+        _spriteBatch.Draw(_pixel, bounds, _barEmptyColour);
         int filledWidth = (int)MathF.Round(bounds.Width * Math.Clamp(fraction, 0f, 1f));
         _spriteBatch.Draw(_pixel, new Rectangle(bounds.X, bounds.Y, filledWidth, bounds.Height), fill);
     }
@@ -144,11 +144,11 @@ public sealed class Hud
             var buttonWeapon = HudLayout.ButtonWeapons[i];
             bool selected = world.Hero.Weapon == buttonWeapon;
             var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, Options.SafeBottom));
-            _spriteBatch.Draw(_pixel, button, ButtonPanelColour);
-            DrawButtonBorder(button, density, selected ? ButtonBorderSelectedColour : ButtonBorderIdleColour);
-            if (buttonWeapon == WeaponKind.Melee) Icon(SwordIcon, button, SwordMainColour, SwordSecondColour);
-            else Icon(FireballIcon, button, FireballMainColour, FireballSecondColour);
-            if (!selected) _spriteBatch.Draw(_pixel, button, ButtonIdleShadeColour);
+            _spriteBatch.Draw(_pixel, button, _buttonPanelColour);
+            DrawButtonBorder(button, density, selected ? _buttonBorderSelectedColour : _buttonBorderIdleColour);
+            if (buttonWeapon == WeaponKind.Melee) Icon(_swordIcon, button, _swordMainColour, _swordSecondColour);
+            else Icon(_fireballIcon, button, _fireballMainColour, _fireballSecondColour);
+            if (!selected) _spriteBatch.Draw(_pixel, button, _buttonIdleShadeColour);
         }
     }
 
@@ -165,7 +165,7 @@ public sealed class Hud
     {
         var bar = HudLayout.HeroBar(density, Options.SafeLeft, Options.SafeTop);
         float fraction = hero.MaxHp > 0 ? (float)hero.Hp / hero.MaxHp : 0;
-        Bar(ToRect(bar), fraction, HeroBarColour);
+        Bar(ToRect(bar), fraction, _heroBarColour);
         Text($"{HeroHpLabel} {Math.Max(0, hero.Hp)}/{hero.MaxHp}", bar.X, LabelY(metrics), metrics.FontScale, Color.White);
     }
 
@@ -176,7 +176,7 @@ public sealed class Hud
         {
             if (entity.Kind != EntityKind.Banshee || !entity.IsAlive) continue;
             var bar = HudLayout.EnemyBar(bw, density, Options.SafeRight, Options.SafeTop);
-            Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, EnemyBarColour);
+            Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, _enemyBarColour);
             string label = $"{BansheeHpLabel} {entity.Hp}/{entity.MaxHp}";
             int x = bw - Options.SafeRight - metrics.Pad - TextWidth(label, metrics.FontScale);
             Text(label, x, LabelY(metrics), metrics.FontScale, Color.White);
@@ -191,7 +191,7 @@ public sealed class Hud
     void DrawChestBanner(int bw, HudMetrics metrics)
     {
         int x = (bw - TextWidth(ChestBannerText, metrics.FontScale)) / 2;
-        Text(ChestBannerText, x, metrics.Pad, metrics.FontScale, ChestBannerColour);
+        Text(ChestBannerText, x, metrics.Pad, metrics.FontScale, _chestBannerColour);
     }
 
     void DrawDeathBanner(int bw, int bh, int fontScale)
@@ -201,7 +201,7 @@ public sealed class Hud
         int textY = bh / DeathBannerHeightDivisor;
         int backdropPad = scale * DeathBackdropPadTextPixels;
         var backdrop = new Rectangle(0, textY - backdropPad, bw, PixelFont.H * scale + backdropPad * 2);
-        _spriteBatch.Draw(_pixel, backdrop, DeathBackdropColour);
-        Text(DeathBannerText, (bw - TextWidth(DeathBannerText, scale)) / 2, textY, scale, DeathTextColour);
+        _spriteBatch.Draw(_pixel, backdrop, _deathBackdropColour);
+        Text(DeathBannerText, (bw - TextWidth(DeathBannerText, scale)) / 2, textY, scale, _deathTextColour);
     }
 }

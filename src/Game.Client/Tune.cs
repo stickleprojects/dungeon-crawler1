@@ -7,7 +7,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client;
 
-/// <summary>One live-tunable value. Defaults are the tuned look (see Tune.Tuned); Tune.Factory starts from the neutral values.</summary>
+/// <summary>One live-tunable value. Defaults are the tuned look (see Tune._tuned); Tune.Factory starts from the neutral values.</summary>
 public sealed class TuneParam
 {
     public string Name { get; }
@@ -63,7 +63,7 @@ public sealed class Tune
     public static bool Factory;
 
     /// <summary>The tuned look (Kieron, 2026-12-22): last line of tools/tune/tune-values.txt plus the H3 ghost values for the banshee.</summary>
-    static readonly Dictionary<string, float> Tuned = new()
+    static readonly Dictionary<string, float> _tuned = new()
     {
         [TuneNames.HeroGain] = 1.25f,
         [TuneNames.HeroGamma] = 2.6f,
@@ -129,7 +129,7 @@ public sealed class Tune
         Add(TuneNames.Levels, 8f, 1f, 2f, 64f);
         Add(TuneNames.Knee, 0.8f, 0.02f, 0.2f, 1f);
         if (Factory) return;
-        foreach (var tuned in Tuned)
+        foreach (var tuned in _tuned)
         {
             var param = _paramsByName[tuned.Key];
             param.Default = tuned.Value;
@@ -173,7 +173,7 @@ public static class PixelFont
     const int BinaryBase = 2;
 
     /// <summary>Per character, GlyphRows rows of GlyphColumns bits each, top row first, most significant bit on the left.</summary>
-    static readonly Dictionary<char, byte[]> Glyphs = BuildGlyphs();
+    static readonly Dictionary<char, byte[]> _glyphs = BuildGlyphs();
 
     static Dictionary<char, byte[]> BuildGlyphs()
     {
@@ -242,7 +242,7 @@ public static class PixelFont
         int cursorX = x;
         foreach (char character in text)
         {
-            if (Glyphs.TryGetValue(char.ToUpperInvariant(character), out var rows)) DrawGlyph(spriteBatch, pixel, rows, cursorX, y, scale, colour);
+            if (_glyphs.TryGetValue(char.ToUpperInvariant(character), out var rows)) DrawGlyph(spriteBatch, pixel, rows, cursorX, y, scale, colour);
             cursorX += W * scale;
         }
     }

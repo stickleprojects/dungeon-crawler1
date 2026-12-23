@@ -69,7 +69,7 @@ public sealed class Sheets
     const string FloorVariantsKey = "variants";
 
     /// <summary>The wall sprites, as wall height in units times 100 (0.5, 1, 2 and 3 units): the exporter's file names use this number.</summary>
-    static readonly int[] WallHeightsCentiunits = { 50, 100, 200, 300 };
+    static readonly int[] _wallHeightsCentiunits = { 50, 100, 200, 300 };
     const float CentiunitsPerUnit = 100f;
     /// <summary>Starting value of the nearest-wall search; the first wall always replaces it.</summary>
     const int TallestWallCentiunits = 300;
@@ -105,7 +105,7 @@ public sealed class Sheets
         var floor = Json(FloorName);
         Floor = Load(content, FloorBlockName, floor, SingleFrame);
         FloorVariants = floor.GetProperty(FloorVariantsKey).GetInt32();
-        foreach (int heightCentiunits in WallHeightsCentiunits)
+        foreach (int heightCentiunits in _wallHeightsCentiunits)
         {
             string wallName = string.Format(WallNameFormat, heightCentiunits);
             _walls[heightCentiunits] = Load(content, wallName + BlockSuffix, Json(wallName), SingleFrame);
@@ -184,9 +184,9 @@ public static class Glow
     const float FlameCoreHot = 0.6f;        // core value above this (and in the lower 60% of the height) is the white-yellow centre
     const float FlameCoreHotMinHeightShare = 0.4f;
     const float FlameCoreMid = 0.25f;       // above this the orange middle, below it the dark red rim
-    static readonly Color FlameHotColour = new(255, 230, 140, 255);
-    static readonly Color FlameMidColour = new(255, 170, 60, 255);
-    static readonly Color FlameRimColour = new(200, 80, 20, 255);
+    static readonly Color _flameHotColour = new(255, 230, 140, 255);
+    static readonly Color _flameMidColour = new(255, 170, 60, 255);
+    static readonly Color _flameRimColour = new(200, 80, 20, 255);
 
     public static Texture2D Blob(GraphicsDevice device, int size, Color[] rings)
     {
@@ -242,7 +242,7 @@ public static class Glow
 
     static Color FlameColour(float core, float down)
     {
-        if (core > FlameCoreHot && down > FlameCoreHotMinHeightShare) return FlameHotColour;
-        return core > FlameCoreMid ? FlameMidColour : FlameRimColour;
+        if (core > FlameCoreHot && down > FlameCoreHotMinHeightShare) return _flameHotColour;
+        return core > FlameCoreMid ? _flameMidColour : _flameRimColour;
     }
 }

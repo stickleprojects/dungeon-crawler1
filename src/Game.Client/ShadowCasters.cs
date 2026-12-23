@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Game.Core;
@@ -18,14 +17,14 @@ public static class ShadowCasters
     public const int Max = 12;
 
     // Ellipsoid radii in scene units (x and z horizontal, y up). A bigger radius casts a bigger shadow and starts shadowing nearer to the entity.
-    static readonly Vector3 ChestRadius = new(0.45f, 0.32f, 0.45f);
-    static readonly Vector3 CharacterRadius = new(0.35f, 0.9f, 0.35f);
+    static readonly Vector3 _chestRadius = new(0.45f, 0.32f, 0.45f);
+    static readonly Vector3 _characterRadius = new(0.35f, 0.9f, 0.35f);
 
     /// <summary>Ellipsoid radii per entity kind (scene units, x/z are the horizontal axes, y up). The one place to change a size; a boss gets its own row.</summary>
     public static Vector3 RadiusOf(EntityKind kind) => kind switch
     {
-        EntityKind.Chest => ChestRadius,
-        _ => CharacterRadius,
+        EntityKind.Chest => _chestRadius,
+        _ => _characterRadius,
     };
 
     /// <summary>
