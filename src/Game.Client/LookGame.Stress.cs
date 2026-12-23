@@ -41,100 +41,9 @@ public sealed partial class LookGame
     const float LumaBlueWeight = 0.11f;
     const float LumaFloor = 1f;
 
-    FrameStats? _frameStats;
-    long _lastFrameTimestamp;
-    int _lastStepCount;
-    string _fpsText = "";
-
     System.IO.StreamWriter? _traceWriter;
     Color[]? _prevStrip;
     bool[]? _prevEdge;
-
-    double _lastDrawMs;
-    double _prevDrawMs;
-    float _prevEffectiveOx;
-    float _prevEffectiveOy;
-    bool _havePrevEffective;
-    (float X, float Z)[]? _torchPoints;
-    (float X, float Z)[] TorchPoints => _torchPoints ??= _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray();
-
-    /// <summary>Frame statistics (intent extra log / DC_LOG=1, and the fps overlay): once per second one FRAMES line.</summary>
-    void RecordFrame(long drawStart)
-    {
-        if (_shotPrefix != null || Options.TuneMode) return;
-        if (Options.StressMode) RecordStress(drawStart);
-        if (Options.CamLog) LogCamera();
-        if (!(Options.LogCommands || Options.ShowFps)) return;
-        _frameStats ??= new FrameStats();
-        long now = drawStart;
-        if (_lastFrameTimestamp != 0) AddFrameSample(now);
-        _lastFrameTimestamp = now;
-        _lastStepCount = _session.StepCount;
-        _prevEffectiveOx = _cam.EffOx;
-        _prevEffectiveOy = _cam.EffOy;
-        _havePrevEffective = true;
-        _prevDrawMs = _lastDrawMs;
-    }
-
-    void LogCamera()
-    {
-        var heroPos = RenderPos(_session.World.Hero);
-        var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
-        var lag = HeroLag();
-        Console.WriteLine($"CAM {_cam.PhysX(_cam.Ox)} {_cam.PhysY(_cam.Oy)} {_cam.PhysX(heroFeet.X)} {_cam.PhysY(heroFeet.Y)} lag {lag.X * _scale:F1} {lag.Y * _scale:F1} t {_time.GetTimestamp() * (long)Timing.MsPerSecond / _time.TimestampFrequency}");
-    }
-
-    void AddFrameSample(long now)
-    {
-        double frameMs = ElapsedMs(_lastFrameTimestamp, now);
-        float cameraDelta = _havePrevEffective ? MathF.Max(MathF.Abs(_cam.EffOx - _prevEffectiveOx), MathF.Abs(_cam.EffOy - _prevEffectiveOy)) : 0f;
-        _frameStats!.Add(frameMs, _session.StepCount - _lastStepCount, cameraDelta, _prevDrawMs);
-        if (!_frameStats.Due) return;
-        var heroPos = _session.World.Hero.Pos;
-        float nearestTorchDistance = FrameStats.NearestDistance(heroPos.X, heroPos.Z, TorchPoints);
-        string extra = string.Format(CultureInfo.InvariantCulture, "hero ({0:F1},{1:F1}) torchDist {2:F1} fireball {3} shift {4},{5}", heroPos.X, heroPos.Z, nearestTorchDistance, _session.World.Fireballs.Count > 0 ? 1 : 0, _cam.ShiftX, _cam.ShiftY);
-        _fpsText = FrameStats.Overlay(_frameStats.AvgMs, _frameStats.WorstMs);
-        // TakeLine also resets the window, so it is called even when the line is not printed.
-        string line = _frameStats.TakeLine(extra);
-        if (Options.LogCommands) Console.WriteLine(line);
-    }
-
-    // ---- stress run ----
-    readonly RunSummary _stressSummary = new();
-    long _stressStartTimestamp;
-    long _stressLastTimestamp;
-    bool _stressDone;
-    double _sceneMs;
-
-    string StressInfoText() => $"lights={Options.Stress!.Value.Lights} enemies={Options.Stress!.Value.Enemies} height={Options.InternalHeight} load={Options.StressLoad} scale={_scale} shadowCasters={_shadowCasterCount}/{_session.World.Entities.Count(entity => entity.IsAlive)} {StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room)} warmup={Options.StressWarmup.ToString(CultureInfo.InvariantCulture)}";
-
-    /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after Options.StressSeconds print the STRESS_SUMMARY line once.</summary>
-    void RecordStress(long now)
-    {
-        double stepMs = _cadence.TakeStepMs();
-        double ticksToMs = Timing.MsPerSecond / _time.TimestampFrequency;
-        if (_stressStartTimestamp == 0)
-        {
-            _stressStartTimestamp = now;
-            Console.WriteLine("STRESS_START " + StressInfoText());
-        }
-        else if (!_stressDone)
-        {
-            double secondsSinceStart = (now - _stressStartTimestamp) * ticksToMs / Timing.MsPerSecond;
-            if (secondsSinceStart >= Options.StressWarmup) CollectStressSample(now, secondsSinceStart, ticksToMs, stepMs);
-        }
-        _stressLastTimestamp = now;
-    }
-
-    void CollectStressSample(long now, double secondsSinceStart, double ticksToMs, double stepMs)
-    {
-        _stressSummary.Add((now - _stressLastTimestamp) * ticksToMs, _prevDrawMs, stepMs, _sceneMs);
-        if (secondsSinceStart < Options.StressWarmup + Options.StressSeconds) return;
-        _stressDone = true;
-        var result = _stressSummary.Compute();
-        Console.WriteLine(result.Line(StressInfoText()));
-        _fpsText = string.Format(CultureInfo.InvariantCulture, "DONE AVG {0:F1} WORST {1:F1}", result.AvgMs, result.WorstMs);
-    }
 
     World NewWorld() => Options.Stress.HasValue ? StressWorld.Create(Options.Stress.Value) : new World(_loadedMap.ToSetup(Rooms.Seed));
     readonly StressBot _stressBot = new();
@@ -155,13 +64,13 @@ public sealed partial class LookGame
     void DrawFps(int backBufferWidth)
     {
         int textScale = Math.Max(FpsTextMinScale, (int)MathF.Round(Options.Density));
-        int textWidth = _fpsText.Length * (PixelFont.W + 1) * textScale;
+        int textWidth = _recorder.FpsText.Length * (PixelFont.W + 1) * textScale;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
         int x = (backBufferWidth - textWidth) / 2;
         int y = Options.SafeTop + FpsTopPaddingPx;
         // The backdrop pads the text by one text pixel (textScale px) on every side.
         _spriteBatch.Draw(_pixel, new Rectangle(x - textScale, y - textScale, textWidth + 2 * textScale, (PixelFont.H + 2) * textScale), new Color(0, 0, 0, FpsBackdropAlpha));
-        PixelFont.Draw(_spriteBatch, _pixel, _fpsText, x, y, textScale, Color.White);
+        PixelFont.Draw(_spriteBatch, _pixel, _recorder.FpsText, x, y, textScale, Color.White);
         _spriteBatch.End();
     }
 

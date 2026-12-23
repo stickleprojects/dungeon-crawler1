@@ -99,6 +99,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     readonly Camera _cam = new();
     readonly TimeProvider _time = TimeProvider.System;
     readonly StepCadence _cadence;
+    FrameRecorder _recorder = null!; // made in LoadContent, once the session exists
     Hud _hud = null!;
     /// <summary>Pixels per world unit; the sprite JSON sets it, and the camera holds it.</summary>
     float Ppu => _cam.Ppu;
@@ -188,6 +189,8 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _cam.Ppu = _sheets.Ppu;
         _pixelEffectScale = Ppu / EffectReferencePpu;
         _session = new WorldSession(NewWorld, Smooth, HandleWorldEvent, _shotPrefix != null ? Console.Out : null);
+        _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: _shotPrefix == null && !Options.TuneMode, logFrames: Options.LogCommands, showFps: Options.ShowFps,
+            logCamera: Options.CamLog, StressRun(), _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray());
         _anim = new Anim(_sheets);
         if (Options.TuneMode) IsFixedTimeStep = true;
 
@@ -202,6 +205,10 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         if (Options.TuneMode) _tuneController = new TuneController(_tune.All, _tune.Line, Options.TuneStartTick, _fileSystem, _time, Console.Out);
         if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
     }
+
+    StressRunInfo? StressRun() => Options.Stress.HasValue
+        ? new StressRunInfo(Options.Stress.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, Options.InternalHeight, StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room))
+        : null;
 
     /// <summary>
     /// The jitter trace measures the first torch's pool, so it needs one. Checked here, before the trace file is created, under the same
@@ -464,11 +471,11 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
         _frameSeconds = Options.JitterTrace != null ? DefaultFrameSeconds : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
         float fractionalTick = _session.World.TickCount + _cadence.Alpha;
         PlaceCamera();
-        RecordFrame(drawStart);
+        _recorder.RecordFrame(drawStart, _cadence.Alpha, _scale, _shadowCasterCount, _cadence.TakeStepMs);
         BuildSceneTimed(fractionalTick);
         DrawLitScene(fractionalTick);
         PresentToBackBuffer(presentation);
-        if (_frameStats != null || Options.StressMode) _lastDrawMs = ElapsedMs(drawStart, _time.GetTimestamp());
+        _recorder.DrawFinished(ElapsedMs(drawStart, _time.GetTimestamp()));
         if (Options.TuneMode)
         {
             DrawTuneFrame(gameTime);
@@ -490,7 +497,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         long sceneStart = _time.GetTimestamp();
         BuildScene(fractionalTick);
-        _sceneMs = ElapsedMs(sceneStart, _time.GetTimestamp());
+        _recorder.SceneBuilt(ElapsedMs(sceneStart, _time.GetTimestamp()));
         if (Playing) BuildHitBoxes();
     }
 
@@ -510,7 +517,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     {
         Present(null, presentation.BackBufferWidth, presentation.BackBufferHeight);
         if (Playing) _hud.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight, _session.World, HeroDead, ChestBanner);
-        if (Options.ShowFps && _fpsText.Length > 0) DrawFps(presentation.BackBufferWidth);
+        if (Options.ShowFps && _recorder.FpsText.Length > 0) DrawFps(presentation.BackBufferWidth);
     }
 
     /// <summary>Tune mode: count frames, take a shot on request (S key) or automatically on frame 3 (--tune-shot), then draw the overlay.</summary>

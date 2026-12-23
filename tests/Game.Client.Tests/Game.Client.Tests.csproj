@@ -33,6 +33,8 @@
     <Compile Include="..\..\src\Game.Client\TuneKeys.cs" Link="TuneKeys.cs" />
     <Compile Include="..\..\src\Game.Client\TuneController.cs" Link="TuneController.cs" />
     <Compile Include="..\..\src\Game.Client\ShotFiles.cs" Link="ShotFiles.cs" />
+    <Compile Include="..\..\src\Game.Client\StressRunInfo.cs" Link="StressRunInfo.cs" />
+    <Compile Include="..\..\src\Game.Client\FrameRecorder.cs" Link="FrameRecorder.cs" />
     <EmbeddedResource Include="..\..\assets\tiled\*.tmj;..\..\assets\tiled\*.tsx" LogicalName="tiled/%(Filename)%(Extension)" />
     <Compile Include="..\..\src\Game.Client\ShadowCasters.cs" Link="ShadowCasters.cs" />
     <EmbeddedResource Include="..\..\screenshots\reference-room.hash" LogicalName="reference-room.hash" />
