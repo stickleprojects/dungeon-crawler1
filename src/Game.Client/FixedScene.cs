@@ -1,20 +1,12 @@
 using System.Collections.Generic;
-using System.Linq;
 using Game.Core;
 
 namespace Game.Client;
 
-/// <summary>The fixed scene: the room, and the fixed command list that --screenshot and --tune play on the real Core world (the reference look is judged on it).</summary>
+/// <summary>The command list that --screenshot and --tune play on the real Core world (the reference look is judged on it).</summary>
 public static class FixedScene
 {
     public const int HeroId = 0, ChestId = 1, BansheeId = 2;
-
-    /// <summary>The room, hero, chest and first banshee come from the loaded Tiled map (assets/tiled/sample-room.tmj), the same layout as the earlier hard-coded room.</summary>
-    public static World CreateWorld() => new(Rooms.FixedSetup(Rooms.Sample, Seed));
-    public const ulong Seed = 7;
-
-    /// <summary>The torches of the reference scene: the first two in the map (the third is only in the live demo).</summary>
-    public static readonly IReadOnlyList<TorchSpec> Torches = Rooms.Torches(Rooms.Sample).Take(2).ToList();
 
     /// <summary>Commands to submit when the world is at this tick (before the tick runs).</summary>
     public static IEnumerable<Command> CommandsAt(int tick)

@@ -34,6 +34,8 @@ public static class Options
     public static StressSpec? Stress;
     /// <summary>Stress mode: side of the square room in tiles (at least 30; --stress-size N). Larger rooms measure the per-tile cost of the scene build.</summary>
     public static int StressSize = StressWorld.Size;
+    /// <summary>The Tiled map file (in assets/tiled, built in) a run plays on; `--map <file>` sets it. Without it, screenshots and tuning use <see cref="Rooms.ReferenceMapDefault"/> and live play uses <see cref="Rooms.PlayMapDefault"/>.</summary>
+    public static string? MapFile;
     /// <summary>Stress mode: how many times the light pass is drawn (extra load=N, --load N); 1 = normal. Extra passes show how much spare GPU time there is.</summary>
     public static int StressLoad = 1;
     /// <summary>Stress probe: draw the extra lit passes additively so no pass is fully overdrawn (a driver could drop an opaque pass that is overwritten and never read). The picture saturates; use for timing only.</summary>

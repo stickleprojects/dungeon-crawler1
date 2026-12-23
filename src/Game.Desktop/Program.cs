@@ -14,6 +14,7 @@ using System;
 //   --tune                  live tuning mode: frozen scene, parameter overlay (keys in docs/archive/DECISIONS-to-2026-12-23.md)
 //   --stress L:E            stress run: L moving lights (0..8), E enemies (0..60) in a 30x30 room, hero immortal and driven by a bot; prints STRESS_SUMMARY after the run (needs --fps or DC_LOG=1 to see FRAMES lines)
 //   --stress-size N         with --stress: side of the square room (at least 30; default 30)
+//   --map <file>            the Tiled map to play on (a .tmj in assets/tiled; default: reference-room for screenshots and --tune, sample-room otherwise)
 //   --load N / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe); measured seconds (60); warm-up seconds (5)
 string? shot = null;
 bool passes = false;
@@ -34,6 +35,7 @@ for (int i = 0; i < args.Length; i++)
     if (args[i] == "--internal-height" && i + 1 < args.Length) Game.Client.Options.InternalHeight = Math.Clamp(int.Parse(args[i + 1]), 64, 1080);
     if (args[i] == "--stress" && i + 1 < args.Length && Game.Client.StressSpec.TryParse(args[i + 1], out var sp)) Game.Client.Options.Stress = sp;
     if (args[i] == "--stress-size" && i + 1 < args.Length) Game.Client.Options.StressSize = int.Parse(args[i + 1]);
+    if (args[i] == "--map" && i + 1 < args.Length) Game.Client.Options.MapFile = args[i + 1];
     if (args[i] == "--loadadd") Game.Client.Options.LoadAdditive = true;
     if (args[i] == "--load" && i + 1 < args.Length) Game.Client.Options.StressLoad = Math.Clamp(int.Parse(args[i + 1]), 1, 64);
     if (args[i] == "--stress-seconds" && i + 1 < args.Length) Game.Client.Options.StressSeconds = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);

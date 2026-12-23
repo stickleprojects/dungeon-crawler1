@@ -22,7 +22,7 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - **Driver, client level:** the same vocabulary through the real pointer path (project the entity to screen, real hit testing). Replaces tick-and-coordinate `--play-script` lists; conditions, not tick numbers.
 - **Floating text and pixel font:** hit numbers and pickup messages at the event's world position, drawn into the low-res scene with a 1 px shadow. A ready-made pixel font needs a licence check first (public repo).
 - **Sound:** not started.
-- **NPCs that walk around:** the driver and Tiled spawn objects are meant to make these testable.
+- **NPCs that walk around:** the driver and the objects placed in Tiled maps are meant to make these testable.
 - **Zoom:** keep 264 and 352 as options (default 176); decide once more graphics exist and tap sizes are tested on the phone.
 - **MonoGame.Extended:** not adopted (flat 2D tilemaps do not fit our lit renderer). Spike only if camera helpers, collision shapes or bitmap fonts become the bottleneck; needs Kieron's approval as a dependency.
 - **Banshee art:** the stand-in ghost is parked.

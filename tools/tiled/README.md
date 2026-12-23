@@ -4,7 +4,8 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
 - `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
-- `sample-room.tmj`: the current hard-coded room in `DemoScript.cs`, plus a second banshee and a third torch.
+- `sample-room.tmj`: the room the live game plays on (hero, chest, two banshees, three torches).
+- `reference-room.tmj`: the same room with one banshee and two torches: the layout the screenshots and `--tune` use. Any `.tmj` in this folder is built into the game and can be chosen with `--map <file>`.
 
 ## Map conventions
 

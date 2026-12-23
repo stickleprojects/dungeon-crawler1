@@ -33,15 +33,15 @@ public class TiledMapTests
     }
 
     [Fact]
-    public void SampleRoom_SpawnsAreInWorldUnits()
+    public void SampleRoom_ObjectsAreInWorldUnits()
     {
-        var spawns = LoadSample().Spawns;
-        var hero = spawns.Single(s => s.Type == "hero_start");
+        var placed = LoadSample().Objects;
+        var hero = placed.Single(s => s.Type == "hero_start");
         Assert.Equal(5.5f, hero.Pos.X, 3);
         Assert.Equal(4.5f, hero.Pos.Z, 3);
-        Assert.Equal(2, spawns.Count(s => s.Type == "banshee"));
-        Assert.Equal(3, spawns.Count(s => s.Type == "torch"));
-        Assert.Equal(new[] { "S", "E", "S" }, spawns.Where(s => s.Type == "torch").Select(s => s.Facing).ToArray());
+        Assert.Equal(2, placed.Count(s => s.Type == "banshee"));
+        Assert.Equal(3, placed.Count(s => s.Type == "torch"));
+        Assert.Equal(new[] { Facing.South, Facing.East, Facing.South }, placed.Where(s => s.Type == "torch").Select(s => s.Facing).ToArray());
     }
 
     [Fact]
@@ -86,9 +86,9 @@ public class TiledMapTests
     [Fact]
     public void Object_TypeFromTileAndFacingFromTileDefault()
     {
-        var s = Load(Tmj(objects: """[{"gid":3,"x":15,"y":25}]""")).Spawns.Single();
+        var s = Load(Tmj(objects: """[{"gid":3,"x":15,"y":25}]""")).Objects.Single();
         Assert.Equal("torch", s.Type);
-        Assert.Equal("W", s.Facing);
+        Assert.Equal(Facing.West, s.Facing);
         Assert.Equal(1.5f, s.Pos.X, 3);
         Assert.Equal(2.5f, s.Pos.Z, 3);
     }
@@ -96,17 +96,17 @@ public class TiledMapTests
     [Fact]
     public void Object_PropertyOverridesFacingAndTypeFieldWins()
     {
-        var s = Load(Tmj(objects: """[{"gid":3,"type":"chest","x":5,"y":5,"properties":[{"name":"facing","value":"N"}]}]""")).Spawns.Single();
+        var s = Load(Tmj(objects: """[{"gid":3,"type":"chest","x":5,"y":5,"properties":[{"name":"facing","value":"N"}]}]""")).Objects.Single();
         Assert.Equal("chest", s.Type);
-        Assert.Equal("N", s.Facing);
+        Assert.Equal(Facing.North, s.Facing);
     }
 
     [Fact]
     public void Object_WithoutGidHasEmptyType()
     {
-        var s = Load(Tmj(objects: """[{"x":5,"y":5}]""")).Spawns.Single();
+        var s = Load(Tmj(objects: """[{"x":5,"y":5}]""")).Objects.Single();
         Assert.Equal("", s.Type);
-        Assert.Null(s.Facing);
+        Assert.Equal(Facing.South, s.Facing);
     }
 
     [Fact]
@@ -137,11 +137,43 @@ public class TiledMapTests
     {
         var loaded = new LoadedMap(TileMap.FromRows("..", ".."), new[]
         {
-            new MapSpawn("hero_start", new Vec3(0.5f, 0, 0.5f), null), new MapSpawn("hero_start", new Vec3(1.5f, 0, 1.5f), null),
-            new MapSpawn("chest", new Vec3(1.5f, 0, 0.5f), null), new MapSpawn("chest", new Vec3(0.5f, 0, 1.5f), null),
+            new MapObject("hero_start", new Vec3(0.5f, 0, 0.5f), Facing.South), new MapObject("hero_start", new Vec3(1.5f, 0, 1.5f), Facing.South),
+            new MapObject("chest", new Vec3(1.5f, 0, 0.5f), Facing.South), new MapObject("chest", new Vec3(0.5f, 0, 1.5f), Facing.South),
         });
         var w = new World(loaded.ToSetup(1));
         Assert.Equal(0.5f, w.Hero.Pos.X);
         Assert.Equal(1.5f, w.Entities[1].Pos.X);
+    }
+
+    [Fact]
+    public void Rejects_UnknownFacing() =>
+        Assert.Throws<FormatException>(() => Load(Tmj(objects: """[{"gid":3,"x":5,"y":5,"properties":[{"name":"facing","value":"Q"}]}]""")));
+
+    [Fact]
+    public void Rejects_ObjectWithoutPosition() =>
+        Assert.Throws<FormatException>(() => Load(Tmj(objects: """[{"gid":3,"y":5}]""")));
+
+    [Fact]
+    public void Rejects_OverlappingTilesets() =>
+        Assert.Throws<FormatException>(() => Load(Tmj(tileset: "{\"firstgid\":1,\"source\":\"t.tsx\"},{\"firstgid\":2,\"source\":\"t.tsx\"}")));
+
+    [Fact]
+    public void Rejects_MissingWallsLayer_BeforeReadingObjects()
+    {
+        // a bad object would throw a different error if objects were read first; the missing walls layer is reported
+        var ex = Assert.Throws<FormatException>(() => Load(Tmj(withWalls: false, objects: """[{"gid":3}]""")));
+        Assert.Contains("walls", ex.Message);
+    }
+
+    [Theory]
+    [InlineData("N", Facing.North, 0f, -1f)]
+    [InlineData("E", Facing.East, 1f, 0f)]
+    [InlineData("S", Facing.South, 0f, 1f)]
+    [InlineData("W", Facing.West, -1f, 0f)]
+    [InlineData("", Facing.South, 0f, 1f)]
+    public void Facing_letters_parse_once_and_have_directions(string letter, Facing f, float dx, float dz)
+    {
+        Assert.Equal(f, FacingExtensions.Parse(letter));
+        Assert.Equal((dx, dz), f.Direction());
     }
 }
