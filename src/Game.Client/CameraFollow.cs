@@ -5,7 +5,7 @@ namespace Game.Client;
 /// <summary>Pure camera maths (no MonoGame), so it can be unit-tested.</summary>
 public static class CameraFollow
 {
-    /// <summary>Within this distance (world units) the eased camera lands on its target; bigger values make it stop short, smaller ones creep through sub-pixel steps.</summary>
+    /// <summary>Within this distance (world units) the eased camera lands on its target; a bigger value makes the camera jump the last stretch to the target, a smaller one lets it creep through sub-pixel steps.</summary>
     public const float DefaultSnapUnits = 0.02f;
 
     /// <summary>Exponential ease of <paramref name="cam"/> towards <paramref name="target"/> with time constant <paramref name="tau"/> seconds; tau &lt;= 0 locks exactly. Within <paramref name="snap"/> of the target it lands on it (no creep through sub-pixel steps).</summary>
