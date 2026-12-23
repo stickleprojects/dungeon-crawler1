@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Spike: one shared library, built once per platform flavour of MonoGame (DesktopGL and Android are different assemblies). -->
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Game.Client</RootNamespace>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">24</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.6.1" Condition="'$(TargetFramework)' == 'net10.0-android'" />
+    <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
+    <ProjectReference Include="..\Game.Core\Game.Core.csproj" />
+    <Compile Remove="Content\**" />
+    <EmbeddedResource Include="..\..\assets\tiled\*.tmj;..\..\assets\tiled\*.tsx" LogicalName="tiled/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
