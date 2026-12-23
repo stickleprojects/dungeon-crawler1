@@ -9,7 +9,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 ## Layout
 
-- `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness.
+- `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Also the type tables (`TypeTables.cs`) and the Tiled `.tmj` loader (`TiledMap.cs`).
 - `tests/Game.Core.Tests`: xUnit tests for Core.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). Included as source by both launchers.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers.
@@ -37,4 +37,4 @@ dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
 dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
 ```
 
-A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Client.Tests` measures only the MonoGame-free client files linked into it (input, camera, HUD layout, stress, shadow casters). The rendering code (`LookGame*`, `Hud`, `Sheets`, `Anim`, and so on) needs a graphics device and is not measured. Test files are excluded. `coverlet.collector` is also installed, for `dotnet test --collect:"XPlat Code Coverage"` (it has no threshold).
+A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Client.Tests` measures only the MonoGame-free client files linked into it (input, camera, HUD layout, stress, shadow casters, rooms). The rendering code (`LookGame*`, `Hud`, `Sheets`, `Anim`, and so on) needs a graphics device and is not measured. Test files are excluded. `coverlet.collector` is also installed, for `dotnet test --collect:"XPlat Code Coverage"` (it has no threshold).

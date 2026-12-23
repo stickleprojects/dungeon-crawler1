@@ -1,15 +1,14 @@
 # Roadmap
 
-Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in `DECISIONS.md` (older ones in `docs/archive/`). Nothing here is committed to: Kieron decides what goes ahead. Units are world units (1 = one floor tile). Last updated 23 Dec 2026.
+Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in `DECISIONS.md` (older ones in `docs/archive/`). Nothing here is committed to: Kieron decides what goes ahead. Units are world units (1 = one floor tile). Last updated 23 Dec 2026 (after tidy step 3).
 
 Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lights and 30 enemies); report in `docs/performance-s24fe-2026-12-23.md`.
 
 ## Now
-- Nothing in progress; the build warnings are fixed (Android insets and display size are version-gated), the test packages are set once in `tests/Directory.Build.props`, and tidy step 2 and the Tiled tileset (`tools/tiled`, `assets/tiled/sample-room.tmj`) are merged. Kieron to open `assets/tiled/` in Tiled and check the sample looks right.
+- Nothing in progress. Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `assets/tiled/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `assets/tiled/` in Tiled and check the sample looks right.
 
 ## Next
-- Tidy step 3: entity and item type tables in data (with a `look` id only), a Tiled map loader in Core (reads `.tmj`: `walls` layer heights, `objects` layer spawns, positions divided by 10), equipment slots in the state hash.
-- Replace the hard-coded room and torch list with the loaded map; check 50 by 50 maps for CPU cost first (every tile is visited each frame; unmeasured).
+- Phone check of the loaded map: run the app on the S24 FE (the map is an embedded resource, so the Android build must be checked) and a `--stress-size 50` run on the phone to confirm the laptop estimate in `docs/map-size-cost-2026-12-23.md`.
 - Our own Blender sources for tiles: swap the `model` paths in `tools/tiled/tileset.json` (walls and floor are still procedural).
 - Small fixes: restart button in the HUD, away from the weapon buttons; Android app category "game" (it lands in "utilities").
 - Small fixes: redraw the fireball icon as a flame; cooldown indicator on the weapon buttons; a clear sign that a hold has switched to aiming.
