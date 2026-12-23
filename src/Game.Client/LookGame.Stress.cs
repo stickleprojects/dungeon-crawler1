@@ -160,8 +160,8 @@ public sealed partial class LookGame
         int textWidth = _fpsText.Length * (PixelFont.W + 1) * textScale;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
         int x = (backBufferWidth - textWidth) / 2;
-        // The backdrop pads the text by one text pixel (textScale px) on every side.
         int y = Options.SafeTop + FpsTopPaddingPx;
+        // The backdrop pads the text by one text pixel (textScale px) on every side.
         _spriteBatch.Draw(_pixel, new Rectangle(x - textScale, y - textScale, textWidth + 2 * textScale, (PixelFont.H + 2) * textScale), new Color(0, 0, 0, FpsBackdropAlpha));
         PixelFont.Draw(_spriteBatch, _pixel, _fpsText, x, y, textScale, Color.White);
         _spriteBatch.End();

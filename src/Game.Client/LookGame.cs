@@ -20,7 +20,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     // ---------------- constants ----------------
 
     // Heights travel through textures as bytes: units / MaxWallHeightUnits * MaxTexelValue. The shaders decode with "* 4"
-    // (Lit.fx:63, 98, 161; Sprite.fx:48-49), so changing MaxWallHeightUnits alone makes every shadow and height wrong.
+    // (Lit.fx:63, 98, 161; Sprite.fx gets heights already divided by 4 through the sprite tint), so changing MaxWallHeightUnits alone makes every shadow and height wrong.
     const float MaxWallHeightUnits = 4f;
     const float MaxTexelValue = 255f; // largest value of one 8-bit channel
     const float RoundHalfUp = 0.5f; // added before the byte cast so the cast rounds half up
@@ -30,7 +30,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     const float BodyHeightUnits = 1.8f;
     const float BodyWidthUnits = 0.9f;
     const float BodyHalfWidthUnits = BodyWidthUnits / 2f; // kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2
-    const float BodyHalfHeightUnits = 0.9f; // body centre height, for the fade centre and the script targets
+    const float BodyHalfHeightUnits = BodyHeightUnits / 2f; // body centre height, for the fade centre and the script targets
     const float TorchesOnThreshold = 0.5f; // the torches_on tune value counts as on at or above this
 
     /// <summary>Height of the body box on screen in internal px (it stands on the floor plane, so Cos30 foreshortens it).</summary>
@@ -59,7 +59,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     // Window shapes. A live desktop window gets the phone's shape (2340 x 1080 = 390 internal px wide at height 176).
     const float DesktopWindowHeightPx = 704f;
     const int ScreenshotWindowWidthPx = 1024; // the reference images are 1024 wide
-    const float PhoneInternalWidthPx = 390f;
+    const float PhoneInternalWidthPx = 390f; // 2340 px wide phone / (1080 px high / 176 internal px, rounded down to a whole scale of 6); valid at the default height 176 only
     const int MinInternalWidthPx = 64; // a window narrower than this still gets a usable target
 
     // The jitter trace simulates a 60 Hz display on the 30 Hz Core: two display frames per tick.
@@ -392,7 +392,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     // Frames updated in live mode with logging on; the ACTIVE line prints on every 60th.
     int _liveLogFrames;
 
-    void LogActiveEvery60thFrame()
+    void LogActiveOncePerInterval()
     {
         bool isDue = _liveLogFrames % LiveLogFrameInterval == 0;
         _liveLogFrames++;
@@ -402,7 +402,7 @@ public sealed partial class LookGame : Microsoft.Xna.Framework.Game
     void UpdateLive(GameTime gameTime)
     {
         // Pause the demo while the window is not in focus (it also stops burning CPU on a shared laptop).
-        if (Options.LogCommands) LogActiveEvery60thFrame();
+        if (Options.LogCommands) LogActiveOncePerInterval();
         if (!IsActive)
         {
             if (Playing) CancelPointer();

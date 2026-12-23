@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 
 namespace Game.Client;
@@ -19,13 +20,22 @@ public static class HudLayout
     public const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
 
     /// <summary>The weapon of each button, left to right. The one place that says which button is which weapon.</summary>
-    public static readonly WeaponKind[] ButtonWeapons = { WeaponKind.Melee, WeaponKind.Fireball };
+    public static IReadOnlyList<WeaponKind> ButtonWeapons { get; } = new[] { WeaponKind.Melee, WeaponKind.Fireball };
 
-    public static int ButtonCount => ButtonWeapons.Length;
+    public static int ButtonCount => ButtonWeapons.Count;
+
+    static int ButtonIndex(WeaponKind weapon)
+    {
+        for (int i = 0; i < ButtonWeapons.Count; i++)
+        {
+            if (ButtonWeapons[i] == weapon) return i;
+        }
+        return -1;
+    }
 
     public static int ButtonOf(WeaponKind weapon)
     {
-        int index = Array.IndexOf(ButtonWeapons, weapon);
+        int index = ButtonIndex(weapon);
         if (index < 0) throw new ArgumentOutOfRangeException(nameof(weapon), weapon, "no button for this weapon");
         return index;
     }

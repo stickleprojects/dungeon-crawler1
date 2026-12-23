@@ -29,4 +29,16 @@ public class TuneNamesTests
         Assert.All(hero, name => Assert.Contains(name, AllNames()));
         Assert.All(banshee, name => Assert.Contains(name, AllNames()));
     }
+
+    [Fact]
+    public void EachBansheeNameIsTheMatchingHeroNameWithTheOtherPrefix()
+    {
+        // The two records have eleven positional strings each; a swapped pair would still be unique and present in the list.
+        foreach (var property in typeof(CharacterTuneNames).GetProperties())
+        {
+            string hero = (string)property.GetValue(TuneNames.Hero)!;
+            string banshee = (string)property.GetValue(TuneNames.Banshee)!;
+            Assert.Equal(hero.Replace("hero_", "banshee_"), banshee);
+        }
+    }
 }

@@ -125,14 +125,13 @@ public sealed partial class LookGame
 
     void DrawTuneOverlay()
     {
-        const int textScale = TuneOverlayRowTextScale;
-        const int rowHeight = (PixelFont.H + 1) * textScale;
+        const int rowHeight = (PixelFont.H + 1) * TuneOverlayRowTextScale;
         int paramCount = _tune.All.Count;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        _spriteBatch.Draw(_pixel, new Rectangle(0, 0, TuneOverlayColumns * PixelFont.W * textScale + TuneOverlayBoxPaddingPx, paramCount * rowHeight + TuneOverlayHelpLines * rowHeight + TuneOverlayBoxPaddingPx), new Color(0, 0, 0, TuneOverlayBackdropAlpha));
+        _spriteBatch.Draw(_pixel, new Rectangle(0, 0, TuneOverlayColumns * PixelFont.W * TuneOverlayRowTextScale + TuneOverlayBoxPaddingPx, paramCount * rowHeight + TuneOverlayHelpLines * rowHeight + TuneOverlayBoxPaddingPx), new Color(0, 0, 0, TuneOverlayBackdropAlpha));
         PixelFont.Draw(_spriteBatch, _pixel, $"TICK {_tuneTick}  UP/DN SEL  L/R CHANGE  SHIFT FINE CTRL COARSE", TuneOverlayMarginPx, TuneOverlayMarginPx, 1, Color.White);
-        PixelFont.Draw(_spriteBatch, _pixel, "R RESET  SHIFT+R ALL  P PRINT  S SHOT  F/T TICK 6/0  ESC", TuneOverlayMarginPx, TuneOverlayMarginPx + TuneOverlayHelpLineHeightPx, 1, Color.White);
-        for (int i = 0; i < paramCount; i++) DrawTuneRow(i, rowHeight, textScale);
+        PixelFont.Draw(_spriteBatch, _pixel, $"R RESET  SHIFT+R ALL  P PRINT  S SHOT  F/T TICK {TunePresetTick}/0  ESC", TuneOverlayMarginPx, TuneOverlayMarginPx + TuneOverlayHelpLineHeightPx, 1, Color.White);
+        for (int i = 0; i < paramCount; i++) DrawTuneRow(i, rowHeight, TuneOverlayRowTextScale);
         _spriteBatch.End();
     }
 

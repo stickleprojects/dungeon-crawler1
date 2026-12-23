@@ -33,9 +33,8 @@ public class HudLayoutTests
     }
 
     [Fact]
-    public void ButtonCountIsTheNumberOfWeaponsOnTheMap()
+    public void EveryWeaponHasAButton()
     {
-        Assert.Equal(HudLayout.ButtonWeapons.Length, HudLayout.ButtonCount);
         Assert.Equal(Enum.GetValues<WeaponKind>().Length, HudLayout.ButtonCount);
     }
 

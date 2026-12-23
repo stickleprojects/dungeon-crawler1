@@ -58,10 +58,10 @@ public static class TuneNames
     public const string Knee = "knee";
 
     public static readonly CharacterTuneNames Hero = new(
-        HeroGain, HeroGamma, HeroSat, HeroContrast, HeroWrapScale, HeroWrapOff,
-        HeroMinSelf, HeroRimOn, HeroRimGain, HeroRimSelf, HeroInnerDark);
+        Gain: HeroGain, Gamma: HeroGamma, Sat: HeroSat, Contrast: HeroContrast, WrapScale: HeroWrapScale, WrapOff: HeroWrapOff,
+        MinSelf: HeroMinSelf, RimOn: HeroRimOn, RimGain: HeroRimGain, RimSelf: HeroRimSelf, InnerDark: HeroInnerDark);
 
     public static readonly CharacterTuneNames Banshee = new(
-        BansheeGain, BansheeGamma, BansheeSat, BansheeContrast, BansheeWrapScale, BansheeWrapOff,
-        BansheeMinSelf, BansheeRimOn, BansheeRimGain, BansheeRimSelf, BansheeInnerDark);
+        Gain: BansheeGain, Gamma: BansheeGamma, Sat: BansheeSat, Contrast: BansheeContrast, WrapScale: BansheeWrapScale, WrapOff: BansheeWrapOff,
+        MinSelf: BansheeMinSelf, RimOn: BansheeRimOn, RimGain: BansheeRimGain, RimSelf: BansheeRimSelf, InnerDark: BansheeInnerDark);
 }

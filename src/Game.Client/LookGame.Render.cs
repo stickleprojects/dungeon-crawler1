@@ -26,12 +26,13 @@ public sealed partial class LookGame
     // Wall fade: the box around the hero that fades the walls overlapping him, in internal px beyond the body box.
     const int FadeBoxTopPaddingPx = 2;
     const int FadeBoxWidthPaddingPx = 1;
-    const int FadeBoxHeightPaddingPx = 3; // top padding plus 1 below the feet
+    const int FadeBoxHeightPaddingPx = FadeBoxTopPaddingPx + 1; // top padding plus 1 below the feet
     const float FadeRadiusBodyUnits = 0.85f; // a little under the half height, so the fade hugs the body
     const int FadeRadiusPaddingPx = 3;
 
     // Normal pass: the colour of a surface facing the viewer (0.5, 0.5, 1 in the 0..255 normal encoding), and the alpha that
-    // marks a character in it (the lit shader reads it). Hero 0.5, banshee 0.4 of full alpha.
+    // marks a character in it (the lit shader reads it). Hero 0.5, banshee 0.4 of full alpha. Lit.fx:61-62 treats alpha below 0.75
+    // as a character and below 0.45 as a banshee, so the hero value must stay in [0.45, 0.75) and the banshee value below 0.45.
     static readonly Color _flatNormalColour = new(128, 128, 255);
     const int HeroNormalMarkAlpha = 128;
     const int BansheeNormalMarkAlpha = 102;
@@ -231,7 +232,7 @@ public sealed partial class LookGame
 
     // ---------------- passes ----------------
 
-    // Parameters of Sprite.fx that the wall fade sets.
+    // Parameter of Sprite.fx that the wall fade sets.
     const string FadeOnParameter = "FadeOn";
 
     void DrawPass(RenderTarget2D target, RenderPass pass)
