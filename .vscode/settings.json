@@ -1,0 +1,20 @@
+{
+  // Workspace colour so this window is recognisable at a glance (dungeon green and fireball orange)
+  "workbench.colorCustomizations": {
+    "titleBar.activeBackground": "#2F6B4A",
+    "titleBar.activeForeground": "#FFFFFF",
+    "titleBar.inactiveBackground": "#1B3F2B",
+    "titleBar.inactiveForeground": "#FFFFFFAA",
+    "activityBar.background": "#1B3F2B",
+    "activityBar.foreground": "#FFB12E",
+    "activityBar.inactiveForeground": "#FFFFFF99",
+    "activityBarBadge.background": "#E2531A",
+    "activityBarBadge.foreground": "#FFFFFF",
+    "statusBar.background": "#2F6B4A",
+    "statusBar.foreground": "#FFFFFF",
+    "statusBarItem.remoteBackground": "#E2531A",
+    "statusBarItem.remoteForeground": "#FFFFFF",
+    "tab.activeBorderTop": "#FFB12E"
+  },
+  "window.title": "🔥 dungeon-crawler1 — ${activeEditorShort}"
+}
