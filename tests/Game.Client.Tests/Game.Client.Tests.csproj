@@ -4,12 +4,10 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <Include>[Game.Client.Tests]*</Include>
+    <!-- The linked Game.Client sources compile into the test assembly itself, which coverlet skips by default. -->
+    <IncludeTestAssembly>true</IncludeTestAssembly>
   </PropertyGroup>
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
-  </ItemGroup>
   <ItemGroup>
     <!-- Game.Client is a source folder linked into the Desktop and Android projects, not a library. The pure input logic
          (no MonoGame types) is linked here so it can be tested without a graphics device. -->
