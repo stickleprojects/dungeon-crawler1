@@ -1,6 +1,5 @@
 using System;
 using System.IO.Abstractions;
-using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Client.Cameras;
