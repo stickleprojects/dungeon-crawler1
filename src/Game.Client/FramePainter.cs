@@ -624,7 +624,7 @@ sealed class FramePainter
         return new Vec3(fireball.Start.X + (fireball.Target.X - fireball.Start.X) * s, FireballTrace.HeightAt(fireball.Start, fireball.Target, fireball.Apex, s), fireball.Start.Z + (fireball.Target.Z - fireball.Start.Z) * s);
     }
 
-    static readonly RasterizerState _scissorRaster = new() { ScissorTestEnable = true, CullMode = CullMode.None };
+    readonly RasterizerState _scissorRaster = new() { ScissorTestEnable = true, CullMode = CullMode.None };
 
     void Present(RenderTarget2D? target, int targetWidth, int targetHeight)
     {
