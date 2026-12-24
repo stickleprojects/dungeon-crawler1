@@ -27,15 +27,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     const int LiveLogFrameInterval = 60; // live frames between ACTIVE log lines: about one a second at 60 Hz
 
-    // Window shapes. A live desktop window gets the phone's shape (2340 x 1080 = 390 internal px wide at height 176).
-    const float DesktopWindowHeightPx = 704f;
-    const int ScreenshotWindowWidthPx = 1024; // the reference images are 1024 wide
-    const float PhoneInternalWidthPx = 390f; // 2340 px wide phone / (1080 px high / 176 internal px, rounded down to a whole scale of 6); valid at the default height 176 only
-
     // Screenshot files: the overlay shot sits beside the tune auto shot.
     const string TuneOverlayShotSuffix = "-overlay";
-
-    static int InternalHeight => Options.InternalHeight;
 
     /// <summary>True once the run has ended itself (last shot taken, trace finished, tune exit). A test that drives frames by hand stops on it; <c>Run()</c> stops on its own.</summary>
     public bool IsFinished { get; private set; }
@@ -46,6 +39,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         Exit();
     }
 
+    readonly DisplaySettings _display;
     readonly string? _shotPrefix;
     readonly bool _debugPasses;
     SpriteBatch _spriteBatch = null!;
@@ -97,8 +91,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     KeyboardState _keyboardPrev;
     static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
 
-    public LookGame(string? shotPrefix = null, bool debugPasses = false, IFileSystem? fileSystem = null)
+    public LookGame(DisplaySettings display, string? shotPrefix = null, bool debugPasses = false, IFileSystem? fileSystem = null)
     {
+        _display = display;
         _fileSystem = fileSystem ?? new FileSystem();
         _shotPrefix = shotPrefix;
         _cadence = new StepCadence(_time);
@@ -106,15 +101,11 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
         _loadedMap = Rooms.Load(_mapFileName);
         _torches = TorchesOf(_loadedMap);
-        // Screenshots keep the old 1024-wide window (reference images). A live desktop window gets the phone's shape (2340 x 1080
-        // = 390 internal px wide at height 176), so it shows the same amount of room as the phone and not a narrower, more zoomed view.
-        int windowHeight = InternalHeight * Math.Max(1, (int)MathF.Round(DesktopWindowHeightPx / InternalHeight));
-        int windowWidth = shotPrefix != null ? ScreenshotWindowWidthPx : (int)(PhoneInternalWidthPx * InternalHeight / Options.DefaultInternalHeight) * (windowHeight / InternalHeight);
         // The manager registers itself with the game; nothing else needs to read it.
         _ = new GraphicsDeviceManager(this)
         {
-            PreferredBackBufferWidth = Options.WindowSize?.X ?? windowWidth,
-            PreferredBackBufferHeight = Options.WindowSize?.Y ?? windowHeight,
+            PreferredBackBufferWidth = display.WindowWidthPx,
+            PreferredBackBufferHeight = display.WindowHeightPx,
         };
         IsMouseVisible = true; // desktop: draw the pointer (Android ignores it)
         IsFixedTimeStep = shotPrefix == null;
@@ -134,7 +125,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _drawList = new DrawListBuilder<Sheet>(new SheetSprites(_sheets, () => _anim), Anim.DirIndex, _cam, _session, ActiveTorches, Options.TorchDirOffset);
         if (Options.TuneMode) IsFixedTimeStep = true;
 
-        _painter = new FramePainter(GraphicsDevice, Content, _spriteBatch, _cam, _session, _tune, ActiveTorches, _fileSystem, InternalHeight, Smooth,
+        _painter = new FramePainter(GraphicsDevice, Content, _spriteBatch, _cam, _session, _tune, ActiveTorches, _fileSystem, _display.InternalHeightPx, Smooth,
             Options.Stress, Options.StressLoad, Options.LoadAdditive, Options.NoFlicker);
         _hud = new Hud(_spriteBatch, _painter.Pixel);
         _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _cam, _session, () => Options.SafeTop, Options.Density);
@@ -145,7 +136,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     }
 
     StressRunInfo? StressRun() => Options.Stress.HasValue
-        ? new StressRunInfo(Options.Stress.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, Options.InternalHeight, StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room))
+        ? new StressRunInfo(Options.Stress.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, _display.InternalHeightPx, StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room))
         : null;
 
     /// <summary>
@@ -198,7 +189,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     (int Width, int Height) ViewSize()
     {
-        if (_shotPrefix != null) return (_painter.InternalWidth * _painter.Scale, InternalHeight * _painter.Scale);
+        if (_shotPrefix != null) return (_painter.InternalWidth * _painter.Scale, _display.InternalHeightPx * _painter.Scale);
         var presentation = GraphicsDevice.PresentationParameters;
         return (presentation.BackBufferWidth, presentation.BackBufferHeight);
     }
@@ -496,7 +487,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     // (best whole-pixel shift of the top rows of the colour target against the previous frame) and the torch-pool pixels.
     void RecordJitterFrame(GameTime gameTime)
     {
-        _jitter ??= new JitterAnalysis(_fileSystem.File.CreateText(Options.JitterTrace!), _painter.InternalWidth, InternalHeight);
+        _jitter ??= new JitterAnalysis(_fileSystem.File.CreateText(Options.JitterTrace!), _painter.InternalWidth, _display.InternalHeightPx);
         int tick = _session.World.TickCount;
         var (scrollDx, scrollDy) = _jitter.MeasureWallScroll(_painter.ReadColourStrip(JitterAnalysis.StripRows));
         int torchEdgesMoved = CountTorchEdgesMoved();
