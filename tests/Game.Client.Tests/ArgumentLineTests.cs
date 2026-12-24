@@ -49,6 +49,8 @@ public sealed class ArgumentLineTests(ITestOutputHelper output)
     [InlineData("false", "--flag", "false")]
     [InlineData("second", "--name", "first", "second")]
     [InlineData("[diagram]", "[diagram]")]
+    [InlineData("--", "--")]
+    [InlineData("--", "--flag", "--")]
     [InlineData("name", "--name")]
     [InlineData("name", "--name", "a", "--name")]
     [InlineData("name", "--name", "--flag")]

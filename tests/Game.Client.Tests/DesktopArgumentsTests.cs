@@ -11,6 +11,8 @@ namespace Game.Client.Tests;
 
 public sealed class DesktopArgumentsTests(ITestOutputHelper output)
 {
+    const int MaxAnySeconds = 100, MaxAnyDensity = 4;
+
     readonly AnyInput _any = new(output);
 
     static DesktopRun Parse(params string[] args) => DesktopArguments.Parse(args, _ => null);
@@ -29,27 +31,22 @@ public sealed class DesktopArgumentsTests(ITestOutputHelper output)
         Assert.Equal((prefix, true), (run.ShotPrefix, run.DebugPasses));
     }
 
-    // Breaks if a flag is dropped or sets another option.
-    [Fact]
-    public void Each_render_flag_switches_its_own_option_on()
+    public static TheoryData<string, GameOptions> Flags => new()
     {
-        var render = Options(DesktopArguments.LegacyLook, DesktopArguments.NoSubpixel, DesktopArguments.NoFlicker).Render;
-        Assert.Equal((true, true, true), (render.LegacyLook, render.NoSubpixel, render.NoFlicker));
-    }
+        { DesktopArguments.LegacyLook, new() { Render = new() { LegacyLook = true } } },
+        { DesktopArguments.NoSubpixel, new() { Render = new() { NoSubpixel = true } } },
+        { DesktopArguments.NoFlicker, new() { Render = new() { NoFlicker = true } } },
+        { DesktopArguments.CamLog, new() { Diagnostics = new() { CamLog = true } } },
+        { DesktopArguments.Fps, new() { Diagnostics = new() { ShowFps = true } } },
+        { DesktopArguments.Tune, new() { Run = new() { TuneMode = true } } },
+        { DesktopArguments.TuneFactory, new() { Run = new() { TuneFactory = true } } },
+        { DesktopArguments.LoadAdditive, new() { Stress = new() { LoadAdditive = true } } },
+    };
 
-    [Fact]
-    public void Each_diagnostics_flag_switches_its_own_option_on() =>
-        Assert.Equal(new DiagnosticsOptions { CamLog = true, ShowFps = true }, Options(DesktopArguments.CamLog, DesktopArguments.Fps).Diagnostics);
-
-    [Fact]
-    public void The_tune_flags_switch_tuning_and_the_factory_values_on()
-    {
-        var run = Options(DesktopArguments.Tune, DesktopArguments.TuneFactory).Run;
-        Assert.Equal((true, true), (run.TuneMode, run.TuneFactory));
-    }
-
-    [Fact]
-    public void The_additive_flag_switches_the_additive_probe_on() => Assert.True(Options(DesktopArguments.LoadAdditive).Stress.LoadAdditive);
+    // Breaks if a flag is dropped, or switches another option on: the whole of the options is compared.
+    [Theory]
+    [MemberData(nameof(Flags))]
+    public void A_flag_switches_its_own_option_on_and_nothing_else(string flag, GameOptions expected) => Assert.Equal(expected, Options(flag));
 
     // Breaks if DC_LOG stops switching logging on.
     [Theory]
@@ -71,7 +68,7 @@ public sealed class DesktopArgumentsTests(ITestOutputHelper output)
     [Fact]
     public void Render_numbers_are_read_with_the_invariant_culture()
     {
-        float camTau = _any.AnyFloat(), lean = _any.AnyFloat(), density = _any.AnyFloat();
+        float camTau = _any.AnyFloat(), lean = _any.AnyFloat(), density = _any.AnyCount(MaxAnyDensity);
         int torchDir = _any.AnyTick();
         var render = Options(DesktopArguments.CamTau, AnyInput.Text(camTau), DesktopArguments.Lean, AnyInput.Text(lean), DesktopArguments.Density, AnyInput.Text(density),
             DesktopArguments.TorchDir, torchDir.ToString(CultureInfo.InvariantCulture)).Render;
@@ -81,7 +78,7 @@ public sealed class DesktopArgumentsTests(ITestOutputHelper output)
     [Fact]
     public void Stress_times_and_the_tune_tick_are_read()
     {
-        float measured = _any.AnyFloat(), warmup = _any.AnyFloat();
+        float measured = _any.AnyCount(MaxAnySeconds), warmup = _any.AnyCount(MaxAnySeconds);
         int tick = _any.AnyTick();
         var options = Options(DesktopArguments.StressSeconds, AnyInput.Text(measured), DesktopArguments.StressWarmup, AnyInput.Text(warmup),
             DesktopArguments.TuneTick, tick.ToString(CultureInfo.InvariantCulture));
@@ -135,6 +132,15 @@ public sealed class DesktopArgumentsTests(ITestOutputHelper output)
     [InlineData(DesktopArguments.Window, "800,high")]
     [InlineData(DesktopArguments.Focus, "3.5")]
     [InlineData(DesktopArguments.Focus, "a,b")]
+    [InlineData(DesktopArguments.Density, "2,6")]
+    [InlineData(DesktopArguments.Density, "0")]
+    [InlineData(DesktopArguments.CamTau, "NaN")]
+    [InlineData(DesktopArguments.Lean, "Infinity")]
+    [InlineData(DesktopArguments.StressSeconds, "0")]
+    [InlineData(DesktopArguments.StressSeconds, "NaN")]
+    [InlineData(DesktopArguments.StressWarmup, "-1")]
+    [InlineData(DesktopArguments.Window, "0,600")]
+    [InlineData(DesktopArguments.Window, "800,-1")]
     public void A_value_that_cannot_be_read_is_rejected_by_the_option_name(string option, string value) =>
         Assert.Equal(option.TrimStart('-'), Assert.Throws<InputFormatException>(() => Parse(option, value)).Property);
 }

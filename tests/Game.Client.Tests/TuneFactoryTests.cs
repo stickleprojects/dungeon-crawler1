@@ -8,11 +8,17 @@ public sealed class TuneFactoryTests
 {
     static float Value(Tune tune, string name) => tune.All.Single(param => param.Name == name).Value;
 
-    // Breaks if --tune-factory stops giving other start values than the tuned look, or if one Tune changes another (it was a static switch).
+    // Breaks if --tune-factory stops giving other start values than the tuned look.
     [Fact]
-    public void Factory_values_differ_from_the_tuned_look_and_do_not_leak_into_the_next_tune()
+    public void Factory_values_differ_from_the_tuned_look() =>
+        Assert.NotEqual(Value(new Tune(), TuneNames.HeroGamma), Value(new Tune(factory: true), TuneNames.HeroGamma));
+
+    // Breaks if asking for factory values changes later tunes (it was a static switch).
+    [Fact]
+    public void A_factory_tune_does_not_change_the_next_one()
     {
-        float factory = Value(new Tune(factory: true), TuneNames.HeroGamma);
-        Assert.NotEqual(factory, Value(new Tune(), TuneNames.HeroGamma));
+        float tuned = Value(new Tune(), TuneNames.HeroGamma);
+        _ = new Tune(factory: true);
+        Assert.Equal(tuned, Value(new Tune(), TuneNames.HeroGamma));
     }
 }

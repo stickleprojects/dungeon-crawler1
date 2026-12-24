@@ -45,9 +45,9 @@ public sealed class ArgumentLine
 
     void Check()
     {
-        // System.CommandLine swallows a leading [word] as a directive.
-        var directive = _result.Tokens.FirstOrDefault(token => token.Type == TokenType.Directive);
-        if (directive != null) throw Error(directive.Value, "unknown argument");
+        // System.CommandLine swallows a leading [word] as a directive, and a "--" without complaint.
+        var swallowed = _result.Tokens.FirstOrDefault(token => token.Type is TokenType.Directive or TokenType.DoubleDash);
+        if (swallowed != null) throw Error(swallowed.Value, "unknown argument");
         if (_result.UnmatchedTokens.Count > 0) throw Error(_result.UnmatchedTokens[0], "unknown argument");
         if (_result.Errors.Count > 0) throw Error((_result.Errors[0].SymbolResult as OptionResult)?.Option.Name ?? "arguments", _result.Errors[0].Message);
         foreach (var (name, option) in _values)
@@ -60,5 +60,5 @@ public sealed class ArgumentLine
         }
     }
 
-    static InputFormatException Error(string argument, string reason) => new(argument.TrimStart('-'), reason);
+    static InputFormatException Error(string argument, string reason) => new(argument == Prefix ? argument : argument.TrimStart('-'), reason);
 }

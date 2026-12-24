@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using Microsoft.Xna.Framework;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
@@ -27,16 +26,17 @@ public static class IntentOptions
     /// <param name="screenHeight">The other side of the screen.</param>
     public static GameOptions Read(Func<string, string?> extra, float density, int screenWidth, int screenHeight)
     {
+        var render = new RenderOptions();
         var stress = new StressOptions();
         return new GameOptions
         {
-            Render = new RenderOptions
+            Render = render with
             {
-                InternalHeightPx = Number(extra, Height, RenderOptions.DefaultInternalHeightPx, text => RenderOptions.ClampInternalHeight(int.Parse(text))),
+                InternalHeightPx = Number(extra, Height, render.InternalHeightPx, text => RenderOptions.ClampInternalHeight(int.Parse(text))),
                 WindowSize = Landscape(screenWidth, screenHeight),
                 Density = density,
-                CamTau = Number(extra, CamTau, 0f, Invariant),
-                EnemyBias = Number(extra, Lean, 0f, Invariant),
+                CamTau = Number(extra, CamTau, render.CamTau, text => InputNumber.Float(CamTau, text)),
+                EnemyBias = Number(extra, Lean, render.EnemyBias, text => InputNumber.Float(Lean, text)),
                 NoSubpixel = extra(NoSubpixel) != null,
             },
             Stress = stress with
@@ -44,8 +44,8 @@ public static class IntentOptions
                 Spec = Spec(extra(Stress)),
                 Load = Number(extra, Load, stress.Load, text => StressOptions.ClampLoad(int.Parse(text))),
                 LoadAdditive = Additive(extra(LoadAdditive)),
-                MeasuredSeconds = Number(extra, StressDuration, stress.MeasuredSeconds, text => Math.Max(MinStressSeconds, Seconds(text))),
-                WarmupSeconds = Number(extra, StressWarmup, stress.WarmupSeconds, text => Math.Max(0, Seconds(text))),
+                MeasuredSeconds = Number(extra, StressDuration, stress.MeasuredSeconds, text => Math.Max(MinStressSeconds, InputNumber.Double(StressDuration, text))),
+                WarmupSeconds = Number(extra, StressWarmup, stress.WarmupSeconds, text => Math.Max(0, InputNumber.Double(StressWarmup, text))),
             },
             Diagnostics = new DiagnosticsOptions
             {
@@ -73,16 +73,7 @@ public static class IntentOptions
         return InputNumber.Convert(name, text, convert);
     }
 
-    static float Invariant(string text) => float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
-
-    static double Seconds(string text) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
-
-    static StressSpec? Spec(string? text)
-    {
-        if (text == null) return null;
-        if (!StressSpec.TryParse(text, out var spec)) throw new InputFormatException(Stress, $"'{text}' is not lights:enemies");
-        return spec;
-    }
+    static StressSpec? Spec(string? text) => text == null ? null : StressSpec.Parse(Stress, text);
 
     static bool Additive(string? text) => text switch
     {

@@ -16,6 +16,10 @@ public readonly record struct StressSpec(int Lights, int Enemies)
     /// <summary>The shader's light array size (Lit.fx) and the most enemies the stress room is sized for; a bigger spec is clamped.</summary>
     public const int MaxLights = 8, MaxEnemies = 60;
 
+    /// <summary>The spec a launch option asks for; text that is not one throws, naming the option.</summary>
+    public static StressSpec Parse(string property, string text) =>
+        TryParse(text, out var spec) ? spec : throw new InputFormatException(property, $"'{text}' is not lights:enemies");
+
     /// <summary>"8:30" gives 8 lights and 30 enemies. Lights are clamped to the shader's 8, enemies to 60.</summary>
     public static bool TryParse(string? s, out StressSpec spec)
     {

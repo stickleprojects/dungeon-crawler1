@@ -20,7 +20,6 @@
 //   --load N / --loadadd / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe), drawn additively; measured seconds (60); warm-up seconds (5)
 // An unknown option, a stray word, an option without its value or a value that cannot be read is an error that names it.
 using System;
-using System.Globalization;
 using Microsoft.Xna.Framework;
 using Game.Client;
 using Game.Client.Diagnostics;
@@ -34,7 +33,7 @@ public readonly record struct DesktopRun(GameOptions Options, string? ShotPrefix
 /// <summary>What each desktop option means: reads the command line (and the DC_LOG variable) into a <see cref="DesktopRun"/>.</summary>
 public static class DesktopArguments
 {
-    public const string Screenshot = "--screenshot", DebugPasses = "--debug-passes", Focus = "--focus", Ticks = "--ticks", JitterTrace = "--jitter-trace",
+    public const string Screenshot = "--screenshot", DebugPasses = "--debug-passes", Focus = "--focus", Ticks = "--ticks", JitterTrace = "--" + RunOptions.JitterTraceOption,
         LegacyLook = "--legacy-look", NoSubpixel = "--no-subpixel", CamTau = "--cam-tau", Lean = "--lean", CamLog = "--camlog", Fps = "--fps",
         NoFlicker = "--no-flicker", InternalHeight = "--internal-height", Stress = "--stress", Map = "--map", LoadAdditive = "--loadadd", Load = "--load",
         StressSeconds = "--stress-seconds", StressWarmup = "--stress-warmup", Density = "--density", Window = "--window", PlayScript = "--play-script",
@@ -90,15 +89,15 @@ public static class DesktopArguments
         return defaults with
         {
             InternalHeightPx = Read(line, InternalHeight, defaults.InternalHeightPx, text => RenderOptions.ClampInternalHeight(int.Parse(text))),
-            WindowSize = Read<Point?>(line, Window, null, text => ToPoint(Pair(Window, text, int.Parse))),
-            Density = Read(line, Density, defaults.Density, Invariant),
+            WindowSize = Read<Point?>(line, Window, null, WindowPoint),
+            Density = Read(line, Density, defaults.Density, text => Positive(Density, text, Float(Density, text))),
             TorchDirOffset = Read(line, TorchDir, defaults.TorchDirOffset, int.Parse),
             NoFlicker = line.Has(NoFlicker),
             LegacyLook = line.Has(LegacyLook),
             NoSubpixel = line.Has(NoSubpixel),
-            CamTau = Read(line, CamTau, defaults.CamTau, Invariant),
-            EnemyBias = Read(line, Lean, defaults.EnemyBias, Invariant),
-            Focus = Read<(float, float)?>(line, Focus, null, text => Pair(Focus, text, Invariant)),
+            CamTau = Read(line, CamTau, defaults.CamTau, text => Float(CamTau, text)),
+            EnemyBias = Read(line, Lean, defaults.EnemyBias, text => Float(Lean, text)),
+            Focus = Read<(float, float)?>(line, Focus, null, text => Pair(Focus, text, part => Float(Focus, part))),
         };
     }
 
@@ -110,8 +109,8 @@ public static class DesktopArguments
             Spec = Spec(line.Value(Stress)),
             Load = Read(line, Load, defaults.Load, text => StressOptions.ClampLoad(int.Parse(text))),
             LoadAdditive = line.Has(LoadAdditive),
-            MeasuredSeconds = Read(line, StressSeconds, defaults.MeasuredSeconds, Seconds),
-            WarmupSeconds = Read(line, StressWarmup, defaults.WarmupSeconds, Seconds),
+            MeasuredSeconds = Read(line, StressSeconds, defaults.MeasuredSeconds, text => Positive(StressSeconds, text, Seconds(StressSeconds, text))),
+            WarmupSeconds = Read(line, StressWarmup, defaults.WarmupSeconds, text => NotNegative(StressWarmup, text, Seconds(StressWarmup, text))),
         };
     }
 
@@ -128,19 +127,24 @@ public static class DesktopArguments
         return (convert(parts[0]), convert(parts[1]));
     }
 
-    static Point ToPoint((int Width, int Height) size) => new(size.Width, size.Height);
-
-    static StressSpec? Spec(string? text)
+    static Point? WindowPoint(string text)
     {
-        if (text == null) return null;
-        if (!StressSpec.TryParse(text, out var spec)) throw new InputFormatException(Property(Stress), $"'{text}' is not lights:enemies");
-        return spec;
+        var (width, height) = Pair(Window, text, int.Parse);
+        return new Point(Positive(Window, text, width), Positive(Window, text, height));
     }
+
+    static StressSpec? Spec(string? text) => text == null ? null : StressSpec.Parse(Property(Stress), text);
 
     /// <summary>The name an error gives an option: the option without its dashes.</summary>
     static string Property(string option) => option.TrimStart('-');
 
-    static float Invariant(string text) => float.Parse(text, CultureInfo.InvariantCulture);
+    static float Float(string option, string text) => InputNumber.Float(Property(option), text);
 
-    static double Seconds(string text) => double.Parse(text, CultureInfo.InvariantCulture);
+    static double Seconds(string option, string text) => InputNumber.Double(Property(option), text);
+
+    static T Positive<T>(string option, string text, T value) where T : struct, System.Numerics.INumber<T> =>
+        value > T.Zero ? value : throw new InputFormatException(Property(option), $"'{text}' must be more than zero");
+
+    static double NotNegative(string option, string text, double value) =>
+        value >= 0 ? value : throw new InputFormatException(Property(option), $"'{text}' must not be negative");
 }

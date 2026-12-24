@@ -58,7 +58,7 @@ internal static class RunningGameBuilder
         var atlas = new UiAtlas(graphicsDevice);
         var overlays = new OverlayPainter(spriteBatch, atlas, camera, session, () => safeArea.Top, options.Render.Density);
         if (!mode.Offscreen) TouchPanel.EnableMouseTouchPoint = true;
-        var commands = CommandSourceFactory.Create(mode, session, camera, new Hud(spriteBatch, atlas, options.Render.Density, safeArea), overlays, ViewSize, () => cadence.Alpha, simulation.Restart, stress, options, safeArea);
+        var commands = CommandSourceFactory.Create(mode, session, camera, new Hud(spriteBatch, atlas, options.Render.Density, safeArea), overlays, ViewSize, () => cadence.Alpha, simulation.Restart, stress, options.Run, options.Diagnostics, options.Render.Density, safeArea);
         simulation.SetCommandSource(commands);
         tune.Set(TuneStartSettings.Load(fileSystem, options.Run.TuneSet, options.Run.TuneValues, tune.Names));
         var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, painter, overlays, atlas, commands);

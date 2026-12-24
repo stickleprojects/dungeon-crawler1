@@ -35,14 +35,18 @@ public sealed class IntentOptionsTests(ITestOutputHelper output)
         Assert.Equal(density, Read(density, 0, 0).Render.Density);
     }
 
-    // Breaks if phone-route.sh's flags, which pass any value, stop switching on.
-    [Fact]
-    public void Flag_extras_switch_their_option_on_whatever_their_value()
+    public static TheoryData<string, GameOptions> Flags => new()
     {
-        var options = Read((IntentOptions.Log, "1"), (IntentOptions.CamLog, ""), (IntentOptions.Fps, "x"), (IntentOptions.NoSubpixel, "0"));
-        Assert.Equal(new DiagnosticsOptions { LogCommands = true, CamLog = true, ShowFps = true }, options.Diagnostics);
-        Assert.True(options.Render.NoSubpixel);
-    }
+        { IntentOptions.Log, new() { Diagnostics = new() { LogCommands = true } } },
+        { IntentOptions.CamLog, new() { Diagnostics = new() { CamLog = true } } },
+        { IntentOptions.Fps, new() { Diagnostics = new() { ShowFps = true } } },
+        { IntentOptions.NoSubpixel, new() { Render = new() { NoSubpixel = true } } },
+    };
+
+    // Breaks if a flag extra switches another option on, or if a value such as "0" (phone-route.sh passes any) stops switching it on.
+    [Theory]
+    [MemberData(nameof(Flags))]
+    public void A_flag_extra_switches_its_own_option_on_whatever_its_value(string name, GameOptions expected) => Assert.Equal(expected, Read((name, "0")));
 
     [Fact]
     public void Number_extras_are_read_with_the_invariant_culture()
@@ -88,6 +92,9 @@ public sealed class IntentOptionsTests(ITestOutputHelper output)
     [InlineData(IntentOptions.Height, "tall")]
     [InlineData(IntentOptions.CamTau, "x")]
     [InlineData(IntentOptions.Lean, "")]
+    [InlineData(IntentOptions.CamTau, "NaN")]
+    [InlineData(IntentOptions.StressDuration, "NaN")]
+    [InlineData(IntentOptions.StressWarmup, "Infinity")]
     [InlineData(IntentOptions.Stress, "8")]
     [InlineData(IntentOptions.Load, "99999999999")]
     [InlineData(IntentOptions.LoadAdditive, "yes")]
