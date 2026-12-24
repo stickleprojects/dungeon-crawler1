@@ -40,8 +40,9 @@ public static class HudLayout
     public const float PadDp = 8f, BarWidthDp = 120f, BarHeightDp = 10f;
     /// <summary>The version label: pixel-font pixels per text pixel is the density times this, never below 1; small on purpose, it is read only when reporting a fault.</summary>
     public const float VersionScalePerDensity = 0.75f;
-    /// <summary>Gap in dp between the version label and the bottom and right safe insets.</summary>
-    public const float VersionPadDp = 4f;
+    /// <summary>Gap in dp between the version label and the bottom and right safe insets. The insets do not cover a screen's
+    /// rounded corners, so a smaller gap lets the corner of a phone cut the label off.</summary>
+    public const float VersionPadDp = 16f;
     public const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
 
     /// <summary>The weapon of each button, left to right. The one place that says which button is which weapon.</summary>
