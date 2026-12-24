@@ -13,8 +13,9 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - `tests/Game.Core.Tests`: xUnit tests for Core.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the launchers' option parsing (`CommandLine`, `IntentOptions`), so the launchers stay thin.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers.
+- `data/levels` (Tiled maps and tileset) and `data/content` (shaders and sprite sheets, built by the MonoGame content pipeline): what the game is made of at build time. Source models stay in `assets/`.
 - `tools/sprites`: Blender export script and helpers that turn the 3D models into the sprite sheets (colour, normal and height images).
-- `tools/tiled`: builds the Tiled tileset (`assets/tiled`) from a manifest of models, and checks sample maps; see its README.
+- `tools/tiled`: builds the Tiled tileset (`data/levels`) from a manifest of models, and checks sample maps; see its README.
 
 ## Running (desktop)
 

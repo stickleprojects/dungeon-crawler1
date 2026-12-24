@@ -24,7 +24,7 @@ FAILED=0
 
 # The reference map with its chest object removed; tileset sources are made absolute because the map is read from out/.
 write_map_without_chest() {
-  python3 -I - "$WORKTREE/assets/tiled" "$1" <<'PY'
+  python3 -I - "$WORKTREE/data/levels" "$1" <<'PY'
 import json, os, sys
 tiled_dir, target = sys.argv[1], sys.argv[2]
 tiled_map = json.load(open(os.path.join(tiled_dir, "reference-room.tmj")))

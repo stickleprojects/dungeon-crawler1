@@ -1,6 +1,6 @@
 """Reads a Tiled .tmj and prints the wall-height grid in the TileMap.FromRows legend, plus the objects in world units.
 
-    python3 tools/tiled/check_map.py assets/tiled/sample-room.tmj
+    python3 tools/tiled/check_map.py data/levels/sample-room.tmj
 
 Heights come from each tile's `height` property in the .tsx; the legend comes from tools/tiled/tileset.json.
 Exits 1 if the grid differs from the hard-coded room in src/Game.Client/DemoScript.cs (only checked for the sample room).

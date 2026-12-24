@@ -40,7 +40,7 @@ public static class Options
 
     /// <summary>Milestone 5: stress mode (intent extra stress=L:E, desktop --stress L:E). Null = the normal game.</summary>
     public static StressSpec? Stress;
-    /// <summary>The Tiled map file (in assets/tiled, built in) a run plays on; `--map FILE` sets it. Without it, screenshots and tuning use <see cref="Rooms.ScreenshotMap"/> and live play uses <see cref="Rooms.LiveMap"/>.</summary>
+    /// <summary>The Tiled map file (in data/levels, built in) a run plays on; `--map FILE` sets it. Without it, screenshots and tuning use <see cref="Rooms.ScreenshotMap"/> and live play uses <see cref="Rooms.LiveMap"/>.</summary>
     public static string? MapFile;
     /// <summary>Stress mode: how many times the light pass is drawn (extra load=N, --load N); 1 = normal. Extra passes show how much spare GPU time there is.</summary>
     public static int StressLoad = 1;

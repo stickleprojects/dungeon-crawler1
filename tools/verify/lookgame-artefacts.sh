@@ -193,8 +193,8 @@ verify() {
   dir="$BASELINE_ROOT/$base/run1"
   if [[ ! -d $dir ]]; then
     local pinned; pinned=$(git -C "$wt" rev-parse "$PINNED_COMMIT^{commit}")
-    if git -C "$wt" diff --quiet "$pinned" "$base" -- src assets tools/tune; then dir="$BASELINE_ROOT/$pinned/run1"
-    else die "src, assets or tools/tune changed between $PINNED_COMMIT and merge-base $base: run '$0 baseline $base' first"; fi
+    if git -C "$wt" diff --quiet "$pinned" "$base" -- src assets data tools/tune; then dir="$BASELINE_ROOT/$pinned/run1"
+    else die "src, assets, data or tools/tune changed between $PINNED_COMMIT and merge-base $base: run '$0 baseline $base' first"; fi
   fi
   [[ -d $dir ]] || die "no baseline at $dir"
   VERIFY_SCRATCH=$(mktemp -d) || die "mktemp failed"

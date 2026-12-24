@@ -1,6 +1,6 @@
 # Tiled tileset and maps
 
-Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in `assets/tiled/`:
+Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in `data/levels/`:
 
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
 - `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
@@ -19,11 +19,11 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 
     python3 tools/tiled/build.py        # on the shared laptop: ~/.local/bin/heavy python3 tools/tiled/build.py
 
-Needs Blender (`blender` on PATH, or set `$BLENDER`) and Pillow. It renders every tile with `tools/sprites/export_sprites.py` (the same look as the game's sprites: 30 degree camera, 14 px per unit, hard-edged, supersampled) and packs `assets/tiled/*.png` and `*.tsx`. Output is byte-identical on a rerun. Commit the result so Tiled works without Blender.
+Needs Blender (`blender` on PATH, or set `$BLENDER`) and Pillow. It renders every tile with `tools/sprites/export_sprites.py` (the same look as the game's sprites: 30 degree camera, 14 px per unit, hard-edged, supersampled) and packs `data/levels/*.png` and `*.tsx`. Output is byte-identical on a rerun. Commit the result so Tiled works without Blender.
 
 Check a map (prints the wall grid in the FromRows legend, then the objects in world units):
 
-    python3 tools/tiled/check_map.py assets/tiled/sample-room.tmj
+    python3 tools/tiled/check_map.py data/levels/sample-room.tmj
 
 ## The manifest: `tileset.json`
 

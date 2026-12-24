@@ -1,4 +1,4 @@
-"""Rebuilds assets/tiled/ (two tile atlases and their .tsx) from the models named in tools/tiled/tileset.json.
+"""Rebuilds data/levels/ (two tile atlases and their .tsx) from the models named in tools/tiled/tileset.json.
 
     python3 tools/tiled/build.py            (on the shared laptop: ~/.local/bin/heavy python3 tools/tiled/build.py)
 
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-OUT = os.path.join(ROOT, "assets", "tiled")
+OUT = os.path.join(ROOT, "data", "levels")
 BLENDER = os.environ.get("BLENDER", "blender")
 OBJ_CELL = (24, 34)                       # one cell for every object tile (the torch frame is the tallest)
 
