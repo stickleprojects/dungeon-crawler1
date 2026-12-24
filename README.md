@@ -31,6 +31,10 @@ Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test
 
 While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.
 
+### Measuring
+
+A stress run (`--stress 8:30`) or a normal live run with `DC_LOG=1` prints one `STRESS_SUMMARY` line after the warm-up and the measured seconds: frame times, CPU time per part of `Draw`, draw and sprite counts, bytes allocated per frame, gen0 collections, commit, configuration, back buffer size and the map. `tools/perf-desktop.sh` runs the desktop comparison runs on the real GPU (it opens a window and takes the heavy lock); `tools/phone-stress.sh` does the phone's. Results: `docs/report-2026-12-24-measurement-baseline.md`.
+
 ### Coverage
 
 Test package versions (xunit, runner, Test SDK, coverlet) are set once in `tests/Directory.Build.props`. To measure coverage and enforce the 90% line threshold:

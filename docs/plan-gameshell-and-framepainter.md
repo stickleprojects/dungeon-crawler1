@@ -14,17 +14,20 @@ The order below is proposed, not agreed. Units: 1 world unit = one floor tile.
 | G1: render targets rebuilt every frame in small windows | Done: [PR #24](https://github.com/stickleprojects/dungeon-crawler1/pull/24), merged 24 Dec |
 | G2: per-frame allocations | Done: PR #24, merged. Stress run: 7.3 KB to 0.9 KB a frame. Frame time unchanged in software rendering |
 | G3, G4, G5 | Not started |
-| FramePainter step 0 (measurements) and F1 to F7 | Not started |
+| FramePainter step 0 (measurements) | PR 1: desktop done ([report](report-2026-12-24-measurement-baseline.md)), phone runs still to do |
+| F1 to F7 | Not started |
 
 Not run for it: Android build, real-GPU or phone timing, a small live window.
 
 ## Decisions needed from you
 
-| # | Question | My recommendation | Blocks |
+All answered by Kieron, 24 Dec 2026; recorded in `DECISIONS.md`.
+
+| # | Question | Decision | Effect |
 |---|---|---|---|
-| 2 | OK to build for Android and run on your phone? It loads the laptop | Once for PR 1, then for PRs 2 and 3 | Phone figures |
-| 3 | `Level` now sits in `Game.Client/Maps`. Your pair-review note said `Game.Core`. Move it? | Move it when something in Core needs it | Later work |
-| 4 | Dev-only code (screenshots, tune, diagnostics) out of production by wrapping frame stages: agree the stage boundaries | Work through them together, not by an agent alone | Later work |
+| 2 | OK to build for Android and run on your phone? | Android: yes. The phone from 25 Dec | Phone runs of PR 1 wait until then |
+| 3 | `Level` now sits in `Game.Client/Maps`. Move it to `Game.Core`? | Only when something in Core needs it | Later work |
+| 4 | Stage boundaries for wrapping dev-only code out of production | Work them through with Kieron, not an agent alone | Later work |
 
 ## The four PRs
 
