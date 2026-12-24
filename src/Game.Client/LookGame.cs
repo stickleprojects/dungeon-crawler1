@@ -44,6 +44,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     readonly ScreenshotSettings? _screenshots;
     ScreenshotCapture? _capture; // made in LoadContent, in screenshot runs only
     bool IsScreenshotRun => _screenshots != null;
+    JitterTraceRecorder? _jitterTrace; // made in LoadContent, in trace runs only
     SpriteBatch _spriteBatch = null!;
     Sheets _sheets = null!;
     // Smooth (live play and the jitter trace): interpolated entity positions, a following camera and the torch flicker applied
@@ -125,6 +126,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _cam, _session, () => Options.SafeTop, Options.Density);
         InitPlay();
         if (_screenshots != null) _capture = new ScreenshotCapture(_screenshots, _painter, _session, DrawShotHud);
+        if (Options.JitterTrace != null && !Options.TuneMode) _jitterTrace = new JitterTraceRecorder(_fileSystem, Options.JitterTrace, _painter, _session, _cam, _cadence, _torches[0], _display.InternalHeightPx);
         ApplyTuneOptions();
         if (Options.TuneMode) _tuneController = new TuneController(_tune.All, _tune.Line, Options.TuneStartTick, _fileSystem, _time, Console.Out);
         if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
@@ -293,18 +295,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     void UpdateScreenshot()
     {
-        if (Options.JitterTrace != null)
-        {
-            UpdateJitterTrace();
-            return;
-        }
-        _cadence.Screenshot(StepWorld);
-    }
-
-    /// <summary>Two display frames per tick, like a 60 Hz window on a 30 Hz Core.</summary>
-    void UpdateJitterTrace()
-    {
-        _cadence.Trace(StepWorld);
+        // The trace shows two display frames per tick, like a 60 Hz window on a 30 Hz Core.
+        if (Options.JitterTrace != null) _cadence.Trace(StepWorld);
+        else _cadence.Screenshot(StepWorld);
     }
 
     // Frames updated in live mode with logging on; the ACTIVE line prints on every 60th.
@@ -361,9 +354,11 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             DrawTuneFrame(gameTime);
             return;
         }
-        if (Options.JitterTrace != null)
+        if (_jitterTrace != null)
         {
-            RecordJitterFrame(gameTime);
+            if (_jitterTrace.RecordFrame()) FinishRun();
+            GraphicsDevice.SetRenderTarget(null);
+            base.Draw(gameTime);
             return;
         }
         if (_capture?.SaveIfDue() == true) FinishRun();
@@ -432,42 +427,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         ShotFiles.Report(overlayPath);
     }
 
-    // ---------------- stress and trace ----------------
+    // ---------------- stress ----------------
 
-    // The trace torch point: the first torch's tile, 1 unit further in z than its centre (it ignores facing; ROADMAP).
-    const float TraceTorchDepthOffsetUnits = 1f;
-
-    JitterAnalysis? _jitter; // made on the first trace frame, after that frame is drawn, as the trace file always was
     World NewWorld() => Options.Stress.HasValue ? StressWorld.Create(Options.Stress.Value) : new World(_loadedMap.ToSetup(Rooms.Seed));
-
-    // Trial aid: per display frame, the camera origin, the hero's screen position, the measured scroll of the far wall
-    // (best whole-pixel shift of the top rows of the colour target against the previous frame) and the torch-pool pixels.
-    void RecordJitterFrame(GameTime gameTime)
-    {
-        _jitter ??= new JitterAnalysis(_fileSystem.File.CreateText(Options.JitterTrace!), _painter.InternalWidth, _display.InternalHeightPx);
-        int tick = _session.World.TickCount;
-        var (scrollDx, scrollDy) = _jitter.MeasureWallScroll(_painter.ReadColourStrip(JitterAnalysis.StripRows));
-        int torchEdgesMoved = CountTorchEdgesMoved();
-        var heroPos = RenderPos(_session.World.Hero);
-        var heroScreen = _cam.Proj(heroPos.X, 0, heroPos.Z);
-        var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
-        var lag = _cam.Lag(heroPos.X, heroPos.Z);
-        _jitter.WriteRow(new JitterRow(_cadence.TraceFrame, tick, _cadence.Alpha, _cam.Ox, _cam.Oy, heroScreen.X, heroScreen.Y, scrollDx, scrollDy, torchEdgesMoved,
-            _cam.PhysX(_cam.Ox), _cam.PhysY(_cam.Oy), _cam.PhysX(heroFeet.X), _cam.PhysY(heroFeet.Y), lag.X, lag.Y));
-        if (JitterAnalysis.IsPastLastRow(tick))
-        {
-            _jitter.Finish();
-            FinishRun();
-        }
-        GraphicsDevice.SetRenderTarget(null);
-        base.Draw(gameTime);
-    }
-
-    /// <summary>Torch-pool pixels: a window on the lit target around the first torch flame, compared with the previous frame.</summary>
-    int CountTorchEdgesMoved()
-    {
-        var flame = _cam.ProjI(_torches[0].TileX + TileCentreUnits, Torch.FlameHeightUnits, _torches[0].TileZ + TraceTorchDepthOffsetUnits);
-        var window = _jitter!.TorchWindow(flame.X, flame.Y);
-        return _jitter.CountTorchEdgesMoved(_painter.ReadLitWindow(window), window);
-    }
 }
