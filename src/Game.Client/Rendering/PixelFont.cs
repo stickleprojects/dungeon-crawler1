@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace Game.Client.Rendering;
@@ -9,7 +8,7 @@ public static class PixelFont
     const int GlyphRows = 7;
     const int GlyphColumns = 5;
     const char GlyphOnPixel = '#';
-    const string GlyphAlphabet = "#.";
+    const char GlyphOffPixel = '.';
 
     /// <summary>Advance and line height at scale 1 (the 5x7 glyph plus one pixel of spacing).</summary>
     public const int W = 6, H = 8;
@@ -22,8 +21,8 @@ public static class PixelFont
         var glyphs = new Dictionary<char, PixelMask>();
         void AddGlyph(char character, params string[] rows)
         {
-            var glyph = PixelMask.FromRows(character.ToString(), rows, GlyphOnPixel, GlyphAlphabet);
-            if (glyph.Width != GlyphColumns || glyph.Height != GlyphRows) throw new ArgumentException($"glyph '{character}' is {glyph.Width}x{glyph.Height}", nameof(rows));
+            string name = $"glyph '{character}'";
+            var glyph = PixelMask.FromRows(name, rows, GlyphOnPixel, GlyphOffPixel).RequireSize(name, GlyphColumns, GlyphRows);
             glyphs.Add(character, glyph);
         }
         AddGlyph(' ', ".....", ".....", ".....", ".....", ".....", ".....", ".....");

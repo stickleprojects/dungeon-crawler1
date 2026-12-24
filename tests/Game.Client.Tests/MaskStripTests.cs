@@ -5,7 +5,9 @@ namespace Game.Client.Tests;
 
 public class MaskStripTests
 {
-    static readonly PixelMask[] _masks = { PixelMask.Solid(2, 3), PixelMask.Solid(4, 1), PixelMask.Solid(1, 5) };
+    static readonly PixelMask[] _masks = { PixelMask.Solid(2, 3), Uneven(), PixelMask.Solid(1, 5) };
+
+    static PixelMask Uneven() => PixelMask.FromRows("uneven", new[] { "#..#", ".#.." }, '#', '.');
 
     readonly MaskStrip _strip = new(_masks);
 
@@ -16,27 +18,32 @@ public class MaskStripTests
     }
 
     [Fact]
-    public void Regions_are_inside_the_strip_and_a_gap_apart()
+    public void Regions_are_inside_the_strip()
     {
-        for (int i = 0; i < _masks.Length; i++)
-        {
-            var region = _strip.Region(i);
-            Assert.True(region.Right <= _strip.Width && region.Bottom <= _strip.Height);
-            if (i > 0) Assert.Equal(_strip.Region(i - 1).Right + MaskStrip.GapPx, region.X);
-        }
+        for (int i = 0; i < _masks.Length; i++) Assert.True(_strip.Region(i).Right <= _strip.Width && _strip.Region(i).Bottom <= _strip.Height);
     }
 
     [Fact]
-    public void Pixels_are_lit_inside_the_regions_and_nowhere_else()
+    public void Regions_are_a_gap_apart()
+    {
+        for (int i = 1; i < _masks.Length; i++) Assert.Equal(_strip.Region(i - 1).Right + MaskStrip.GapPx, _strip.Region(i).X);
+    }
+
+    [Fact]
+    public void Each_region_holds_its_picture_and_nothing_else_is_lit()
     {
         var pixels = _strip.Pixels();
         for (int y = 0; y < _strip.Height; y++)
         {
             for (int x = 0; x < _strip.Width; x++)
             {
-                bool inARegion = false;
-                for (int i = 0; i < _masks.Length; i++) inARegion |= _strip.Region(i).Contains(x, y);
-                Assert.Equal(inARegion, pixels[y * _strip.Width + x]);
+                bool expected = false;
+                for (int i = 0; i < _masks.Length; i++)
+                {
+                    var region = _strip.Region(i);
+                    if (region.Contains(x, y)) expected = _masks[i][x - region.X, y - region.Y];
+                }
+                Assert.Equal(expected, pixels[y * _strip.Width + x]);
             }
         }
     }

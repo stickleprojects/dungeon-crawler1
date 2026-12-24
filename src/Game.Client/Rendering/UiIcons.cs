@@ -1,3 +1,5 @@
+using System;
+
 namespace Game.Client.Rendering;
 
 /// <summary>The icons of the weapon buttons.</summary>
@@ -11,9 +13,9 @@ public static class UiIcons
 {
     /// <summary>An icon is Cells x Cells characters.</summary>
     public const int Cells = 12;
+    const char EmptyCell = '.';
     const char MainCell = '#';
     const char SecondCell = 'o';
-    const string Alphabet = ".#o";
 
     static readonly string[] _sword =
     {
@@ -46,6 +48,21 @@ public static class UiIcons
         "....####....",
     };
 
-    public static PixelMask Mask(UiIcon icon, IconLayer layer) => PixelMask.FromRows($"{icon} {layer}",
-        icon == UiIcon.Sword ? _sword : _fireball, layer == IconLayer.Main ? MainCell : SecondCell, Alphabet);
+    public static PixelMask Mask(UiIcon icon, IconLayer layer)
+    {
+        var art = icon switch
+        {
+            UiIcon.Sword => _sword,
+            UiIcon.Fireball => _fireball,
+            _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "no picture for this icon"),
+        };
+        var (lit, other) = layer switch
+        {
+            IconLayer.Main => (MainCell, SecondCell),
+            IconLayer.Second => (SecondCell, MainCell),
+            _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, "no such icon layer"),
+        };
+        string name = $"icon {icon}";
+        return PixelMask.FromRows(name, art, lit, EmptyCell, other).RequireSize(name, Cells, Cells);
+    }
 }

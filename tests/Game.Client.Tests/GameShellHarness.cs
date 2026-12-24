@@ -38,7 +38,7 @@ sealed class GameShellHarness : IDisposable
     /// </summary>
     public void RunToEnd(string? shotPrefix, bool debugPasses = false)
     {
-        using var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), FileSystem, new EmbeddedLevelFiles());
+        using var game = NewGame(shotPrefix, debugPasses);
         for (int frame = 0; !game.IsFinished; frame++)
         {
             if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
@@ -49,18 +49,21 @@ sealed class GameShellHarness : IDisposable
     /// <summary>Live or tune run: draws a fixed number of frames, then stops.</summary>
     public void RunFrames(int frames, string? shotPrefix = null)
     {
-        using var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses: false), FileSystem, new EmbeddedLevelFiles());
+        using var game = NewGame(shotPrefix);
         game.RunOneFrame();
         for (int frame = 1; frame < frames; frame++) game.RunOneFrame();
     }
 
-    /// <summary>A live run of one frame, then what the graphics device was actually given.</summary>
+    /// <summary>A live run of one frame, then the presentation parameters the device was made with.</summary>
     public PresentationParameters PresentationAfterOneFrame()
     {
-        using var game = new GameShell(DisplaySettingsFor(null), CameraSettingsFor(null), ModeFor(null, debugPasses: false), FileSystem, new EmbeddedLevelFiles());
+        using var game = NewGame(shotPrefix: null);
         game.RunOneFrame();
         return game.GraphicsDevice.PresentationParameters.Clone();
     }
+
+    GameShell NewGame(string? shotPrefix, bool debugPasses = false) =>
+        new(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), FileSystem, new EmbeddedLevelFiles());
 
     /// <summary>The display the desktop launcher would choose from the current <see cref="Options"/>.</summary>
     static DisplaySettings DisplaySettingsFor(string? shotPrefix) => DisplaySettingsFactory.Create(Options.InternalHeight, shotPrefix != null, Options.WindowSize);

@@ -162,7 +162,7 @@ public sealed class Hud
 
     void DrawDeathBanner(int bw, int bh, int fontScale)
     {
-        int widest = (int)(bw * DeathTextWidthShare) / (DeathBannerText.Length * PixelFont.W);
+        int widest = (int)(bw * DeathTextWidthShare) / PixelFont.TextWidth(DeathBannerText, 1);
         int scale = Math.Max(1, Math.Min(fontScale * DeathTextScaleFactor, widest));
         int textY = bh / DeathBannerHeightDivisor;
         int backdropPad = scale * DeathBackdropPadTextPixels;

@@ -33,7 +33,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     }
 
     [Fact]
-    public void The_back_buffer_has_no_depth_buffer()
+    public void The_shell_asks_for_no_depth_buffer()
     {
         using var harness = new GameShellHarness(display);
         Assert.Equal(DepthFormat.None, harness.PresentationAfterOneFrame().DepthStencilFormat);

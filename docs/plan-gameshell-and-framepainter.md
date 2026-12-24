@@ -16,7 +16,8 @@ Kieron has said to proceed in the order below (24 Dec). Units: 1 world unit = on
 | G3, G4, G5 | Not started |
 | FramePainter step 0 (measurements) | PR 1: desktop done ([report](report-2026-12-24-measurement-baseline.md)), phone runs still to do |
 | F1 (wall-shadow march) | Removed (PR 2). The build check for dead `break`s is a separate, stacked PR that needs a decision: the three remaining ones cannot go without changing the picture |
-| F2 to F7 | Not started |
+| F2, F7, index loops in `DrawPass` | Done: PR 3 (`perf/rendering-wins`) |
+| F3 to F6 | Not started. F3 waits for its fade shader to be proven on the phone |
 
 Not run for PR #24 itself: Android build, real-GPU or phone timing, a small live window. PR 1 has since run the Android build (virtual phone), real-GPU desktop timing and a small live window. Phone timing is still not run.
 
@@ -102,7 +103,7 @@ Split `FramePainter` (about 640 lines) as items touch it: `ScenePasses` (F3, F4,
 ## Small items, pick up when in the file
 
 - `IsFinished` and `FinishRun` sit under the "constants" header in `GameShell`; the "projection" and "stress" headers no longer fit.
-- The shell does not dispose its `SpriteBatch`, textures or render targets (effect not verified).
+- The shell does not dispose its `SpriteBatch`, textures (the HUD atlas included) or render targets (effect not verified).
 - About 0.9 to 1.0 KB a frame is still allocated: trace before changing (`ROADMAP.md`).
 - Lights above 8 are dropped silently: warn once, or raise the shader limit (changes output).
 
