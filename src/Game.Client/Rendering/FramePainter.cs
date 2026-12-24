@@ -136,8 +136,7 @@ sealed class FramePainter
     readonly LitShaderParameters _litParameters;
     readonly LightBuffer _lights = new();
     readonly ShadowCasters _shadowCasters = new();
-    readonly Vector3[] _casterPositions = new Vector3[ShadowCasters.Max];
-    readonly Vector3[] _casterRadii = new Vector3[ShadowCasters.Max];
+    readonly CasterSlots _casterSlots = new();
 
     /// <remarks>The camera's pixels per unit must already be set from the sprite sheets: the glow sizes follow it.</remarks>
     /// <param name="torches">The torches to draw and light (none in a stress run).</param>
@@ -405,10 +404,10 @@ sealed class FramePainter
         int torchCount = AddTorchLights(torchFlicker);
         AddFireballLights();
         AddImpactLights(alpha);
-        int casterCount = FillShadowCasters(alpha);
-        ShadowCasterCount = casterCount;
+        _casterSlots.Fill(SelectShadowCasters(alpha));
+        ShadowCasterCount = _casterSlots.Count;
 
-        SetLitEffectParameters(casterCount, torchCount, flicker);
+        SetLitEffectParameters(torchCount, flicker);
         DrawLightQuad();
     }
 
@@ -467,21 +466,6 @@ sealed class FramePainter
         }
     }
 
-    /// <summary>Puts the chosen casters in the shader arrays, zeroing the unused slots; returns how many there are.</summary>
-    int FillShadowCasters(float alpha)
-    {
-        var casters = SelectShadowCasters(alpha);
-        Array.Clear(_casterPositions);
-        Array.Clear(_casterRadii);
-        for (int i = 0; i < casters.Count; i++)
-        {
-            _casterPositions[i] = ToScene(casters[i].X, casters[i].Y, casters[i].Z);
-            var radius = casters[i].Radius;
-            _casterRadii[i] = new Vector3(radius.X, radius.Y, radius.Z);
-        }
-        return casters.Count;
-    }
-
     IReadOnlyList<Caster> SelectShadowCasters(float alpha)
     {
         _shadowCasters.Clear();
@@ -498,11 +482,11 @@ sealed class FramePainter
         return _shadowCasters.Select(_session.World.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * _camera.Ppu);
     }
 
-    void SetLitEffectParameters(int casterCount, int torchCount, float flicker)
+    void SetLitEffectParameters(int torchCount, float flicker)
     {
         _litParameters.SetView(_camera.Ppu, new Vector2(RenderTargetWidth, RenderTargetHeight), new Vector2(_camera.Ox, _camera.Oy));
         _litParameters.SetLights(_lights, torchCount, _smooth ? flicker : 1f);
-        _litParameters.SetCasters(_casterPositions, _casterRadii, casterCount);
+        _litParameters.SetCasters(_casterSlots);
         // The exporter already grades the characters, so they get neutral saturation and contrast here.
         _litParameters.SetQuality(NeutralCharacterGrade, SceneSaturation);
         _litParameters.SetLook(_tune);

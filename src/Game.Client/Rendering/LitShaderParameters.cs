@@ -77,12 +77,12 @@ public sealed class LitShaderParameters
         _flicker?.SetValue(flicker);
     }
 
-    /// <summary>The shadow casters; the arrays are the shader's length. The compiled loops read every slot (ROADMAP), so the unused ones must be zero.</summary>
-    public void SetCasters(Vector3[] positions, Vector3[] radii, int count)
+    /// <summary>The shadow casters. <see cref="CasterSlots"/> keeps every slot of its arrays safe for the shader to read.</summary>
+    public void SetCasters(CasterSlots casters)
     {
-        _casterPositions.SetValue(positions);
-        _casterCount.SetValue((float)count);
-        _casterRadii.SetValue(radii);
+        _casterPositions.SetValue(casters.Positions);
+        _casterCount.SetValue((float)casters.Count);
+        _casterRadii.SetValue(casters.Radii);
     }
 
     /// <summary>The values that are the same every frame.</summary>
