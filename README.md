@@ -28,6 +28,8 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
 
 Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`.
 
+While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.
+
 ### Coverage
 
 Test package versions (xunit, runner, Test SDK, coverlet) are set once in `tests/Directory.Build.props`. To measure coverage and enforce the 90% line threshold:
