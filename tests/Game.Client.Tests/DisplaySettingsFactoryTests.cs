@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Xunit;
 using Xunit.Abstractions;
+using Game.Client.Rendering;
 
 namespace Game.Client.Tests;
 

@@ -1,6 +1,7 @@
 using Game.Core;
 using Xunit;
 using Xunit.Abstractions;
+using Game.Client.Commands;
 
 namespace Game.Client.Tests;
 

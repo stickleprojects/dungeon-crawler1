@@ -3,6 +3,7 @@ using System.Linq;
 using Game.Client;
 using Game.Core;
 using Xunit;
+using Game.Client.Diagnostics;
 
 namespace Game.Client.Tests;
 

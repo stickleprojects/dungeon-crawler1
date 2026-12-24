@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using Game.Client.Cameras;
+using Game.Client.Rendering;
+using Game.Client.Runs;
 
 namespace Game.Client.Tests;
 

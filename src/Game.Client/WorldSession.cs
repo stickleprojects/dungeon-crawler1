@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Game.Core;
+using Game.Client.Rendering;
 
 namespace Game.Client;
 

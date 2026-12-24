@@ -1,5 +1,7 @@
+using Game.Client.Maps;
 using System;
 using Microsoft.Xna.Framework;
+using Game.Client.Diagnostics;
 
 namespace Game.Client;
 

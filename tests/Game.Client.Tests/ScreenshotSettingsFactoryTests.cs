@@ -1,4 +1,6 @@
 using Xunit;
+using Game.Client.Commands;
+using Game.Client.Runs;
 
 namespace Game.Client.Tests;
 

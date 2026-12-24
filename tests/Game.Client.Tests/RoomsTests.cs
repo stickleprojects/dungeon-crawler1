@@ -6,6 +6,7 @@ using System.Linq;
 using Game.Client;
 using Game.Core;
 using Xunit;
+using Game.Client.Maps;
 
 namespace Game.Client.Tests;
 

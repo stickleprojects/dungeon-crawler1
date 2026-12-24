@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Game.Client.Rendering;
 
 namespace Game.Client.Cameras;
 

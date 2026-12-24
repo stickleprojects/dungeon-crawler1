@@ -41,3 +41,4 @@ Earlier decisions: `docs/archive/DECISIONS-to-2026-12-23.md`.
 - 2026-12-24: who drives the hero (fixed scene, player, stress bot) is a `CommandSource` built by `CommandSourceFactory`; run modes are kept as classes, not decorators (Kieron).
 - 2026-12-24: `LookGame` is renamed `GameShell`: it builds the parts and runs the loop (Kieron).
 - 2026-12-24: the fixed part of a loaded map is a `Level` (torches, placed objects, world setup); it holds no entities (Kieron).
+- 2026-12-24: `Game.Client` is split into namespaces by folder (`Cameras`, `Commands`, `Diagnostics`, `Input`, `Maps`, `Rendering`, `Runs`, `Tuning`); the shell, launcher options and `WorldSession` stay at the top (Kieron).

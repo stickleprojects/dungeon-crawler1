@@ -3,6 +3,7 @@ using System.Linq;
 using Game.Core;
 using Xunit;
 using Xunit.Abstractions;
+using Game.Client.Input;
 
 namespace Game.Client.Tests;
 

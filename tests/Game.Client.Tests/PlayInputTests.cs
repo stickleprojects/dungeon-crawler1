@@ -4,6 +4,8 @@ using Game.Client;
 using Game.Core;
 using Xunit;
 using Game.Client.Cameras;
+using Game.Client.Diagnostics;
+using Game.Client.Input;
 
 namespace Game.Client.Tests;
 

@@ -1,5 +1,8 @@
 using System.Linq;
 using Xunit;
+using Game.Client.Commands;
+using Game.Client.Diagnostics;
+using Game.Client.Runs;
 
 namespace Game.Client.Tests;
 

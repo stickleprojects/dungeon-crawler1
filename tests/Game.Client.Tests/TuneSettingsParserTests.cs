@@ -4,6 +4,7 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
+using Game.Client.Tuning;
 
 namespace Game.Client.Tests;
 

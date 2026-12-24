@@ -5,6 +5,9 @@ using Android.OS;
 using Android.Util;
 using Android.Views;
 using Game.Client;
+using Game.Client.Cameras;
+using Game.Client.Rendering;
+using Game.Client.Runs;
 
 namespace Game.Android;
 

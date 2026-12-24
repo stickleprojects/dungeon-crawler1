@@ -6,6 +6,12 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input.Touch;
 using Game.Client.Cameras;
+using Game.Client.Commands;
+using Game.Client.Diagnostics;
+using Game.Client.Maps;
+using Game.Client.Rendering;
+using Game.Client.Runs;
+using Game.Client.Tuning;
 
 namespace Game.Client;
 
