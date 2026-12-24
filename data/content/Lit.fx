@@ -2,7 +2,8 @@
 // lights with character ellipsoid shadows (walls cast none, see ROADMAP), steps the brightness for the posterised
 // look, then soft-clips the result (hue-preserving).
 // No loop here uses `break`: the compiler turns it into a test that never fires, so the loop runs on anyway (the
-// build fails on one, see tools/ShaderCheck). Skip with `continue`, and compare screenshots after changing any loop.
+// build fails on one, see tools/ShaderCheck). In the loops that had one, each `continue` also moved the index on
+// twice, skipping the next light or character. Skip with `continue`, and compare screenshots after changing any loop.
 #if OPENGL
 	#define SV_POSITION POSITION
 	#define VS_SHADERMODEL vs_3_0
@@ -23,6 +24,7 @@ float2 Origin;           // screen pixel of scene (0,0,0)
 float3 LightPos[LIGHTS]; // scene space
 float3 LightCol[LIGHTS];
 float LightCount;
+// Every slot of CharPos and CharRadius is evaluated: unused ones need a non-zero radius and no visible effect (CasterSlots).
 float3 CharPos[CHARS];   // ellipsoid centres, scene space
 float CharCount;
 float3 CharRadius[CHARS]; // per-caster ellipsoid radii
