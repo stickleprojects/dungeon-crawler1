@@ -6,6 +6,8 @@ using System.Linq;
 using Game.Core;
 using Xunit;
 using Xunit.Abstractions;
+using Game.Client.Cameras;
+using Game.Client.Diagnostics;
 
 namespace Game.Client.Tests;
 

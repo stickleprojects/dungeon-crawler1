@@ -5,6 +5,9 @@ using Android.OS;
 using Android.Util;
 using Android.Views;
 using Game.Client;
+using Game.Client.Cameras;
+using Game.Client.Rendering;
+using Game.Client.Runs;
 
 namespace Game.Android;
 
@@ -17,7 +20,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
     protected override void OnCreate(Bundle? bundle)
     {
         base.OnCreate(bundle);
-        // LookGame in play mode (tap controls; no scripted demo here).
+        // GameShell in play mode (tap controls; no scripted demo here).
         // Intent extras (adb shell am start -n <activity> --es height 264 ...): see IntentOptions for the names.
         IntentOptions.Apply(name => Intent?.GetStringExtra(name), Resources?.DisplayMetrics?.Density ?? 1f); // density: pixels per dp, for tap and button sizes
         // The back buffer must be the real screen (see IntentOptions.ApplyScreenSize).
@@ -34,7 +37,9 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
             realW = real.WidthPixels; realH = real.HeightPixels;
         }
         IntentOptions.ApplyScreenSize(realW, realH);
-        var game = new LookGame();
+        var displaySettings = DisplaySettingsFactory.Create(Options.InternalHeight, isScreenshot: false, Options.WindowSize);
+        var game = new GameShell(displaySettings, CameraSettingsFactory.FromOptions(isScreenshot: false), RunModeFactory.FromOptions(screenshotSettings: null),
+            levelFiles: new AssetLevelFiles(Assets ?? throw new InvalidOperationException("the activity has no asset manager")));
         SetContentView((View)game.Services.GetService(typeof(View))!);
         game.Run();
     }

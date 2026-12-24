@@ -1,12 +1,12 @@
 # Tiled tileset and maps
 
-Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in `assets/tiled/`:
+Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in `data/levels/`:
 
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
 - `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
 - `sample-room.tmj`: the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
 - `stress-room.tmj`: the room for `--stress L:E` (walls, hero start, chest, `patrol_point` objects in route order; the stress spec gives the enemy count).
-- `reference-room.tmj`: the screenshot map (`Rooms.ScreenshotMap`): what screenshots, `--tune` and timing runs use, and what particular lighting or enemy-count set-ups go in. Its layout is pinned by a test (it matches the old hard-coded room, so screenshots stay byte-identical); change it only on purpose. Any `.tmj` in this folder is built into the game and can be chosen with `--map <file or path>`.
+- `reference-room.tmj`: the screenshot map (`Rooms.ScreenshotMap`): what screenshots, `--tune` and timing runs use, and what particular lighting or enemy-count set-ups go in. Its layout is pinned by a test (it matches the old hard-coded room, so screenshots stay byte-identical); change it only on purpose. Any `.tmj` in this folder is shipped with the game and can be chosen with `--map <file or path>`.
 
 ## Map conventions
 
@@ -19,11 +19,11 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 
     python3 tools/tiled/build.py        # on the shared laptop: ~/.local/bin/heavy python3 tools/tiled/build.py
 
-Needs Blender (`blender` on PATH, or set `$BLENDER`) and Pillow. It renders every tile with `tools/sprites/export_sprites.py` (the same look as the game's sprites: 30 degree camera, 14 px per unit, hard-edged, supersampled) and packs `assets/tiled/*.png` and `*.tsx`. Output is byte-identical on a rerun. Commit the result so Tiled works without Blender.
+Needs Blender (`blender` on PATH, or set `$BLENDER`) and Pillow. It renders every tile with `tools/sprites/export_sprites.py` (the same look as the game's sprites: 30 degree camera, 14 px per unit, hard-edged, supersampled) and packs `data/levels/*.png` and `*.tsx`. Output is byte-identical on a rerun. Commit the result so Tiled works without Blender.
 
 Check a map (prints the wall grid in the FromRows legend, then the objects in world units):
 
-    python3 tools/tiled/check_map.py assets/tiled/sample-room.tmj
+    python3 tools/tiled/check_map.py data/levels/sample-room.tmj
 
 ## The manifest: `tileset.json`
 
@@ -40,4 +40,4 @@ Every tile with a `model` needs an `origin` (for example `ours`, `KayKit Dungeon
 
 ## In the game
 
-`Game.Core/TiledMap.cs` loads the map; the game embeds every `.tmj` in this folder at build time, so edit in Tiled and rebuild. `--map room.tmj` picks a built-in map by name; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `sample-room.tmj`; screenshots and `--tune` use `reference-room.tmj`.
+`Game.Core/TiledMap.cs` loads the map. The levels are plain files, not embedded: the desktop build copies every `.tmj` and `.tsx` in this folder to a `levels` folder beside the executable (`src/Levels.props`) and the Android build packs them as assets, so edit in Tiled and rebuild. `--map room.tmj` picks a level by name from that folder; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `sample-room.tmj`; screenshots and `--tune` use `reference-room.tmj`.

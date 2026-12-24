@@ -1,10 +1,11 @@
 using System;
 using System.Globalization;
 using Microsoft.Xna.Framework;
+using Game.Client.Diagnostics;
 
 namespace Game.Client;
 
-/// <summary>What the desktop command line asks LookGame to be created with; everything else it sets on <see cref="Options"/>.</summary>
+/// <summary>What the desktop command line asks GameShell to be created with; everything else it sets on <see cref="Options"/>.</summary>
 public readonly record struct DesktopRun(string? ShotPrefix, bool DebugPasses);
 
 /// <summary>
@@ -69,5 +70,5 @@ public static class CommandLine
 
     static float Invariant(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
-    static void SetTuneFactory() => Game.Client.Tune.Factory = true;
+    static void SetTuneFactory() => Game.Client.Tuning.Tune.Factory = true;
 }

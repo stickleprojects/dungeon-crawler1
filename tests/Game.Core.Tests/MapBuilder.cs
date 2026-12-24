@@ -80,7 +80,7 @@ internal sealed class MapBuilder
     /// <summary>Lists the same tileset again at another first gid, so the two overlap.</summary>
     public MapBuilder WithOverlappingTileset() { _extraTilesets.Add(new JsonObject { ["firstgid"] = FirstGid + 1, ["source"] = "tiles.tsx" }); return this; }
 
-    /// <summary>The tileset as .tsx text, like the files in assets/tiled.</summary>
+    /// <summary>The tileset as .tsx text, like the files in data/levels.</summary>
     public string Tsx()
     {
         var set = new XElement("tileset", new XAttribute("version", "1.10"), new XAttribute("name", "test"));

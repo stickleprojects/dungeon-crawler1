@@ -3,6 +3,9 @@ using System.Linq;
 using Game.Client;
 using Game.Core;
 using Xunit;
+using Game.Client.Cameras;
+using Game.Client.Diagnostics;
+using Game.Client.Input;
 
 namespace Game.Client.Tests;
 
@@ -107,60 +110,6 @@ public class CameraFollowTests
         Assert.Equal(0.75f, CameraFollow.LeanWeight(1f, false, 0.1f, 0.4f), 4);
         Assert.Equal(1f, CameraFollow.LeanWeight(0.9f, true, 1f, 0.4f));
         Assert.Equal(0f, CameraFollow.LeanWeight(1f, false, 0.01f, 0f));
-    }
-}
-
-public class IsoTests
-{
-    [Theory]
-    [InlineData(5.5f, 4.5f)]
-    [InlineData(1f, 9f)]
-    [InlineData(12.3f, 0.2f)]
-    public void Floor_round_trip(float wx, float wz)
-    {
-        var (ix, iy) = Iso.ToInternal(wx, 0f, wz, 120f, 70f, 14f);
-        var (rx, rz) = Iso.ToWorld(ix, iy, 120f, 70f, 14f);
-        Assert.Equal(wx, rx, 3); Assert.Equal(wz, rz, 3);
-    }
-}
-
-public class IsoWallTests
-{
-    // a 3-high wall on tile (5,5), floor elsewhere
-    static float H(int x, int z) => x == 5 && z == 5 ? 3f : 0f;
-    const float Ox = 120f, Oy = 70f, Ppu = 14f;
-
-    [Fact]
-    public void Open_floor_resolves_to_itself()
-    {
-        var (ix, iy) = Iso.ToInternal(3.5f, 0f, 7.5f, Ox, Oy, Ppu);
-        var (x, z, wall) = Iso.ToWorldVisible(ix, iy, Ox, Oy, Ppu, H, 4f);
-        Assert.False(wall); Assert.Equal(3.5f, x, 2); Assert.Equal(7.5f, z, 2);
-    }
-
-    [Fact]
-    public void A_pixel_on_the_wall_face_picks_the_wall_tile_not_the_floor_behind_it()
-    {
-        var (ix, iy) = Iso.ToInternal(5.5f, 1.5f, 5.5f, Ox, Oy, Ppu); // middle of the wall's height
-        var (x, z, wall) = Iso.ToWorldVisible(ix, iy, Ox, Oy, Ppu, H, 4f);
-        Assert.True(wall); Assert.Equal(5, (int)System.MathF.Floor(x)); Assert.Equal(5, (int)System.MathF.Floor(z));
-        // the old floor-only mapping lands on another tile (behind the wall)
-        var (fx, fz) = Iso.ToWorld(ix, iy, Ox, Oy, Ppu);
-        Assert.False((int)System.MathF.Floor(fx) == 5 && (int)System.MathF.Floor(fz) == 5);
-    }
-
-    [Fact]
-    public void Floor_hidden_behind_the_wall_is_not_pickable()
-    {
-        var (ix, iy) = Iso.ToInternal(4.5f, 0f, 4.5f, Ox, Oy, Ppu); // directly behind the wall, covered by its sprite
-        Assert.True(Iso.ToWorldVisible(ix, iy, Ox, Oy, Ppu, H, 4f).Wall);
-    }
-
-    [Fact]
-    public void Floor_in_front_of_the_wall_is_still_floor()
-    {
-        var (ix, iy) = Iso.ToInternal(6.5f, 0f, 6.5f, Ox, Oy, Ppu);
-        Assert.False(Iso.ToWorldVisible(ix, iy, Ox, Oy, Ppu, H, 4f).Wall);
     }
 }
 

@@ -11,9 +11,12 @@
 //                           tick 0, through the same PlayInput path as a finger. Actions: tap (down now, up next tick), down, up, move.
 //                           Targets: banshee, chest, floor@x,z (world units), btn:sword, btn:fire. Use --ticks to choose the shots.
 //   --tune                  live tuning mode: frozen scene, parameter overlay (keys in docs/archive/DECISIONS-to-2026-12-23.md)
-//   --stress L:E            stress run: L moving lights (0..8), E enemies (0..60) in the stress room (assets/tiled/stress-room.tmj), hero immortal and driven by a bot; prints STRESS_SUMMARY after the run (needs --fps or DC_LOG=1 to see FRAMES lines)
-//   --map <file>            the Tiled map to play on (a .tmj in assets/tiled; default: the screenshot map for screenshots and --tune, the live map otherwise)
+//   --stress L:E            stress run: L moving lights (0..8), E enemies (0..60) in the stress room (data/levels/stress-room.tmj), hero immortal and driven by a bot; prints STRESS_SUMMARY after the run (needs --fps or DC_LOG=1 to see FRAMES lines)
+//   --map <file>            the Tiled map to play on (a .tmj in data/levels; default: the screenshot map for screenshots and --tune, the live map otherwise)
 //   --load N / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe); measured seconds (60); warm-up seconds (5)
 var run = Game.Client.CommandLine.Parse(args);
-using var game = new Game.Client.LookGame(run.ShotPrefix, run.DebugPasses);
+var displaySettings = Game.Client.Rendering.DisplaySettingsFactory.Create(Game.Client.Options.InternalHeight, run.ShotPrefix != null, Game.Client.Options.WindowSize);
+var cameraSettings = Game.Client.Cameras.CameraSettingsFactory.FromOptions(run.ShotPrefix != null);
+var mode = Game.Client.Runs.RunModeFactory.FromOptions(Game.Client.Runs.ScreenshotSettingsFactory.FromOptions(run.ShotPrefix, run.DebugPasses));
+using var game = new Game.Client.GameShell(displaySettings, cameraSettings, mode);
 game.Run();

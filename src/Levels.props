@@ -1,0 +1,9 @@
+<Project>
+  <!-- The level files both launchers ship as plain files, listed once. LevelsFolderName matches FolderLevelFiles.FolderName. -->
+  <PropertyGroup>
+    <LevelsFolderName>levels</LevelsFolderName>
+  </PropertyGroup>
+  <ItemGroup>
+    <LevelFile Include="$(MSBuildThisFileDirectory)..\data\levels\*.tmj;$(MSBuildThisFileDirectory)..\data\levels\*.tsx" />
+  </ItemGroup>
+</Project>

@@ -4,6 +4,9 @@ using System.Linq;
 using Game.Core;
 using Xunit;
 using Xunit.Abstractions;
+using Game.Client.Cameras;
+using Game.Client.Maps;
+using Game.Client.Rendering;
 
 namespace Game.Client.Tests;
 

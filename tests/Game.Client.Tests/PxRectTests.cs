@@ -1,4 +1,5 @@
 using Xunit;
+using Game.Client.Rendering;
 
 namespace Game.Client.Tests;
 

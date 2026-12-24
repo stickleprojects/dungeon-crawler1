@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
+using Game.Client.Diagnostics;
+using Game.Client.Rendering;
 
 namespace Game.Client.Tests;
 

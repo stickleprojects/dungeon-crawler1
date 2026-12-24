@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Xunit;
+using Game.Client.Diagnostics;
 
 namespace Game.Client.Tests;
 

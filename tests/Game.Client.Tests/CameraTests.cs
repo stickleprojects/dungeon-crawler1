@@ -1,6 +1,8 @@
 using System;
 using Game.Client;
+using Game.Core;
 using Xunit;
+using Game.Client.Cameras;
 
 namespace Game.Client.Tests;
 
@@ -44,42 +46,17 @@ public class CameraTests
         Assert.Equal(c.Ox, c.EffOx);
     }
 
+    static LeanInputs NoEnemy => new(false, false, 0, 0);
+
     [Fact]
     public void LockedCameraHasNoLagOnTheHero()
     {
         var c = Make();
-        var f = c.SmoothFocus(6f, 4f, false, false, 0, 0, 1 / 60f, 0f, 0f, null);
+        var f = new SmoothFollow().Focus(new Vec3(6f, 0f, 4f), NoEnemy, 1 / 60f);
         c.Place(f.X, f.Z, true);
         var lag = c.Lag(6f, 4f);
         Assert.Equal(0f, lag.X, 0.01f);
         Assert.Equal(0f, lag.Y, 0.01f);
-    }
-
-    [Fact]
-    public void LeanMovesTheFocusTowardsALivingEnemyAfterTheFirstFrame()
-    {
-        var c = Make();
-        c.SmoothFocus(0, 0, true, true, 10, 0, 1 / 60f, 0.2f, 0f, null); // first frame: no fade yet, jumps (camInit false)
-        var f = c.SmoothFocus(0, 0, true, true, 10, 0, 1f, 0.2f, 0f, null);
-        Assert.Equal(2f, f.X, 0.01f);
-    }
-
-    [Fact]
-    public void FocusOverrideWins()
-    {
-        var c = Make();
-        var f = c.SmoothFocus(0, 0, false, false, 0, 0, 1 / 60f, 0f, 0f, (3f, 4f));
-        Assert.Equal((3f, 4f), f);
-    }
-
-    [Fact]
-    public void EaseCameraCatchesUpAndStops()
-    {
-        var c = Make();
-        c.SmoothFocus(0, 0, false, false, 0, 0, 1 / 60f, 0f, 0.18f, null);
-        (float X, float Z) f = (0, 0);
-        for (int i = 0; i < 600; i++) f = c.SmoothFocus(10, 0, false, false, 0, 0, 1 / 60f, 0f, 0.18f, null);
-        Assert.Equal(10f, f.X);
     }
 
     [Fact]

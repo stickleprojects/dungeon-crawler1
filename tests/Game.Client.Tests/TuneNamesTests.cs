@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Reflection;
 using Xunit;
+using Game.Client.Tuning;
 
 namespace Game.Client.Tests;
 
