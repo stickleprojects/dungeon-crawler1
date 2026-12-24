@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verification artefacts A1 to A9 for the LookGame guidance work (docs/plan-lookgame-guidance.md,
+# Verification artefacts A1 to A9 for the GameShell guidance work (docs/plan-lookgame-guidance.md,
 # "Verification method"). Every heavy run goes through ~/.local/bin/heavy (it refuses while
 # $XDG_RUNTIME_DIR/cpu-quiet exists), under xvfb; no live window and no GPU are used.
 #

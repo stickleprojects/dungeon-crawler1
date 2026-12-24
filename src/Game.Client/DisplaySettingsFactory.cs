@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 
 namespace Game.Client;
 
-/// <summary>Chooses the window size for a run, so that <see cref="LookGame"/> does not know what kind of device or run it is sized for.</summary>
+/// <summary>Chooses the window size for a run, so that <see cref="GameShell"/> does not know what kind of device or run it is sized for.</summary>
 public static class DisplaySettingsFactory
 {
     const float DesktopWindowHeightPx = 704f;

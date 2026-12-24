@@ -12,7 +12,7 @@
     <EmbeddedResource Include="..\..\screenshots\reference-room.hash" LogicalName="reference-room.hash" />
     <ProjectReference Include="..\..\src\Game.Client\Game.Client.csproj" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
-    <!-- The desktop launcher builds the content (.xnb) that LookGame loads; referencing it copies the content beside the tests. -->
+    <!-- The desktop launcher builds the content (.xnb) that GameShell loads; referencing it copies the content beside the tests. -->
     <ProjectReference Include="..\..\src\Game.Desktop\Game.Desktop.csproj" />
   </ItemGroup>
 </Project>

@@ -17,7 +17,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
     protected override void OnCreate(Bundle? bundle)
     {
         base.OnCreate(bundle);
-        // LookGame in play mode (tap controls; no scripted demo here).
+        // GameShell in play mode (tap controls; no scripted demo here).
         // Intent extras (adb shell am start -n <activity> --es height 264 ...): see IntentOptions for the names.
         IntentOptions.Apply(name => Intent?.GetStringExtra(name), Resources?.DisplayMetrics?.Density ?? 1f); // density: pixels per dp, for tap and button sizes
         // The back buffer must be the real screen (see IntentOptions.ApplyScreenSize).
@@ -35,7 +35,7 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         }
         IntentOptions.ApplyScreenSize(realW, realH);
         var displaySettings = DisplaySettingsFactory.Create(Options.InternalHeight, isScreenshot: false, Options.WindowSize);
-        var game = new LookGame(displaySettings, CameraSettingsFactory.FromOptions(isScreenshot: false), RunModeFactory.FromOptions(screenshotSettings: null));
+        var game = new GameShell(displaySettings, CameraSettingsFactory.FromOptions(isScreenshot: false), RunModeFactory.FromOptions(screenshotSettings: null));
         SetContentView((View)game.Services.GetService(typeof(View))!);
         game.Run();
     }

@@ -18,5 +18,5 @@ var run = Game.Client.CommandLine.Parse(args);
 var displaySettings = Game.Client.DisplaySettingsFactory.Create(Game.Client.Options.InternalHeight, run.ShotPrefix != null, Game.Client.Options.WindowSize);
 var cameraSettings = Game.Client.CameraSettingsFactory.FromOptions(run.ShotPrefix != null);
 var mode = Game.Client.RunModeFactory.FromOptions(Game.Client.ScreenshotSettingsFactory.FromOptions(run.ShotPrefix, run.DebugPasses));
-using var game = new Game.Client.LookGame(displaySettings, cameraSettings, mode);
+using var game = new Game.Client.GameShell(displaySettings, cameraSettings, mode);
 game.Run();

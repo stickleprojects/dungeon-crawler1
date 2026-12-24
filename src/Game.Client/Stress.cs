@@ -7,7 +7,7 @@ using Game.Core;
 namespace Game.Client;
 
 // Milestone 5: the stress run. Pure logic only (no MonoGame types, no wall-clock), so it is unit tested in tests/Game.Client.Tests.
-// LookGame uses these when started with a stress spec (intent extra stress=<lights>:<enemies>, desktop --stress L:E).
+// GameShell uses these when started with a stress spec (intent extra stress=<lights>:<enemies>, desktop --stress L:E).
 
 /// <summary>How many moving lights and enemies a stress run uses.</summary>
 public readonly record struct StressSpec(int Lights, int Enemies)

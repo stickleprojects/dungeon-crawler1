@@ -2,7 +2,7 @@ using Game.Client.Cameras;
 
 namespace Game.Client;
 
-/// <summary>Reads the camera's part of <see cref="Options"/>, so that <see cref="LookGame"/> and the camera classes do not.</summary>
+/// <summary>Reads the camera's part of <see cref="Options"/>, so that <see cref="GameShell"/> and the camera classes do not.</summary>
 public static class CameraSettingsFactory
 {
     /// <summary>

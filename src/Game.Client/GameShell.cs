@@ -15,7 +15,7 @@ namespace Game.Client;
 /// frame recorder) and runs the MonoGame loop; what differs between kinds of run is its <see cref="RunMode"/>. Drawing is
 /// <see cref="FramePainter"/> and <see cref="OverlayPainter"/>; it holds no game rules.
 /// </summary>
-public sealed class LookGame : Microsoft.Xna.Framework.Game
+public sealed class GameShell : Microsoft.Xna.Framework.Game
 {
     // ---------------- constants ----------------
 
@@ -58,14 +58,14 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     }
     readonly LoadedMap _loadedMap;
     readonly string _mapFileName;
-    // LookGame is the composition root: it creates the real file system (unless a test hands it another) and passes it to the code that reads files.
+    // GameShell is the composition root: it creates the real file system (unless a test hands it another) and passes it to the code that reads files.
     readonly IFileSystem _fileSystem;
     readonly Torch[] _torches;
     Torch[] ActiveTorches => Options.StressMode ? _noTorches : _torches;
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
     readonly Tune _tune = new();
 
-    public LookGame(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, IFileSystem? fileSystem = null)
+    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, IFileSystem? fileSystem = null)
     {
         _displaySettings = displaySettings;
         _fileSystem = fileSystem ?? new FileSystem();

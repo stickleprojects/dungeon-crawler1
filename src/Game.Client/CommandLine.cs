@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 
 namespace Game.Client;
 
-/// <summary>What the desktop command line asks LookGame to be created with; everything else it sets on <see cref="Options"/>.</summary>
+/// <summary>What the desktop command line asks GameShell to be created with; everything else it sets on <see cref="Options"/>.</summary>
 public readonly record struct DesktopRun(string? ShotPrefix, bool DebugPasses);
 
 /// <summary>

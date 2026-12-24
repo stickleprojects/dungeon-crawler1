@@ -6,10 +6,10 @@ using Game.Client.Cameras;
 namespace Game.Client.Tests;
 
 /// <summary>
-/// Runs <see cref="LookGame"/> in this process on the private Xvfb (see <see cref="HeadlessDisplay"/>) with a mock file system and a captured console,
+/// Runs <see cref="GameShell"/> in this process on the private Xvfb (see <see cref="HeadlessDisplay"/>) with a mock file system and a captured console,
 /// and puts the static <see cref="Options"/> back afterwards. The shell is the composition root, so the end-to-end run is how its draw code is reached.
 /// </summary>
-sealed class LookGameHarness : IDisposable
+sealed class GameShellHarness : IDisposable
 {
     /// <summary>Frames a live-mode run draws: enough to pass the first ACTIVE and FRAMES log lines and a few steps.</summary>
     public const int LiveFrames = 5;
@@ -23,7 +23,7 @@ sealed class LookGameHarness : IDisposable
     public MockFileSystem FileSystem { get; } = new();
     public string Output => _output.ToString();
 
-    public LookGameHarness(HeadlessDisplay display)
+    public GameShellHarness(HeadlessDisplay display)
     {
         ArgumentNullException.ThrowIfNull(display); // a harness without the private display could open a window on the real one
         Console.SetOut(_output);
@@ -35,7 +35,7 @@ sealed class LookGameHarness : IDisposable
     /// </summary>
     public void RunToEnd(string? shotPrefix, bool debugPasses = false)
     {
-        using var game = new LookGame(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), FileSystem);
+        using var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), FileSystem);
         for (int frame = 0; !game.IsFinished; frame++)
         {
             if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
@@ -46,7 +46,7 @@ sealed class LookGameHarness : IDisposable
     /// <summary>Live or tune run: draws a fixed number of frames, then stops.</summary>
     public void RunFrames(int frames, string? shotPrefix = null)
     {
-        using var game = new LookGame(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses: false), FileSystem);
+        using var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses: false), FileSystem);
         game.RunOneFrame();
         for (int frame = 1; frame < frames; frame++) game.RunOneFrame();
     }

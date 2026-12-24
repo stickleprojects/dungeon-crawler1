@@ -1,6 +1,6 @@
 namespace Game.Client;
 
-/// <summary>Reads which kind of run <see cref="Options"/> asks for, so that <see cref="LookGame"/> does not.</summary>
+/// <summary>Reads which kind of run <see cref="Options"/> asks for, so that <see cref="GameShell"/> does not.</summary>
 public static class RunModeFactory
 {
     /// <summary>Tune mode wins, then the jitter trace, then screenshots; with none of them the run is live.</summary>
