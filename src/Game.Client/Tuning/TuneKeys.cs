@@ -2,7 +2,7 @@ namespace Game.Client.Tuning;
 
 /// <summary>
 /// The keys tune mode reads for one frame, so the controller has no MonoGame <c>Keys</c>. "Pressed" is the edge (down now, up on the
-/// previous frame); "Held" is the level. The shell builds it from its keyboard snapshot pair.
+/// previous frame); "Held" is the level. TuneRun builds it from its keyboard snapshot pair.
 /// </summary>
 public readonly record struct TuneKeys(
     bool EscapePressed,

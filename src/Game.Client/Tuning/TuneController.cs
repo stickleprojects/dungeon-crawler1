@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace Game.Client.Tuning;
 
-/// <summary>What the shell must do after one tune frame: leave, or rebuild the world at each tick in turn (the F key then the T key in one frame give both).</summary>
+/// <summary>What the caller must do after one tune frame: leave, or rebuild the world at each tick in turn (the F key then the T key in one frame give both).</summary>
 public readonly record struct TuneUpdate(bool Exit, IReadOnlyList<int> RebuildTicks);
 
 /// <summary>One row of the tune overlay: the text and whether it is the selected one.</summary>
@@ -18,7 +18,7 @@ public sealed record TuneOverlay(IReadOnlyList<string> HelpLines, IReadOnlyList<
 
 /// <summary>
 /// Keyboard control of the look values in tune mode: which value is selected, changing it with key repeat, reset, the log line,
-/// the shot request and the tick presets. It decides; the shell draws and rebuilds the world.
+/// the shot request and the tick presets. It decides; the caller draws and rebuilds the world.
 /// </summary>
 public sealed class TuneController
 {
