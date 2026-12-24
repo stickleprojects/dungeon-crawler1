@@ -1,3 +1,5 @@
+using Game.Client.Cameras;
+
 namespace Game.Client;
 
 /// <summary>

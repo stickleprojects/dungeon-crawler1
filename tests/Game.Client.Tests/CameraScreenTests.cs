@@ -1,5 +1,6 @@
 using Xunit;
 using Xunit.Abstractions;
+using Game.Client.Cameras;
 
 namespace Game.Client.Tests;
 

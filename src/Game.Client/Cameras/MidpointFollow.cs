@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 
-namespace Game.Client;
+namespace Game.Client.Cameras;
 
 /// <summary>The old look (screenshots and tuning): the midpoint between hero and banshee, on tick positions.</summary>
 /// <param name="focusOverride">Trial aid: look at this map point instead of following.</param>

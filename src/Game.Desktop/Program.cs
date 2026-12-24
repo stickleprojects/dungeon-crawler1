@@ -16,5 +16,6 @@
 //   --load N / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe); measured seconds (60); warm-up seconds (5)
 var run = Game.Client.CommandLine.Parse(args);
 var display = Game.Client.DisplaySettingsFactory.Create(Game.Client.Options.InternalHeight, run.ShotPrefix != null, Game.Client.Options.WindowSize);
-using var game = new Game.Client.LookGame(display, run.ShotPrefix, run.DebugPasses);
+var camera = Game.Client.CameraSettingsFactory.FromOptions(run.ShotPrefix != null);
+using var game = new Game.Client.LookGame(display, camera, run.ShotPrefix, run.DebugPasses);
 game.Run();

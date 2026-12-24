@@ -6,6 +6,7 @@ using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
+using Game.Client.Cameras;
 using static Game.Client.SceneMetrics;
 
 namespace Game.Client;

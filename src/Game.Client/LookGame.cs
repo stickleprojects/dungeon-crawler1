@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
+using Game.Client.Cameras;
 using static Game.Client.SceneMetrics;
 
 namespace Game.Client;
@@ -44,6 +45,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     readonly bool _debugPasses;
     SpriteBatch _spriteBatch = null!;
     Sheets _sheets = null!;
+    // Smooth (live play and the jitter trace): interpolated entity positions, a following camera and the torch flicker applied
+    // after the brightness quantisation.
+    readonly bool _smooth;
     readonly Camera _cam;
     readonly TimeProvider _time = TimeProvider.System;
     readonly StepCadence _cadence;
@@ -57,9 +61,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     WorldSession _session = null!;
     Anim _anim = null!;
     int _shotIndex;
-    // Smooth presentation (live demo and the jitter trace): interpolated entity positions, a float smoothed camera and the
-    // torch flicker applied after the brightness quantisation. Screenshot and tune modes keep the old look (pixel-identical).
-    bool Smooth => !Options.LegacyLook && ((_shotPrefix == null && !Options.TuneMode) || Options.JitterTrace != null);
     static readonly Torch[] _noTorches = Array.Empty<Torch>();
     static Torch[] TorchesOf(LoadedMap map) => map.Objects
         .Where(o => o.Type == MapObjectTypes.Torch)
@@ -84,12 +85,13 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     KeyboardState _keyboardPrev;
     static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
 
-    public LookGame(DisplaySettings display, string? shotPrefix = null, bool debugPasses = false, IFileSystem? fileSystem = null)
+    public LookGame(DisplaySettings display, CameraSettings camera, string? shotPrefix = null, bool debugPasses = false, IFileSystem? fileSystem = null)
     {
         _display = display;
         _fileSystem = fileSystem ?? new FileSystem();
         _shotPrefix = shotPrefix;
-        _cam = new Camera(CameraFollowFromOptions(), Smooth && !Options.NoSubpixel);
+        _smooth = camera.Smooth;
+        _cam = CameraFactory.Create(camera);
         _cadence = new StepCadence(_time);
         _debugPasses = debugPasses;
         _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
@@ -106,26 +108,20 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         Content.RootDirectory = "Content";
     }
 
-    ICameraFollow CameraFollowFromOptions()
-    {
-        (float X, float Z)? focusOverride = Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null;
-        return Smooth ? new SmoothFollow(Options.EnemyBias, Options.CamTau, focusOverride) : new MidpointFollow(focusOverride);
-    }
-
     protected override void LoadContent()
     {
         RejectJitterTraceWithoutTorches();
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _sheets = new Sheets(Content);
         _cam.Ppu = _sheets.Ppu;
-        _session = new WorldSession(NewWorld, Smooth, HandleWorldEvent, _shotPrefix != null ? Console.Out : null);
+        _session = new WorldSession(NewWorld, _smooth, HandleWorldEvent, _shotPrefix != null ? Console.Out : null);
         _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: _shotPrefix == null && !Options.TuneMode, logFrames: Options.LogCommands, showFps: Options.ShowFps,
             logCamera: Options.CamLog, StressRun(), _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray());
         _anim = new Anim(_sheets);
         _drawList = new DrawListBuilder<Sheet>(new SheetSprites(_sheets, () => _anim), Anim.DirIndex, _cam, _session, ActiveTorches, Options.TorchDirOffset);
         if (Options.TuneMode) IsFixedTimeStep = true;
 
-        _painter = new FramePainter(GraphicsDevice, Content, _spriteBatch, _cam, _session, _tune, ActiveTorches, _fileSystem, _display.InternalHeightPx, Smooth,
+        _painter = new FramePainter(GraphicsDevice, Content, _spriteBatch, _cam, _session, _tune, ActiveTorches, _fileSystem, _display.InternalHeightPx, _smooth,
             Options.Stress, Options.StressLoad, Options.LoadAdditive, Options.NoFlicker);
         _hud = new Hud(_spriteBatch, _painter.Pixel);
         _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _cam, _session, () => Options.SafeTop, Options.Density);

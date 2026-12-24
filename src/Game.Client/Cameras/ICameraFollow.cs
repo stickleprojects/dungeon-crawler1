@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 
-namespace Game.Client;
+namespace Game.Client.Cameras;
 
 /// <summary>Chooses the map point the camera holds.</summary>
 public interface ICameraFollow

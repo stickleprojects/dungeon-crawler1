@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 
-namespace Game.Client;
+namespace Game.Client.Cameras;
 
 /// <summary>
 /// The camera: isometric projection, the origin of the low-res targets and the sub-pixel shift of the presented picture.

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using Microsoft.Xna.Framework;
+using Game.Client.Cameras;
 
 namespace Game.Client;
 

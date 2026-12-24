@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 
-namespace Game.Client;
+namespace Game.Client.Cameras;
 
 /// <summary>
 /// Locked on the interpolated hero position (no smoothing: the entities already move smoothly, and an eased camera only

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 
-namespace Game.Client;
+namespace Game.Client.Cameras;
 
 /// <summary>Where the smooth camera leans: whether a banshee exists, whether she lives, and the point to lean towards (the hero when there is none).</summary>
 public readonly record struct LeanInputs(bool HasEnemy, bool EnemyAlive, float EnemyX, float EnemyZ);

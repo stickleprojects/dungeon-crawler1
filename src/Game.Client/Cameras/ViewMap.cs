@@ -1,6 +1,6 @@
 using System;
 
-namespace Game.Client;
+namespace Game.Client.Cameras;
 
 /// <summary>The integer upscale and centring that Present uses, and the screen-to-internal-pixel mapping that goes with it.</summary>
 public readonly struct ViewMap

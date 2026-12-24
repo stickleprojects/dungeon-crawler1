@@ -3,6 +3,7 @@ using System.Linq;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Game.Client.Cameras;
 
 namespace Game.Client;
 

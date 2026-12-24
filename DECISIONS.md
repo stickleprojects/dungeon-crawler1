@@ -34,3 +34,5 @@ Earlier decisions: `docs/archive/DECISIONS-to-2026-12-23.md`.
 - 2026-12-24: `Camera` owns how it follows the action (lock on the hero, lean, ease, legacy midpoint, sub-pixel), given `CameraSettings` once; `LookGame` calls `Camera.Follow` (Kieron).
 - 2026-12-24: the screen mapping is the camera's: `Camera.ScreenToWorld` and `WorldToScreen` replace `Iso`, which held a second copy of the projection (Kieron).
 - 2026-12-24: how the camera follows is composed, not flagged: `Camera` is given an `ICameraFollow` (`SmoothFollow` or `MidpointFollow`), replacing `CameraSettings` (Kieron).
+- 2026-12-24: the camera classes are in `Game.Client.Cameras` (folder `src/Game.Client/Cameras`); plural, so the namespace does not clash with the `Camera` class (Kieron asked for a namespace).
+- 2026-12-24: the launchers pass `LookGame` a `CameraSettings` (built by `CameraSettingsFactory` from `Options`); `CameraFactory` builds the camera from it (Kieron).
