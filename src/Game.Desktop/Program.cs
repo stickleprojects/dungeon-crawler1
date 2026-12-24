@@ -14,3 +14,4 @@ var cameraSettings = CameraSettingsFactory.FromOptions(options.Render, options.R
 var mode = RunModeFactory.FromOptions(options.Run, options.Diagnostics, ScreenshotSettingsFactory.FromOptions(options.Run, run.ShotPrefix, run.DebugPasses));
 using var game = new GameShell(displaySettings, cameraSettings, mode, options, new SafeArea());
 game.Run();
+// CI proof
