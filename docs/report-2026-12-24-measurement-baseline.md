@@ -95,10 +95,10 @@ grep -r STRESS_SUMMARY $B/phone
 
 - The full summary lines, with the new keys, are in `raw/*.frames.txt` and `E/log.txt`; `stress.csv` keeps only its old columns. Battery temperature is in `stress.csv` and `E/temps.txt`.
 - It takes well over an hour: 36 runs, each with a cool-down wait.
-- Run E records the screen while it runs, as `phone-route.sh` always has. `TIMING=1` leaves out the camera log and the on-screen fps, which add to Draw CPU, HUD time and sprite counts.
+- `TIMING=1` leaves out the camera log and the on-screen fps, which add to Draw CPU, HUD time and sprite counts, and the screen recording, which skews timings. Run E therefore has no `rec.mp4`.
 - **Phone run E is not normal play either:** its first taps attack too, and on the virtual phone both banshees were dead by the end.
 - The route starts at the game's first `FRAMES` line, because an idle hero dies about 9 s in (offscreen replay: tick 261).
-- `stresswarm=2 stressdur=18` is meant to end before the route does, which is about 23 s by adding up its holds. That length and these options have not been tried on the phone. If `E/log.txt` has no summary line, the warm-up plus measured seconds did not fit in the 40 s recording.
+- `stresswarm=2 stressdur=18` is meant to end before the route does, which is about 23 s by adding up its holds. That length and these options have not been tried on the phone. If `E/log.txt` has no summary line, the warm-up plus measured seconds did not end before the route did: with no recording, the script reads the log and stops the game as soon as the route ends.
 
 ## What else was run
 

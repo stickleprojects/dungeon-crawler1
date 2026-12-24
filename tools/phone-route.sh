@@ -5,12 +5,13 @@
 #   Old behaviour (before this work) = nosub camtau=0.18.
 #   TIMING=1: for timing runs, leave out the camlog and fps extras (they add to Draw CPU, HUD time and sprite counts). The log then
 #     has no CAM lines, so tools/analysis/phone_route_report.py cannot read it; without TIMING they are on, as that report needs.
+#     It also leaves out the screen recording (encoding the screen skews the timings), so a timing run has no rec.mp4.
 # The route starts as soon as the game logs its first FRAMES line (it is then drawing), because an idle hero is killed by the banshees after about 9 s.
 # The route (landscape 2340x1080 coordinates, hero starts at 5.5,4.5 and the camera keeps him near (1170,688)):
 # six held taps that walk him up to the first torch (4.5,0.5), across to the second (0.5,4.5), then away to the south east;
 # a fireball shot (select, hold to aim, release); then the same six legs again. Hero speed is 4 tiles/s.
 # It needs the phone awake and unlocked (it checks and stops otherwise). Output in $OUT (default /tmp/phone-<label>):
-#   log.txt (logcat tag DOTNET: FRAMES line per second, CAM line per frame), rec.mp4 (screenrecord), temps.txt.
+#   log.txt (logcat tag DOTNET: FRAMES line per second, CAM line per frame), rec.mp4 (screenrecord, not with TIMING=1), temps.txt.
 set -u
 S=${1:?serial}; LABEL=${2:?label}; shift 2   # remaining args: intent extras, "nosub" or "camtau=0.18" (key or key=value)
 OUT=${OUT:-/tmp/phone-$LABEL}; mkdir -p "$OUT"
@@ -28,8 +29,11 @@ EXTRA=(--es log 1)
 [ "${TIMING:-0}" = 1 ] || EXTRA+=(--es camlog 1 --es fps 1)
 for kv in "$@"; do EXTRA+=(--es "${kv%%=*}" "${kv#*=}"); done
 # recording starts first, so it has the whole route and the encoder's start-up does not land on the first leg
-$A shell "screenrecord --time-limit 40 --bit-rate 30000000 /sdcard/dcroute.mp4" &
-REC=$!
+REC=
+if [ "${TIMING:-0}" != 1 ]; then
+  $A shell "screenrecord --time-limit 40 --bit-rate 30000000 /sdcard/dcroute.mp4" &
+  REC=$!
+fi
 $A shell am start -n $ACT "${EXTRA[@]}" >/dev/null
 waited=0
 until $A logcat -d -s DOTNET | grep -q "FRAMES "; do
@@ -42,8 +46,10 @@ leg
 $A shell input tap 1265 960; sleep 0.3; hold 1470 588 1000; $A shell input tap 1075 960; sleep 0.3
 leg
 $A shell screencap -p > /dev/null 2>&1; $A exec-out screencap -p > "$OUT/end.png"
-wait $REC
-$A pull /sdcard/dcroute.mp4 "$OUT/rec.mp4" >/dev/null; $A shell rm /sdcard/dcroute.mp4
+if [ -n "$REC" ]; then
+  wait $REC
+  $A pull /sdcard/dcroute.mp4 "$OUT/rec.mp4" >/dev/null; $A shell rm /sdcard/dcroute.mp4
+fi
 $A logcat -d -s DOTNET > "$OUT/log.txt"
 temps after
 $A shell am force-stop $PKG
