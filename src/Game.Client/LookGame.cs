@@ -37,6 +37,15 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     static int InternalHeight => Options.InternalHeight;
 
+    /// <summary>True once the run has ended itself (last shot taken, trace finished, tune exit). A test that drives frames by hand stops on it; <c>Run()</c> stops on its own.</summary>
+    public bool IsFinished { get; private set; }
+
+    void FinishRun()
+    {
+        IsFinished = true;
+        Exit();
+    }
+
     readonly string? _shotPrefix;
     readonly bool _debugPasses;
     SpriteBatch _spriteBatch = null!;
@@ -77,8 +86,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     }
     readonly LoadedMap _loadedMap;
     readonly string _mapFileName;
-    // LookGame is the composition root: it creates the real file system here and hands it to the code that reads files.
-    readonly IFileSystem _fileSystem = new FileSystem();
+    // LookGame is the composition root: it creates the real file system (unless a test hands it another) and passes it to the code that reads files.
+    readonly IFileSystem _fileSystem;
     readonly Torch[] _torches;
     Torch[] ActiveTorches => Options.StressMode ? _noTorches : _torches;
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
@@ -88,8 +97,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     KeyboardState _keyboardPrev;
     static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
 
-    public LookGame(string? shotPrefix = null, bool debugPasses = false)
+    public LookGame(string? shotPrefix = null, bool debugPasses = false, IFileSystem? fileSystem = null)
     {
+        _fileSystem = fileSystem ?? new FileSystem();
         _shotPrefix = shotPrefix;
         _cadence = new StepCadence(_time);
         _debugPasses = debugPasses;
@@ -245,7 +255,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         var update = _tuneController.Update(ReadTuneKeys(), gameTime.ElapsedGameTime.TotalSeconds);
         if (update.Exit)
         {
-            Exit();
+            FinishRun();
             return;
         }
         foreach (int tick in update.RebuildTicks) SetTick(tick);
@@ -437,7 +447,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             ReportShot(path);
             if (autoShot) SaveTuneOverlayShot(shotTarget, path);
         }
-        if (autoShot) Exit();
+        if (autoShot) FinishRun();
     }
 
     /// <summary>Trial aid: the tune overlay as drawn, saved beside the auto shot.</summary>
@@ -469,7 +479,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             }
         }
         _shotIndex++;
-        if (_shotIndex >= ShotTicks.Length) Exit();
+        if (_shotIndex >= ShotTicks.Length) FinishRun();
     }
 
     static void ReportShot(string path) => Console.WriteLine("SHOT " + path);
@@ -499,7 +509,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         if (JitterAnalysis.IsPastLastRow(tick))
         {
             _jitter.Finish();
-            Exit();
+            FinishRun();
         }
         GraphicsDevice.SetRenderTarget(null);
         base.Draw(gameTime);

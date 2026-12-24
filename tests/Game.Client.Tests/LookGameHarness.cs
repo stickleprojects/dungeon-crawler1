@@ -1,0 +1,63 @@
+using System;
+using System.IO;
+using System.IO.Abstractions.TestingHelpers;
+using System.Linq;
+using System.Reflection;
+
+namespace Game.Client.Tests;
+
+/// <summary>
+/// Runs <see cref="LookGame"/> in this process on the private Xvfb (see <see cref="HeadlessDisplay"/>) with a mock file system and a captured console,
+/// and puts the static <see cref="Options"/> back afterwards. The shell is the composition root, so the end-to-end run is how its draw code is reached.
+/// </summary>
+sealed class LookGameHarness : IDisposable
+{
+    /// <summary>Frames a live-mode run draws: enough to pass the first ACTIVE and FRAMES log lines and a few steps.</summary>
+    public const int LiveFrames = 5;
+    /// <summary>Bound for a run that must end itself: the longest (the screenshot clock to tick 370, two display frames a tick in the trace) is well below it.</summary>
+    const int MaxFramesToEnd = 5000;
+
+    readonly (FieldInfo Field, object? Value)[] _optionDefaults = typeof(Options).GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Where(field => !field.IsLiteral)
+        .Select(field => (field, field.GetValue(null)))
+        .ToArray();
+    readonly TextWriter _console = Console.Out;
+    readonly StringWriter _output = new();
+
+    public MockFileSystem FileSystem { get; } = new();
+    public string Output => _output.ToString();
+
+    public LookGameHarness(HeadlessDisplay display)
+    {
+        ArgumentNullException.ThrowIfNull(display); // a harness without the private display could open a window on the real one
+        Console.SetOut(_output);
+    }
+
+    /// <summary>
+    /// Run that ends itself (screenshots, trace, tune auto shot): frames are driven by hand until the game says it is finished. A second <c>Game.Run()</c>
+    /// in one process crashes the native SDL layer, so no test calls it.
+    /// </summary>
+    public void RunToEnd(string? shotPrefix, bool debugPasses = false)
+    {
+        using var game = new LookGame(shotPrefix, debugPasses, FileSystem);
+        for (int frame = 0; !game.IsFinished; frame++)
+        {
+            if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
+            game.RunOneFrame();
+        }
+    }
+
+    /// <summary>Live or tune run: draws a fixed number of frames, then stops.</summary>
+    public void RunFrames(int frames, string? shotPrefix = null)
+    {
+        using var game = new LookGame(shotPrefix, false, FileSystem);
+        game.RunOneFrame();
+        for (int frame = 1; frame < frames; frame++) game.RunOneFrame();
+    }
+
+    public void Dispose()
+    {
+        foreach (var (field, value) in _optionDefaults) field.SetValue(null, value);
+        Console.SetOut(_console);
+    }
+}
