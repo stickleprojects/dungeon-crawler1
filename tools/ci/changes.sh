@@ -16,7 +16,8 @@ classify() {
   case $1 in
     screenshots/*.hash) need client_tests ;; # the reference map's hash is embedded in the client tests
     # Read by no build and no test.
-    *.md | docs/* | reference/* | assets/* | screenshots/*) ;;
+    *.md | docs/* | reference/* | assets/* | screenshots/* | .gitignore) ;;
+    data/levels/*.png | data/levels/*.tiled-project) ;; # for the Tiled editor: only *.tmj and *.tsx ship
     tools/analysis/* | tools/sprites/* | tools/tiled/* | tools/tune/* | tools/verify/*) ;;
     tools/emulator-scroll-check.sh | tools/perf-desktop.sh | tools/phone-route.sh | tools/phone-stress.sh | tools/scroll_report.py | tools/test-changed.sh) ;;
     tests/Game.Core.Tests/*) need core_tests ;;

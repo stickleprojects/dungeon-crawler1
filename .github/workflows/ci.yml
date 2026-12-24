@@ -131,13 +131,33 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Fail if a needed job failed or was cancelled
+      - name: Fail unless every job the change needs succeeded
         env:
           CHANGES: ${{ needs.changes.result }}
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CORE_TESTS: ${{ needs.changes.outputs.core_tests }}
+          CLIENT_TESTS: ${{ needs.changes.outputs.client_tests }}
+          DESKTOP: ${{ needs.changes.outputs.desktop }}
+          ANDROID: ${{ needs.changes.outputs.android }}
+          TEST_RESULT: ${{ needs.test.result }}
+          DESKTOP_RESULT: ${{ needs.desktop.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
         run: |
-          echo "change detection: $CHANGES; all jobs: $RESULTS"
-          [[ $CHANGES == success ]] || exit 1 # without it the other jobs are skipped, which would look like a pass
-          for result in $RESULTS; do
-            [[ $result == success || $result == skipped ]] || exit 1
+          set -euo pipefail
+          fail() { echo "$1" >&2; exit 1; }
+          # without it the other jobs are skipped, which would look like a pass
+          [[ $CHANGES == success ]] || fail "change detection: $CHANGES"
+          for wanted in "$CORE_TESTS" "$CLIENT_TESTS" "$DESKTOP" "$ANDROID"; do
+            [[ $wanted == true || $wanted == false ]] || fail "change detection said '$wanted', not true or false"
           done
+          # check <job> <needed: true or false> <result>: a needed job must succeed, the others are skipped
+          check() {
+            echo "$1: needed=$2 result=$3"
+            local expected=skipped
+            [[ $2 == false ]] || expected=success
+            [[ $3 == "$expected" ]] || fail "$1: expected $expected, got $3"
+          }
+          tests=false
+          [[ $CORE_TESTS == false && $CLIENT_TESTS == false ]] || tests=true
+          check tests "$tests" "$TEST_RESULT"
+          check desktop "$DESKTOP" "$DESKTOP_RESULT"
+          check android "$ANDROID" "$ANDROID_RESULT"

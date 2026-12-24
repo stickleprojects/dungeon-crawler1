@@ -43,7 +43,7 @@ A pull request runs only what its own changes (against its base branch) need, as
 
 | Changed | Core tests | Client tests | Desktop build | Android build |
 |---|---|---|---|---|
-| Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `tools/` scripts CI does not use | | | | |
+| Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `.gitignore`, the `*.png` and `*.tiled-project` files in `data/levels/`, `tools/` scripts CI does not use | | | | |
 | `screenshots/*.hash` | | yes | | |
 | `tests/Game.Core.Tests/` | yes | | | |
 | `tests/Game.Client.Tests/` | | yes | | |
@@ -52,7 +52,7 @@ A pull request runs only what its own changes (against its base branch) need, as
 | `src/Game.Client/`, `data/` | | yes | yes | yes |
 | Anything else (`src/Game.Core/`, props and targets, the solution, `.github/`, `tools/ci/`, an unknown path) | yes | yes | yes | yes |
 
-The job `CI gate` always runs, and fails if a job the change needed failed or was cancelled. It is the check to require on `main`; the others may be skipped.
+The job `CI gate` always runs, and fails if a job the change needed failed or was cancelled. It is the check to require on `main`; the others may be skipped. Changing only the base branch of a pull request does not start CI again: push to it, or close and reopen it.
 
 To release, push a tag from `main`: `git tag v0.1.0 && git push origin v0.1.0`. `release.yml` runs CI on the tag and publishes the packages as a GitHub release (a tag with a `-suffix` makes a pre-release).
 
