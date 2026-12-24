@@ -8,4 +8,8 @@ private/
 __pycache__/
 *.pyc
 coverage/
+dist/
+# Signing keys are never committed (the repository is public).
+*.keystore
+*.jks
 *.tiled-session
