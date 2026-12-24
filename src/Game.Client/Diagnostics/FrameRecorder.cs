@@ -59,6 +59,9 @@ public sealed class FrameRecorder
     /// <summary>The text the fps overlay shows; empty until the first window has closed.</summary>
     public string FpsText { get; private set; } = "";
 
+    /// <summary>What to put on screen this frame: the fps text when the display was asked for, else nothing (a finished stress run fills <see cref="FpsText"/> either way).</summary>
+    public string OverlayText => _showFps ? FpsText : "";
+
     /// <summary>
     /// Called once per drawn frame, after the camera is placed and before the scene is drawn. <paramref name="shadowCastersLastFrame"/> is the
     /// previous frame's count (the painter writes it later in the frame), and so is the draw time. <paramref name="takeStepMs"/> is called only

@@ -1,129 +1,120 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.Xna.Framework;
 using Xunit;
+using Xunit.Abstractions;
 using Game.Client.Diagnostics;
+using Game.Client.Launch;
 
 namespace Game.Client.Tests;
 
-[Collection(HeadlessCollection.Name)]
-public sealed class IntentOptionsTests : IDisposable
+public sealed class IntentOptionsTests(ITestOutputHelper output)
 {
-    const float AnyDensity = 2.625f;
-    readonly OptionsSnapshot _options = new();
+    const int MaxAnyScreenSidePx = 4000;
 
-    public void Dispose() => _options.Dispose();
+    readonly AnyInput _any = new(output);
 
-    static void Apply(params (string Name, string Value)[] extras)
+    static GameOptions Read(params (string Name, string Value)[] extras) => Read(1f, 0, 0, extras);
+
+    static GameOptions Read(float density, int width, int height, params (string Name, string Value)[] extras)
     {
         var map = new Dictionary<string, string>();
         foreach (var (name, value) in extras) map[name] = value;
-        IntentOptions.Apply(name => map.GetValueOrDefault(name), AnyDensity);
+        return IntentOptions.Read(name => map.GetValueOrDefault(name), density, width, height);
     }
 
+    // Breaks if an intent with no extras starts differing from the defaults.
     [Fact]
-    public void Density_is_taken_from_the_activity_not_the_extras()
-    {
-        Apply();
-        Assert.Equal(AnyDensity, Options.Density);
-    }
+    public void No_extras_and_no_screen_give_the_default_options() => Assert.Equal(new GameOptions(), Read());
 
     [Fact]
-    public void Flag_extras_switch_their_option_on_whatever_their_value()
+    public void Density_is_taken_from_the_activity()
     {
-        Apply((IntentOptions.Log, "1"), (IntentOptions.CamLog, ""), (IntentOptions.Fps, "x"), (IntentOptions.NoSubpixel, "0"));
-        Assert.True(Options.LogCommands);
-        Assert.True(Options.CamLog);
-        Assert.True(Options.ShowFps);
-        Assert.True(Options.NoSubpixel);
+        float density = _any.AnyFloat();
+        Assert.Equal(density, Read(density, 0, 0).Render.Density);
     }
 
-    [Fact]
-    public void Missing_extras_leave_the_options_alone()
+    public static TheoryData<string, GameOptions> Flags => new()
     {
-        Options.CamTau = 0.75f;
-        Options.StressSeconds = 33;
-        Apply();
-        Assert.Equal(0.75f, Options.CamTau);
-        Assert.Equal(33, Options.StressSeconds);
-        Assert.Null(Options.Stress);
-    }
+        { IntentOptions.Log, new() { Diagnostics = new() { LogCommands = true } } },
+        { IntentOptions.CamLog, new() { Diagnostics = new() { CamLog = true } } },
+        { IntentOptions.Fps, new() { Diagnostics = new() { ShowFps = true } } },
+        { IntentOptions.NoSubpixel, new() { Render = new() { NoSubpixel = true } } },
+    };
+
+    // Breaks if a flag extra switches another option on, or if a value such as "0" (phone-route.sh passes any) stops switching it on.
+    [Theory]
+    [MemberData(nameof(Flags))]
+    public void A_flag_extra_switches_its_own_option_on_whatever_its_value(string name, GameOptions expected) => Assert.Equal(expected, Read((name, "0")));
 
     [Fact]
     public void Number_extras_are_read_with_the_invariant_culture()
     {
-        Apply((IntentOptions.CamTau, "0.18"), (IntentOptions.Lean, "0.2"), (IntentOptions.StressDuration, "30.5"), (IntentOptions.StressWarmup, "2.5"));
-        Assert.Equal(0.18f, Options.CamTau);
-        Assert.Equal(0.2f, Options.EnemyBias);
-        Assert.Equal(30.5, Options.StressSeconds);
-        Assert.Equal(2.5, Options.StressWarmup);
+        var options = Read((IntentOptions.CamTau, "0.18"), (IntentOptions.Lean, "0.2"), (IntentOptions.StressDuration, "30.5"), (IntentOptions.StressWarmup, "2.5"));
+        Assert.Equal((0.18f, 0.2f, 30.5, 2.5), (options.Render.CamTau, options.Render.EnemyBias, options.Stress.MeasuredSeconds, options.Stress.WarmupSeconds));
     }
 
     [Theory]
-    [InlineData(1, Options.MinInternalHeight)]
-    [InlineData(int.MaxValue, Options.MaxInternalHeight)]
-    public void Height_is_clamped_to_its_range(int typed, int expected)
-    {
-        Apply((IntentOptions.Height, typed.ToString()));
-        Assert.Equal(expected, Options.InternalHeight);
-    }
+    [InlineData(1, RenderOptions.MinInternalHeightPx)]
+    [InlineData(int.MaxValue, RenderOptions.MaxInternalHeightPx)]
+    public void Height_is_clamped_to_its_range(int typed, int expected) =>
+        Assert.Equal(expected, Read((IntentOptions.Height, typed.ToString(CultureInfo.InvariantCulture))).Render.InternalHeightPx);
 
     [Theory]
-    [InlineData(0, Options.MinStressLoad)]
-    [InlineData(int.MaxValue, Options.MaxStressLoad)]
-    public void Load_is_clamped_to_its_range(int typed, int expected)
-    {
-        Apply((IntentOptions.Load, typed.ToString()));
-        Assert.Equal(expected, Options.StressLoad);
-    }
+    [InlineData(0, StressOptions.MinLoad)]
+    [InlineData(int.MaxValue, StressOptions.MaxLoad)]
+    public void Load_is_clamped_to_its_range(int typed, int expected) =>
+        Assert.Equal(expected, Read((IntentOptions.Load, typed.ToString(CultureInfo.InvariantCulture))).Stress.Load);
 
     [Fact]
     public void Stress_duration_is_never_below_the_minimum_and_warmup_never_negative()
     {
-        Apply((IntentOptions.StressDuration, "0"), (IntentOptions.StressWarmup, "-4"));
-        Assert.Equal(IntentOptions.MinStressSeconds, Options.StressSeconds);
-        Assert.Equal(0, Options.StressWarmup);
+        var stress = Read((IntentOptions.StressDuration, "0"), (IntentOptions.StressWarmup, "-4")).Stress;
+        Assert.Equal((IntentOptions.MinStressSeconds, 0d), (stress.MeasuredSeconds, stress.WarmupSeconds));
     }
 
     [Fact]
     public void Stress_extra_is_parsed_into_a_spec()
     {
-        Apply((IntentOptions.Stress, "8:30"));
-        Assert.Equal(new StressSpec(8, 30), Options.Stress);
+        var spec = new StressSpec(_any.AnyCount(StressSpec.MaxLights), _any.AnyCount(StressSpec.MaxEnemies));
+        Assert.Equal(spec, Read((IntentOptions.Stress, $"{spec.Lights}:{spec.Enemies}")).Stress.Spec);
     }
 
-    [Fact]
-    public void Load_additive_is_on_only_for_the_one_value()
-    {
-        Apply((IntentOptions.LoadAdditive, IntentOptions.LoadAdditiveOn));
-        Assert.True(Options.LoadAdditive);
-        Apply((IntentOptions.LoadAdditive, "yes"));
-        Assert.False(Options.LoadAdditive);
-    }
+    [Theory]
+    [InlineData(IntentOptions.LoadAdditiveOn, true)]
+    [InlineData(IntentOptions.LoadAdditiveOff, false)]
+    public void Load_additive_is_switched_by_its_two_values(string value, bool expected) =>
+        Assert.Equal(expected, Read((IntentOptions.LoadAdditive, value)).Stress.LoadAdditive);
+
+    // Each breaks if a mistyped extra is ignored, so a timing run measures something else than asked, or is reported under another name.
+    [Theory]
+    [InlineData(IntentOptions.Height, "tall")]
+    [InlineData(IntentOptions.CamTau, "x")]
+    [InlineData(IntentOptions.Lean, "")]
+    [InlineData(IntentOptions.CamTau, "NaN")]
+    [InlineData(IntentOptions.StressDuration, "NaN")]
+    [InlineData(IntentOptions.StressWarmup, "Infinity")]
+    [InlineData(IntentOptions.Stress, "8")]
+    [InlineData(IntentOptions.Load, "99999999999")]
+    [InlineData(IntentOptions.LoadAdditive, "yes")]
+    [InlineData(IntentOptions.StressDuration, "long")]
+    [InlineData(IntentOptions.StressWarmup, "short")]
+    public void A_value_that_cannot_be_read_is_rejected_by_the_extra_name(string name, string value) =>
+        Assert.Equal(name, Assert.Throws<InputFormatException>(() => Read((name, value))).Property);
 
     [Theory]
     [InlineData(2340, 1080)]
     [InlineData(1080, 2340)]
-    public void Screen_size_is_stored_landscape_whichever_way_it_was_measured(int measuredWidth, int measuredHeight)
-    {
-        IntentOptions.ApplyScreenSize(measuredWidth, measuredHeight);
-        Assert.Equal(new Point(2340, 1080), Options.WindowSize);
-    }
+    public void Screen_size_is_stored_landscape_whichever_way_it_was_measured(int measuredWidth, int measuredHeight) =>
+        Assert.Equal(new Point(2340, 1080), Read(1f, measuredWidth, measuredHeight).Render.WindowSize);
 
     [Theory]
-    [InlineData(0, 1080)]
-    [InlineData(2340, 0)]
-    public void An_unmeasured_screen_size_leaves_the_window_size_alone(int width, int height)
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_half_measured_screen_leaves_the_window_size_unset(bool widthMissing)
     {
-        Options.WindowSize = null;
-        IntentOptions.ApplyScreenSize(width, height);
-        Assert.Null(Options.WindowSize);
-    }
-
-    [Fact]
-    public void Safe_insets_set_all_four_sides()
-    {
-        IntentOptions.ApplySafeInsets(1, 2, 3, 4);
-        Assert.Equal((1, 2, 3, 4), (Options.SafeLeft, Options.SafeTop, Options.SafeRight, Options.SafeBottom));
+        int side = _any.AnyCount(MaxAnyScreenSidePx);
+        Assert.Null(Read(1f, widthMissing ? 0 : side, widthMissing ? side : 0).Render.WindowSize);
     }
 }

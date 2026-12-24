@@ -6,6 +6,7 @@ using Game.Client.Maps;
 using Xunit;
 using Game.Client.Commands;
 using Game.Client.Diagnostics;
+using Game.Client.Launch;
 using Game.Client.Runs;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -55,8 +56,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     public void Play_script_run_saves_the_requested_shots_and_logs_the_commands()
     {
         using var harness = new GameShellHarness(display);
-        Options.PlayScript = PlayScript;
-        Options.ShotTickOverride = PlayShotTicks;
+        harness.Options = new GameOptions { Run = new RunOptions { PlayScript = PlayScript, ShotTicks = PlayShotTicks } };
         harness.RunToEnd(ShotPrefix);
         Assert.Equal(PlayShotTicks.Length, harness.FileSystem.AllFiles.Count(path => path.EndsWith(ShotFiles.PngExtension)));
         Assert.Contains("CMD", harness.Output);
@@ -66,7 +66,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     public void Debug_passes_save_extra_images_beside_each_shot()
     {
         using var harness = new GameShellHarness(display);
-        Options.ShotTickOverride = new[] { FixedScene.ShotTicks[0] };
+        harness.Options = new GameOptions { Run = new RunOptions { ShotTicks = [FixedScene.ShotTicks[0]] } };
         harness.RunToEnd(ShotPrefix, debugPasses: true);
         Assert.True(harness.FileSystem.AllFiles.Count(path => path.EndsWith(ShotFiles.PngExtension)) > 1);
     }
@@ -76,8 +76,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     {
         using var harness = new GameShellHarness(display);
         const string autoShot = "out/tune.png";
-        Options.TuneMode = true;
-        Options.TuneAutoShot = autoShot;
+        harness.Options = new GameOptions { Run = new RunOptions { TuneMode = true, TuneAutoShot = autoShot } };
         harness.RunToEnd(null);
         Assert.True(harness.FileSystem.File.Exists(autoShot));
         Assert.True(harness.FileSystem.File.Exists("out/tune-overlay.png"));
@@ -89,7 +88,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         using var harness = new GameShellHarness(display);
         const string trace = "out/jitter.csv";
         harness.FileSystem.Directory.CreateDirectory("out"); // the trace file is created in an existing directory, as on disk
-        Options.JitterTrace = trace;
+        harness.Options = new GameOptions { Run = new RunOptions { JitterTrace = trace } };
         harness.RunToEnd(ShotPrefix);
         Assert.True(harness.FileSystem.File.ReadAllLines(trace).Length > 2);
     }
@@ -98,10 +97,11 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     public void Stress_run_draws_frames_with_the_diagnostic_overlays_on()
     {
         using var harness = new GameShellHarness(display);
-        Options.Stress = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies);
-        Options.LogCommands = true;
-        Options.ShowFps = true;
-        Options.CamLog = true;
+        harness.Options = new GameOptions
+        {
+            Stress = new StressOptions { Spec = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies) },
+            Diagnostics = new DiagnosticsOptions { LogCommands = true, ShowFps = true, CamLog = true },
+        };
         harness.RunFrames(GameShellHarness.LiveFrames);
         Assert.Contains("STRESS_START", harness.Output);
     }
@@ -110,7 +110,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     public void A_live_run_with_logging_on_starts_a_summary_that_counts_the_live_maps_torches_and_banshees()
     {
         using var harness = new GameShellHarness(display);
-        Options.LogCommands = true;
+        harness.Options = new GameOptions { Diagnostics = new DiagnosticsOptions { LogCommands = true } };
         harness.RunFrames(GameShellHarness.LiveFrames);
         var map = Level.Load(Rooms.LiveMap, harness.FileSystem, new EmbeddedLevelFiles());
         string start = harness.Output.Split('\n').Single(line => line.StartsWith("STRESS_START ", StringComparison.Ordinal));
@@ -122,9 +122,8 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     public void A_stress_summary_carries_a_time_for_every_part_of_draw_and_the_draw_counts()
     {
         using var harness = new GameShellHarness(display);
-        Options.Stress = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies);
-        Options.StressWarmup = 0;
-        Options.StressSeconds = ShortestMeasureSeconds;
+        var spec = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies);
+        harness.Options = new GameOptions { Stress = new StressOptions { Spec = spec, WarmupSeconds = 0, MeasuredSeconds = ShortestMeasureSeconds } };
         harness.RunFrames(GameShellHarness.LiveFrames);
         var values = harness.Output.Split('\n').Single(line => line.StartsWith("STRESS_SUMMARY ", StringComparison.Ordinal))
             .Split(' ').Where(pair => pair.Contains('=')).Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => pair[1]);

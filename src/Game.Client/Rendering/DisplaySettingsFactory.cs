@@ -1,6 +1,8 @@
 using System;
 using Microsoft.Xna.Framework;
 
+using Game.Client.Launch;
+
 namespace Game.Client.Rendering;
 
 /// <summary>Chooses the window size for a run, so that <see cref="GameShell"/> does not know what kind of device or run it is sized for.</summary>
@@ -19,7 +21,7 @@ public static class DisplaySettingsFactory
     {
         if (windowOverride.HasValue) return new DisplaySettings(windowOverride.Value.X, windowOverride.Value.Y, internalHeightPx);
         int scale = Math.Max(1, (int)MathF.Round(DesktopWindowHeightPx / internalHeightPx));
-        int width = isScreenshot ? ScreenshotWindowWidthPx : (int)(PhoneInternalWidthPx * internalHeightPx / Options.DefaultInternalHeight) * scale;
+        int width = isScreenshot ? ScreenshotWindowWidthPx : (int)(PhoneInternalWidthPx * internalHeightPx / RenderOptions.DefaultInternalHeightPx) * scale;
         return new DisplaySettings(width, internalHeightPx * scale, internalHeightPx);
     }
 }

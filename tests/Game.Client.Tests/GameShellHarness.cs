@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using Game.Client.Cameras;
+using Game.Client.Launch;
 using Game.Client.Rendering;
 using Game.Client.Runs;
 using Microsoft.Xna.Framework.Graphics;
@@ -9,8 +10,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Game.Client.Tests;
 
 /// <summary>
-/// Runs <see cref="GameShell"/> in this process on the private Xvfb (see <see cref="HeadlessDisplay"/>) with a mock file system and a captured console,
-/// and puts the static <see cref="Options"/> back afterwards. The shell is the composition root, so the end-to-end run is how its draw code is reached.
+/// Runs <see cref="GameShell"/> in this process on the private Xvfb (see <see cref="HeadlessDisplay"/>) with a mock file system and a captured console. The shell is the composition root, so the end-to-end run is how its draw code is reached.
 /// </summary>
 sealed class GameShellHarness : IDisposable
 {
@@ -19,11 +19,12 @@ sealed class GameShellHarness : IDisposable
     /// <summary>Bound for a run that must end itself: the longest (the screenshot clock to tick 370, two display frames a tick in the trace) is well below it.</summary>
     const int MaxFramesToEnd = 5000;
 
-    readonly OptionsSnapshot _options = new();
     readonly TextWriter _console = Console.Out;
     readonly StringWriter _output = new();
 
     public MockFileSystem FileSystem { get; } = new();
+    /// <summary>What the launcher asked for; a test sets it before it runs.</summary>
+    public GameOptions Options { get; set; } = new();
     public string Output => _output.ToString();
 
     public GameShellHarness(HeadlessDisplay display)
@@ -73,18 +74,15 @@ sealed class GameShellHarness : IDisposable
     }
 
     GameShell NewGame(string? shotPrefix, bool debugPasses = false) =>
-        new(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), FileSystem, new EmbeddedLevelFiles());
+        new(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, new EmbeddedLevelFiles());
 
-    /// <summary>The display the desktop launcher would choose from the current <see cref="Options"/>.</summary>
-    static DisplaySettings DisplaySettingsFor(string? shotPrefix) => DisplaySettingsFactory.Create(Options.InternalHeight, shotPrefix != null, Options.WindowSize);
+    /// <summary>The display a launcher would choose from the <see cref="Options"/>.</summary>
+    DisplaySettings DisplaySettingsFor(string? shotPrefix) => DisplaySettingsFactory.Create(Options.Render.InternalHeightPx, shotPrefix != null, Options.Render.WindowSize);
 
-    static RunMode ModeFor(string? shotPrefix, bool debugPasses) => RunModeFactory.FromOptions(ScreenshotSettingsFactory.FromOptions(shotPrefix, debugPasses));
+    RunMode ModeFor(string? shotPrefix, bool debugPasses) =>
+        RunModeFactory.FromOptions(Options.Run, Options.Diagnostics, ScreenshotSettingsFactory.FromOptions(Options.Run, shotPrefix, debugPasses));
 
-    static CameraSettings CameraSettingsFor(string? shotPrefix) => CameraSettingsFactory.FromOptions(shotPrefix != null);
+    CameraSettings CameraSettingsFor(string? shotPrefix) => CameraSettingsFactory.FromOptions(Options.Render, Options.Run, shotPrefix != null);
 
-    public void Dispose()
-    {
-        _options.Dispose();
-        Console.SetOut(_console);
-    }
+    public void Dispose() => Console.SetOut(_console);
 }

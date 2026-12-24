@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <Include>[Game.Client]*</Include>
+    <Include>[Game.Client]*%2c[Game.Desktop]*</Include>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />

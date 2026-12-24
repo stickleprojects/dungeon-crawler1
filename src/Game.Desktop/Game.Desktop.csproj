@@ -9,6 +9,7 @@
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />
+    <PackageReference Include="System.CommandLine" Version="$(SystemCommandLineVersion)" />
     <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
     <ProjectReference Include="..\Game.Client\Game.Client.csproj" />
     <MonoGameContentReference Include="..\..\data\content\Content.mgcb" Link="Content\Content.mgcb" />

@@ -1,6 +1,8 @@
 using Microsoft.Xna.Framework;
 using Game.Client.Diagnostics;
 
+using Game.Client.Launch;
+
 namespace Game.Client.Runs;
 
 /// <summary>The jitter trace: two display frames per tick, like a 60 Hz window on a 30 Hz Core, one CSV row for each.</summary>
@@ -21,7 +23,7 @@ public sealed class TraceRun(string path, bool scripted) : RunMode
     {
         _parts = parts;
         // The trace measures the first torch's pool, so it needs one. Checked before the trace file is created.
-        if (parts.Level.Torches.Count == 0) throw new InputFormatException(Options.JitterTraceOption, $"map '{parts.Level.FileName}' has no torch for the trace to measure");
+        if (parts.Level.Torches.Count == 0) throw new InputFormatException(RunOptions.JitterTraceOption, $"map '{parts.Level.FileName}' has no torch for the trace to measure");
         _recorder = new JitterTraceRecorder(parts.FileSystem, path, parts.Painter, parts.Session, parts.Camera, parts.Cadence, parts.Level.Torches[0], parts.InternalHeightPx);
     }
 

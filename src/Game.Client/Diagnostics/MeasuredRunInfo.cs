@@ -1,3 +1,4 @@
+using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Core;
 
@@ -17,6 +18,6 @@ public sealed record MeasuredRunInfo(StressSpec Spec, double WarmupSeconds, doub
 {
     /// <summary>A normal run: its lights are the map's torches and its enemies the map's banshees, and the light pass is drawn once.</summary>
     public static MeasuredRunInfo ForNormalRun(Level level, double warmupSeconds, double measuredSeconds, int internalHeight, BuildStamp build) =>
-        new(new StressSpec(level.Torches.Count, level.ObjectsOfType(MapObjectTypes.Banshee).Count), warmupSeconds, measuredSeconds, Options.MinStressLoad,
+        new(new StressSpec(level.Torches.Count, level.ObjectsOfType(MapObjectTypes.Banshee).Count), warmupSeconds, measuredSeconds, StressOptions.MinLoad,
             internalHeight, level.Keys(), build, IsStress: false);
 }

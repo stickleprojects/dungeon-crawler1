@@ -1,6 +1,6 @@
 namespace Game.Client.Tuning;
 
-/// <summary>One live-tunable value. Defaults are the tuned look (see Tune._tuned); Tune.Factory starts from the neutral values.</summary>
+/// <summary>One live-tunable value. Defaults are the tuned look (see Tune._tuned); --tune-factory starts from the neutral values.</summary>
 public sealed class TuneParam
 {
     /// <summary>How a value is written (the tune log line, the overlay row): up to three decimals, invariant culture.</summary>
