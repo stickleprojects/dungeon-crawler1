@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- Spike: one shared library, built once per platform flavour of MonoGame (DesktopGL and Android are different assemblies). -->
+    <!-- One shared library, built once per platform flavour of MonoGame (DesktopGL and Android are different assemblies), so a single-target library could not serve both apps. -->
     <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
     <Nullable>enable</Nullable>
     <RootNamespace>Game.Client</RootNamespace>

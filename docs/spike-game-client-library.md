@@ -4,7 +4,7 @@ Question (ROADMAP option): can `src/Game.Client` be a project referenced by `Gam
 
 **Answer: yes. It works with no code changes to any `.cs` file.**
 
-## What the spike changed (branch `spike/game-client-library`, not for merge as is)
+## What the spike changed (branch `spike/game-client-library`; productionised in `tidy/game-client-library`, see DECISIONS 24 Dec 2026)
 - New `src/Game.Client/Game.Client.csproj`, multi-targeted `net10.0;net10.0-android`. The MonoGame package differs per target (`MonoGame.Framework.DesktopGL` or `MonoGame.Framework.Android`), because the two are different assemblies; a single-target library cannot serve both apps.
 - Desktop and Android projects: the wildcard `<Compile Include>` and the tiled `EmbeddedResource` are replaced by one `ProjectReference`. They keep the `MonoGameContentReference` to `Content.mgcb` (the content pipeline stays in the apps, so the `.xnb` files still land beside the executable).
 - The tiled maps are embedded in the library: `Rooms.cs` reads them with `typeof(Rooms).Assembly`, which is now `Game.Client.dll`.
@@ -16,7 +16,7 @@ Question (ROADMAP option): can `src/Game.Client` be a project referenced by `Gam
 | `dotnet build src/Game.Desktop` | passes, 0 warnings; `Content/*.xnb` and `Game.Client.dll` in the output |
 | `dotnet build src/Game.Android -p:EmbedAssembliesIntoApk=true` | passes, 0 warnings (about 1 min) |
 | `dotnet test tests/Game.Client.Tests` | 366 passed |
-| Coverage gate (`-p:CollectCoverage=true`, threshold 90) | **fails: 48.97 % lines** (see below) |
+| Coverage gate (`-p:CollectCoverage=true`, threshold 90) | **failed in the spike: 48.97 % lines** (resolved in the PR: tests now run `LookGame` headless, 97 %) |
 
 ## Findings
 1. **Coverage is the one real cost.** Linked sources were compiled into the test assembly and only the 30 linked files were measured. As a library, coverlet measures all of `Game.Client`, including the rendering code (`LookGame`, `Hud`, `FramePainter`, ...) that needs a graphics device. Options: set `<ExcludeByFile>` for the rendering files, or accept a lower gate for the library and test rendering headless later (the existing ROADMAP "Tests and pipelines" question). Either is a design decision for Kieron; I changed nothing in the gate.
