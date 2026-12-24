@@ -102,9 +102,10 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
 
         _painter = new FramePainter(GraphicsDevice, Content, _spriteBatch, _camera, _session, _tune, litTorches, _fileSystem, _displaySettings.InternalHeightPx, _smooth,
             Options.Stress, Options.StressLoad, Options.LoadAdditive, Options.NoFlicker, _profile.Parts);
-        _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _camera, _session, () => Options.SafeTop, Options.Density);
+        var atlas = new UiAtlas(GraphicsDevice);
+        _overlays = new OverlayPainter(_spriteBatch, atlas, _camera, _session, () => Options.SafeTop, Options.Density);
         if (!_mode.Offscreen) TouchPanel.EnableMouseTouchPoint = true;
-        _commands = CommandSourceFactory.Create(_mode, _session, _camera, new Hud(_spriteBatch, _painter.Pixel), _overlays, ViewSize, () => _cadence.Alpha, Restart, _stress);
+        _commands = CommandSourceFactory.Create(_mode, _session, _camera, new Hud(_spriteBatch, atlas), _overlays, ViewSize, () => _cadence.Alpha, Restart, _stress);
         _tune.Set(TuneStartSettings.Load(_fileSystem, Options.TuneSet, Options.TuneValues, _tune.Names));
         _mode.Start(new RunParts(GraphicsDevice, _painter, _overlays, _session, _camera, _cadence, _tune, _fileSystem, _time, _level, _displaySettings.InternalHeightPx,
             _commands, StepWorld, SetTick, Restart, FinishRun));

@@ -17,7 +17,7 @@ namespace Game.Client.Rendering;
 
 /// <summary>
 /// Draws a frame on the GPU: the colour, normal and height passes into low-res targets, the light pass, the glows, the present to the back
-/// buffer or a shot target, and saving PNGs. It owns the render targets, the effects and the glow, flame and pixel textures.
+/// buffer or a shot target, and saving PNGs. It owns the render targets, the effects and the glow and flame textures.
 /// It needs a graphics device, so it has no unit tests: the screenshots, the tune run and the jitter trace are its test (docs/plan-lookgame-split.md).
 /// </summary>
 sealed class FramePainter
@@ -174,13 +174,8 @@ sealed class FramePainter
         _flash = Glow.Blob(graphicsDevice, FlashGlowSize, _flashRamp);
         _burst = Glow.Blob(graphicsDevice, BurstSize, _burstRamp);
         _flame = Glow.Flame(graphicsDevice, _pixelEffectScale);
-        Pixel = new Texture2D(graphicsDevice, 1, 1);
-        Pixel.SetData(new[] { Color.White });
         CreateTargets();
     }
-
-    /// <summary>A white 1 x 1 texture the HUD and the overlays stretch into rectangles.</summary>
-    public Texture2D Pixel { get; }
 
     /// <summary>Internal target width in px (without the margin).</summary>
     public int InternalWidth => _fit.InternalWidth;

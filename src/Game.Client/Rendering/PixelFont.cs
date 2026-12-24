@@ -1,27 +1,31 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client.Rendering;
 
-/// <summary>A tiny 5x7 pixel font made in code (upper case, digits, a few symbols); lower case is shown as upper case.</summary>
+/// <summary>A tiny 5x7 pixel font made in code (upper case, digits, a few symbols): the pictures and sizes. <see cref="UiAtlas"/> draws it.</summary>
 public static class PixelFont
 {
     const int GlyphRows = 7;
     const int GlyphColumns = 5;
     const char GlyphOnPixel = '#';
-    const char GlyphOffPixel = '.';
-    const int BinaryBase = 2;
+    const string GlyphAlphabet = "#.";
 
-    /// <summary>Per character, GlyphRows rows of GlyphColumns bits each, top row first, most significant bit on the left.</summary>
-    static readonly Dictionary<char, byte[]> _glyphs = BuildGlyphs();
+    /// <summary>Advance and line height at scale 1 (the 5x7 glyph plus one pixel of spacing).</summary>
+    public const int W = 6, H = 8;
 
-    static Dictionary<char, byte[]> BuildGlyphs()
+    /// <summary>One picture per character, GlyphColumns x GlyphRows.</summary>
+    public static IReadOnlyDictionary<char, PixelMask> Glyphs { get; } = BuildGlyphs();
+
+    static Dictionary<char, PixelMask> BuildGlyphs()
     {
-        var glyphs = new Dictionary<char, byte[]>();
-        void AddGlyph(char character, params string[] rows) => glyphs[character] = rows.Select(RowBits).ToArray();
+        var glyphs = new Dictionary<char, PixelMask>();
+        void AddGlyph(char character, params string[] rows)
+        {
+            var glyph = PixelMask.FromRows(character.ToString(), rows, GlyphOnPixel, GlyphAlphabet);
+            if (glyph.Width != GlyphColumns || glyph.Height != GlyphRows) throw new ArgumentException($"glyph '{character}' is {glyph.Width}x{glyph.Height}", nameof(rows));
+            glyphs.Add(character, glyph);
+        }
         AddGlyph(' ', ".....", ".....", ".....", ".....", ".....", ".....", ".....");
         AddGlyph('A', ".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#");
         AddGlyph('B', "####.", "#...#", "#...#", "####.", "#...#", "#...#", "####.");
@@ -75,30 +79,6 @@ public static class PixelFont
         return glyphs;
     }
 
-    static byte RowBits(string row) => Convert.ToByte(row.Replace(GlyphOnPixel, '1').Replace(GlyphOffPixel, '0'), BinaryBase);
-
-    /// <summary>Advance and line height at scale 1 (the 5x7 glyph plus one pixel of spacing).</summary>
-    public const int W = 6, H = 8;
-
-    public static void Draw(SpriteBatch spriteBatch, Texture2D pixel, string text, int x, int y, int scale, Color colour)
-    {
-        int cursorX = x;
-        foreach (char character in text)
-        {
-            if (_glyphs.TryGetValue(char.ToUpperInvariant(character), out var rows)) DrawGlyph(spriteBatch, pixel, rows, cursorX, y, scale, colour);
-            cursorX += W * scale;
-        }
-    }
-
-    static void DrawGlyph(SpriteBatch spriteBatch, Texture2D pixel, byte[] rows, int x, int y, int scale, Color colour)
-    {
-        for (int row = 0; row < GlyphRows; row++)
-        {
-            for (int column = 0; column < GlyphColumns; column++)
-            {
-                bool lit = (rows[row] & (1 << (GlyphColumns - 1 - column))) != 0;
-                if (lit) spriteBatch.Draw(pixel, new Rectangle(x + column * scale, y + row * scale, scale, scale), colour);
-            }
-        }
-    }
+    /// <summary>The width in pixels of this text at this scale.</summary>
+    public static int TextWidth(string text, int scale) => text.Length * W * scale;
 }
