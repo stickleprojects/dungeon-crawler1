@@ -8,14 +8,14 @@ using Game.Client.Runs;
 namespace Game.Client;
 
 /// <summary>
-/// Drives the world: each step takes the command source's input, restarts and rebuilds keep the animation, the step timing and
-/// the commands in line with the new world, and every event is passed on to the animation and the commands.
+/// Drives the world: each step takes the command source's input, and every event is passed on to the animation and the commands.
+/// A restart also resets the animation, the step timing and the commands; a rebuild resets only the animation.
 /// </summary>
 internal sealed class Simulation
 {
     readonly IAnimationState _animation;
     readonly StepCadence _cadence;
-    CommandSource? _commands; // set by Drive: a command source is made from the session, so it cannot come first
+    CommandSource? _commands; // set by SetCommandSource: a command source is made from the session, so it cannot come first
 
     /// <param name="newWorld">Makes a fresh world; called now, on every restart and on every rebuild.</param>
     /// <param name="smooth">Entities are drawn between their previous and current tick position.</param>
@@ -29,10 +29,10 @@ internal sealed class Simulation
 
     public WorldSession Session { get; }
 
-    CommandSource Commands => _commands ?? throw new InvalidOperationException($"the simulation has no command source: call {nameof(Drive)} first");
+    CommandSource Commands => _commands ?? throw new InvalidOperationException($"the simulation has no command source: call {nameof(SetCommandSource)} first");
 
     /// <summary>Names who drives the hero. Called once, before the first step.</summary>
-    public void Drive(CommandSource commands)
+    public void SetCommandSource(CommandSource commands)
     {
         if (_commands != null) throw new InvalidOperationException("the simulation already has a command source");
         _commands = commands;
@@ -54,6 +54,7 @@ internal sealed class Simulation
     /// <summary>A new world stepped to the tick (tune mode). The animation is cleared first, so the rebuild's events are what it holds.</summary>
     public void RebuildTo(int tick)
     {
+        _ = Commands; // before anything is replaced, so that a missing source changes nothing
         _animation.Reset();
         Session.Rebuild(tick, Submit);
     }

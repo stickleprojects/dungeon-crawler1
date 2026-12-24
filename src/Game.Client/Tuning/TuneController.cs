@@ -59,8 +59,8 @@ public sealed class TuneController
     int _shotCount;
 
     /// <param name="parameters">The values being tuned, in the order the overlay lists them.</param>
-    /// <param name="valuesLine">The one-line text of all values, for the log and the P key (the shell passes <c>Tune.Line</c>).</param>
-    /// <param name="startTick">The tick the world starts at (--tune-tick); the shell rebuilds to it when it is above 0, and below 0 counts as 0.</param>
+    /// <param name="valuesLine">The one-line text of all values, for the log and the P key (the game passes <c>Tune.Line</c>).</param>
+    /// <param name="startTick">The tick the world starts at (--tune-tick); the game rebuilds to it when it is above 0, and below 0 counts as 0.</param>
     public TuneController(IReadOnlyList<TuneParam> parameters, Func<string> valuesLine, int startTick, IFileSystem fileSystem, TimeProvider time, TextWriter log)
     {
         if (parameters.Count == 0) throw new ArgumentException("tune mode needs at least one value to tune", nameof(parameters));

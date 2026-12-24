@@ -77,7 +77,7 @@ public class SimulationTests
         };
     }
 
-    void Drive() => _simulation.Drive(_commands);
+    void Drive() => _simulation.SetCommandSource(_commands);
 
     // Breaks if the tick runs before the input is in, or the input is never asked for: a press would act a tick late or not at all.
     [Fact]
@@ -189,6 +189,16 @@ public class SimulationTests
     {
         Assert.Throws<InvalidOperationException>(_simulation.Restart);
         Assert.Single(_worlds);
+        Assert.Empty(_calls);
+    }
+
+    // Breaks if a rebuild replaces the world and only then finds that nothing can drive it.
+    [Fact]
+    public void ARebuildBeforeACommandSourceIsNamedThrowsAndKeepsTheWorld()
+    {
+        Assert.Throws<InvalidOperationException>(() => _simulation.RebuildTo(1));
+        Assert.Single(_worlds);
+        Assert.Empty(_calls);
     }
 
     // Breaks if a second source silently takes over from the first.

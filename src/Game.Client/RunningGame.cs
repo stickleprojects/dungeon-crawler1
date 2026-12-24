@@ -55,8 +55,6 @@ internal sealed class RunningGame : IDisposable
 
     public void Update(GameTime gameTime, bool isActive) => _mode.Update(gameTime, isActive);
 
-    // ---------------- projection ----------------
-
     /// <summary>Where an entity is drawn: between its previous and current tick position in the smooth modes, else its tick position.</summary>
     Vec3 RenderPos(Entity entity)
     {

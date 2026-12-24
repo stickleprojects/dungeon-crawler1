@@ -54,6 +54,8 @@ sealed class AnyInput
     public static string Text(float value) => value.ToString("R", CultureInfo.InvariantCulture);
 
     /// <summary>A valid, non-negative script tick.</summary>
+    public int AnyEntityId() => _random.Next(MaxAnyTick);
+
     public int AnyTick() => _random.Next(MaxAnyTick);
 
     /// <summary>A seed for a world; any value gives a valid world.</summary>

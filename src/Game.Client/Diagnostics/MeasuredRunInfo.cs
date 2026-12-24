@@ -3,7 +3,7 @@ using Game.Core;
 
 namespace Game.Client.Diagnostics;
 
-/// <summary>What a measured run prints about itself and how long it runs, read once by the shell: a stress run, or a normal live run with logging on.</summary>
+/// <summary>What a measured run prints about itself and how long it runs, read once when the game is built: a stress run, or a normal live run with logging on.</summary>
 /// <param name="Spec">Lights and enemies.</param>
 /// <param name="WarmupSeconds">Seconds before the first measured frame.</param>
 /// <param name="MeasuredSeconds">Seconds measured, after the warm-up, before the summary line.</param>

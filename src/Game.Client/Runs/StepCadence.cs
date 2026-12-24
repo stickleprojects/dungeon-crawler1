@@ -71,7 +71,7 @@ public sealed class StepCadence
     /// <summary>A tune frame: the world only moves when the user asks, so there is nothing to interpolate.</summary>
     public void Tune() => Alpha = 0;
 
-    /// <summary>The shell calls this from <c>Draw</c>: the next screenshot or trace update may step.</summary>
+    /// <summary><c>RunningGame.Draw</c> calls this: the next screenshot or trace update may step.</summary>
     public void FrameDrawn() => _drawn = true;
 
     /// <summary>A restart: the time owed to the old world is dropped. Inside a live step the loop then subtracts a tick, so the accumulator goes negative (a known quirk, kept).</summary>
