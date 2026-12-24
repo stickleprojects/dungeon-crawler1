@@ -7,8 +7,8 @@ namespace Game.Client.Rendering;
 
 /// <summary>
 /// One frame's shadow casters, in the fixed-length arrays the light shader takes. Every slot is safe to evaluate: the compiled
-/// loops read past the casters in use (ROADMAP), and a zero radius there divided by zero, which drew walls and chest near black
-/// on the Android emulator.
+/// loops read past the casters in use, and with a zero radius there (a divide by zero) the Android emulator drew walls and chest
+/// near black (ROADMAP).
 /// </summary>
 public sealed class CasterSlots
 {

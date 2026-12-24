@@ -24,6 +24,7 @@ float2 Origin;           // screen pixel of scene (0,0,0)
 float3 LightPos[LIGHTS]; // scene space
 float3 LightCol[LIGHTS];
 float LightCount;
+// Every slot of CharPos and CharRadius is evaluated: unused ones need a non-zero radius and no visible effect (CasterSlots).
 float3 CharPos[CHARS];   // ellipsoid centres, scene space
 float CharCount;
 float3 CharRadius[CHARS]; // per-caster ellipsoid radii

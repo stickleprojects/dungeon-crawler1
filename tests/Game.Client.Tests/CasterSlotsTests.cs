@@ -12,6 +12,8 @@ namespace Game.Client.Tests;
 public class CasterSlotsTests
 {
     const int MaxAnyMapUnit = 40;
+    // How far the contact shadow in Lit.fx reaches in z, in radii: it ignores height, so z alone must keep it off the map.
+    const float ContactShadowReachInRadii = 1.1f;
 
     readonly AnyInput _any;
     readonly CasterSlots _slots = new();
@@ -56,8 +58,9 @@ public class CasterSlotsTests
 
         Assert.All(Enumerable.Range(used, ShadowCasters.Max - used), i =>
         {
-            var top = _slots.Positions[i] + _slots.Radii[i];
-            Assert.True(top.Y < 0 && top.Z < 0, $"slot {i} reaches {top}");
+            float top = _slots.Positions[i].Y + _slots.Radii[i].Y;
+            float contactReach = _slots.Positions[i].Z + _slots.Radii[i].Z * ContactShadowReachInRadii;
+            Assert.True(top < 0 && contactReach < 0, $"slot {i} reaches height {top}, floor z {contactReach}");
         });
     }
 
