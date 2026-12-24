@@ -1,0 +1,35 @@
+using System;
+using Microsoft.Xna.Framework;
+
+namespace Game.Client;
+
+/// <summary>
+/// One kind of run (live, screenshot, jitter trace, tune), chosen once before the game is created by <see cref="RunModeFactory"/>.
+/// It says how the game is set up, how the world advances and what happens once a frame is on screen. A mode serves one game.
+/// </summary>
+public abstract class RunMode
+{
+    // Clamp of the measured frame time: a stall must not teleport the camera.
+    const float MinFrameSeconds = 1f / 240f;
+    const float MaxFrameSeconds = 0.1f;
+
+    /// <summary>The fixed command list drives the world, on the screenshot map; otherwise a pointer does, on the live map.</summary>
+    public abstract bool UsesFixedScene { get; }
+
+    /// <summary>The run has no user in front of it: it steps once per frame, takes no touches, and logs its events and commands.</summary>
+    public virtual bool Offscreen => false;
+
+    /// <summary>Frame timings are recorded and printed.</summary>
+    public virtual bool RecordsFrames => false;
+
+    /// <summary>Called once, when everything a mode works on exists and before the first update.</summary>
+    internal abstract void Start(RunParts parts);
+
+    internal abstract void Update(GameTime gameTime, bool isActive);
+
+    /// <summary>The frame time the camera moves by.</summary>
+    internal virtual float FrameSeconds(GameTime gameTime) => Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
+
+    /// <summary>Called once per drawn frame, after the picture is on the back buffer.</summary>
+    internal virtual void AfterPresent() { }
+}

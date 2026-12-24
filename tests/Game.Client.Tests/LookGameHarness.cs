@@ -35,7 +35,7 @@ sealed class LookGameHarness : IDisposable
     /// </summary>
     public void RunToEnd(string? shotPrefix, bool debugPasses = false)
     {
-        using var game = new LookGame(DisplayFor(shotPrefix), CameraFor(shotPrefix), ScreenshotSettingsFactory.FromOptions(shotPrefix, debugPasses), FileSystem);
+        using var game = new LookGame(DisplayFor(shotPrefix), CameraFor(shotPrefix), ModeFor(shotPrefix, debugPasses), FileSystem);
         for (int frame = 0; !game.IsFinished; frame++)
         {
             if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
@@ -46,13 +46,15 @@ sealed class LookGameHarness : IDisposable
     /// <summary>Live or tune run: draws a fixed number of frames, then stops.</summary>
     public void RunFrames(int frames, string? shotPrefix = null)
     {
-        using var game = new LookGame(DisplayFor(shotPrefix), CameraFor(shotPrefix), ScreenshotSettingsFactory.FromOptions(shotPrefix, debugPasses: false), FileSystem);
+        using var game = new LookGame(DisplayFor(shotPrefix), CameraFor(shotPrefix), ModeFor(shotPrefix, debugPasses: false), FileSystem);
         game.RunOneFrame();
         for (int frame = 1; frame < frames; frame++) game.RunOneFrame();
     }
 
     /// <summary>The display the desktop launcher would choose from the current <see cref="Options"/>.</summary>
     static DisplaySettings DisplayFor(string? shotPrefix) => DisplaySettingsFactory.Create(Options.InternalHeight, shotPrefix != null, Options.WindowSize);
+
+    static RunMode ModeFor(string? shotPrefix, bool debugPasses) => RunModeFactory.FromOptions(ScreenshotSettingsFactory.FromOptions(shotPrefix, debugPasses));
 
     static CameraSettings CameraFor(string? shotPrefix) => CameraSettingsFactory.FromOptions(shotPrefix != null);
 

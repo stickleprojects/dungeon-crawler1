@@ -37,3 +37,4 @@ Earlier decisions: `docs/archive/DECISIONS-to-2026-12-23.md`.
 - 2026-12-24: the camera classes are in `Game.Client.Cameras` (folder `src/Game.Client/Cameras`); plural, so the namespace does not clash with the `Camera` class (Kieron asked for a namespace).
 - 2026-12-24: the launchers pass `LookGame` a `CameraSettings` (built by `CameraSettingsFactory` from `Options`); `CameraFactory` builds the camera from it (Kieron).
 - 2026-12-24: saving screenshots is `ScreenshotCapture`'s job; the launchers pass `LookGame` a `ScreenshotSettings` (or none) instead of a prefix and a debug flag (Kieron).
+- 2026-12-24: each kind of run (live, screenshot, trace, tune) is a `RunMode`, chosen by `RunModeFactory` and passed to `LookGame`; `--jitter-trace` without `--screenshot` is rejected there (Kieron).

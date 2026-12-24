@@ -13,20 +13,13 @@ using static Game.Client.SceneMetrics;
 namespace Game.Client;
 
 /// <summary>
-/// The shell of the game: it builds the classes that own the state (world session, play controller, draw list, painters, tune session,
-/// frame recorder), runs the MonoGame loop and dispatches by mode (live, screenshot, jitter trace, tune). Drawing is <see cref="FramePainter"/>
-/// and <see cref="OverlayPainter"/>; it holds no game rules.
+/// The shell of the game: it builds the classes that own the state (world session, play controller, draw list, painters,
+/// frame recorder) and runs the MonoGame loop; what differs between kinds of run is its <see cref="RunMode"/>. Drawing is
+/// <see cref="FramePainter"/> and <see cref="OverlayPainter"/>; it holds no game rules.
 /// </summary>
 public sealed class LookGame : Microsoft.Xna.Framework.Game
 {
     // ---------------- constants ----------------
-
-    // Seconds per frame when no real frame time applies: the first frame, and the jitter trace (a fixed 60 Hz display).
-    const float DefaultFrameSeconds = 1f / 60f;
-    const float MinFrameSeconds = 1f / 240f; // clamp of the measured frame time: a stall must not teleport the camera
-    const float MaxFrameSeconds = 0.1f;
-
-    const int LiveLogFrameInterval = 60; // live frames between ACTIVE log lines: about one a second at 60 Hz
 
     /// <summary>True once the run has ended itself (last shot taken, trace finished, tune exit). A test that drives frames by hand stops on it; <c>Run()</c> stops on its own.</summary>
     public bool IsFinished { get; private set; }
@@ -38,10 +31,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     }
 
     readonly DisplaySettings _display;
-    readonly ScreenshotSettings? _screenshots;
-    ScreenshotCapture? _capture; // made in LoadContent, in screenshot runs only
-    bool IsScreenshotRun => _screenshots != null;
-    JitterTraceRecorder? _jitterTrace; // made in LoadContent, in trace runs only
+    readonly RunMode _mode;
     SpriteBatch _spriteBatch = null!;
     Sheets _sheets = null!;
     // Smooth (live play and the jitter trace): interpolated entity positions, a following camera and the torch flicker applied
@@ -78,19 +68,16 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     Torch[] ActiveTorches => Options.StressMode ? _noTorches : _torches;
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
     readonly Tune _tune = new();
-    TuneSession _tuneSession = null!; // made in LoadContent, in tune mode only
-    KeyboardState _keyboard;
-    KeyboardState _keyboardPrev;
 
-    public LookGame(DisplaySettings display, CameraSettings camera, ScreenshotSettings? screenshots = null, IFileSystem? fileSystem = null)
+    public LookGame(DisplaySettings display, CameraSettings camera, RunMode mode, IFileSystem? fileSystem = null)
     {
         _display = display;
         _fileSystem = fileSystem ?? new FileSystem();
-        _screenshots = screenshots;
+        _mode = mode;
         _smooth = camera.Smooth;
         _cam = CameraFactory.Create(camera);
         _cadence = new StepCadence(_time);
-        _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
+        _mapFileName = Options.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
         _loadedMap = Rooms.Load(_mapFileName);
         _torches = TorchesOf(_loadedMap);
         // The manager registers itself with the game; nothing else needs to read it.
@@ -100,32 +87,29 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             PreferredBackBufferHeight = display.WindowHeightPx,
         };
         IsMouseVisible = true; // desktop: draw the pointer (Android ignores it)
-        IsFixedTimeStep = !IsScreenshotRun;
+        IsFixedTimeStep = !mode.Offscreen;
         Content.RootDirectory = "Content";
     }
 
     protected override void LoadContent()
     {
-        RejectJitterTraceWithoutTorches();
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _sheets = new Sheets(Content);
         _cam.Ppu = _sheets.Ppu;
-        _session = new WorldSession(NewWorld, _smooth, HandleWorldEvent, IsScreenshotRun ? Console.Out : null);
-        _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: !IsScreenshotRun && !Options.TuneMode, logFrames: Options.LogCommands, showFps: Options.ShowFps,
+        _session = new WorldSession(NewWorld, _smooth, HandleWorldEvent, _mode.Offscreen ? Console.Out : null);
+        _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: _mode.RecordsFrames, logFrames: Options.LogCommands, showFps: Options.ShowFps,
             logCamera: Options.CamLog, StressRun(), _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray());
         _anim = new Anim(_sheets);
         _drawList = new DrawListBuilder<Sheet>(new SheetSprites(_sheets, () => _anim), Anim.DirIndex, _cam, _session, ActiveTorches, Options.TorchDirOffset);
-        if (Options.TuneMode) IsFixedTimeStep = true;
 
         _painter = new FramePainter(GraphicsDevice, Content, _spriteBatch, _cam, _session, _tune, ActiveTorches, _fileSystem, _display.InternalHeightPx, _smooth,
             Options.Stress, Options.StressLoad, Options.LoadAdditive, Options.NoFlicker);
         _hud = new Hud(_spriteBatch, _painter.Pixel);
         _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _cam, _session, () => Options.SafeTop, Options.Density);
         InitPlay();
-        if (_screenshots != null) _capture = new ScreenshotCapture(_screenshots, _painter, _session, DrawShotHud);
-        if (Options.JitterTrace != null && !Options.TuneMode) _jitterTrace = new JitterTraceRecorder(_fileSystem, Options.JitterTrace, _painter, _session, _cam, _cadence, _torches[0], _display.InternalHeightPx);
         _tune.Set(TuneStartSettings.Load(_fileSystem, Options.TuneSet, Options.TuneValues, _tune.Names));
-        if (Options.TuneMode) _tuneSession = new TuneSession(_tune, Options.TuneStartTick, Options.TuneAutoShot, _fileSystem, _time, _cadence, _painter, _overlays, SetTick);
+        _mode.Start(new RunParts(GraphicsDevice, _painter, _overlays, _session, _cam, _cadence, _tune, _fileSystem, _time, _torches, _mapFileName, _display.InternalHeightPx,
+            StepWorld, SetTick, RestartPlay, PollPointer, () => _play.CancelPointer(), DrawShotHud, FinishRun));
     }
 
     void DrawShotHud(int width, int height)
@@ -137,28 +121,17 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         ? new StressRunInfo(Options.Stress.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, _display.InternalHeightPx, StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room))
         : null;
 
-    /// <summary>
-    /// The jitter trace measures the first torch's pool, so it needs one. Checked here, before the trace file is created, under the same
-    /// condition as Draw uses to run the trace (it does not run in tune mode, where --jitter-trace stays ignored).
-    /// </summary>
-    void RejectJitterTraceWithoutTorches()
-    {
-        bool traceWillRun = Options.JitterTrace != null && !Options.TuneMode;
-        if (traceWillRun && _torches.Length == 0) throw new InputFormatException(Options.JitterTraceOption, $"map '{_mapFileName}' has no torch for the trace to measure");
-    }
-
     // ---------------- simulation ----------------
 
-    bool UseFixedScene => Options.TuneMode || (IsScreenshotRun && Options.PlayScript == null);
-    bool Playing => !UseFixedScene;
+    bool Playing => !_mode.UsesFixedScene;
     readonly StressBot _stressBot = new();
 
     void InitPlay()
     {
-        if (!IsScreenshotRun) TouchPanel.EnableMouseTouchPoint = true;
+        if (!_mode.Offscreen) TouchPanel.EnableMouseTouchPoint = true;
         IReadOnlyList<ScriptStep> script = Options.PlayScript != null ? PlayScriptParser.Parse(Options.PlayScript) : Array.Empty<ScriptStep>();
         _play = new PlayController(_session, _cam, ViewSize, Options.Density, () => Options.SafeBottom, () => _cadence.Alpha, script, RestartPlay, Console.Out,
-            logPointer: Options.LogCommands, logCommands: IsScreenshotRun || Options.LogCommands);
+            logPointer: Options.LogCommands, logCommands: _mode.Offscreen || Options.LogCommands);
     }
 
     void RestartPlay()
@@ -171,14 +144,15 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     (int Width, int Height) ViewSize()
     {
-        if (IsScreenshotRun) return (_painter.InternalWidth * _painter.Scale, _display.InternalHeightPx * _painter.Scale);
+        if (_mode.Offscreen) return (_painter.InternalWidth * _painter.Scale, _display.InternalHeightPx * _painter.Scale);
         var presentation = GraphicsDevice.PresentationParameters;
         return (presentation.BackBufferWidth, presentation.BackBufferHeight);
     }
 
-    /// <summary>Live: hand this frame's touches and the mouse to the play controller.</summary>
+    /// <summary>Live: hand this frame's touches and the mouse to the play controller, unless the stress bot drives.</summary>
     void PollPointer()
     {
+        if (Options.StressMode) return;
         _touches.Clear();
         foreach (var touch in TouchPanel.GetState()) _touches.Add(new PointerState(touch.Id, PhaseOf(touch.State), (int)touch.Position.X, (int)touch.Position.Y));
         var mouse = Mouse.GetState();
@@ -200,8 +174,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _session.Rebuild(tick, SubmitCommandsForThisTick);
     }
 
-    bool WasPressed(Keys key) => _keyboard.IsKeyDown(key) && _keyboardPrev.IsKeyUp(key);
-
     void StepWorld()
     {
         _session.Step(SubmitCommandsForThisTick);
@@ -209,7 +181,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     void SubmitCommandsForThisTick()
     {
-        if (!UseFixedScene)
+        if (Playing)
         {
             SubmitPlayCommands();
             return;
@@ -235,48 +207,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     protected override void Update(GameTime gameTime)
     {
-        if (Options.TuneMode)
-        {
-            if (_tuneSession.Update(IsActive, gameTime.ElapsedGameTime.TotalSeconds)) FinishRun();
-        }
-        else if (IsScreenshotRun) UpdateScreenshot();
-        else UpdateLive(gameTime);
+        _mode.Update(gameTime, IsActive);
         base.Update(gameTime);
-    }
-
-    void UpdateScreenshot()
-    {
-        // The trace shows two display frames per tick, like a 60 Hz window on a 30 Hz Core.
-        if (Options.JitterTrace != null) _cadence.Trace(StepWorld);
-        else _cadence.Screenshot(StepWorld);
-    }
-
-    // Frames updated in live mode with logging on; the ACTIVE line prints on every 60th.
-    int _liveLogFrames;
-
-    void LogActiveOncePerInterval()
-    {
-        bool isDue = _liveLogFrames % LiveLogFrameInterval == 0;
-        _liveLogFrames++;
-        if (isDue) Console.WriteLine($"ACTIVE {IsActive} touches {TouchPanel.GetState().Count} mouse {Mouse.GetState().LeftButton}");
-    }
-
-    void UpdateLive(GameTime gameTime)
-    {
-        // Pause the demo while the window is not in focus (it also stops burning CPU on a shared laptop).
-        if (Options.LogCommands) LogActiveOncePerInterval();
-        if (!IsActive)
-        {
-            if (Playing) _play.CancelPointer();
-            _cadence.HoldAlpha();
-            return;
-        }
-        // R restarts the demo from tick 0 (live demo only): a fresh World from the same setup.
-        _keyboardPrev = _keyboard;
-        _keyboard = Keyboard.GetState();
-        if (WasPressed(Keys.R)) RestartPlay();
-        if (Playing && !Options.StressMode) PollPointer();
-        _cadence.Live(gameTime.ElapsedGameTime.TotalSeconds, StepWorld);
     }
 
     // ---------------- projection ----------------
@@ -292,7 +224,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _painter.EnsureTargetsFit();
         _cadence.FrameDrawn();
         long drawStart = _time.GetTimestamp();
-        float frameSeconds = Options.JitterTrace != null ? DefaultFrameSeconds : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
+        float frameSeconds = _mode.FrameSeconds(gameTime);
         float fractionalTick = _session.World.TickCount + _cadence.Alpha;
         _cam.Follow(_session.World.Hero, _session.World.Entities, RenderPos, frameSeconds);
         _recorder.RecordFrame(drawStart, _cadence.Alpha, _painter.Scale, _painter.ShadowCasterCount, _cadence.TakeStepMs);
@@ -300,20 +232,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         DrawLitScene(fractionalTick);
         PresentToBackBuffer();
         _recorder.DrawFinished(ElapsedMs(drawStart, _time.GetTimestamp()));
-        if (Options.TuneMode)
-        {
-            if (_tuneSession.DrawFrame()) FinishRun();
-            base.Draw(gameTime);
-            return;
-        }
-        if (_jitterTrace != null)
-        {
-            if (_jitterTrace.RecordFrame()) FinishRun();
-            GraphicsDevice.SetRenderTarget(null);
-            base.Draw(gameTime);
-            return;
-        }
-        if (_capture?.SaveIfDue() == true) FinishRun();
+        _mode.AfterPresent();
         base.Draw(gameTime);
     }
 
