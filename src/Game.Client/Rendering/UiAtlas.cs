@@ -62,5 +62,7 @@ public sealed class UiAtlas : IDisposable
     public void Icon(SpriteBatch spriteBatch, UiIcon icon, IconLayer layer, Rectangle destination, Color colour) =>
         spriteBatch.Draw(_texture, destination, _icons[(icon, layer)], colour);
 
+    public bool IsDisposed => _texture.IsDisposed;
+
     public void Dispose() => _texture.Dispose();
 }

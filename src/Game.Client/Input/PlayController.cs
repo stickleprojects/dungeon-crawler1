@@ -67,7 +67,7 @@ public sealed class PlayController
     /// <param name="safeBottom">The bottom inset in px, read on every call: it changes with focus.</param>
     /// <param name="alpha">The interpolation alpha of the frame being stepped or drawn, for where a script target is on screen.</param>
     /// <param name="script">The play script; empty for none.</param>
-    /// <param name="restart">The shell's restart: new session world, new anim, accumulator reset, then <see cref="ResetAfterRestart"/>.</param>
+    /// <param name="restart">The simulation's restart: new session world, cleared anim, accumulator reset, then <see cref="ResetAfterRestart"/>.</param>
     /// <param name="log">Where the PTR, SCRIPT and CMD lines go.</param>
     /// <param name="logPointer">Write a PTR line for each pointer phase except Move.</param>
     /// <param name="logCommands">Write a CMD line for each command submitted.</param>
@@ -150,7 +150,7 @@ public sealed class PlayController
         if (worldEvent.Kind == EventKind.EntityDied && worldEvent.EntityId == _session.World.Hero.Id) _heroDeadTick = _session.World.TickCount;
     }
 
-    /// <summary>Called by the shell's restart, after the session has a new world: forget the old input, death, banner, mark and touch.</summary>
+    /// <summary>Called by the simulation's restart, after the session has a new world: forget the old input, death, banner, mark and touch.</summary>
     public void ResetAfterRestart()
     {
         _input = new PlayInput(ButtonAt, Pick);

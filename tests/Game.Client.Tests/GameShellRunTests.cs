@@ -32,6 +32,14 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         harness.RunFrames(GameShellHarness.LiveFrames);
     }
 
+    // Breaks if the running game stops releasing the atlas it made, which then lives until the device goes.
+    [Fact]
+    public void Disposing_the_running_game_releases_its_atlas()
+    {
+        using var harness = new GameShellHarness(display);
+        Assert.Equal((false, true), harness.AtlasReleasedAroundDisposeAfterOneFrame());
+    }
+
     [Fact]
     public void The_shell_asks_for_no_depth_buffer()
     {

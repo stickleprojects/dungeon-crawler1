@@ -54,6 +54,16 @@ sealed class GameShellHarness : IDisposable
         for (int frame = 1; frame < frames; frame++) game.RunOneFrame();
     }
 
+    /// <summary>A live run of one frame, then whether the running game had released its atlas before and after it was disposed on its own, the device still alive.</summary>
+    public (bool Before, bool After) AtlasReleasedAroundDisposeAfterOneFrame()
+    {
+        using var game = NewGame(shotPrefix: null);
+        game.RunOneFrame();
+        bool before = game.Running.IsAtlasReleased;
+        game.Running.Dispose();
+        return (before, game.Running.IsAtlasReleased);
+    }
+
     /// <summary>A live run of one frame, then the presentation parameters the device was made with.</summary>
     public PresentationParameters PresentationAfterOneFrame()
     {

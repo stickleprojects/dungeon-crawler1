@@ -53,6 +53,9 @@ sealed class AnyInput
 
     public static string Text(float value) => value.ToString("R", CultureInfo.InvariantCulture);
 
+    /// <summary>A valid, non-negative entity id.</summary>
+    public int AnyEntityId() => _random.Next(MaxAnyTick);
+
     /// <summary>A valid, non-negative script tick.</summary>
     public int AnyTick() => _random.Next(MaxAnyTick);
 

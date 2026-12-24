@@ -7,7 +7,7 @@ using System.Linq;
 
 namespace Game.Client.Tuning;
 
-/// <summary>What the shell must do after one tune frame: leave, or rebuild the world at each tick in turn (the F key then the T key in one frame give both).</summary>
+/// <summary>What the caller must do after one tune frame: leave, or rebuild the world at each tick in turn (the F key then the T key in one frame give both).</summary>
 public readonly record struct TuneUpdate(bool Exit, IReadOnlyList<int> RebuildTicks);
 
 /// <summary>One row of the tune overlay: the text and whether it is the selected one.</summary>
@@ -18,7 +18,7 @@ public sealed record TuneOverlay(IReadOnlyList<string> HelpLines, IReadOnlyList<
 
 /// <summary>
 /// Keyboard control of the look values in tune mode: which value is selected, changing it with key repeat, reset, the log line,
-/// the shot request and the tick presets. It decides; the shell draws and rebuilds the world.
+/// the shot request and the tick presets. It decides; the caller draws and rebuilds the world.
 /// </summary>
 public sealed class TuneController
 {
@@ -59,8 +59,8 @@ public sealed class TuneController
     int _shotCount;
 
     /// <param name="parameters">The values being tuned, in the order the overlay lists them.</param>
-    /// <param name="valuesLine">The one-line text of all values, for the log and the P key (the shell passes <c>Tune.Line</c>).</param>
-    /// <param name="startTick">The tick the world starts at (--tune-tick); the shell rebuilds to it when it is above 0, and below 0 counts as 0.</param>
+    /// <param name="valuesLine">The one-line text of all values, for the log and the P key (the game passes <c>Tune.Line</c>).</param>
+    /// <param name="startTick">The tick the world starts at (--tune-tick); the game rebuilds to it when it is above 0, and below 0 counts as 0.</param>
     public TuneController(IReadOnlyList<TuneParam> parameters, Func<string> valuesLine, int startTick, IFileSystem fileSystem, TimeProvider time, TextWriter log)
     {
         if (parameters.Count == 0) throw new ArgumentException("tune mode needs at least one value to tune", nameof(parameters));

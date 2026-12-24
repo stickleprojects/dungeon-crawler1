@@ -7,7 +7,7 @@ using Game.Client.Cameras;
 namespace Game.Client.Rendering;
 
 /// <summary>Chooses the sprite frame for each entity from Core state and events. Time is in ticks, so screenshots are deterministic.</summary>
-public sealed class Anim
+public sealed class Anim : IAnimationState
 {
     // Animation names: the keys of the sprite JSON files written by the exporter (tools/sprites). A name missing there fails at load or at the first frame.
     const string AttackAnimation = "attack";
@@ -35,6 +35,12 @@ public sealed class Anim
     public Anim(Sheets sheets)
     {
         _sheets = sheets;
+    }
+
+    public void Reset()
+    {
+        _lastAction.Clear();
+        _diedAtTick.Clear();
     }
 
     public void OnEvent(WorldEvent e)

@@ -1,4 +1,3 @@
-using System;
 using Game.Core;
 using Microsoft.Xna.Framework;
 
@@ -11,10 +10,9 @@ namespace Game.Client.Rendering;
 sealed class SheetSprites : ISpriteSource<Sheet>
 {
     readonly Sheets _sheets;
-    readonly Func<Anim> _anim;
+    readonly Anim _anim;
 
-    /// <param name="anim">The current anim: the shell replaces it on a restart, so it is read on every call.</param>
-    public SheetSprites(Sheets sheets, Func<Anim> anim)
+    public SheetSprites(Sheets sheets, Anim anim)
     {
         _sheets = sheets;
         _anim = anim;
@@ -48,7 +46,7 @@ sealed class SheetSprites : ISpriteSource<Sheet>
 
     public SpriteFrame<Sheet> Character(Entity entity, float fractionalTick)
     {
-        var (sheet, sourceRect) = _anim().Frame(entity, fractionalTick);
+        var (sheet, sourceRect) = _anim.Frame(entity, fractionalTick);
         return FrameOf(sheet, sourceRect);
     }
 
