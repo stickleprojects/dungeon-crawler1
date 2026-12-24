@@ -104,7 +104,7 @@ Split `FramePainter` (about 640 lines) as items touch it: `ScenePasses` (F3, F4,
 
 - `IsFinished` and `FinishRun` sit under the "constants" header in `GameShell`; the "projection" and "stress" headers no longer fit.
 - The shell does not dispose its `SpriteBatch`, textures (the HUD atlas included) or render targets (effect not verified).
-- About 0.9 to 1.0 KB a frame is still allocated: trace before changing (`ROADMAP.md`).
+- Still allocated: 135 bytes a frame in the stress run (8/30), 80 (1/0) and 216 in the scripted walk (desktop, after the index loops in `DrawPass`). Trace before changing (`ROADMAP.md`).
 - Lights above 8 are dropped silently: warn once, or raise the shader limit (changes output).
 
 ## Not planned
