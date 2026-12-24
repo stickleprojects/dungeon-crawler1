@@ -5,7 +5,7 @@ This pulls together what is left from the two reviews and the related notes. The
 - [GameShell review](report-2026-12-24-gameshell-review.md) (fixes numbered **G1 to G5** here)
 - [FramePainter performance review](report-2026-12-24-framepainter-perf.md) (items numbered **F1 to F7** here)
 
-The order below is proposed, not agreed. Units: 1 world unit = one floor tile.
+Kieron has said to proceed in the order below (24 Dec). Units: 1 world unit = one floor tile.
 
 ## Where we are
 
@@ -17,7 +17,7 @@ The order below is proposed, not agreed. Units: 1 world unit = one floor tile.
 | FramePainter step 0 (measurements) | PR 1: desktop done ([report](report-2026-12-24-measurement-baseline.md)), phone runs still to do |
 | F1 to F7 | Not started |
 
-Not run for it: Android build, real-GPU or phone timing, a small live window.
+Not run for PR #24 itself: Android build, real-GPU or phone timing, a small live window. PR 1 has since run the Android build (virtual phone), real-GPU desktop timing and a small live window. Phone timing is still not run.
 
 ## Decisions needed from you
 
