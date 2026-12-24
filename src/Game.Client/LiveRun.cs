@@ -28,15 +28,15 @@ public sealed class LiveRun(bool logActive) : RunMode
         if (logActive) LogActiveOncePerInterval(isActive);
         if (!isActive)
         {
-            _parts.CancelPointer();
+            _parts.Commands.CancelPointer();
             _parts.Cadence.HoldAlpha();
             return;
         }
         // R restarts the demo from tick 0: a fresh World from the same setup.
         _keyboardPrev = _keyboard;
         _keyboard = Keyboard.GetState();
-        if (_keyboard.IsKeyDown(Keys.R) && _keyboardPrev.IsKeyUp(Keys.R)) _parts.RestartPlay();
-        _parts.PollPointer();
+        if (_keyboard.IsKeyDown(Keys.R) && _keyboardPrev.IsKeyUp(Keys.R)) _parts.Restart();
+        _parts.Commands.PollPointer();
         _parts.Cadence.Live(gameTime.ElapsedGameTime.TotalSeconds, _parts.StepWorld);
     }
 

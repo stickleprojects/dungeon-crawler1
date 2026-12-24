@@ -2,11 +2,11 @@ namespace Game.Client.Cameras;
 
 public static class CameraFactory
 {
-    public static Camera Create(CameraSettings settings)
+    public static Camera Create(CameraSettings cameraSettings)
     {
-        ICameraFollow follow = settings.Smooth
-            ? new SmoothFollow(settings.EnemyBias, settings.EaseSeconds, settings.FocusOverride)
-            : new MidpointFollow(settings.FocusOverride);
-        return new Camera(follow, settings.Smooth && settings.Subpixel);
+        ICameraFollow follow = cameraSettings.Smooth
+            ? new SmoothFollow(cameraSettings.EnemyBias, cameraSettings.EaseSeconds, cameraSettings.FocusOverride)
+            : new MidpointFollow(cameraSettings.FocusOverride);
+        return new Camera(follow, cameraSettings.Smooth && cameraSettings.Subpixel);
     }
 }

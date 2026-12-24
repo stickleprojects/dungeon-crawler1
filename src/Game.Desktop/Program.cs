@@ -15,8 +15,8 @@
 //   --map <file>            the Tiled map to play on (a .tmj in assets/tiled; default: the screenshot map for screenshots and --tune, the live map otherwise)
 //   --load N / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe); measured seconds (60); warm-up seconds (5)
 var run = Game.Client.CommandLine.Parse(args);
-var display = Game.Client.DisplaySettingsFactory.Create(Game.Client.Options.InternalHeight, run.ShotPrefix != null, Game.Client.Options.WindowSize);
-var camera = Game.Client.CameraSettingsFactory.FromOptions(run.ShotPrefix != null);
+var displaySettings = Game.Client.DisplaySettingsFactory.Create(Game.Client.Options.InternalHeight, run.ShotPrefix != null, Game.Client.Options.WindowSize);
+var cameraSettings = Game.Client.CameraSettingsFactory.FromOptions(run.ShotPrefix != null);
 var mode = Game.Client.RunModeFactory.FromOptions(Game.Client.ScreenshotSettingsFactory.FromOptions(run.ShotPrefix, run.DebugPasses));
-using var game = new Game.Client.LookGame(display, camera, mode);
+using var game = new Game.Client.LookGame(displaySettings, cameraSettings, mode);
 game.Run();

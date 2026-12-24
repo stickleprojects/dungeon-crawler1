@@ -1,0 +1,22 @@
+using System;
+using System.Collections.Generic;
+using Game.Client.Cameras;
+
+namespace Game.Client;
+
+/// <summary>Builds the <see cref="CommandSource"/> a run needs, reading the pointer and stress parts of <see cref="Options"/>.</summary>
+internal static class CommandSourceFactory
+{
+    /// <param name="viewSize">The physical view, read on every call.</param>
+    /// <param name="alpha">The interpolation alpha of the frame being stepped or drawn.</param>
+    /// <param name="restart">The shell's restart.</param>
+    public static CommandSource Create(RunMode mode, WorldSession session, Camera camera, Hud hud, OverlayPainter overlays,
+        Func<(int Width, int Height)> viewSize, Func<float> alpha, Action restart)
+    {
+        if (mode.UsesFixedScene) return new FixedSceneCommands(session);
+        IReadOnlyList<ScriptStep> script = Options.PlayScript != null ? PlayScriptParser.Parse(Options.PlayScript) : Array.Empty<ScriptStep>();
+        var play = new PlayController(session, camera, viewSize, Options.Density, () => Options.SafeBottom, alpha, script, restart, Console.Out,
+            logPointer: Options.LogCommands, logCommands: mode.Offscreen || Options.LogCommands);
+        return Options.StressMode ? new StressBotCommands(play, session, hud, overlays) : new PlayerCommands(play, session, hud, overlays);
+    }
+}

@@ -34,8 +34,8 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
             realW = real.WidthPixels; realH = real.HeightPixels;
         }
         IntentOptions.ApplyScreenSize(realW, realH);
-        var display = DisplaySettingsFactory.Create(Options.InternalHeight, isScreenshot: false, Options.WindowSize);
-        var game = new LookGame(display, CameraSettingsFactory.FromOptions(isScreenshot: false), RunModeFactory.FromOptions(screenshots: null));
+        var displaySettings = DisplaySettingsFactory.Create(Options.InternalHeight, isScreenshot: false, Options.WindowSize);
+        var game = new LookGame(displaySettings, CameraSettingsFactory.FromOptions(isScreenshot: false), RunModeFactory.FromOptions(screenshotSettings: null));
         SetContentView((View)game.Services.GetService(typeof(View))!);
         game.Run();
     }
