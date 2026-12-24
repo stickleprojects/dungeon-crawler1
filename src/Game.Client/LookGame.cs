@@ -1,13 +1,18 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.IO.Abstractions;
+using System.Linq;
+using Game.Client.Diagnostics;
+using Game.Client.Input;
+using Game.Client.Maps;
+using Game.Client.Rendering;
+using Game.Client.Tuning;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
-using static Game.Client.SceneMetrics;
+using static Game.Client.Rendering.SceneMetrics;
 
 namespace Game.Client;
 

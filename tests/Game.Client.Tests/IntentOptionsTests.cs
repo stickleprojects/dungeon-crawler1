@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Client.Diagnostics;
 using Microsoft.Xna.Framework;
 using Xunit;
 

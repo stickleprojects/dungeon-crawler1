@@ -1,5 +1,7 @@
 using System;
 using System.Globalization;
+using Game.Client.Diagnostics;
+using Game.Client.Tuning;
 using Microsoft.Xna.Framework;
 
 namespace Game.Client;
@@ -69,5 +71,5 @@ public static class CommandLine
 
     static float Invariant(string text) => float.Parse(text, CultureInfo.InvariantCulture);
 
-    static void SetTuneFactory() => Game.Client.Tune.Factory = true;
+    static void SetTuneFactory() => Tuning.Tune.Factory = true;
 }

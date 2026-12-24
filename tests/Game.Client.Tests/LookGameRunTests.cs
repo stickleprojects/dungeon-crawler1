@@ -1,4 +1,6 @@
 using System.Linq;
+using Game.Client.Diagnostics;
+using Game.Client.Maps;
 using Xunit;
 
 namespace Game.Client.Tests;

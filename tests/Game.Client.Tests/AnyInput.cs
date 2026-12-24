@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Game.Client.Tuning;
 using Xunit.Abstractions;
 
 namespace Game.Client.Tests;

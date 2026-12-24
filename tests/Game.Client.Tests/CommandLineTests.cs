@@ -1,4 +1,6 @@
 using System;
+using Game.Client.Diagnostics;
+using Game.Client.Tuning;
 using Microsoft.Xna.Framework;
 using Xunit;
 

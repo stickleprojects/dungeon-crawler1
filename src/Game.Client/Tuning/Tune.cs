@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace Game.Client.Tuning;
+
+/// <summary>
+/// All look parameters in one place. LookGame reads them every frame (normal mode just never changes them,
+/// so the defaults are the look). Names are the machine-readable keys listed in docs/archive/DECISIONS-to-2026-12-23.md.
+/// </summary>
+public sealed class Tune
+{
+    // Shader parameter names in Lit.fx and the array slots of the two character kinds (hero, banshee); a mismatch leaves the look unset or swapped.
+    const string GradeParameter = "CGrade";
+    const string LightParameter = "CLight";
+    const string RimParameter = "CRim";
+    const string EdgeParameter = "CEdge";
+    const string KneeParameter = "Knee";
+    const int CharacterKinds = 2;
+    const int HeroIndex = 0;
+    const int BansheeIndex = 1;
+
+    public readonly List<TuneParam> All = new();
+    readonly Dictionary<string, TuneParam> _paramsByName = new();
+
+    void Add(string name, float defaultValue, float step, float min, float max)
+    {
+        var param = new TuneParam(name, defaultValue, step, min, max);
+        All.Add(param);
+        _paramsByName[name] = param;
+    }
+
+    public float this[string name] => _paramsByName[name].Value;
+
+    /// <summary>Start from the old neutral values instead of the tuned look (--tune-factory).</summary>
+    public static bool Factory;
+
+    /// <summary>The tuned look (Kieron, 2026-12-22): last line of tools/tune/tune-values.txt plus the H3 ghost values for the banshee.</summary>
+    static readonly Dictionary<string, float> _tuned = new()
+    {
+        [TuneNames.HeroGain] = 1.25f,
+        [TuneNames.HeroGamma] = 2.6f,
+        [TuneNames.HeroSat] = 1f,
+        [TuneNames.HeroContrast] = 1.45f,
+        [TuneNames.HeroWrapScale] = 0.65f,
+        [TuneNames.HeroWrapOff] = 0.28f,
+        [TuneNames.HeroMinSelf] = 0.44f,
+        [TuneNames.HeroRimOn] = 0f,
+        [TuneNames.HeroRimGain] = 1f,
+        [TuneNames.HeroRimSelf] = 0f,
+        [TuneNames.HeroInnerDark] = 0.15f,
+        [TuneNames.BansheeGain] = 2.1f,
+        [TuneNames.BansheeGamma] = 0.8f,
+        [TuneNames.BansheeSat] = 0f,
+        [TuneNames.BansheeContrast] = 0.5f,
+        [TuneNames.BansheeWrapScale] = 0.65f,
+        [TuneNames.BansheeWrapOff] = 0.28f,
+        [TuneNames.BansheeMinSelf] = 0.8f,
+        [TuneNames.BansheeRimOn] = 1f,
+        [TuneNames.BansheeRimGain] = 1.5f,
+        [TuneNames.BansheeRimSelf] = 0.4f,
+        [TuneNames.BansheeInnerDark] = 0.6f,
+        [TuneNames.RimHeightThreshold] = 0.5f,
+        [TuneNames.InnerHeightThreshold] = 0.15f,
+        [TuneNames.InnerNormalThreshold] = 0.5f,
+        [TuneNames.AmbientRed] = 0.21f,
+        [TuneNames.AmbientGreen] = 0.24f,
+        [TuneNames.AmbientBlue] = 0.39f,
+        [TuneNames.TorchMultiplier] = 1.45f,
+        [TuneNames.Attenuation] = 0.08f,
+        [TuneNames.Levels] = 8f,
+        [TuneNames.Knee] = 0.8f,
+        [TuneNames.BansheeTint] = 0.7f
+    };
+
+    public Tune()
+    {
+        foreach (var character in new[] { TuneNames.Hero, TuneNames.Banshee })
+        {
+            Add(character.Gain, 1f, 0.05f, 0f, 4f);
+            Add(character.Gamma, 1f, 0.05f, 0.2f, 3f);
+            Add(character.Sat, 1f, 0.05f, 0f, 4f);
+            Add(character.Contrast, 1f, 0.05f, 0f, 4f);
+            Add(character.WrapScale, 0.65f, 0.05f, 0f, 2f);
+            Add(character.WrapOff, 0.28f, 0.02f, -1f, 1.5f);
+            Add(character.MinSelf, 0f, 0.02f, 0f, 2f);
+            Add(character.RimOn, 1f, 1f, 0f, 1f);
+            Add(character.RimGain, 1f, 0.05f, 0f, 4f);
+            Add(character.RimSelf, 0f, 0.02f, 0f, 2f);
+            Add(character.InnerDark, 0f, 0.05f, 0f, 1f);
+        }
+        Add(TuneNames.BansheeTint, 0f, 0.05f, 0f, 1f); // 0 = as sampled, 1 = full cool blue-white tint on the (desaturated) colour
+        Add(TuneNames.RimHeightThreshold, 0.5f, 0.05f, 0f, 3f);
+        Add(TuneNames.InnerHeightThreshold, 0.15f, 0.01f, 0f, 3f);
+        Add(TuneNames.InnerNormalThreshold, 0.5f, 0.05f, -1f, 1f);
+        Add(TuneNames.AmbientRed, 0.21f, 0.01f, 0f, 2f);
+        Add(TuneNames.AmbientGreen, 0.24f, 0.01f, 0f, 2f);
+        Add(TuneNames.AmbientBlue, 0.39f, 0.01f, 0f, 2f);
+        Add(TuneNames.TorchMultiplier, 1f, 0.05f, 0f, 4f);
+        Add(TuneNames.TorchesOn, 1f, 1f, 0f, 1f);   // 1 = torch lights and flames, 0 = dark room (key L toggles)
+        Add(TuneNames.Attenuation, 0.28f, 0.02f, 0f, 3f);
+        Add(TuneNames.Levels, 8f, 1f, 2f, 64f);
+        Add(TuneNames.Knee, 0.8f, 0.02f, 0.2f, 1f);
+        if (Factory) return;
+        foreach (var tuned in _tuned)
+        {
+            var param = _paramsByName[tuned.Key];
+            param.Default = tuned.Value;
+            param.Value = tuned.Value;
+        }
+    }
+
+    /// <summary>Applies the parameters to the light effect.</summary>
+    public void Apply(Effect effect)
+    {
+        var parameters = effect.Parameters;
+        var grade = new Vector4[CharacterKinds];
+        var light = new Vector4[CharacterKinds];
+        var rim = new Vector4[CharacterKinds];
+        for (int i = 0; i < CharacterKinds; i++)
+        {
+            var character = i == HeroIndex ? TuneNames.Hero : TuneNames.Banshee;
+            float tint = i == BansheeIndex ? this[TuneNames.BansheeTint] : 0;
+            grade[i] = new Vector4(this[character.Gain], this[character.Gamma], this[character.Sat], this[character.Contrast]);
+            light[i] = new Vector4(this[character.WrapScale], this[character.WrapOff], this[character.MinSelf], this[character.InnerDark]);
+            rim[i] = new Vector4(this[character.RimOn], this[character.RimGain], this[character.RimSelf], tint);
+        }
+        parameters[GradeParameter].SetValue(grade);
+        parameters[LightParameter].SetValue(light);
+        parameters[RimParameter].SetValue(rim);
+        var edge = new Vector4(this[TuneNames.RimHeightThreshold], this[TuneNames.InnerHeightThreshold], this[TuneNames.InnerNormalThreshold], 0);
+        parameters[EdgeParameter].SetValue(edge);
+        parameters[KneeParameter].SetValue(this[TuneNames.Knee]);
+    }
+
+    public string Line() => string.Join(" ", All.Select(param => param.Name + "=" + param.Value.ToString(TuneParam.ValueFormat, CultureInfo.InvariantCulture)));
+}

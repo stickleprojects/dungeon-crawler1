@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using Game.Client.Diagnostics;
 using Microsoft.Xna.Framework;
 
 namespace Game.Client;
