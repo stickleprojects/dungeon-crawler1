@@ -51,12 +51,13 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     WorldSession _session = null!;
     Anim _anim = null!;
     readonly Level _level;
+    readonly StressWorld? _stress; // stress runs only
     // GameShell is the composition root: it creates the real file system (unless a test hands it another) and passes it to the code that reads files.
     readonly IFileSystem _fileSystem;
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
     readonly Tune _tune = new();
 
-    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, IFileSystem? fileSystem = null)
+    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null)
     {
         _displaySettings = displaySettings;
         _fileSystem = fileSystem ?? new FileSystem();
@@ -64,7 +65,10 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _smooth = cameraSettings.Smooth;
         _camera = CameraFactory.Create(cameraSettings);
         _cadence = new StepCadence(_time);
-        _level = Level.Load(Options.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap));
+        // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
+        ILevelFiles levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
+        _level = Level.Load(Options.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap), _fileSystem, levels);
+        if (Options.StressMode) _stress = new StressWorld(Level.Load(Rooms.StressMap, _fileSystem, levels));
         // The manager registers itself with the game; nothing else needs to read it.
         _ = new GraphicsDeviceManager(this)
         {
@@ -93,15 +97,15 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
             Options.Stress, Options.StressLoad, Options.LoadAdditive, Options.NoFlicker);
         _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _camera, _session, () => Options.SafeTop, Options.Density);
         if (!_mode.Offscreen) TouchPanel.EnableMouseTouchPoint = true;
-        _commands = CommandSourceFactory.Create(_mode, _session, _camera, new Hud(_spriteBatch, _painter.Pixel), _overlays, ViewSize, () => _cadence.Alpha, Restart);
+        _commands = CommandSourceFactory.Create(_mode, _session, _camera, new Hud(_spriteBatch, _painter.Pixel), _overlays, ViewSize, () => _cadence.Alpha, Restart, _stress);
         _tune.Set(TuneStartSettings.Load(_fileSystem, Options.TuneSet, Options.TuneValues, _tune.Names));
         _mode.Start(new RunParts(GraphicsDevice, _painter, _overlays, _session, _camera, _cadence, _tune, _fileSystem, _time, _level, _displaySettings.InternalHeightPx,
             _commands, StepWorld, SetTick, Restart, FinishRun));
     }
 
-    StressRunInfo? StressRun() => Options.Stress.HasValue
-        ? new StressRunInfo(Options.Stress.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, _displaySettings.InternalHeightPx, StressWorld.Level.Keys())
-        : null;
+    StressRunInfo? StressRun() => _stress == null
+        ? null
+        : new StressRunInfo(Options.Stress!.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, _displaySettings.InternalHeightPx, _stress.Level.Keys());
 
     // ---------------- simulation ----------------
 
@@ -200,5 +204,5 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
 
     // ---------------- stress ----------------
 
-    World NewWorld() => Options.Stress.HasValue ? StressWorld.Create(Options.Stress.Value) : new World(_level.Setup(Rooms.Seed));
+    World NewWorld() => _stress == null ? new World(_level.Setup(Rooms.Seed)) : _stress.Create(Options.Stress!.Value);
 }

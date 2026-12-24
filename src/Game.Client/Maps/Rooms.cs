@@ -1,11 +1,10 @@
-using System.IO;
 using System.IO.Abstractions;
 using Game.Core;
 
 namespace Game.Client.Maps;
 
 /// <summary>
-/// Loads Tiled maps (`data/levels/*.tmj`, built into the assembly as resources named `tiled/FILE`) by file name.
+/// Loads Tiled maps by file name from an <see cref="ILevelFiles"/> (the plain files in `data/levels`, copied or packed by each launcher).
 /// Which map a run uses is data: the map named by purpose below, or `--map FILE`.
 /// No MonoGame types, so it runs in the client tests.
 /// </summary>
@@ -20,25 +19,14 @@ public static class Rooms
     /// <summary>The world seed for runs on a loaded map.</summary>
     public const ulong Seed = 7;
 
-    /// <summary>Loads a map from the real file system (or a built-in name): see <see cref="Load(string, IFileSystem)"/>.</summary>
-    public static LoadedMap Load(string file) => Load(file, new FileSystem());
+    /// <summary>Loads the map named <paramref name="file"/> and its tilesets from <paramref name="levels"/>.</summary>
+    public static LoadedMap Load(string file, ILevelFiles levels) => TiledMap.Parse(levels.ReadText(file), levels.ReadText);
 
-    /// <summary>Loads a map by built-in name, or from <paramref name="fs"/> if the name is a path to a file that exists there (its tilesets are read from the same folder).</summary>
-    public static LoadedMap Load(string file, IFileSystem fs)
+    /// <summary>Loads <paramref name="file"/> from <paramref name="fs"/> if it is a path to a file that exists there (its tilesets are read from the same folder), else by name from <paramref name="levels"/>.</summary>
+    public static LoadedMap Load(string file, IFileSystem fs, ILevelFiles levels)
     {
-        if (fs.File.Exists(file))
-        {
-            string dir = fs.Path.GetDirectoryName(fs.Path.GetFullPath(file)) ?? ".";
-            return TiledMap.Parse(fs.File.ReadAllText(file), src => fs.File.ReadAllText(fs.Path.Combine(dir, src)));
-        }
-        return TiledMap.Parse(ReadResource(file), ReadResource);
-    }
-
-    static string ReadResource(string file)
-    {
-        using var s = typeof(Rooms).Assembly.GetManifestResourceStream("tiled/" + file)
-            ?? throw new FileNotFoundException("missing built-in map resource tiled/" + file);
-        using var r = new StreamReader(s);
-        return r.ReadToEnd();
+        if (!fs.File.Exists(file)) return Load(file, levels);
+        string dir = fs.Path.GetDirectoryName(fs.Path.GetFullPath(file)) ?? ".";
+        return TiledMap.Parse(fs.File.ReadAllText(file), src => fs.File.ReadAllText(fs.Path.Combine(dir, src)));
     }
 }

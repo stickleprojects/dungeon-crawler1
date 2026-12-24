@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO.Abstractions;
 using System.Linq;
 using Game.Core;
 using Game.Client.Diagnostics;
@@ -22,8 +23,8 @@ public sealed class Level
         Torches = ObjectsOfType(MapObjectTypes.Torch).Select(TorchOf).ToArray();
     }
 
-    /// <summary>Loads a built-in map by name, or a map file by path (see <see cref="Rooms"/>).</summary>
-    public static Level Load(string fileName) => new(fileName, Rooms.Load(fileName));
+    /// <summary>Loads a level by name, or a map file by path (see <see cref="Rooms.Load(string, IFileSystem, ILevelFiles)"/>).</summary>
+    public static Level Load(string fileName, IFileSystem fs, ILevelFiles levels) => new(fileName, Rooms.Load(fileName, fs, levels));
 
     /// <summary>The name the map was loaded by.</summary>
     public string FileName { get; }

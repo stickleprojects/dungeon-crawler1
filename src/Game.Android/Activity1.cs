@@ -38,7 +38,8 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         }
         IntentOptions.ApplyScreenSize(realW, realH);
         var displaySettings = DisplaySettingsFactory.Create(Options.InternalHeight, isScreenshot: false, Options.WindowSize);
-        var game = new GameShell(displaySettings, CameraSettingsFactory.FromOptions(isScreenshot: false), RunModeFactory.FromOptions(screenshotSettings: null));
+        var game = new GameShell(displaySettings, CameraSettingsFactory.FromOptions(isScreenshot: false), RunModeFactory.FromOptions(screenshotSettings: null),
+            levelFiles: new AssetLevelFiles(Assets ?? throw new InvalidOperationException("the activity has no asset manager")));
         SetContentView((View)game.Services.GetService(typeof(View))!);
         game.Run();
     }

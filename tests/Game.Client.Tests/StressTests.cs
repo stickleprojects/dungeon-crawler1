@@ -1,9 +1,10 @@
 using System;
 using System.Linq;
-using Game.Client;
 using Game.Core;
 using Xunit;
+using System.IO.Abstractions.TestingHelpers;
 using Game.Client.Diagnostics;
+using Game.Client.Maps;
 
 namespace Game.Client.Tests;
 
@@ -25,13 +26,30 @@ public class StressSpecTests
     public void Rejects_bad_text(string? s) => Assert.False(StressSpec.TryParse(s, out _));
 }
 
+/// <summary>The real stress room (embedded in this assembly): the tests below check what a stress run needs of it, so they use the real file.</summary>
+static class RealStress
+{
+    public static readonly StressWorld World = new(Level.Load(Rooms.StressMap, new MockFileSystem(), new EmbeddedLevelFiles()));
+}
+
+public class StressBotTests
+{
+    // Breaks if the guard goes: a stress room with no patrol points would then divide by zero in the middle of a run.
+    [Fact]
+    public void A_bot_without_patrol_points_throws_and_names_the_argument()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => new StressBot(Array.Empty<Vec3>()));
+        Assert.Equal("patrolPoints", ex.ParamName);
+    }
+}
+
 public class StressWorldTests
 {
     [Fact]
     public void Every_floor_tile_is_reachable_from_the_hero()
     {
-        var m = StressWorld.Map;
-        var s = StressWorld.HeroStart;
+        var m = RealStress.World.Map;
+        var s = RealStress.World.HeroStart;
         for (int z = 0; z < m.Depth; z++) for (int x = 0; x < m.Width; x++)
             if (m.IsFloor(x, z)) Assert.True(Pathfinder.FindPath(m, (s.TileX, s.TileZ), (x, z)).Found, $"{x},{z}");
     }
@@ -40,38 +58,38 @@ public class StressWorldTests
     [InlineData(0)] [InlineData(10)] [InlineData(30)] [InlineData(60)]
     public void Spawns_exact_count_on_unique_floor_tiles_away_from_the_hero(int n)
     {
-        var m = StressWorld.Map;
-        var pts = StressWorld.Spawns(m, StressWorld.HeroStart, StressWorld.ChestPos, n, seed: 3);
+        var m = RealStress.World.Map;
+        var pts = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPos, n, seed: 3);
         Assert.Equal(n, pts.Count);
         Assert.Equal(n, pts.Select(p => (p.TileX, p.TileZ)).Distinct().Count());
-        foreach (var p in pts) { Assert.True(m.IsFloor(p.TileX, p.TileZ)); Assert.True(p.GroundDistanceTo(StressWorld.HeroStart) >= 2.4f); }
+        foreach (var p in pts) { Assert.True(m.IsFloor(p.TileX, p.TileZ)); Assert.True(p.GroundDistanceTo(RealStress.World.HeroStart) >= 2.4f); }
     }
 
     [Fact]
     public void Spawns_are_repeatable_and_depend_on_the_seed()
     {
-        var m = StressWorld.Map;
-        var a = StressWorld.Spawns(m, StressWorld.HeroStart, StressWorld.ChestPos, 20, 5); var b = StressWorld.Spawns(m, StressWorld.HeroStart, StressWorld.ChestPos, 20, 5); var c = StressWorld.Spawns(m, StressWorld.HeroStart, StressWorld.ChestPos, 20, 6);
+        var m = RealStress.World.Map;
+        var a = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPos, 20, 5); var b = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPos, 20, 5); var c = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPos, 20, 6);
         Assert.Equal(a, b); Assert.NotEqual(a, c);
     }
 
     [Fact]
     public void Create_makes_an_immortal_world_with_the_requested_enemies()
     {
-        var w = StressWorld.Create(new StressSpec(4, 12));
+        var w = RealStress.World.Create(new StressSpec(4, 12));
         Assert.True(w.Immortal);
         Assert.Equal(12, w.Entities.Count(e => e.Kind == EntityKind.Banshee));
-        Assert.Equal(StressWorld.HeroStart.X, w.Hero.Pos.X);
+        Assert.Equal(RealStress.World.HeroStart.X, w.Hero.Pos.X);
     }
 
     [Fact]
     public void Patrol_waypoints_are_floor_and_reachable()
     {
-        var m = StressWorld.Map;
-        foreach (var p in StressWorld.Patrol)
+        var m = RealStress.World.Map;
+        foreach (var p in RealStress.World.Patrol)
         {
             Assert.True(m.IsFloor(p.TileX, p.TileZ));
-            Assert.True(Pathfinder.FindPath(m, (StressWorld.HeroStart.TileX, StressWorld.HeroStart.TileZ), (p.TileX, p.TileZ)).Found);
+            Assert.True(Pathfinder.FindPath(m, (RealStress.World.HeroStart.TileX, RealStress.World.HeroStart.TileZ), (p.TileX, p.TileZ)).Found);
         }
     }
 
@@ -80,7 +98,7 @@ public class StressWorldTests
     {
         ulong Run()
         {
-            var w = StressWorld.Create(new StressSpec(4, 10)); var bot = new StressBot();
+            var w = RealStress.World.Create(new StressSpec(4, 10)); var bot = new StressBot(RealStress.World.Patrol);
             double moved = 0; var last = w.Hero.Pos;
             for (int i = 0; i < 1800; i++) // 60 s
             {
@@ -99,7 +117,7 @@ public class StressWorldTests
     [Fact]
     public void Bot_fights_and_the_enemies_chase_and_attack()
     {
-        var w = StressWorld.Create(new StressSpec(2, 10)); var bot = new StressBot();
+        var w = RealStress.World.Create(new StressSpec(2, 10)); var bot = new StressBot(RealStress.World.Patrol);
         bool swung = false, hit = false, shot = false;
         for (int i = 0; i < 1800; i++)
         {
@@ -113,7 +131,7 @@ public class StressWorldTests
     [Fact]
     public void Bot_with_no_enemies_just_patrols()
     {
-        var w = StressWorld.Create(new StressSpec(1, 0)); var bot = new StressBot();
+        var w = RealStress.World.Create(new StressSpec(1, 0)); var bot = new StressBot(RealStress.World.Patrol);
         double moved = 0; var last = w.Hero.Pos;
         for (int i = 0; i < 900; i++) { foreach (var c in bot.Next(w)) w.Submit(c); w.Tick(); moved += w.Hero.Pos.GroundDistanceTo(last); last = w.Hero.Pos; }
         Assert.True(moved > 30);
@@ -190,7 +208,7 @@ public class StressChestTests
     [Fact]
     public void Stress_world_has_one_chest_on_a_floor_tile_that_no_enemy_shares()
     {
-        var w = StressWorld.Create(new StressSpec(8, 60));
+        var w = RealStress.World.Create(new StressSpec(8, 60));
         var chests = w.Entities.Where(e => e.Kind == EntityKind.Chest).ToList();
         Assert.Single(chests);
         Assert.True(w.Map.IsFloor(chests[0].Pos.TileX, chests[0].Pos.TileZ));
@@ -248,8 +266,8 @@ public class StressInfoTests
     [Fact]
     public void The_stress_rooms_keys_are_computed_from_its_map_file()
     {
-        string keys = StressWorld.Level.Keys();
-        Assert.Equal(StressWorld.Level.ContentHash().ToString("x16"), Field(" " + keys, "mapHash"));
-        Assert.Equal(StressWorld.Map.Width.ToString(), Field(" " + keys, "mapWidth"));
+        string keys = RealStress.World.Level.Keys();
+        Assert.Equal(RealStress.World.Level.ContentHash().ToString("x16"), Field(" " + keys, "mapHash"));
+        Assert.Equal(RealStress.World.Map.Width.ToString(), Field(" " + keys, "mapWidth"));
     }
 }

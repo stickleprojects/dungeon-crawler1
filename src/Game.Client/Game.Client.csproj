@@ -11,7 +11,6 @@
     <PackageReference Include="MonoGame.Framework.Android" Version="3.8.6.1" Condition="'$(TargetFramework)' == 'net10.0-android'" />
     <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
     <ProjectReference Include="..\Game.Core\Game.Core.csproj" />
-    <EmbeddedResource Include="..\..\data\levels\*.tmj;..\..\data\levels\*.tsx" LogicalName="tiled/%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="Game.Client.Tests" />
   </ItemGroup>
 </Project>

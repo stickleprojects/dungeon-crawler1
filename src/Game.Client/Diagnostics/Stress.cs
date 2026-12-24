@@ -33,7 +33,7 @@ public readonly record struct StressSpec(int Lights, int Enemies)
 /// The stress room, loaded from `stress-room.tmj` (see <see cref="Rooms.StressMap"/>): the walls, the hero start, the one chest and the
 /// bot's patrol points (`patrol_point` objects, in file order). The spec supplies the number of enemies and the seeded ring places them.
 /// </summary>
-public static class StressWorld
+public sealed class StressWorld
 {
     public const ulong Seed = 11;
 
@@ -46,15 +46,16 @@ public static class StressWorld
     const int AngleSteps = 3600;      // angle resolution of the seeded ring, so the draw is an integer from the Rng
     const int DistanceSteps = 1000;   // the same for the distance
 
-    /// <summary>The stress room (Core's WorldSetup takes at most one chest, so the map has one).</summary>
-    public static Level Level => _level ??= Level.Load(Rooms.StressMap);
-    static Level? _level;
+    /// <param name="level">The loaded stress room (Core's WorldSetup takes at most one chest, so the map has one).</param>
+    public StressWorld(Level level) => Level = level;
 
-    public static TileMap Map => Level.Map;
-    public static Vec3 HeroStart => Level.PositionOf(MapObjectTypes.HeroStart);
-    public static Vec3 ChestPos => Level.PositionOf(MapObjectTypes.Chest);
+    public Level Level { get; }
+
+    public TileMap Map => Level.Map;
+    public Vec3 HeroStart => Level.PositionOf(MapObjectTypes.HeroStart);
+    public Vec3 ChestPos => Level.PositionOf(MapObjectTypes.Chest);
     /// <summary>Open floor the hero walks round, in the order of the map file.</summary>
-    public static IReadOnlyList<Vec3> Patrol => Level.ObjectsOfType(MapObjectTypes.PatrolPoint).Select(o => o.Pos).ToList();
+    public IReadOnlyList<Vec3> Patrol => Level.ObjectsOfType(MapObjectTypes.PatrolPoint).Select(o => o.Pos).ToList();
 
     /// <summary>Enemy start points: unique floor tiles in a ring 2.5 to 6.5 tiles round the hero (wider if that is full), repeatable from the seed.</summary>
     public static List<Vec3> Spawns(TileMap map, Vec3 hero, Vec3 chest, int count, ulong seed)
@@ -85,7 +86,7 @@ public static class StressWorld
         return result;
     }
 
-    public static World Create(StressSpec spec)
+    public World Create(StressSpec spec)
     {
         var setup = Level.Setup(Seed);
         var world = new World(setup with { Banshees = Spawns(setup.Map, setup.HeroStart, setup.Chest!.Value, spec.Enemies, Seed) });
@@ -107,7 +108,14 @@ public sealed class StressBot
     const int LongAgoTick = -1000;
     int _patrolLeg;
     int _lastPatrolTick = LongAgoTick;
-    readonly IReadOnlyList<Vec3> _patrolPoints = StressWorld.Patrol;
+    readonly IReadOnlyList<Vec3> _patrolPoints;
+
+    /// <param name="patrolPoints">Open floor to walk round, in order (<see cref="StressWorld.Patrol"/>); at least one.</param>
+    public StressBot(IReadOnlyList<Vec3> patrolPoints)
+    {
+        if (patrolPoints.Count == 0) throw new ArgumentException("the stress bot needs at least one patrol point", nameof(patrolPoints));
+        _patrolPoints = patrolPoints;
+    }
 
     public IEnumerable<Command> Next(World world)
     {
