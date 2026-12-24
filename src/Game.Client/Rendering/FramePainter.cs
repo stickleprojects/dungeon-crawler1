@@ -17,7 +17,7 @@ namespace Game.Client.Rendering;
 
 /// <summary>
 /// Draws a frame on the GPU: the colour, normal and height passes into low-res targets, the light pass, the glows, the present to the back
-/// buffer or a shot target, and saving PNGs. It owns the render targets, the effects and the glow, flame, pixel and wall-height textures.
+/// buffer or a shot target, and saving PNGs. It owns the render targets, the effects and the glow, flame and pixel textures.
 /// It needs a graphics device, so it has no unit tests: the screenshots, the tune run and the jitter trace are its test (docs/plan-lookgame-split.md).
 /// </summary>
 sealed class FramePainter
@@ -25,7 +25,6 @@ sealed class FramePainter
     // ---------------- constants ----------------
 
     const float MaxTexelValue = 255f; // largest value of one 8-bit channel
-    const float RoundHalfUp = 0.5f; // added before the byte cast so the cast rounds half up
 
     // Glow textures are sized for the sprite scale. 40 is the pixels per unit they were designed at.
     const float EffectReferencePpu = 40f;
@@ -69,7 +68,7 @@ sealed class FramePainter
     const float NeutralCharacterGrade = 1.0f; // the exporter already grades characters: neutral saturation and contrast
     const float SceneSaturation = 0.6f;
     const int QuadTriangleCount = 2; // the full-screen light quad is a strip of two triangles
-    const int LitSamplerCount = 4; // colour, normal, height and the wall tile texture
+    const int LitSamplerCount = 3; // colour, normal and height
 
     // Light flicker is 1 plus two sine waves: amplitude (fraction of full light) and rate (radians per tick). The second
     // wave has a phase of 1 radian so the two never line up.

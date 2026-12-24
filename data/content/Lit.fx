@@ -82,7 +82,7 @@ float4 LightPS(VSOut i) : COLOR0
 		if (dot(contrib, float3(1, 1, 1)) < 0.01) continue;
 
 		float shadow = 1;
-		if (shadow > 0)
+		if (shadow > 0) // always true since the march went; kept because this compiler changes the picture with the loop shape
 		{
 			[loop]
 			for (int c = 0; c < CHARS; c++)
