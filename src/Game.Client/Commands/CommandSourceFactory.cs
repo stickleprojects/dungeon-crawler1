@@ -13,7 +13,7 @@ internal static class CommandSourceFactory
 {
     /// <param name="viewSize">The physical view, read on every call.</param>
     /// <param name="alpha">The interpolation alpha of the frame being stepped or drawn.</param>
-    /// <param name="restart">The shell's restart.</param>
+    /// <param name="restart">The simulation's restart.</param>
     /// <param name="stress">The stress room of a stress run, else null.</param>
     public static CommandSource Create(RunMode mode, WorldSession session, Camera camera, Hud hud, OverlayPainter overlays,
         Func<(int Width, int Height)> viewSize, Func<float> alpha, Action restart, StressWorld? stress)

@@ -58,7 +58,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     internal RunningGame Running => _running ?? throw new InvalidOperationException($"{nameof(LoadContent)} has not run yet");
 
     protected override void LoadContent() =>
-        _running = new RunningGame(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _fileSystem, FinishRun);
+        _running = RunningGameBuilder.Build(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _fileSystem, FinishRun);
 
     protected override void Update(GameTime gameTime)
     {
