@@ -33,3 +33,4 @@ Earlier decisions: `docs/archive/DECISIONS-to-2026-12-23.md`.
 - 2026-12-24: `LookGame` is given its sizes (`DisplaySettings`: window width and height, internal height) and no longer knows about desktop or phone shapes; `DisplaySettingsFactory` chooses them and the launchers call it. The window width is passed, not the internal width, which `FramePainter` derives from the back buffer (Kieron).
 - 2026-12-24: `Camera` owns how it follows the action (lock on the hero, lean, ease, legacy midpoint, sub-pixel), given `CameraSettings` once; `LookGame` calls `Camera.Follow` (Kieron).
 - 2026-12-24: the screen mapping is the camera's: `Camera.ScreenToWorld` and `WorldToScreen` replace `Iso`, which held a second copy of the projection (Kieron).
+- 2026-12-24: how the camera follows is composed, not flagged: `Camera` is given an `ICameraFollow` (`SmoothFollow` or `MidpointFollow`), replacing `CameraSettings` (Kieron).

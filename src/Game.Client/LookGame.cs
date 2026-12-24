@@ -89,7 +89,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _display = display;
         _fileSystem = fileSystem ?? new FileSystem();
         _shotPrefix = shotPrefix;
-        _cam = new Camera(CameraSettingsFromOptions());
+        _cam = new Camera(CameraFollowFromOptions(), Smooth && !Options.NoSubpixel);
         _cadence = new StepCadence(_time);
         _debugPasses = debugPasses;
         _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
@@ -106,8 +106,11 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         Content.RootDirectory = "Content";
     }
 
-    CameraSettings CameraSettingsFromOptions() => new(Smooth, !Options.NoSubpixel, Options.EnemyBias, Options.CamTau,
-        Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null);
+    ICameraFollow CameraFollowFromOptions()
+    {
+        (float X, float Z)? focusOverride = Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null;
+        return Smooth ? new SmoothFollow(Options.EnemyBias, Options.CamTau, focusOverride) : new MidpointFollow(focusOverride);
+    }
 
     protected override void LoadContent()
     {

@@ -4,7 +4,7 @@ using Xunit.Abstractions;
 
 namespace Game.Client.Tests;
 
-/// <summary><see cref="Camera.Follow"/>: which point of the world the settings make the camera hold.</summary>
+/// <summary><see cref="Camera.Follow"/>: which point of the world each follow makes the camera hold.</summary>
 public class CameraFollowWorldTests(ITestOutputHelper output)
 {
     const float FrameSeconds = 1f / 60f;
@@ -34,7 +34,7 @@ public class CameraFollowWorldTests(ITestOutputHelper output)
     public void Smooth_camera_holds_the_hero_where_he_is_drawn()
     {
         var world = AnyWorldWithBanshee();
-        var camera = new Camera(new CameraSettings(Smooth: true));
+        var camera = new Camera(new SmoothFollow());
         camera.Follow(world.Hero, world.Entities, Shifted, FrameSeconds);
         var drawn = Shifted(world.Hero);
         Assert.Equal(OriginWhenPlacedAt(drawn.X, drawn.Z), Origin(camera));
@@ -57,18 +57,16 @@ public class CameraFollowWorldTests(ITestOutputHelper output)
     {
         var world = AnyWorldWithBanshee();
         var focus = (X: _any.AnyFloat(), Z: _any.AnyFloat());
-        var camera = new Camera(new CameraSettings(Smooth: smooth, FocusOverride: focus));
+        var camera = new Camera(smooth ? new SmoothFollow(focusOverride: focus) : new MidpointFollow(focus));
         camera.Follow(world.Hero, world.Entities, Shifted, FrameSeconds);
         Assert.Equal(OriginWhenPlacedAt(focus.X, focus.Z), Origin(camera));
     }
 
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void Picture_is_not_shifted_without_both_smooth_and_subpixel(bool smooth, bool subpixel)
+    [Fact]
+    public void Picture_is_not_shifted_without_subpixel()
     {
         var world = AnyWorldWithBanshee();
-        var camera = new Camera(new CameraSettings(Smooth: smooth, Subpixel: subpixel));
+        var camera = new Camera(new SmoothFollow(), subpixel: false);
         camera.Follow(world.Hero, world.Entities, Shifted, FrameSeconds);
         Assert.Equal((0, 0), (camera.ShiftX, camera.ShiftY));
     }
