@@ -1,4 +1,8 @@
+using System;
+using System.Globalization;
 using System.Linq;
+using Game.Core;
+using Game.Client.Maps;
 using Xunit;
 using Game.Client.Commands;
 using Game.Client.Diagnostics;
@@ -10,6 +14,7 @@ namespace Game.Client.Tests;
 public sealed class GameShellRunTests(HeadlessDisplay display)
 {
     const string ShotPrefix = "out/shot";
+    const double ShortestMeasureSeconds = 0.001; // the summary is written on the second frame
 
     [Fact]
     public void Screenshot_run_saves_one_png_per_fixed_scene_tick()
@@ -83,5 +88,31 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         Options.CamLog = true;
         harness.RunFrames(GameShellHarness.LiveFrames);
         Assert.Contains("STRESS_START", harness.Output);
+    }
+
+    [Fact]
+    public void A_live_run_with_logging_on_starts_a_summary_that_counts_the_live_maps_torches_and_banshees()
+    {
+        using var harness = new GameShellHarness(display);
+        Options.LogCommands = true;
+        harness.RunFrames(GameShellHarness.LiveFrames);
+        var map = Level.Load(Rooms.LiveMap, harness.FileSystem, new EmbeddedLevelFiles());
+        string start = harness.Output.Split('\n').Single(line => line.StartsWith("STRESS_START ", StringComparison.Ordinal));
+        Assert.Contains($"lights={map.Torches.Count} enemies={map.ObjectsOfType(MapObjectTypes.Banshee).Count} ", start);
+        Assert.Contains($"map={Rooms.LiveMap} ", start);
+    }
+
+    [Fact]
+    public void A_stress_summary_carries_a_time_for_every_part_of_draw_and_the_draw_counts()
+    {
+        using var harness = new GameShellHarness(display);
+        Options.Stress = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies);
+        Options.StressWarmup = 0;
+        Options.StressSeconds = ShortestMeasureSeconds;
+        harness.RunFrames(GameShellHarness.LiveFrames);
+        var values = harness.Output.Split('\n').Single(line => line.StartsWith("STRESS_SUMMARY ", StringComparison.Ordinal))
+            .Split(' ').Where(pair => pair.Contains('=')).Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => pair[1]);
+        string[] measured = { "colourMs", "normalMs", "heightMs", "lightMs", "glowsMs", "presentMs", "hudMs", "drawCalls", "sprites", "textures", "targets", "clears" };
+        Assert.All(measured, key => Assert.True(double.Parse(values[key], CultureInfo.InvariantCulture) > 0, $"{key}={values[key]}"));
     }
 }

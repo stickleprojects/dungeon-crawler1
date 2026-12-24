@@ -66,7 +66,7 @@ public static class Options
     public static Vector2? FocusOverride;
     public static int[]? ShotTickOverride;
 
-    /// <summary>Trial aid: print commands and touch events (desktop DC_LOG=1; Android: intent extra --es log 1, read with adb logcat -s mono-stdout).</summary>
+    /// <summary>Trial aid: print commands and touch events, and in normal live play STRESS_START and STRESS_SUMMARY (desktop DC_LOG=1; Android: intent extra --es log 1, read with adb logcat -s mono-stdout).</summary>
     public static bool LogCommands = Environment.GetEnvironmentVariable("DC_LOG") == "1";
     /// <summary>Pixels per dp (Android: Resources.DisplayMetrics.Density; desktop --density). Sizes in dp are multiplied by it.</summary>
     public static float Density = 1f;

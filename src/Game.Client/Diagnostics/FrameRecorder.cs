@@ -1,18 +1,15 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using Game.Client.Cameras;
 
 namespace Game.Client.Diagnostics;
 
 /// <summary>
-/// Frame-timing diagnostics for live runs: the FRAMES line and the fps text, the stress run's STRESS_START and STRESS_SUMMARY lines, and
-/// the CAM line. It reads the world and the camera but never changes them. Screenshot and tune runs are not recorded.
+/// Frame-timing diagnostics for live runs: the FRAMES line and the fps text, the CAM line, and feeding the measured run (if any) its frames. It reads the world and the camera but never changes them. Screenshot and tune runs are not recorded.
 /// </summary>
 public sealed class FrameRecorder
 {
-    const string StressStartPrefix = "STRESS_START ";
     const string StressDoneFormat = "DONE AVG {0:F1} WORST {1:F1}";
 
     readonly TimeProvider _time;
@@ -23,9 +20,9 @@ public sealed class FrameRecorder
     readonly bool _logFrames;
     readonly bool _showFps;
     readonly bool _logCamera;
-    readonly StressRunInfo? _stress;
+    readonly MeasuredRunRecorder? _measured;
     readonly (float X, float Z)[] _torchPoints;
-    readonly RunSummary _stressSummary = new();
+    readonly AllocationCounter _allocations;
 
     FrameStats? _frameStats;
     long _lastFrameTimestamp;
@@ -35,18 +32,16 @@ public sealed class FrameRecorder
     float _prevEffectiveOx;
     float _prevEffectiveOy;
     bool _havePrevEffective;
-    long _stressStartTimestamp;
-    long _stressLastTimestamp;
-    bool _stressDone;
     double _sceneMs;
 
     /// <param name="enabled">False for screenshot and tune runs: nothing is recorded or printed.</param>
     /// <param name="logFrames">Print the FRAMES line (once per window).</param>
     /// <param name="showFps">Keep the fps text up to date for the overlay.</param>
     /// <param name="logCamera">Print the CAM line every frame.</param>
-    /// <param name="stress">Null when this is not a stress run.</param>
+    /// <param name="measured">Null when no STRESS_SUMMARY is wanted.</param>
     /// <param name="torchPoints">Torch positions on the floor plane (x, z), for the distance in the FRAMES line.</param>
-    public FrameRecorder(TimeProvider time, TextWriter log, Camera camera, WorldSession session, bool enabled, bool logFrames, bool showFps, bool logCamera, StressRunInfo? stress, (float X, float Z)[] torchPoints)
+    /// <param name="allocations">Told to leave this class's own work out of the frame's count.</param>
+    public FrameRecorder(TimeProvider time, TextWriter log, Camera camera, WorldSession session, bool enabled, bool logFrames, bool showFps, bool logCamera, MeasuredRunRecorder? measured, (float X, float Z)[] torchPoints, AllocationCounter allocations)
     {
         _time = time;
         _log = log;
@@ -56,8 +51,9 @@ public sealed class FrameRecorder
         _logFrames = logFrames;
         _showFps = showFps;
         _logCamera = logCamera;
-        _stress = stress;
+        _measured = measured;
         _torchPoints = torchPoints;
+        _allocations = allocations;
     }
 
     /// <summary>The text the fps overlay shows; empty until the first window has closed.</summary>
@@ -66,12 +62,21 @@ public sealed class FrameRecorder
     /// <summary>
     /// Called once per drawn frame, after the camera is placed and before the scene is drawn. <paramref name="shadowCastersLastFrame"/> is the
     /// previous frame's count (the painter writes it later in the frame), and so is the draw time. <paramref name="takeStepMs"/> is called only
-    /// by a stress run, at the point where the step time since the last frame is used and zeroed.
+    /// for a measured run, at the point where the step time since the last frame is used and zeroed.
     /// </summary>
     public void RecordFrame(long drawStart, float alpha, int scale, int shadowCastersLastFrame, Func<double> takeStepMs)
     {
         if (!_enabled) return;
-        if (_stress != null) RecordStress(drawStart, scale, shadowCastersLastFrame, takeStepMs());
+        // These lines and samples are not the game's allocations. A test that records without a measured frame has nothing to leave out.
+        bool counted = _allocations.IsCounting;
+        if (counted) _allocations.Exclude();
+        Record(drawStart, alpha, scale, shadowCastersLastFrame, takeStepMs);
+        if (counted) _allocations.IncludeAgain();
+    }
+
+    void Record(long drawStart, float alpha, int scale, int shadowCastersLastFrame, Func<double> takeStepMs)
+    {
+        if (_measured != null) RecordMeasured(_measured, drawStart, scale, shadowCastersLastFrame, takeStepMs());
         if (_logCamera) LogCamera(alpha, scale);
         if (!(_logFrames || _showFps)) return;
         _frameStats ??= new FrameStats();
@@ -113,33 +118,9 @@ public sealed class FrameRecorder
         if (_logFrames) _log.WriteLine(line);
     }
 
-    string StressInfoText(int scale, int shadowCasters) =>
-        $"lights={_stress!.Spec.Lights} enemies={_stress.Spec.Enemies} height={_stress.InternalHeight} load={_stress.Load} scale={scale} shadowCasters={shadowCasters}/{_session.World.Entities.Count(entity => entity.IsAlive)} {_stress.MapKeys} warmup={_stress.WarmupSeconds.ToString(CultureInfo.InvariantCulture)}";
-
-    /// <summary>Per frame: after the warm-up, collect frame interval, Draw CPU, tick CPU and scene-build CPU; after the measured seconds print the STRESS_SUMMARY line once.</summary>
-    void RecordStress(long now, int scale, int shadowCasters, double stepMs)
+    void RecordMeasured(MeasuredRunRecorder measured, long now, int scale, int shadowCasters, double stepMs)
     {
-        double ticksToMs = Timing.MsPerSecond / _time.TimestampFrequency;
-        if (_stressStartTimestamp == 0)
-        {
-            _stressStartTimestamp = now;
-            _log.WriteLine(StressStartPrefix + StressInfoText(scale, shadowCasters));
-        }
-        else if (!_stressDone)
-        {
-            double secondsSinceStart = (now - _stressStartTimestamp) * ticksToMs / Timing.MsPerSecond;
-            if (secondsSinceStart >= _stress!.WarmupSeconds) CollectStressSample(now, secondsSinceStart, ticksToMs, stepMs, scale, shadowCasters);
-        }
-        _stressLastTimestamp = now;
-    }
-
-    void CollectStressSample(long now, double secondsSinceStart, double ticksToMs, double stepMs, int scale, int shadowCasters)
-    {
-        _stressSummary.Add((now - _stressLastTimestamp) * ticksToMs, _prevDrawMs, stepMs, _sceneMs);
-        if (secondsSinceStart < _stress!.WarmupSeconds + _stress.MeasuredSeconds) return;
-        _stressDone = true;
-        var result = _stressSummary.Compute();
-        _log.WriteLine(result.Line(StressInfoText(scale, shadowCasters)));
-        FpsText = string.Format(CultureInfo.InvariantCulture, StressDoneFormat, result.AvgMs, result.WorstMs);
+        var shown = measured.Record(now, scale, shadowCasters, _prevDrawMs, stepMs, _sceneMs);
+        if (shown != null) FpsText = string.Format(CultureInfo.InvariantCulture, StressDoneFormat, shown.AvgMs, shown.WorstMs);
     }
 }
