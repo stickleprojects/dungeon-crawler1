@@ -113,6 +113,7 @@ sealed class FramePainter
     readonly Tune _tune;
     readonly IReadOnlyList<Torch> _torches;
     readonly IFileSystem _fileSystem;
+    readonly PartTimer _parts;
     readonly int _internalHeight;
     readonly bool _smooth;
     readonly int _margin;
@@ -149,9 +150,11 @@ sealed class FramePainter
     /// <param name="stressLoad">Stress run: how many times the light pass is drawn (1 = normal).</param>
     /// <param name="loadAdditive">Stress probe: draw the extra light passes additively.</param>
     /// <param name="noFlicker">Trial aid: no torch flicker.</param>
+    /// <param name="parts">Gets a lap for each pass, the light pass and the glows.</param>
     public FramePainter(GraphicsDevice graphicsDevice, ContentManager content, SpriteBatch spriteBatch, Camera camera, WorldSession session, Tune tune,
-        IReadOnlyList<Torch> torches, IFileSystem fileSystem, int internalHeight, bool smooth, StressSpec? stress, int stressLoad, bool loadAdditive, bool noFlicker)
+        IReadOnlyList<Torch> torches, IFileSystem fileSystem, int internalHeight, bool smooth, StressSpec? stress, int stressLoad, bool loadAdditive, bool noFlicker, PartTimer parts)
     {
+        _parts = parts;
         _graphicsDevice = graphicsDevice;
         _spriteBatch = spriteBatch;
         _camera = camera;
@@ -206,12 +209,18 @@ sealed class FramePainter
     /// <summary>The colour, normal and height passes, the light pass, then the torch flames, fireballs and bursts, all in the low-res targets; the lit target is left set.</summary>
     public void DrawScene(DrawListBuilder<Sheet> drawList, float fractionalTick, float alpha)
     {
+        _parts.Mark();
         DrawPass(_colour, RenderPass.Colour, drawList);
+        _parts.Lap(DrawPart.ColourPass);
         DrawPass(_normal, RenderPass.Normal, drawList);
+        _parts.Lap(DrawPart.NormalPass);
         DrawPass(_height, RenderPass.Height, drawList);
+        _parts.Lap(DrawPart.HeightPass);
         LightPass(fractionalTick, alpha);
+        _parts.Lap(DrawPart.LightPass);
         _graphicsDevice.SetRenderTarget(_lit);
         Overlays(fractionalTick, alpha);
+        _parts.Lap(DrawPart.Glows);
     }
 
     /// <summary>Scales the lit target up to the back buffer.</summary>

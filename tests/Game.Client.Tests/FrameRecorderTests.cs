@@ -17,6 +17,7 @@ public class FrameRecorderTests
     const int FramesPerWindow = 10;
     const int MaxScale = 8;
     const int MaxSceneMs = 40;
+    const int MaxBytes = 5000;
     const float CameraPpu = 14f;
     const int CameraWidth = 390;
     const string MapKeysText = "map=test_room mapWidth=1 mapDepth=1";
@@ -24,6 +25,9 @@ public class FrameRecorderTests
     const double Measured = 2;
     const int StressLoad = 2;
     const int StressHeight = 176;
+    const int BackBufferWidth = 2340;
+    const int BackBufferHeight = 1080;
+    static readonly BuildStamp Build = new("abc123", "Release");
 
     // The first frame starts the run (STRESS_START); the summary comes on the frame that is warm-up plus measured seconds after it.
     const int FramesToFinishStress = (int)((Warmup + Measured) * 1000 / FrameMs) + 1;
@@ -41,6 +45,7 @@ public class FrameRecorderTests
     readonly int _casters;
     readonly int _drawBase;
     int _takeStepMsCalls;
+    readonly DrawProfile _profile;
 
     public FrameRecorderTests(ITestOutputHelper output)
     {
@@ -59,12 +64,17 @@ public class FrameRecorderTests
         _session = new WorldSession(() => TestWorlds.OpenRoom(hero, seed, banshees), smooth: true, _ => { }, eventLog: null);
         _camera.Configure(CameraPpu, CameraWidth, StressHeight, _scale, 1);
         _camera.Place(hero.X, hero.Z, subpixel: true);
+        _profile = new DrawProfile(_clock);
     }
 
-    FrameRecorder Make(bool enabled = true, bool logFrames = false, bool showFps = false, bool logCamera = false, StressRunInfo? stress = null) =>
-        new(_clock, _log, _camera, _session, enabled, logFrames, showFps, logCamera, stress, Array.Empty<(float, float)>());
+    FrameRecorder Make(bool enabled = true, bool logFrames = false, bool showFps = false, bool logCamera = false, MeasuredRunInfo? stress = null) =>
+        new(_clock, _log, _camera, _session, enabled, logFrames, showFps, logCamera, Measure(stress), Array.Empty<(float, float)>(), _profile.Allocations);
 
-    StressRunInfo Stress() => new(new StressSpec(_lights, _enemies), Warmup, Measured, StressLoad, StressHeight, MapKeysText);
+    MeasuredRunRecorder? Measure(MeasuredRunInfo? info) =>
+        info == null ? null : new MeasuredRunRecorder(_clock, _log, _session, info, _profile, () => (BackBufferWidth, BackBufferHeight));
+
+    MeasuredRunInfo Stress(double warmup = Warmup) =>
+        new(new StressSpec(_lights, _enemies), warmup, Measured, StressLoad, StressHeight, MapKeysText, Build, IsStress: true);
 
     double TakeStepMs()
     {
@@ -129,7 +139,7 @@ public class FrameRecorderTests
         const float torchOffsetZ = 4f;
         const string distanceText = "5.0";
         var torch = (X: hero0.X + torchOffsetX, Z: hero0.Z + torchOffsetZ);
-        var recorder = new FrameRecorder(_clock, _log, _camera, _session, true, true, false, false, null, new[] { torch });
+        var recorder = new FrameRecorder(_clock, _log, _camera, _session, true, true, false, false, null, new[] { torch }, _profile.Allocations);
         for (int i = 0; i <= FramesPerWindow; i++) Frame(recorder);
         var hero = _session.World.Hero.Pos;
         Assert.Contains($"torchDist {distanceText}", Lines()[0]);
@@ -173,57 +183,6 @@ public class FrameRecorderTests
     }
 
     [Fact]
-    public void TheStressStartLineIsWrittenOnceOnTheFirstFrameWithThePreviousFramesCasterCount()
-    {
-        var recorder = Make(stress: Stress());
-        Frame(recorder, casters: 0); // the painter has not drawn a frame yet
-        Frame(recorder, casters: _casters);
-        var starts = Lines().Where(line => line.StartsWith("STRESS_START ", StringComparison.Ordinal)).ToList();
-        Assert.Single(starts);
-        Assert.Contains("shadowCasters=0/", starts[0]);
-        Assert.Contains($"lights={_lights} enemies={_enemies} height={StressHeight} load={StressLoad} scale={_scale}", starts[0]);
-        Assert.Contains(MapKeysText, starts[0]);
-        Assert.EndsWith("warmup=" + Warmup.ToString(CultureInfo.InvariantCulture), starts[0]);
-    }
-
-    [Fact]
-    public void TheStressStartLineCountsTheLivingEntitiesOfTheWorldItIsGiven()
-    {
-        var recorder = Make(stress: Stress());
-        Frame(recorder, casters: _casters);
-        int alive = _session.World.Entities.Count(entity => entity.IsAlive);
-        Assert.Contains($"shadowCasters={_casters}/{alive} ", Lines()[0]);
-        Assert.Equal(_enemies + 1, alive); // the banshees and the hero: the test's own setup is what the line counts
-    }
-
-    [Fact]
-    public void TheStressSummaryIsWrittenOnceAfterTheWarmupAndTheMeasuredSeconds()
-    {
-        var recorder = Make(stress: Stress());
-        int framesToFinish = FramesToFinishStress;
-        for (int i = 0; i < framesToFinish - 1; i++) Frame(recorder);
-        Assert.DoesNotContain(Lines(), line => line.StartsWith("STRESS_SUMMARY", StringComparison.Ordinal));
-        Frame(recorder);
-        Assert.Single(Lines(), line => line.StartsWith("STRESS_SUMMARY ", StringComparison.Ordinal));
-        for (int i = 0; i < FramesPerWindow; i++) Frame(recorder);
-        Assert.Single(Lines(), line => line.StartsWith("STRESS_SUMMARY ", StringComparison.Ordinal));
-        Assert.StartsWith("DONE AVG ", recorder.FpsText);
-    }
-
-    [Fact]
-    public void NoSampleIsCollectedDuringTheWarmup()
-    {
-        var recorder = Make(stress: Stress());
-        int warmupFrames = (int)(Warmup * 1000 / FrameMs);
-        for (int i = 0; i < warmupFrames; i++) Frame(recorder);
-        int framesToFinish = FramesToFinishStress;
-        for (int i = warmupFrames; i < framesToFinish; i++) Frame(recorder);
-        var summary = Lines().Single(line => line.StartsWith("STRESS_SUMMARY ", StringComparison.Ordinal));
-        int measuredFrames = (int)(Measured * 1000 / FrameMs) + 1; // the sample on the frame that ends the warm-up counts
-        Assert.Contains($"frames={measuredFrames} ", summary);
-    }
-
-    [Fact]
     public void TheStepTimeIsTakenOncePerFrameAndOnlyInAStressRun()
     {
         var stress = Make(stress: Stress());
@@ -237,35 +196,10 @@ public class FrameRecorderTests
     }
 
     [Fact]
-    public void TheSummaryAveragesTheStepTimeTheShellGave()
-    {
-        var recorder = Make(stress: Stress());
-        int framesToFinish = FramesToFinishStress;
-        for (int i = 0; i < framesToFinish; i++) Frame(recorder);
-        var summary = Lines().Single(line => line.StartsWith("STRESS_SUMMARY ", StringComparison.Ordinal));
-        Assert.Contains($"tickAvg={_stepMs.ToString("F2", CultureInfo.InvariantCulture)} ", summary);
-    }
-
-    [Fact]
-    public void TheSummaryUsesTheSceneBuildTimeOfTheFrameThatWasJustDrawn()
-    {
-        var recorder = Make(stress: Stress());
-        double sceneMs = _any.AnyMilliseconds(MaxSceneMs);
-        int framesToFinish = FramesToFinishStress;
-        for (int i = 0; i < framesToFinish; i++)
-        {
-            Frame(recorder);
-            recorder.SceneBuilt(sceneMs);
-        }
-        var summary = Lines().Single(line => line.StartsWith("STRESS_SUMMARY ", StringComparison.Ordinal));
-        Assert.Contains($"sceneAvg={sceneMs.ToString("F2", CultureInfo.InvariantCulture)} ", summary);
-    }
-
-    [Fact]
     public void AStressRunWithoutLogOrFpsNeverUpdatesTheDrawTimeItsSamplesUse()
     {
         // Pins today's quirk (ROADMAP): the draw time is stored for the samples only while the frame statistics are on.
-        var recorder = Make(stress: new StressRunInfo(new StressSpec(_lights, _enemies), 0, Measured, StressLoad, StressHeight, MapKeysText));
+        var recorder = Make(stress: Stress(warmup: 0));
         for (int frame = 0; frame < FramesToFinishStress; frame++)
         {
             Frame(recorder);
@@ -280,7 +214,7 @@ public class FrameRecorderTests
     {
         // Pins today's timing: the draw time of frame n reaches a sample on frame n + 2, because it is stored when frame n + 1 is recorded
         // (and only while the frame statistics are on).
-        var recorder = Make(showFps: true, stress: new StressRunInfo(new StressSpec(_lights, _enemies), 0, Measured, StressLoad, StressHeight, MapKeysText));
+        var recorder = Make(showFps: true, stress: Stress(warmup: 0));
         var drawMs = new List<double>();
         int frames = (int)(Measured * 1000 / FrameMs) + 1;
         for (int frame = 0; frame < frames; frame++)
@@ -295,5 +229,36 @@ public class FrameRecorderTests
         var expected = Enumerable.Range(1, frames - 1).Select(k => k >= 2 ? drawMs[k - 2] : 0.0).ToList();
         Assert.Contains($"drawCpuAvg={expected.Average().ToString("F2", CultureInfo.InvariantCulture)} ", summary);
         Assert.Contains($"drawCpuWorst={expected.Max().ToString("F2", CultureInfo.InvariantCulture)} ", summary);
+    }
+
+    [Fact]
+    public void WhatTheRecorderItselfAllocatesIsLeftOutOfTheFramesAllocations()
+    {
+        long bytes = 0;
+        var profile = new DrawProfile(_clock, new AllocationCounter(() => bytes, () => 0));
+        var measured = new MeasuredRunRecorder(_clock, _log, _session, Stress(), profile, () => (BackBufferWidth, BackBufferHeight));
+        var recorder = new FrameRecorder(_clock, _log, _camera, _session, true, false, false, false, measured, Array.Empty<(float, float)>(), profile.Allocations);
+        int recorderBytes = _any.AnyCount(MaxBytes);
+        profile.StartFrame();
+        // The step-time callback runs inside RecordFrame, so what it "allocates" stands for the recorder's own work.
+        recorder.RecordFrame(_clock.Timestamp + 1, _alpha, _scale, _casters, () => bytes += recorderBytes);
+        profile.EndFrame(default);
+        Assert.Equal(0, profile.Allocations.LastBytes);
+    }
+
+    [Fact]
+    public void AStressRunsResultIsShownAsTheFpsText()
+    {
+        var recorder = Make(stress: Stress());
+        for (int i = 0; i < FramesToFinishStress; i++) Frame(recorder);
+        Assert.StartsWith("DONE AVG ", recorder.FpsText);
+    }
+
+    [Fact]
+    public void ANormalRunsResultIsNotShownOnScreen()
+    {
+        var recorder = Make(stress: Stress() with { IsStress = false });
+        for (int i = 0; i < FramesToFinishStress; i++) Frame(recorder);
+        Assert.Equal("", recorder.FpsText);
     }
 }

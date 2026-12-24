@@ -47,6 +47,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly Func<Entity, Vec3> _renderPos;
     readonly Func<double> _takeStepMs;
     FrameRecorder _recorder = null!; // made in LoadContent, once the session exists
+    readonly DrawProfile _profile;
     FramePainter _painter = null!; // made in LoadContent: it needs the graphics device
     OverlayPainter _overlays = null!;
     DrawListBuilder<Sheet> _drawList = null!; // made in LoadContent, once the session and the anim exist
@@ -68,6 +69,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _smooth = cameraSettings.Smooth;
         _camera = CameraFactory.Create(cameraSettings);
         _cadence = new StepCadence(_time);
+        _profile = new DrawProfile(_time);
         _renderPos = RenderPos;
         _takeStepMs = _cadence.TakeStepMs;
         // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
@@ -92,14 +94,14 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _camera.Ppu = _sheets.Ppu;
         _session = new WorldSession(NewWorld, _smooth, HandleWorldEvent, _mode.Offscreen ? Console.Out : null);
         _recorder = new FrameRecorder(_time, Console.Out, _camera, _session, enabled: _mode.RecordsFrames, logFrames: Options.LogCommands, showFps: Options.ShowFps,
-            logCamera: Options.CamLog, StressRun(), _level.TorchCentres);
+            logCamera: Options.CamLog, MeasuredRun(), _level.TorchCentres, _profile.Allocations);
         _anim = new Anim(_sheets);
         // A stress run plays in its own room, where this level's torches mean nothing.
         IReadOnlyList<Torch> litTorches = Options.StressMode ? [] : _level.Torches;
         _drawList = new DrawListBuilder<Sheet>(new SheetSprites(_sheets, () => _anim), Anim.DirIndex, _camera, _session, litTorches, Options.TorchDirOffset);
 
         _painter = new FramePainter(GraphicsDevice, Content, _spriteBatch, _camera, _session, _tune, litTorches, _fileSystem, _displaySettings.InternalHeightPx, _smooth,
-            Options.Stress, Options.StressLoad, Options.LoadAdditive, Options.NoFlicker);
+            Options.Stress, Options.StressLoad, Options.LoadAdditive, Options.NoFlicker, _profile.Parts);
         _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _camera, _session, () => Options.SafeTop, Options.Density);
         if (!_mode.Offscreen) TouchPanel.EnableMouseTouchPoint = true;
         _commands = CommandSourceFactory.Create(_mode, _session, _camera, new Hud(_spriteBatch, _painter.Pixel), _overlays, ViewSize, () => _cadence.Alpha, Restart, _stress);
@@ -108,9 +110,17 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
             _commands, StepWorld, SetTick, Restart, FinishRun));
     }
 
-    StressRunInfo? StressRun() => _stress == null
-        ? null
-        : new StressRunInfo(Options.Stress!.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, _displaySettings.InternalHeightPx, _stress.Level.Keys());
+    /// <summary>The run STRESS_SUMMARY is printed for: a stress run, or a normal run with logging on; null for any other run.</summary>
+    MeasuredRunRecorder? MeasuredRun()
+    {
+        if (_stress == null && !Options.LogCommands) return null;
+        var build = BuildStamp.Of(typeof(GameShell).Assembly);
+        var info = _stress == null
+            ? MeasuredRunInfo.ForNormalRun(_level, Options.StressWarmup, Options.StressSeconds, _displaySettings.InternalHeightPx, build)
+            : new MeasuredRunInfo(Options.Stress!.Value, Options.StressWarmup, Options.StressSeconds, Options.StressLoad, _displaySettings.InternalHeightPx,
+                _stress.Level.Keys(), build, IsStress: true);
+        return new MeasuredRunRecorder(_time, Console.Out, _session, info, _profile, ViewSize);
+    }
 
     // ---------------- simulation ----------------
 
@@ -166,6 +176,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
 
     protected override void Draw(GameTime gameTime)
     {
+        _profile.StartFrame();
         _painter.EnsureTargetsFit();
         _cadence.FrameDrawn();
         long drawStart = _time.GetTimestamp();
@@ -177,6 +188,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         DrawLitScene(fractionalTick);
         PresentToBackBuffer();
         _recorder.DrawFinished(ElapsedMs(drawStart, _time.GetTimestamp()));
+        _profile.EndFrame(DrawCounts.Of(GraphicsDevice.Metrics));
         _mode.AfterPresent();
         base.Draw(gameTime);
     }
@@ -201,10 +213,13 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
 
     void PresentToBackBuffer()
     {
+        _profile.Parts.Mark();
         _painter.PresentToBackBuffer();
+        _profile.Parts.Lap(DrawPart.Present);
         var presentation = GraphicsDevice.PresentationParameters;
         _commands.DrawHud(presentation.BackBufferWidth, presentation.BackBufferHeight);
         if (Options.ShowFps && _recorder.FpsText.Length > 0) _overlays.DrawFps(_recorder.FpsText, presentation.BackBufferWidth);
+        _profile.Parts.Lap(DrawPart.Hud);
     }
 
     // ---------------- stress ----------------
