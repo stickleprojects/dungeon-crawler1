@@ -70,3 +70,4 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         if (_options.Diagnostics.LogCommands) Console.WriteLine($"INSETS l{_safeArea.Left} t{_safeArea.Top} r{_safeArea.Right} b{_safeArea.Bottom} window {_options.Render.WindowSize}");
     }
 }
+// CI proof
