@@ -8,7 +8,7 @@ namespace Game.Client.Rendering;
 /// </summary>
 public static class SceneMetrics
 {
-    /// <summary>Heights travel through textures as bytes: units / MaxWallHeightUnits * 255. The shaders decode with "* 4" (Lit.fx:63, 98, 161; Sprite.fx gets heights already divided by 4 through the sprite tint), so changing this alone makes every shadow and height wrong.</summary>
+    /// <summary>Heights travel through textures as bytes: units / MaxWallHeightUnits * 255. The shaders decode with "* 4" (Lit.fx where it reads HeightTex; Sprite.fx gets heights already divided by 4 through the sprite tint), so changing this alone makes every shadow and height wrong.</summary>
     public const float MaxWallHeightUnits = 4f;
 
     /// <summary>Map tile corner to tile centre, in world units.</summary>

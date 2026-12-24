@@ -1,6 +1,9 @@
-// Milestone 3 light pass. Reads the colour, normal and height targets plus a tile-height texture, and
-// lights each pixel: ambient + point lights with wall shadows (tile-height march) and character
-// ellipsoid shadows, steps the brightness for the posterised look, then soft-clips the result (hue-preserving).
+// Milestone 3 light pass. Reads the colour, normal and height targets, and lights each pixel: ambient + point
+// lights with character ellipsoid shadows (walls cast none, see ROADMAP), steps the brightness for the posterised
+// look, then soft-clips the result (hue-preserving).
+// The compiler turns a `break` in these loops into a test that never fires, so each loop runs all its slots. The three
+// loop-bound breaks below stay all the same: every form without them changes the picture (ROADMAP). Compare
+// screenshots after changing any loop.
 #if OPENGL
 	#define SV_POSITION POSITION
 	#define VS_SHADERMODEL vs_3_0
@@ -12,22 +15,18 @@
 
 #define LIGHTS 8
 #define CHARS 12
-#define MAXSTEPS 24
 #define COSA 0.8660254
 #define SINA 0.5
-#define INVSQRT2 0.70710678
 
 float Ppu;               // pixels per world unit
 float2 Res;              // lit target size in pixels
 float2 Origin;           // screen pixel of scene (0,0,0)
-float2 MapSize;          // tiles
 float3 LightPos[LIGHTS]; // scene space
 float3 LightCol[LIGHTS];
 float LightCount;
 float3 CharPos[CHARS];   // ellipsoid centres, scene space
 float CharCount;
 float3 CharRadius[CHARS]; // per-caster ellipsoid radii
-float Steps;             // shadow march steps, 1..MAXSTEPS
 float3 Ambient;
 float Atten;             // light falloff k
 float Levels;            // brightness steps
@@ -46,7 +45,6 @@ float Debug;             // 0 lit, 1 colour only, 2 height-rebuilt position
 sampler2D ColourTex : register(s0);
 sampler2D NormalTex : register(s1);
 sampler2D HeightTex : register(s2); // stored height / 4
-sampler2D TileTex   : register(s3); // wall height / 4 per tile
 
 struct VSIn  { float4 Pos : POSITION0; float4 Col : COLOR0; float2 UV : TEXCOORD0; };
 struct VSOut { float4 Pos : SV_POSITION; float4 Col : COLOR0; float2 UV : TEXCOORD0; };
@@ -71,7 +69,6 @@ float4 LightPS(VSOut i) : COLOR0
 
 	float3 light = Ambient;
 	float3 tl = float3(0, 0, 0); // torch part of the light
-	float3 pOff = p + n * 0.12;
 	for (int k = 0; k < LIGHTS; k++)
 	{
 		if (k >= (int)LightCount) break;
@@ -85,20 +82,6 @@ float4 LightPS(VSOut i) : COLOR0
 		if (dot(contrib, float3(1, 1, 1)) < 0.01) continue;
 
 		float shadow = 1;
-		float3 toLo = LightPos[k] - pOff;
-		[loop]
-		for (int s = 0; s < MAXSTEPS; s++)
-		{
-			if (s >= (int)Steps) break;
-			float t = (s + 1.0) / (Steps + 1.0);
-			float3 q = pOff + toLo * t;
-			float wx = (q.x + q.z) * INVSQRT2;
-			float wz = (q.z - q.x) * INVSQRT2;
-			float2 tuv = float2(wx / MapSize.x, wz / MapSize.y);
-			float wall = tex2Dlod(TileTex, float4(tuv, 0, 0)).r * 4;
-			if (any(tuv < 0) || any(tuv > 1)) wall = 99; // outside the map counts as a high wall
-			if (wall > q.y + 0.03) { shadow = 0; break; }
-		}
 		if (shadow > 0)
 		{
 			[loop]
@@ -117,7 +100,7 @@ float4 LightPS(VSOut i) : COLOR0
 				if (disc > 0)
 				{
 					float t = (-b - sqrt(disc)) / a;
-					if (t > 0 && t < dist) { shadow = 0; break; }
+					if (t > 0 && t < dist) shadow = 0; // no `break`: it never fired, and the code after it undid this shadow
 				}
 			}
 		}
