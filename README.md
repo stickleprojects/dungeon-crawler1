@@ -37,7 +37,22 @@ The git tags are the one source of truth. [MinVer](https://github.com/adamralph/
 
 ### CI and releases
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: both test suites with the coverage gate, then `tools/ci/package.sh` (self-contained Linux and Windows desktop builds and the Android APK), a check of the APK's version stamp and a screenshot run of the packaged Linux build. The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: both test suites with the coverage gate, then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
+
+A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first). Pushes to `main` and releases run everything.
+
+| Changed | Core tests | Client tests | Desktop build | Android build |
+|---|---|---|---|---|
+| Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `tools/` scripts CI does not use | | | | |
+| `screenshots/*.hash` | | yes | | |
+| `tests/Game.Core.Tests/` | yes | | | |
+| `tests/Game.Client.Tests/` | | yes | | |
+| `src/Game.Desktop/` | | yes | yes | |
+| `src/Game.Android/` | | | | yes |
+| `src/Game.Client/`, `data/` | | yes | yes | yes |
+| Anything else (`src/Game.Core/`, props and targets, the solution, `.github/`, `tools/ci/`, an unknown path) | yes | yes | yes | yes |
+
+The job `CI gate` always runs, and fails if a job the change needed failed or was cancelled. It is the check to require on `main`; the others may be skipped.
 
 To release, push a tag from `main`: `git tag v0.1.0 && git push origin v0.1.0`. `release.yml` runs CI on the tag and publishes the packages as a GitHub release (a tag with a `-suffix` makes a pre-release).
 
