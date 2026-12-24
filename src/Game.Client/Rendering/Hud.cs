@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -49,6 +49,9 @@ public sealed class Hud
     const string DeathBannerText = "YOU DIED - TAP TO RESTART";
     const string HeroHpLabel = "HP";
     const string BansheeHpLabel = "BANSHEE";
+
+    readonly HpLabel _heroLabel = new(HeroHpLabel);
+    readonly HpLabel _bansheeLabel = new(BansheeHpLabel);
 
     public Hud(SpriteBatch spriteBatch, Texture2D pixel)
     {
@@ -167,17 +170,27 @@ public sealed class Hud
         var bar = HudLayout.HeroBar(density, Options.SafeLeft, Options.SafeTop);
         float fraction = hero.MaxHp > 0 ? (float)hero.Hp / hero.MaxHp : 0;
         Bar(ToRect(bar), fraction, _heroBarColour);
-        Text($"{HeroHpLabel} {Math.Max(0, hero.Hp)}/{hero.MaxHp}", bar.X, LabelY(metrics), metrics.FontScale, Color.White);
+        Text(_heroLabel.For(Math.Max(0, hero.Hp), hero.MaxHp), bar.X, LabelY(metrics), metrics.FontScale, Color.White);
+    }
+
+    /// <summary>By index, not LINQ or foreach, which would allocate on every frame.</summary>
+    static Entity? FirstLivingBanshee(IReadOnlyList<Entity> entities)
+    {
+        for (int i = 0; i < entities.Count; i++)
+        {
+            if (entities[i].Kind == EntityKind.Banshee && entities[i].IsAlive) return entities[i];
+        }
+        return null;
     }
 
     /// <summary>The first living banshee, top right.</summary>
     void DrawEnemyBar(World world, int bw, float density, HudMetrics metrics)
     {
-        var entity = world.Entities.FirstOrDefault(e => e.Kind == EntityKind.Banshee && e.IsAlive);
+        var entity = FirstLivingBanshee(world.Entities);
         if (entity == null) return;
         var bar = HudLayout.EnemyBar(bw, density, Options.SafeRight, Options.SafeTop);
         Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, _enemyBarColour);
-        string label = $"{BansheeHpLabel} {entity.Hp}/{entity.MaxHp}";
+        string label = _bansheeLabel.For(entity.Hp, entity.MaxHp);
         int x = bw - Options.SafeRight - metrics.Pad - TextWidth(label, metrics.FontScale);
         Text(label, x, LabelY(metrics), metrics.FontScale, Color.White);
     }

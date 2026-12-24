@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client.Tuning;
 
@@ -12,16 +10,6 @@ namespace Game.Client.Tuning;
 /// </summary>
 public sealed class Tune
 {
-    // Shader parameter names in Lit.fx and the array slots of the two character kinds (hero, banshee); a mismatch leaves the look unset or swapped.
-    const string GradeParameter = "CGrade";
-    const string LightParameter = "CLight";
-    const string RimParameter = "CRim";
-    const string EdgeParameter = "CEdge";
-    const string KneeParameter = "Knee";
-    const int CharacterKinds = 2;
-    const int HeroIndex = 0;
-    const int BansheeIndex = 1;
-
     public readonly List<TuneParam> All = new();
     readonly Dictionary<string, TuneParam> _paramsByName = new();
 
@@ -118,29 +106,6 @@ public sealed class Tune
             param.Default = tuned.Value;
             param.Value = tuned.Value;
         }
-    }
-
-    /// <summary>Applies the parameters to the light effect.</summary>
-    public void Apply(Effect effect)
-    {
-        var parameters = effect.Parameters;
-        var grade = new Vector4[CharacterKinds];
-        var light = new Vector4[CharacterKinds];
-        var rim = new Vector4[CharacterKinds];
-        for (int i = 0; i < CharacterKinds; i++)
-        {
-            var character = i == HeroIndex ? TuneNames.Hero : TuneNames.Banshee;
-            float tint = i == BansheeIndex ? this[TuneNames.BansheeTint] : 0;
-            grade[i] = new Vector4(this[character.Gain], this[character.Gamma], this[character.Sat], this[character.Contrast]);
-            light[i] = new Vector4(this[character.WrapScale], this[character.WrapOff], this[character.MinSelf], this[character.InnerDark]);
-            rim[i] = new Vector4(this[character.RimOn], this[character.RimGain], this[character.RimSelf], tint);
-        }
-        parameters[GradeParameter].SetValue(grade);
-        parameters[LightParameter].SetValue(light);
-        parameters[RimParameter].SetValue(rim);
-        var edge = new Vector4(this[TuneNames.RimHeightThreshold], this[TuneNames.InnerHeightThreshold], this[TuneNames.InnerNormalThreshold], 0);
-        parameters[EdgeParameter].SetValue(edge);
-        parameters[KneeParameter].SetValue(this[TuneNames.Knee]);
     }
 
     public string Line() => string.Join(" ", All.Select(param => param.Name + "=" + param.Value.ToString(TuneParam.ValueFormat, CultureInfo.InvariantCulture)));

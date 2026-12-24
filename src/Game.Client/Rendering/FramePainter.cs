@@ -59,8 +59,6 @@ sealed class FramePainter
     const int BansheeNormalMarkAlpha = 102;
     const byte FullAlpha = 255;
 
-    // Lights. The shader's LightPos and LightCol arrays have this length (LIGHTS in Lit.fx); extra lights are dropped.
-    const int MaxShaderLights = 8;
     const float TorchLightOutUnits = 0.35f; // how far the light sits out from the wall face, past the mount point
     const float TorchLightHeightUnits = 1.9f;
     const float ImpactLightTicks = 8f; // an impact light fades out over this many ticks
@@ -136,6 +134,12 @@ sealed class FramePainter
     RenderTarget2D _height = null!;
     RenderTarget2D _lit = null!;
     TargetFit _fit;
+    // Reused by every light pass, so it allocates nothing.
+    readonly LitShaderParameters _litParameters;
+    readonly LightBuffer _lights = new();
+    readonly ShadowCasters _shadowCasters = new();
+    readonly Vector3[] _casterPositions = new Vector3[ShadowCasters.Max];
+    readonly Vector3[] _casterRadii = new Vector3[ShadowCasters.Max];
 
     /// <remarks>The camera's pixels per unit must already be set from the sprite sheets: the glow sizes follow it.</remarks>
     /// <param name="torches">The torches to draw and light (none in a stress run).</param>
@@ -164,6 +168,7 @@ sealed class FramePainter
         _noFlicker = noFlicker;
         _spriteEffect = content.Load<Effect>("Sprite");
         _litEffect = content.Load<Effect>("Lit");
+        _litParameters = new LitShaderParameters(name => _litEffect.Parameters[name]);
         _pixelEffectScale = _camera.Ppu / EffectReferencePpu;
         _wallHeightTexture = CreateHeightTexture();
         _fireball = Glow.Blob(graphicsDevice, FireballSize, _fireballRamp);
@@ -328,7 +333,7 @@ sealed class FramePainter
 
     RenderTarget2D NewTarget() => new(_graphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
 
-    void AddStressLights(List<Vector3> positions, List<Vector3> colours, float fractionalTick, float alpha)
+    void AddStressLights(float fractionalTick, float alpha)
     {
         var heroPos = _session.RenderPos(_session.World.Hero, alpha);
         float seconds = fractionalTick * GameConfig.TickSeconds;
@@ -336,8 +341,7 @@ sealed class FramePainter
         {
             var (x, y, z) = StressLights.Position(i, _stress!.Value.Lights, heroPos.X, heroPos.Z, seconds);
             var (red, green, blue) = StressLights.Colour(i);
-            positions.Add(ToScene(x, y, z));
-            colours.Add(new Vector3(red, green, blue));
+            _lights.Add(ToScene(x, y, z), new Vector3(red, green, blue));
         }
     }
 
@@ -408,37 +412,18 @@ sealed class FramePainter
 
     void LightPass(float fractionalTick, float alpha)
     {
-        var lightPositions = new List<Vector3>();
-        var lightColours = new List<Vector3>();
+        _lights.Clear();
         float flicker = Flicker(fractionalTick, TorchFlickerAmplitude, TorchFlickerRate, TorchFlickerSecondAmplitude, TorchFlickerSecondRate);
         if (_noFlicker) flicker = 1f;
         float torchFlicker = _smooth ? 1f : flicker; // smooth modes: the flicker is applied after quantisation, in the shader
-        if (_stress.HasValue) AddStressLights(lightPositions, lightColours, fractionalTick, alpha);
-        int torchCount = AddTorchLights(lightPositions, lightColours, torchFlicker);
-        AddFireballLights(lightPositions, lightColours);
-        AddImpactLights(lightPositions, lightColours, alpha);
-        int lightCount = Math.Min(MaxShaderLights, lightPositions.Count); // lights beyond the shader's array are dropped (ROADMAP)
-        var lightPositionArray = new Vector3[MaxShaderLights];
-        var lightColourArray = new Vector3[MaxShaderLights];
-        for (int i = 0; i < lightCount; i++)
-        {
-            lightPositionArray[i] = lightPositions[i];
-            lightColourArray[i] = lightColours[i];
-        }
-
-        var casters = SelectShadowCasters(alpha);
-        var casterPositions = new Vector3[ShadowCasters.Max];
-        var casterRadii = new Vector3[ShadowCasters.Max];
-        int casterCount = casters.Count;
-        for (int i = 0; i < casterCount; i++)
-        {
-            casterPositions[i] = ToScene(casters[i].X, casters[i].Y, casters[i].Z);
-            var radius = casters[i].Radius;
-            casterRadii[i] = new Vector3(radius.X, radius.Y, radius.Z);
-        }
+        if (_stress.HasValue) AddStressLights(fractionalTick, alpha);
+        int torchCount = AddTorchLights(torchFlicker);
+        AddFireballLights();
+        AddImpactLights(alpha);
+        int casterCount = FillShadowCasters(alpha);
         ShadowCasterCount = casterCount;
 
-        SetLitEffectParameters(lightPositionArray, lightColourArray, lightCount, casterPositions, casterRadii, casterCount, torchCount, flicker);
+        SetLitEffectParameters(casterCount, torchCount, flicker);
         DrawLightQuad();
     }
 
@@ -449,7 +434,7 @@ sealed class FramePainter
     bool TorchesAreOff => _tune[TuneNames.TorchesOn] < TuneController.TorchesOnThreshold;
 
     /// <summary>One light per torch on the room-side face of its wall; returns how many were added (the shader needs the count).</summary>
-    int AddTorchLights(List<Vector3> positions, List<Vector3> colours, float torchFlicker)
+    int AddTorchLights(float torchFlicker)
     {
         int torchCount = 0;
         foreach (var torch in _torches)
@@ -458,25 +443,23 @@ sealed class FramePainter
             // Its own expression, not the mount point plus an offset: that sum rounds differently.
             float lightX = torch.TileX + TileCentreUnits + torch.FaceDirX * (Torch.MountOffsetUnits + TorchLightOutUnits);
             float lightZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * (Torch.MountOffsetUnits + TorchLightOutUnits);
-            positions.Add(ToScene(lightX, TorchLightHeightUnits, lightZ));
-            colours.Add(_torchLightColour * torchFlicker * _tune[TuneNames.TorchMultiplier]);
+            _lights.Add(ToScene(lightX, TorchLightHeightUnits, lightZ), _torchLightColour * torchFlicker * _tune[TuneNames.TorchMultiplier]);
             torchCount++;
         }
         return torchCount;
     }
 
-    void AddFireballLights(List<Vector3> positions, List<Vector3> colours)
+    void AddFireballLights()
     {
         foreach (var fireball in _session.World.Fireballs)
         {
             var fireballPos = fireball.Position;
-            positions.Add(ToScene(fireballPos.X, fireballPos.Y, fireballPos.Z));
-            colours.Add(_fireLightColour);
+            _lights.Add(ToScene(fireballPos.X, fireballPos.Y, fireballPos.Z), _fireLightColour);
         }
     }
 
     /// <summary>A fading light at each recent impact; a wall impact is moved towards the hero so the light sits in the room.</summary>
-    void AddImpactLights(List<Vector3> positions, List<Vector3> colours, float alpha)
+    void AddImpactLights(float alpha)
     {
         var heroPos = _session.World.Hero.Pos;
         foreach (var impact in _session.Impacts)
@@ -495,53 +478,50 @@ sealed class FramePainter
                     lightPos.Z += dz / distance * WallImpactPullUnits;
                 }
             }
-            positions.Add(ToScene(lightPos.X, Math.Max(ImpactLightMinHeightUnits, lightPos.Y), lightPos.Z));
-            colours.Add(_fireLightColour * (1f - age / ImpactLightTicks));
+            _lights.Add(ToScene(lightPos.X, Math.Max(ImpactLightMinHeightUnits, lightPos.Y), lightPos.Z), _fireLightColour * (1f - age / ImpactLightTicks));
         }
     }
 
-    List<Caster> SelectShadowCasters(float alpha)
+    /// <summary>Puts the chosen casters in the shader arrays, zeroing the unused slots; returns how many there are.</summary>
+    int FillShadowCasters(float alpha)
     {
-        var candidates = new List<CasterCandidate>();
-        foreach (var entity in _session.World.Entities)
+        var casters = SelectShadowCasters(alpha);
+        Array.Clear(_casterPositions);
+        Array.Clear(_casterRadii);
+        for (int i = 0; i < casters.Count; i++)
         {
+            _casterPositions[i] = ToScene(casters[i].X, casters[i].Y, casters[i].Z);
+            var radius = casters[i].Radius;
+            _casterRadii[i] = new Vector3(radius.X, radius.Y, radius.Z);
+        }
+        return casters.Count;
+    }
+
+    IReadOnlyList<Caster> SelectShadowCasters(float alpha)
+    {
+        _shadowCasters.Clear();
+        var entities = _session.World.Entities;
+        // By index: foreach over the interface would allocate an enumerator every frame.
+        for (int i = 0; i < entities.Count; i++)
+        {
+            var entity = entities[i];
             if (!entity.IsAlive) continue;
             var renderPos = _session.RenderPos(entity, alpha);
             var screen = _camera.Proj(renderPos.X, renderPos.Y, renderPos.Z);
-            candidates.Add(new CasterCandidate(entity.Id, entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
+            _shadowCasters.Add(new CasterCandidate(entity.Id, entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
         }
-        return ShadowCasters.Select(candidates, _session.World.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * _camera.Ppu);
+        return _shadowCasters.Select(_session.World.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * _camera.Ppu);
     }
 
-    void SetLitEffectParameters(Vector3[] lightPositions, Vector3[] lightColours, int lightCount, Vector3[] casterPositions, Vector3[] casterRadii, int casterCount, int torchCount, float flicker)
+    void SetLitEffectParameters(int casterCount, int torchCount, float flicker)
     {
-        var shader = _litEffect.Parameters;
-        shader["Ppu"].SetValue(_camera.Ppu);
-        shader["Res"].SetValue(new Vector2(RenderTargetWidth, RenderTargetHeight));
-        shader["Origin"].SetValue(new Vector2(_camera.Ox, _camera.Oy));
-        shader["MapSize"].SetValue(new Vector2(_session.World.Map.Width, _session.World.Map.Depth));
-        shader["LightPos"].SetValue(lightPositions);
-        shader["LightCol"].SetValue(lightColours);
-        shader["LightCount"].SetValue((float)lightCount);
-        shader["CharPos"].SetValue(casterPositions);
-        shader["CharCount"].SetValue((float)casterCount);
-        shader["CharRadius"].SetValue(casterRadii);
-        shader["Steps"].SetValue(ShadowMarchSteps);
-        shader["TorchCount"]?.SetValue((float)torchCount);
-        shader["Flicker"]?.SetValue(_smooth ? flicker : 1f);
-        shader["Ambient"].SetValue(new Vector3(_tune[TuneNames.AmbientRed], _tune[TuneNames.AmbientGreen], _tune[TuneNames.AmbientBlue]));
-        shader["Atten"].SetValue(_tune[TuneNames.Attenuation]);
-        shader["Levels"].SetValue(MathF.Round(_tune[TuneNames.Levels]));
-        _tune.Apply(_litEffect);
-        shader["Debug"].SetValue(0f);
+        _litParameters.SetView(_camera.Ppu, new Vector2(RenderTargetWidth, RenderTargetHeight), new Vector2(_camera.Ox, _camera.Oy), new Vector2(_session.World.Map.Width, _session.World.Map.Depth));
+        _litParameters.SetLights(_lights, torchCount, _smooth ? flicker : 1f);
+        _litParameters.SetCasters(_casterPositions, _casterRadii, casterCount);
         // The exporter already grades the characters, so they get neutral saturation and contrast here.
-        shader["CharSaturation"]?.SetValue(NeutralCharacterGrade);
-        shader["CharContrast"]?.SetValue(NeutralCharacterGrade);
-        shader["Saturation"]?.SetValue(SceneSaturation);
-        shader["ColourTex"].SetValue(_colour);
-        shader["NormalTex"].SetValue(_normal);
-        shader["HeightTex"].SetValue(_height);
-        shader["TileTex"].SetValue(_wallHeightTexture);
+        _litParameters.SetQuality(ShadowMarchSteps, NeutralCharacterGrade, SceneSaturation);
+        _litParameters.SetLook(_tune);
+        _litParameters.SetSceneTextures(_colour, _normal, _height, _wallHeightTexture);
     }
 
     void DrawLightQuad()

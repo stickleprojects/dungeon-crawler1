@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using Game.Core;
@@ -12,8 +11,11 @@ public readonly record struct CasterCandidate(int Id, EntityKind Kind, float X, 
 /// <summary>A chosen caster: ellipsoid centre in WORLD units (x, y, z; the caller converts to scene space) and its radii.</summary>
 public readonly record struct Caster(int Id, EntityKind Kind, float X, float Y, float Z, Vector3 Radius);
 
-/// <summary>Which characters and chests cast shadows in the lit shader. Client only; no Core state.</summary>
-public static class ShadowCasters
+/// <summary>
+/// Which characters and chests cast shadows in the lit shader. Client only; no Core state. Each frame: <see cref="Clear"/>, <see cref="Add"/>
+/// the candidates, <see cref="Select"/>. Its lists are reused, so a frame allocates nothing once they have grown.
+/// </summary>
+public sealed class ShadowCasters
 {
     /// <summary>Shader array size (the loop bound there is the same constant).</summary>
     public const int Max = 12;
@@ -29,23 +31,57 @@ public static class ShadowCasters
         _ => _characterRadius,
     };
 
+    readonly List<CasterCandidate> _candidates = new();
+    readonly List<Caster> _chosen = new(Max + 1);
+    /// <summary>Squared distance to the hero of each chosen non-hero caster, in the same order.</summary>
+    readonly List<float> _distances = new(Max + 1);
+
+    public void Clear() => _candidates.Clear();
+
+    public void Add(CasterCandidate candidate) => _candidates.Add(candidate);
+
     /// <summary>
     /// The casters to send to the shader: the hero first (always), then the others that are on screen (centre within
     /// <paramref name="marginPx"/> of the target rectangle, so a shadow can still reach the screen) nearest to the hero first,
     /// at most <paramref name="max"/> in all. Ties keep input order (stable), so the choice is deterministic.
+    /// The returned list is overwritten by the next call.
     /// </summary>
-    public static List<Caster> Select(IReadOnlyList<CasterCandidate> all, int heroId, float screenW, float screenH, float marginPx, int max = Max)
+    public IReadOnlyList<Caster> Select(int heroId, float screenW, float screenH, float marginPx, int max = Max)
     {
-        var chosen = new List<Caster>();
-        CasterCandidate? hero = all.Where(candidate => candidate.Id == heroId).Cast<CasterCandidate?>().FirstOrDefault();
-        if (hero.HasValue) chosen.Add(ToCaster(hero.Value));
-        // OrderBy is stable, so equal distances keep input order.
-        var nearestFirst = all
-            .Where(candidate => candidate.Id != heroId && !IsOffScreen(candidate, screenW, screenH, marginPx))
-            .OrderBy(candidate => DistanceSquared(candidate, hero))
-            .Take(Math.Max(0, max - chosen.Count));
-        foreach (var candidate in nearestFirst) chosen.Add(ToCaster(candidate));
-        return chosen;
+        _chosen.Clear();
+        _distances.Clear();
+        CasterCandidate? hero = Find(heroId);
+        if (hero.HasValue) _chosen.Add(ToCaster(hero.Value));
+        int firstOther = _chosen.Count;
+        int room = Math.Max(0, max - firstOther);
+        foreach (var candidate in _candidates)
+        {
+            if (candidate.Id == heroId || IsOffScreen(candidate, screenW, screenH, marginPx)) continue;
+            InsertByDistance(candidate, DistanceSquared(candidate, hero), firstOther, room);
+        }
+        return _chosen;
+    }
+
+    CasterCandidate? Find(int id)
+    {
+        foreach (var candidate in _candidates)
+        {
+            if (candidate.Id == id) return candidate;
+        }
+        return null;
+    }
+
+    /// <summary>Insertion sort that keeps the nearest <paramref name="room"/>: a candidate goes after those at the same distance, so ties keep input order.</summary>
+    void InsertByDistance(CasterCandidate candidate, float distanceSquared, int firstOther, int room)
+    {
+        int at = _distances.Count;
+        while (at > 0 && distanceSquared < _distances[at - 1]) at--;
+        if (at >= room) return;
+        _distances.Insert(at, distanceSquared);
+        _chosen.Insert(firstOther + at, ToCaster(candidate));
+        if (_distances.Count <= room) return;
+        _distances.RemoveAt(room);
+        _chosen.RemoveAt(firstOther + room);
     }
 
     static float DistanceSquared(CasterCandidate candidate, CasterCandidate? hero)
