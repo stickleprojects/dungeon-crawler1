@@ -336,9 +336,13 @@ sealed class FramePainter
         _spriteEffect.CurrentTechnique = _spriteEffect.Techniques[pass.TechniqueName];
         _spriteEffect.Parameters[FadeOnParameter]?.SetValue(0f);
         BeginSprites();
-        foreach (var item in drawList.FloorItems) DrawItem(item, pass);
-        foreach (var item in drawList.StandingItems)
+        // By index: foreach over the interface would allocate an enumerator every pass.
+        var floor = drawList.FloorItems;
+        for (int i = 0; i < floor.Count; i++) DrawItem(floor[i], pass);
+        var standing = drawList.StandingItems;
+        for (int i = 0; i < standing.Count; i++)
         {
+            var item = standing[i];
             if (item.IsFaded) DrawFadedItem(item, pass);
             else DrawItem(item, pass);
         }
