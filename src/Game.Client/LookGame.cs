@@ -41,8 +41,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     }
 
     readonly DisplaySettings _display;
-    readonly string? _shotPrefix;
-    readonly bool _debugPasses;
+    readonly ScreenshotSettings? _screenshots;
+    ScreenshotCapture? _capture; // made in LoadContent, in screenshot runs only
+    bool IsScreenshotRun => _screenshots != null;
     SpriteBatch _spriteBatch = null!;
     Sheets _sheets = null!;
     // Smooth (live play and the jitter trace): interpolated entity positions, a following camera and the torch flicker applied
@@ -60,7 +61,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     readonly List<PointerState> _touches = new(); // one frame's touches, reused
     WorldSession _session = null!;
     Anim _anim = null!;
-    int _shotIndex;
     static readonly Torch[] _noTorches = Array.Empty<Torch>();
     static Torch[] TorchesOf(LoadedMap map) => map.Objects
         .Where(o => o.Type == MapObjectTypes.Torch)
@@ -83,17 +83,15 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     TuneController _tuneController = null!; // made in LoadContent, in tune mode only
     KeyboardState _keyboard;
     KeyboardState _keyboardPrev;
-    static int[] ShotTicks => Options.ShotTickOverride ?? FixedScene.ShotTicks;
 
-    public LookGame(DisplaySettings display, CameraSettings camera, string? shotPrefix = null, bool debugPasses = false, IFileSystem? fileSystem = null)
+    public LookGame(DisplaySettings display, CameraSettings camera, ScreenshotSettings? screenshots = null, IFileSystem? fileSystem = null)
     {
         _display = display;
         _fileSystem = fileSystem ?? new FileSystem();
-        _shotPrefix = shotPrefix;
+        _screenshots = screenshots;
         _smooth = camera.Smooth;
         _cam = CameraFactory.Create(camera);
         _cadence = new StepCadence(_time);
-        _debugPasses = debugPasses;
         _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
         _loadedMap = Rooms.Load(_mapFileName);
         _torches = TorchesOf(_loadedMap);
@@ -104,7 +102,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             PreferredBackBufferHeight = display.WindowHeightPx,
         };
         IsMouseVisible = true; // desktop: draw the pointer (Android ignores it)
-        IsFixedTimeStep = shotPrefix == null;
+        IsFixedTimeStep = !IsScreenshotRun;
         Content.RootDirectory = "Content";
     }
 
@@ -114,8 +112,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _sheets = new Sheets(Content);
         _cam.Ppu = _sheets.Ppu;
-        _session = new WorldSession(NewWorld, _smooth, HandleWorldEvent, _shotPrefix != null ? Console.Out : null);
-        _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: _shotPrefix == null && !Options.TuneMode, logFrames: Options.LogCommands, showFps: Options.ShowFps,
+        _session = new WorldSession(NewWorld, _smooth, HandleWorldEvent, IsScreenshotRun ? Console.Out : null);
+        _recorder = new FrameRecorder(_time, Console.Out, _cam, _session, enabled: !IsScreenshotRun && !Options.TuneMode, logFrames: Options.LogCommands, showFps: Options.ShowFps,
             logCamera: Options.CamLog, StressRun(), _torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray());
         _anim = new Anim(_sheets);
         _drawList = new DrawListBuilder<Sheet>(new SheetSprites(_sheets, () => _anim), Anim.DirIndex, _cam, _session, ActiveTorches, Options.TorchDirOffset);
@@ -126,9 +124,15 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _hud = new Hud(_spriteBatch, _painter.Pixel);
         _overlays = new OverlayPainter(_spriteBatch, _painter.Pixel, _cam, _session, () => Options.SafeTop, Options.Density);
         InitPlay();
+        if (_screenshots != null) _capture = new ScreenshotCapture(_screenshots, _painter, _session, DrawShotHud);
         ApplyTuneOptions();
         if (Options.TuneMode) _tuneController = new TuneController(_tune.All, _tune.Line, Options.TuneStartTick, _fileSystem, _time, Console.Out);
         if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
+    }
+
+    void DrawShotHud(int width, int height)
+    {
+        if (Playing) _hud.Draw(width, height, _session.World, _play.HeroDead, _play.ChestBanner);
     }
 
     StressRunInfo? StressRun() => Options.Stress.HasValue
@@ -163,16 +167,16 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     // ---------------- simulation ----------------
 
-    bool UseFixedScene => Options.TuneMode || (_shotPrefix != null && Options.PlayScript == null);
+    bool UseFixedScene => Options.TuneMode || (IsScreenshotRun && Options.PlayScript == null);
     bool Playing => !UseFixedScene;
     readonly StressBot _stressBot = new();
 
     void InitPlay()
     {
-        if (_shotPrefix == null) TouchPanel.EnableMouseTouchPoint = true;
+        if (!IsScreenshotRun) TouchPanel.EnableMouseTouchPoint = true;
         IReadOnlyList<ScriptStep> script = Options.PlayScript != null ? PlayScriptParser.Parse(Options.PlayScript) : Array.Empty<ScriptStep>();
         _play = new PlayController(_session, _cam, ViewSize, Options.Density, () => Options.SafeBottom, () => _cadence.Alpha, script, RestartPlay, Console.Out,
-            logPointer: Options.LogCommands, logCommands: _shotPrefix != null || Options.LogCommands);
+            logPointer: Options.LogCommands, logCommands: IsScreenshotRun || Options.LogCommands);
     }
 
     void RestartPlay()
@@ -185,7 +189,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     (int Width, int Height) ViewSize()
     {
-        if (_shotPrefix != null) return (_painter.InternalWidth * _painter.Scale, _display.InternalHeightPx * _painter.Scale);
+        if (IsScreenshotRun) return (_painter.InternalWidth * _painter.Scale, _display.InternalHeightPx * _painter.Scale);
         var presentation = GraphicsDevice.PresentationParameters;
         return (presentation.BackBufferWidth, presentation.BackBufferHeight);
     }
@@ -282,7 +286,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     protected override void Update(GameTime gameTime)
     {
         if (Options.TuneMode) UpdateTune(gameTime);
-        else if (_shotPrefix != null) UpdateScreenshot();
+        else if (IsScreenshotRun) UpdateScreenshot();
         else UpdateLive(gameTime);
         base.Update(gameTime);
     }
@@ -362,7 +366,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             RecordJitterFrame(gameTime);
             return;
         }
-        SaveReferenceShotIfDue();
+        if (_capture?.SaveIfDue() == true) FinishRun();
         base.Draw(gameTime);
     }
 
@@ -412,7 +416,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
             shotTarget.Present();
             string path = autoShot ? Options.TuneAutoShot! : _tuneController.NextShotPath();
             shotTarget.Save(path);
-            ReportShot(path);
+            ShotFiles.Report(path);
             if (autoShot) SaveTuneOverlayShot(shotTarget, path);
         }
         if (autoShot) FinishRun();
@@ -425,32 +429,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _overlays.DrawTune(_tuneController.OverlayText());
         string overlayPath = shotPath.Replace(ShotFiles.PngExtension, TuneOverlayShotSuffix + ShotFiles.PngExtension);
         shotTarget.Save(overlayPath);
-        ReportShot(overlayPath);
+        ShotFiles.Report(overlayPath);
     }
-
-    /// <summary>Screenshot mode: when the clock reaches the next requested tick, save the frame (and the passes) and move on; exit after the last.</summary>
-    void SaveReferenceShotIfDue()
-    {
-        if (_shotPrefix == null) return;
-        if (_shotIndex >= ShotTicks.Length) return;
-        if (_session.ShotClock != ShotTicks[_shotIndex]) return;
-        using (var shotTarget = _painter.BeginShot())
-        {
-            shotTarget.Present();
-            if (Playing) _hud.Draw(shotTarget.Width, shotTarget.Height, _session.World, _play.HeroDead, _play.ChestBanner);
-            string shotPath = $"{_shotPrefix}-t{_session.ShotClock:D3}{ShotFiles.PngExtension}";
-            shotTarget.Save(shotPath);
-            ReportShot(shotPath);
-            if (_debugPasses)
-            {
-                foreach (string passPath in _painter.SaveDebugPasses(_shotPrefix, _session.ShotClock)) ReportShot(passPath);
-            }
-        }
-        _shotIndex++;
-        if (_shotIndex >= ShotTicks.Length) FinishRun();
-    }
-
-    static void ReportShot(string path) => Console.WriteLine("SHOT " + path);
 
     // ---------------- stress and trace ----------------
 
