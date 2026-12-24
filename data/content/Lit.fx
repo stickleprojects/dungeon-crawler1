@@ -15,10 +15,11 @@
 
 #define LIGHTS 8
 #define CHARS 12
+#define HEIGHTSCALE 4       // units in a full height texel (SceneMetrics.MaxWallHeightUnits); a mismatch misplaces every height and shadow
 #define COSA 0.8660254
 #define SINA 0.5
 #define INVSQRT2 0.70710678
-#define WALLTILES 16        // tiles a light ray is followed through, so texture reads per light and pixel. At least 11 units; walls further along cast no shadow
+#define WALLTILES 16        // tiles a light ray is followed through, so the most texture reads per light and pixel. At least 11 units; a wall further along casts no shadow, though a torch still shows faintly on surfaces beyond that (ROADMAP)
 #define WALLSTARTOFF 0.12   // units the ray starts out from the surface, so a wall face does not start inside its own wall
 #define WALLSTARTFRONT 0.15 // and scene units towards the viewer: a pixel is 1 / 7 deep on the floor, so floor at the foot of a wall can be rebuilt inside the wall's tile, which casts no shadow on it
 #define WALLBIAS 0.03       // units a wall must rise above the ray: more than one step of a stored height (4 / 255)
@@ -85,7 +86,7 @@ float WallLight(float3 from, float3 to)
 		float leave = min(next.x, next.y);
 		if (leave < 1) // alone on purpose: joined to another test it compiles to `x != -x`, which the Android emulator takes as true for 0
 		{
-			float wall = tex2Dlod(TileTex, float4((tile + 0.5) / MapSize, 0, 0)).r * 4;
+			float wall = tex2Dlod(TileTex, float4((tile + 0.5) / MapSize, 0, 0)).r * HEIGHTSCALE;
 			float rayLow = min(lerp(from.y, to.y, enter), lerp(from.y, to.y, leave));
 			if (wall > rayLow + WALLBIAS) lit = 0;
 		}
@@ -100,7 +101,7 @@ float4 LightPS(VSOut i) : COLOR0
 	float3 n = normalize(nt.xyz * 2 - 1);
 	bool isChar = nt.a < 0.75; // the normal pass marks characters with alpha 0.5 (hero) or 0.4 (banshee)
 	int ci = nt.a < 0.45 ? 1 : 0;
-	float h = tex2D(HeightTex, i.UV).r * 4;
+	float h = tex2D(HeightTex, i.UV).r * HEIGHTSCALE;
 	float2 px = i.UV * Res;
 	float sx = (px.x - Origin.x) / Ppu;
 	float v = (Origin.y - px.y) / Ppu;
@@ -184,7 +185,7 @@ float4 LightPS(VSOut i) : COLOR0
 		{
 			float2 uv = i.UV + du[q] / Res;
 			float4 nn = tex2Dlod(NormalTex, float4(uv, 0, 0));
-			float hn = tex2Dlod(HeightTex, float4(uv, 0, 0)).r * 4;
+			float hn = tex2Dlod(HeightTex, float4(uv, 0, 0)).r * HEIGHTSCALE;
 			if (nn.a >= 0.75 || hn < h - CEdge.x) rim = 1;
 			else
 			{
