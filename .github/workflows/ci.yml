@@ -47,7 +47,9 @@ jobs:
       - name: Package Linux, Windows and Android
         run: tools/ci/package.sh dist
       - name: Check the version stamp
-        run: tools/ci/check-version-stamp.sh dist/dungeon-crawler.apk "${{ github.ref_type == 'tag' && github.ref_name || '' }}"
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }} # through env: a tag name may hold shell syntax
+        run: tools/ci/check-version-stamp.sh dist/dungeon-crawler.apk "$TAG"
       - name: Run the packaged Linux build (screenshots under Xvfb)
         run: |
           mkdir -p smoke && tar -C smoke -xzf dist/dungeon-crawler-linux-x64.tar.gz

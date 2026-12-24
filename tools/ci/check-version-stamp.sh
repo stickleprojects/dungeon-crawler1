@@ -5,7 +5,8 @@
 set -euo pipefail
 apk=${1:?usage: check-version-stamp.sh <apk> [tag]}; tag=${2:-}
 aapt2=$(ls "${ANDROID_HOME:?ANDROID_HOME is not set}"/build-tools/*/aapt2 | sort -V | tail -1)
-badging=$("$aapt2" dump badging "$apk" | head -1)
+badging=$("$aapt2" dump badging "$apk")
+badging=${badging%%$'\n'*} # the package line; piping to head could break the pipe under pipefail
 code=$(sed -n "s/.* versionCode='\([^']*\)'.*/\1/p" <<<"$badging")
 name=$(sed -n "s/.* versionName='\([^']*\)'.*/\1/p" <<<"$badging")
 echo "APK stamp: versionName=$name versionCode=$code"

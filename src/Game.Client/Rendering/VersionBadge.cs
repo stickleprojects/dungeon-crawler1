@@ -7,7 +7,8 @@ namespace Game.Client.Rendering;
 /// <summary>Draws the version label, faint, in the bottom right corner clear of the safe insets. The layout is <see cref="HudLayout.VersionLabel"/>.</summary>
 sealed class VersionBadge
 {
-    static readonly Color _colour = Color.White * 0.45f; // faint: readable on the dark floor without drawing the eye
+    const float Opacity = 0.45f; // faint: readable on the dark floor without drawing the eye
+    static readonly Color _colour = Color.White * Opacity;
 
     readonly SpriteBatch _spriteBatch;
     readonly UiAtlas _atlas;

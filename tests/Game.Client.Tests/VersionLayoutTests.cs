@@ -9,6 +9,7 @@ public class VersionLayoutTests
     const int PhoneWidth = 2340, PhoneHeight = 1080; // the S24 in landscape
     const float PhoneDensity = 3f;
     const int RightInset = 90, BottomInset = 60;
+    const float LowDensity = 0.25f; // rounds to a text scale of 0 without the floor
 
     static PxRect Box() => HudLayout.VersionLabel(Label, PhoneWidth, PhoneHeight, PhoneDensity, RightInset, BottomInset).Bounds;
 
@@ -33,6 +34,6 @@ public class VersionLayoutTests
     [Fact]
     public void The_text_scale_is_never_below_one()
     {
-        Assert.Equal(1, HudLayout.VersionLabel(Label, PhoneWidth, PhoneHeight, 0.25f, 0, 0).Scale);
+        Assert.Equal(1, HudLayout.VersionLabel(Label, PhoneWidth, PhoneHeight, LowDensity, 0, 0).Scale);
     }
 }

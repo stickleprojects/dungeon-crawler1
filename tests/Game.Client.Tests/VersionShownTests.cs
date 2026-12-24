@@ -1,3 +1,4 @@
+using Game.Client.Diagnostics;
 using Game.Client.Launch;
 using Xunit;
 
@@ -13,6 +14,15 @@ public sealed class VersionShownTests(HeadlessDisplay display)
     {
         using var harness = new GameShellHarness(display);
         Assert.True(harness.ShowsVersionAfterOneFrame());
+    }
+
+    // Breaks if the label gets into a logged run, which is measured (tools/perf-desktop.sh case E).
+    [Fact]
+    public void A_logged_live_run_does_not_show_the_version()
+    {
+        using var harness = new GameShellHarness(display);
+        harness.Options = new GameOptions { Diagnostics = new DiagnosticsOptions { LogCommands = true } };
+        Assert.False(harness.ShowsVersionAfterOneFrame());
     }
 
     // Breaks if the label gets into a measured stress run and changes its draw counts.
