@@ -13,5 +13,6 @@
     <ProjectReference Include="..\Game.Core\Game.Core.csproj" />
     <Compile Remove="Content\**" />
     <EmbeddedResource Include="..\..\assets\tiled\*.tmj;..\..\assets\tiled\*.tsx" LogicalName="tiled/%(Filename)%(Extension)" />
+    <InternalsVisibleTo Include="Game.Client.Tests" />
   </ItemGroup>
 </Project>

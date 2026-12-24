@@ -44,7 +44,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     readonly bool _debugPasses;
     SpriteBatch _spriteBatch = null!;
     Sheets _sheets = null!;
-    readonly Camera _cam = new();
+    readonly Camera _cam;
     readonly TimeProvider _time = TimeProvider.System;
     readonly StepCadence _cadence;
     FrameRecorder _recorder = null!; // made in LoadContent, once the session exists
@@ -60,13 +60,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     // Smooth presentation (live demo and the jitter trace): interpolated entity positions, a float smoothed camera and the
     // torch flicker applied after the brightness quantisation. Screenshot and tune modes keep the old look (pixel-identical).
     bool Smooth => !Options.LegacyLook && ((_shotPrefix == null && !Options.TuneMode) || Options.JitterTrace != null);
-    /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
-    (float X, float Y) HeroLag()
-    {
-        var heroPos = RenderPos(_session.World.Hero);
-        return _cam.Lag(heroPos.X, heroPos.Z);
-    }
-
     static readonly Torch[] _noTorches = Array.Empty<Torch>();
     static Torch[] TorchesOf(LoadedMap map) => map.Objects
         .Where(o => o.Type == MapObjectTypes.Torch)
@@ -96,6 +89,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _display = display;
         _fileSystem = fileSystem ?? new FileSystem();
         _shotPrefix = shotPrefix;
+        _cam = new Camera(CameraSettingsFromOptions());
         _cadence = new StepCadence(_time);
         _debugPasses = debugPasses;
         _mapFileName = Options.MapFile ?? (UseFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
@@ -111,6 +105,9 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         IsFixedTimeStep = shotPrefix == null;
         Content.RootDirectory = "Content";
     }
+
+    CameraSettings CameraSettingsFromOptions() => new(Smooth, !Options.NoSubpixel, Options.EnemyBias, Options.CamTau,
+        Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null);
 
     protected override void LoadContent()
     {
@@ -343,25 +340,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         return _session.RenderPos(entity, _cadence.Alpha);
     }
 
-    void PlaceCamera(float frameSeconds)
-    {
-        var (focusX, focusZ) = Smooth ? SmoothCameraFocus(frameSeconds) : CameraFollow.LegacyFocus(_session.World.Hero.Pos, _session.World.Entities, FocusOverride());
-        _cam.Place(focusX, focusZ, Smooth && !Options.NoSubpixel);
-    }
-
-    /// <summary>
-    /// Locked on the interpolated hero position (no smoothing: the entities already move smoothly, and an eased camera only
-    /// lags behind him and creeps after he stops). Leaning towards a banshee uses a weight that eases only when she appears or dies.
-    /// </summary>
-    (float X, float Z) SmoothCameraFocus(float frameSeconds)
-    {
-        var heroPos = RenderPos(_session.World.Hero);
-        var lean = CameraFollow.LeanInputsOf(_session.World.Entities, heroPos, RenderPos);
-        return _cam.SmoothFocus(heroPos.X, heroPos.Z, lean.HasEnemy, lean.EnemyAlive, lean.EnemyX, lean.EnemyZ, frameSeconds, Options.EnemyBias, Options.CamTau, FocusOverride());
-    }
-
-    static (float X, float Z)? FocusOverride() => Options.FocusOverride.HasValue ? (Options.FocusOverride.Value.X, Options.FocusOverride.Value.Y) : null;
-
     protected override void Draw(GameTime gameTime)
     {
         _painter.EnsureTargetsFit();
@@ -369,7 +347,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         long drawStart = _time.GetTimestamp();
         float frameSeconds = Options.JitterTrace != null ? DefaultFrameSeconds : Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
         float fractionalTick = _session.World.TickCount + _cadence.Alpha;
-        PlaceCamera(frameSeconds);
+        _cam.Follow(_session.World.Hero, _session.World.Entities, RenderPos, frameSeconds);
         _recorder.RecordFrame(drawStart, _cadence.Alpha, _painter.Scale, _painter.ShadowCasterCount, _cadence.TakeStepMs);
         BuildSceneTimed(fractionalTick);
         DrawLitScene(fractionalTick);
@@ -494,7 +472,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         var heroPos = RenderPos(_session.World.Hero);
         var heroScreen = _cam.Proj(heroPos.X, 0, heroPos.Z);
         var heroFeet = _cam.ProjI(heroPos.X, 0, heroPos.Z);
-        var lag = HeroLag();
+        var lag = _cam.Lag(heroPos.X, heroPos.Z);
         _jitter.WriteRow(new JitterRow(_cadence.TraceFrame, tick, _cadence.Alpha, _cam.Ox, _cam.Oy, heroScreen.X, heroScreen.Y, scrollDx, scrollDy, torchEdgesMoved,
             _cam.PhysX(_cam.Ox), _cam.PhysY(_cam.Oy), _cam.PhysX(heroFeet.X), _cam.PhysY(heroFeet.Y), lag.X, lag.Y));
         if (JitterAnalysis.IsPastLastRow(tick))

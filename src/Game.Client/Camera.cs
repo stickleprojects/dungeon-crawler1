@@ -1,10 +1,20 @@
 using System;
+using System.Collections.Generic;
+using Game.Core;
 
 namespace Game.Client;
 
+/// <summary>How the camera follows the action; fixed for a run.</summary>
+/// <param name="Smooth">Lock on the interpolated hero (with lean and ease); else the old midpoint between hero and banshee on tick positions.</param>
+/// <param name="Subpixel">Smooth modes: shift the presented picture by the rounded remainder.</param>
+/// <param name="EnemyBias">Share of the hero-to-enemy distance to lean by (0 = locked on the hero).</param>
+/// <param name="EaseSeconds">Trial aid: ease time constant; 0 or less = no ease.</param>
+/// <param name="FocusOverride">Trial aid: look at this map point instead of following.</param>
+public sealed record CameraSettings(bool Smooth = false, bool Subpixel = true, float EnemyBias = 0f, float EaseSeconds = 0f, (float X, float Z)? FocusOverride = null);
+
 /// <summary>
 /// The camera: isometric projection, the origin of the low-res targets and the sub-pixel shift of the presented picture.
-/// Pure maths (no MonoGame, no allocations per call), so it is unit-tested. Follows a focus point chosen by the caller;
+/// No MonoGame, so it is unit-tested. <see cref="Follow"/> chooses the focus from the world as <see cref="CameraSettings"/> say;
 /// the smooth modes lean towards an enemy and can ease (see <see cref="CameraFollow"/>).
 /// </summary>
 public sealed class Camera
@@ -35,6 +45,29 @@ public sealed class Camera
     float _leanW;              // 0..1: how much of the enemy lean is applied (eased on a banshee appearing or dying only)
     float _easedX, _easedZ;    // the eased focus (only with a trial-aid ease time constant)
     bool _focusInitialised;
+
+    readonly CameraSettings _settings;
+
+    public Camera(CameraSettings? settings = null) => _settings = settings ?? new CameraSettings();
+
+    /// <summary>Move the view after the hero for this displayed frame. Call once per frame.</summary>
+    /// <param name="renderPos">Where an entity is drawn this frame.</param>
+    public void Follow(Entity hero, IEnumerable<Entity> entities, Func<Entity, Vec3> renderPos, float frameSeconds)
+    {
+        var (focusX, focusZ) = _settings.Smooth ? FollowSmoothly(hero, entities, renderPos, frameSeconds) : CameraFollow.LegacyFocus(hero.Pos, entities, _settings.FocusOverride);
+        Place(focusX, focusZ, _settings.Smooth && _settings.Subpixel);
+    }
+
+    /// <summary>
+    /// Locked on the interpolated hero position (no smoothing: the entities already move smoothly, and an eased camera only
+    /// lags behind him and creeps after he stops). Leaning towards a banshee uses a weight that eases only when she appears or dies.
+    /// </summary>
+    (float X, float Z) FollowSmoothly(Entity hero, IEnumerable<Entity> entities, Func<Entity, Vec3> renderPos, float frameSeconds)
+    {
+        var heroPos = renderPos(hero);
+        var lean = CameraFollow.LeanInputsOf(entities, heroPos, renderPos);
+        return SmoothFocus(heroPos.X, heroPos.Z, lean.HasEnemy, lean.EnemyAlive, lean.EnemyX, lean.EnemyZ, frameSeconds, _settings.EnemyBias, _settings.EaseSeconds, _settings.FocusOverride);
+    }
 
     public void Configure(float ppu, int width, int height, int scale, int margin)
     {
@@ -69,7 +102,7 @@ public sealed class Camera
     /// <param name="hasEnemy">A banshee exists (dead or alive); <paramref name="enemyAlive"/> whether she lives.</param>
     /// <param name="bias">Share of the hero-to-enemy distance to lean by (0 = locked on the hero).</param>
     /// <param name="tau">Ease time constant in seconds; 0 or less = no ease.</param>
-    public (float X, float Z) SmoothFocus(float heroX, float heroZ, bool hasEnemy, bool enemyAlive, float enemyX, float enemyZ, float dt, float bias, float tau, (float X, float Z)? focusOverride)
+    internal (float X, float Z) SmoothFocus(float heroX, float heroZ, bool hasEnemy, bool enemyAlive, float enemyX, float enemyZ, float dt, float bias, float tau, (float X, float Z)? focusOverride)
     {
         float focusX = heroX;
         float focusZ = heroZ;
@@ -127,7 +160,7 @@ public sealed class Camera
     }
 
     /// <summary>The hero's offset from where the camera would hold him, in internal px (0 = locked on him; the enemy lean shows here too).</summary>
-    public (float X, float Y) Lag(float heroWx, float heroWz)
+    internal (float X, float Y) Lag(float heroWx, float heroWz)
     {
         var scene = ToScene(heroWx, 0, heroWz);
         return (ExactOx + scene.X * Ppu - (Width / 2f + Margin), ExactOy + (scene.Z * Sin30) * Ppu - (Height * FocusHeightShare + Margin));
