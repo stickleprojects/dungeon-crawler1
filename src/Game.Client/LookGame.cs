@@ -13,7 +13,7 @@ using static Game.Client.SceneMetrics;
 namespace Game.Client;
 
 /// <summary>
-/// The shell of the game: it builds the classes that own the state (world session, play controller, draw list, painters, tune controller,
+/// The shell of the game: it builds the classes that own the state (world session, play controller, draw list, painters, tune session,
 /// frame recorder), runs the MonoGame loop and dispatches by mode (live, screenshot, jitter trace, tune). Drawing is <see cref="FramePainter"/>
 /// and <see cref="OverlayPainter"/>; it holds no game rules.
 /// </summary>
@@ -27,9 +27,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     const float MaxFrameSeconds = 0.1f;
 
     const int LiveLogFrameInterval = 60; // live frames between ACTIVE log lines: about one a second at 60 Hz
-
-    // Screenshot files: the overlay shot sits beside the tune auto shot.
-    const string TuneOverlayShotSuffix = "-overlay";
 
     /// <summary>True once the run has ended itself (last shot taken, trace finished, tune exit). A test that drives frames by hand stops on it; <c>Run()</c> stops on its own.</summary>
     public bool IsFinished { get; private set; }
@@ -81,7 +78,7 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     Torch[] ActiveTorches => Options.StressMode ? _noTorches : _torches;
     // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
     readonly Tune _tune = new();
-    TuneController _tuneController = null!; // made in LoadContent, in tune mode only
+    TuneSession _tuneSession = null!; // made in LoadContent, in tune mode only
     KeyboardState _keyboard;
     KeyboardState _keyboardPrev;
 
@@ -127,9 +124,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         InitPlay();
         if (_screenshots != null) _capture = new ScreenshotCapture(_screenshots, _painter, _session, DrawShotHud);
         if (Options.JitterTrace != null && !Options.TuneMode) _jitterTrace = new JitterTraceRecorder(_fileSystem, Options.JitterTrace, _painter, _session, _cam, _cadence, _torches[0], _display.InternalHeightPx);
-        ApplyTuneOptions();
-        if (Options.TuneMode) _tuneController = new TuneController(_tune.All, _tune.Line, Options.TuneStartTick, _fileSystem, _time, Console.Out);
-        if (Options.TuneMode && Options.TuneStartTick > 0) SetTick(Options.TuneStartTick);
+        _tune.Set(TuneStartSettings.Load(_fileSystem, Options.TuneSet, Options.TuneValues, _tune.Names));
+        if (Options.TuneMode) _tuneSession = new TuneSession(_tune, Options.TuneStartTick, Options.TuneAutoShot, _fileSystem, _time, _cadence, _painter, _overlays, SetTick);
     }
 
     void DrawShotHud(int width, int height)
@@ -149,22 +145,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
     {
         bool traceWillRun = Options.JitterTrace != null && !Options.TuneMode;
         if (traceWillRun && _torches.Length == 0) throw new InputFormatException(Options.JitterTraceOption, $"map '{_mapFileName}' has no torch for the trace to measure");
-    }
-
-    /// <summary>Applies --tune-values (or the tune log, for --tune-set file) and then --tune-set, so a set overrides the file. Throws on bad input before the first frame.</summary>
-    void ApplyTuneOptions()
-    {
-        var knownNames = _tune.All.Select(param => param.Name).ToHashSet();
-        foreach (var setting in TuneStartSettings.Load(_fileSystem, Options.TuneSet, Options.TuneValues, knownNames))
-        {
-            SetTuneParam(setting);
-        }
-    }
-
-    void SetTuneParam(TuneSetting setting)
-    {
-        // The parser has already checked the name against this list, so exactly one parameter matches.
-        _tune.All.Single(param => param.Name == setting.Name).Value = setting.Value;
     }
 
     // ---------------- simulation ----------------
@@ -222,38 +202,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     bool WasPressed(Keys key) => _keyboard.IsKeyDown(key) && _keyboardPrev.IsKeyUp(key);
 
-    TuneKeys ReadTuneKeys() => new(
-        EscapePressed: WasPressed(Keys.Escape),
-        UpPressed: WasPressed(Keys.Up),
-        DownPressed: WasPressed(Keys.Down),
-        LeftPressed: WasPressed(Keys.Left),
-        RightPressed: WasPressed(Keys.Right),
-        LeftHeld: _keyboard.IsKeyDown(Keys.Left),
-        RightHeld: _keyboard.IsKeyDown(Keys.Right),
-        ShiftHeld: _keyboard.IsKeyDown(Keys.LeftShift) || _keyboard.IsKeyDown(Keys.RightShift),
-        CtrlHeld: _keyboard.IsKeyDown(Keys.LeftControl) || _keyboard.IsKeyDown(Keys.RightControl),
-        ResetPressed: WasPressed(Keys.R),
-        PrintPressed: WasPressed(Keys.P),
-        ShotPressed: WasPressed(Keys.S),
-        TorchesPressed: WasPressed(Keys.L),
-        PresetTickPressed: WasPressed(Keys.F),
-        StartTickPressed: WasPressed(Keys.T));
-
-    void UpdateTune(GameTime gameTime)
-    {
-        _cadence.Tune();
-        _keyboardPrev = _keyboard;
-        _keyboard = Keyboard.GetState();
-        if (!IsActive) return;
-        var update = _tuneController.Update(ReadTuneKeys(), gameTime.ElapsedGameTime.TotalSeconds);
-        if (update.Exit)
-        {
-            FinishRun();
-            return;
-        }
-        foreach (int tick in update.RebuildTicks) SetTick(tick);
-    }
-
     void StepWorld()
     {
         _session.Step(SubmitCommandsForThisTick);
@@ -287,7 +235,10 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
 
     protected override void Update(GameTime gameTime)
     {
-        if (Options.TuneMode) UpdateTune(gameTime);
+        if (Options.TuneMode)
+        {
+            if (_tuneSession.Update(IsActive, gameTime.ElapsedGameTime.TotalSeconds)) FinishRun();
+        }
         else if (IsScreenshotRun) UpdateScreenshot();
         else UpdateLive(gameTime);
         base.Update(gameTime);
@@ -351,7 +302,8 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         _recorder.DrawFinished(ElapsedMs(drawStart, _time.GetTimestamp()));
         if (Options.TuneMode)
         {
-            DrawTuneFrame(gameTime);
+            if (_tuneSession.DrawFrame()) FinishRun();
+            base.Draw(gameTime);
             return;
         }
         if (_jitterTrace != null)
@@ -389,42 +341,6 @@ public sealed class LookGame : Microsoft.Xna.Framework.Game
         var presentation = GraphicsDevice.PresentationParameters;
         if (Playing) _hud.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight, _session.World, _play.HeroDead, _play.ChestBanner);
         if (Options.ShowFps && _recorder.FpsText.Length > 0) _overlays.DrawFps(_recorder.FpsText, presentation.BackBufferWidth);
-    }
-
-    /// <summary>Tune mode: count frames, take a shot on request (S key) or automatically on frame 3 (--tune-shot), then draw the overlay.</summary>
-    void DrawTuneFrame(GameTime gameTime)
-    {
-        bool autoShotFrame = _tuneController.FrameDrawn();
-        bool autoShot = Options.TuneAutoShot != null && autoShotFrame;
-        if (_tuneController.TakeShotRequest() || autoShot)
-        {
-            SaveTuneShot(autoShot);
-        }
-        _overlays.DrawTune(_tuneController.OverlayText());
-        base.Draw(gameTime);
-    }
-
-    void SaveTuneShot(bool autoShot)
-    {
-        using (var shotTarget = _painter.BeginShot())
-        {
-            shotTarget.Present();
-            string path = autoShot ? Options.TuneAutoShot! : _tuneController.NextShotPath();
-            shotTarget.Save(path);
-            ShotFiles.Report(path);
-            if (autoShot) SaveTuneOverlayShot(shotTarget, path);
-        }
-        if (autoShot) FinishRun();
-    }
-
-    /// <summary>Trial aid: the tune overlay as drawn, saved beside the auto shot.</summary>
-    void SaveTuneOverlayShot(FramePainter.ShotTarget shotTarget, string shotPath)
-    {
-        shotTarget.Activate();
-        _overlays.DrawTune(_tuneController.OverlayText());
-        string overlayPath = shotPath.Replace(ShotFiles.PngExtension, TuneOverlayShotSuffix + ShotFiles.PngExtension);
-        shotTarget.Save(overlayPath);
-        ShotFiles.Report(overlayPath);
     }
 
     // ---------------- stress ----------------

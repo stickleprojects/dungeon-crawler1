@@ -35,6 +35,14 @@ public sealed class Tune
 
     public float this[string name] => _paramsByName[name].Value;
 
+    public IReadOnlySet<string> Names => _paramsByName.Keys.ToHashSet();
+
+    /// <summary>Applies start values, whose names the parser has already checked against <see cref="Names"/>.</summary>
+    public void Set(IEnumerable<TuneSetting> settings)
+    {
+        foreach (var setting in settings) _paramsByName[setting.Name].Value = setting.Value;
+    }
+
     /// <summary>Start from the old neutral values instead of the tuned look (--tune-factory).</summary>
     public static bool Factory;
 
