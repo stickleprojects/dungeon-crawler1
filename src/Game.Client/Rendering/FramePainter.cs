@@ -27,8 +27,6 @@ sealed class FramePainter
     const float MaxTexelValue = 255f; // largest value of one 8-bit channel
     const float RoundHalfUp = 0.5f; // added before the byte cast so the cast rounds half up
 
-    const int MinInternalWidthPx = 64; // a window narrower than this still gets a usable target
-
     // Glow textures are sized for the sprite scale. 40 is the pixels per unit they were designed at.
     const float EffectReferencePpu = 40f;
     const int MinFireballGlowSize = 5;
@@ -137,8 +135,7 @@ sealed class FramePainter
     RenderTarget2D _normal = null!;
     RenderTarget2D _height = null!;
     RenderTarget2D _lit = null!;
-    int _internalWidth;
-    int _scale;
+    TargetFit _fit;
 
     /// <remarks>The camera's pixels per unit must already be set from the sprite sheets: the glow sizes follow it.</remarks>
     /// <param name="torches">The torches to draw and light (none in a stress run).</param>
@@ -183,23 +180,22 @@ sealed class FramePainter
     public Texture2D Pixel { get; }
 
     /// <summary>Internal target width in px (without the margin).</summary>
-    public int InternalWidth => _internalWidth;
+    public int InternalWidth => _fit.InternalWidth;
 
     /// <summary>Whole-number upscale of the internal image.</summary>
-    public int Scale => _scale;
+    public int Scale => _fit.Scale;
 
     /// <summary>How many shadow casters the last light pass sent to the shader.</summary>
     public int ShadowCasterCount { get; private set; }
 
-    int RenderTargetWidth => _internalWidth + 2 * _margin;
+    int RenderTargetWidth => InternalWidth + 2 * _margin;
 
     int RenderTargetHeight => _internalHeight + 2 * _margin;
 
     /// <summary>Makes new targets when the back buffer no longer matches the ones in use (a resized window).</summary>
     public void EnsureTargetsFit()
     {
-        var presentation = _graphicsDevice.PresentationParameters;
-        if (presentation.BackBufferHeight / _internalHeight != _scale || presentation.BackBufferWidth / _scale != _internalWidth) CreateTargets();
+        if (CurrentFit() != _fit) CreateTargets();
     }
 
     /// <summary>The colour, normal and height passes, the light pass, then the torch flames, fireballs and bursts, all in the low-res targets; the lit target is left set.</summary>
@@ -221,7 +217,7 @@ sealed class FramePainter
     }
 
     /// <summary>A target of the shot size to present into and save. Dispose it to release the target and set the back buffer again.</summary>
-    public ShotTarget BeginShot() => new(this, new RenderTarget2D(_graphicsDevice, _internalWidth * _scale, _internalHeight * _scale, false, SurfaceFormat.Color, DepthFormat.None));
+    public ShotTarget BeginShot() => new(this, new RenderTarget2D(_graphicsDevice, InternalWidth * Scale, _internalHeight * Scale, false, SurfaceFormat.Color, DepthFormat.None));
 
     /// <summary>Saves the colour, normal and height targets as PNGs beside the shot; returns the paths, so the caller reports them.</summary>
     public IReadOnlyList<string> SaveDebugPasses(string prefix, int shotClock)
@@ -239,8 +235,8 @@ sealed class FramePainter
     /// <summary>The top rows of the colour target as packed pixels (the jitter trace reads the far wall).</summary>
     public uint[] ReadColourStrip(int rows)
     {
-        var strip = new Color[_internalWidth * rows];
-        _colour.GetData(0, new Rectangle(0, 0, _internalWidth, rows), strip, 0, strip.Length);
+        var strip = new Color[InternalWidth * rows];
+        _colour.GetData(0, new Rectangle(0, 0, InternalWidth, rows), strip, 0, strip.Length);
         return strip.Select(colour => colour.PackedValue).ToArray();
     }
 
@@ -310,17 +306,20 @@ sealed class FramePainter
     int FireballSize => Math.Max(MinFireballGlowSize, (int)MathF.Round(FireballGlowBaseSize * _pixelEffectScale)) | 1;
     int BurstSize => Math.Max(MinBurstGlowSize, (int)MathF.Round(BurstGlowBaseSize * _pixelEffectScale * BurstScale)) | 1;
 
+    TargetFit CurrentFit()
+    {
+        var presentation = _graphicsDevice.PresentationParameters;
+        return TargetFit.For(presentation.BackBufferWidth, presentation.BackBufferHeight, _internalHeight);
+    }
+
     void CreateTargets()
     {
-        int backBufferWidth = _graphicsDevice.PresentationParameters.BackBufferWidth;
-        int backBufferHeight = _graphicsDevice.PresentationParameters.BackBufferHeight;
-        _scale = Math.Max(1, backBufferHeight / _internalHeight);
-        _internalWidth = Math.Max(MinInternalWidthPx, backBufferWidth / _scale);
+        _fit = CurrentFit();
         _colour?.Dispose();
         _normal?.Dispose();
         _height?.Dispose();
         _lit?.Dispose();
-        _camera.Configure(_camera.Ppu, _internalWidth, _internalHeight, _scale, _margin);
+        _camera.Configure(_camera.Ppu, InternalWidth, _internalHeight, Scale, _margin);
         _colour = NewTarget();
         _normal = NewTarget();
         _height = NewTarget();
@@ -635,8 +634,8 @@ sealed class FramePainter
     {
         _graphicsDevice.SetRenderTarget(target);
         _graphicsDevice.Clear(Color.Black);
-        int presentScale = Math.Max(1, Math.Min(targetWidth / _internalWidth, targetHeight / _internalHeight));
-        var visible = new Rectangle((targetWidth - _internalWidth * presentScale) / 2, (targetHeight - _internalHeight * presentScale) / 2, _internalWidth * presentScale, _internalHeight * presentScale);
+        int presentScale = Math.Max(1, Math.Min(targetWidth / InternalWidth, targetHeight / _internalHeight));
+        var visible = new Rectangle((targetWidth - InternalWidth * presentScale) / 2, (targetHeight - _internalHeight * presentScale) / 2, InternalWidth * presentScale, _internalHeight * presentScale);
         int margin = _margin;
         // The whole target (with its margin) is drawn, shifted by the sub-pixel remainder; the margin is cut off at the visible rectangle.
         var destination = new Rectangle(visible.X + _camera.ShiftX - margin * presentScale, visible.Y + _camera.ShiftY - margin * presentScale, RenderTargetWidth * presentScale, RenderTargetHeight * presentScale);
