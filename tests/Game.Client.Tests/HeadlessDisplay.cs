@@ -66,6 +66,6 @@ public sealed class HeadlessDisplay : IDisposable
 [CollectionDefinition(Name)]
 public sealed class HeadlessCollection : ICollectionFixture<HeadlessDisplay>
 {
-    /// <summary>Tests that run LookGame share one display and run one at a time (Options and Console are static).</summary>
+    /// <summary>Every test that sets the static Options or runs LookGame is in this collection, so they run one at a time (Options and Console are static); LookGame tests share its one display.</summary>
     public const string Name = "headless";
 }

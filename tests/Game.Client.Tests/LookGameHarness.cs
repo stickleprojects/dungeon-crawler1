@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
-using System.Linq;
-using System.Reflection;
 
 namespace Game.Client.Tests;
 
@@ -17,10 +15,7 @@ sealed class LookGameHarness : IDisposable
     /// <summary>Bound for a run that must end itself: the longest (the screenshot clock to tick 370, two display frames a tick in the trace) is well below it.</summary>
     const int MaxFramesToEnd = 5000;
 
-    readonly (FieldInfo Field, object? Value)[] _optionDefaults = typeof(Options).GetFields(BindingFlags.Public | BindingFlags.Static)
-        .Where(field => !field.IsLiteral)
-        .Select(field => (field, field.GetValue(null)))
-        .ToArray();
+    readonly OptionsSnapshot _options = new();
     readonly TextWriter _console = Console.Out;
     readonly StringWriter _output = new();
 
@@ -57,7 +52,7 @@ sealed class LookGameHarness : IDisposable
 
     public void Dispose()
     {
-        foreach (var (field, value) in _optionDefaults) field.SetValue(null, value);
+        _options.Dispose();
         Console.SetOut(_console);
     }
 }
