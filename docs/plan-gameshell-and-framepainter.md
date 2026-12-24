@@ -15,7 +15,8 @@ Kieron has said to proceed in the order below (24 Dec). Units: 1 world unit = on
 | G2: per-frame allocations | Done: PR #24, merged. Stress run: 7.3 KB to 0.9 KB a frame. Frame time unchanged in software rendering |
 | G3, G4, G5 | Not started |
 | FramePainter step 0 (measurements) | PR 1: desktop done ([report](report-2026-12-24-measurement-baseline.md)), phone runs still to do |
-| F1 to F7 | Not started |
+| F1 (wall-shadow march) | Removed (PR 2). The build check for dead `break`s is a separate, stacked PR that needs a decision: the three remaining ones cannot go without changing the picture |
+| F2 to F7 | Not started |
 
 Not run for PR #24 itself: Android build, real-GPU or phone timing, a small live window. PR 1 has since run the Android build (virtual phone), real-GPU desktop timing and a small live window. Phone timing is still not run.
 

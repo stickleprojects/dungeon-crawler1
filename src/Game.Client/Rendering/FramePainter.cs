@@ -17,7 +17,7 @@ namespace Game.Client.Rendering;
 
 /// <summary>
 /// Draws a frame on the GPU: the colour, normal and height passes into low-res targets, the light pass, the glows, the present to the back
-/// buffer or a shot target, and saving PNGs. It owns the render targets, the effects and the glow, flame, pixel and wall-height textures.
+/// buffer or a shot target, and saving PNGs. It owns the render targets, the effects and the glow, flame and pixel textures.
 /// It needs a graphics device, so it has no unit tests: the screenshots, the tune run and the jitter trace are its test (docs/plan-lookgame-split.md).
 /// </summary>
 sealed class FramePainter
@@ -25,7 +25,6 @@ sealed class FramePainter
     // ---------------- constants ----------------
 
     const float MaxTexelValue = 255f; // largest value of one 8-bit channel
-    const float RoundHalfUp = 0.5f; // added before the byte cast so the cast rounds half up
 
     // Glow textures are sized for the sprite scale. 40 is the pixels per unit they were designed at.
     const float EffectReferencePpu = 40f;
@@ -52,7 +51,7 @@ sealed class FramePainter
     static readonly Vector3 _fireLightColour = new(4.0f, 1.7f, 0.5f);
 
     // Normal pass: the colour of a surface facing the viewer (0.5, 0.5, 1 in the 0..255 normal encoding), and the alpha that
-    // marks a character in it (the lit shader reads it). Hero 0.5, banshee 0.4 of full alpha. Lit.fx:61-62 treats alpha below 0.75
+    // marks a character in it (the lit shader reads it). Hero 0.5, banshee 0.4 of full alpha. Lit.fx treats alpha below 0.75
     // as a character and below 0.45 as a banshee, so the hero value must stay in [0.45, 0.75) and the banshee value below 0.45.
     static readonly Color _flatNormalColour = new(128, 128, 255);
     const int HeroNormalMarkAlpha = 128;
@@ -66,11 +65,10 @@ sealed class FramePainter
     const float WallImpactPullUnits = 0.45f; // a wall impact light moves this far towards the hero, into the room
     const float ImpactLightMinHeightUnits = 0.6f;
     const float ShadowReachUnits = 3f; // a shadow reaches about 3 tiles; casters further away are not sent
-    const float ShadowMarchSteps = 16f; // Steps in Lit.fx: shadow march samples per pixel, 1 to MAXSTEPS (24)
     const float NeutralCharacterGrade = 1.0f; // the exporter already grades characters: neutral saturation and contrast
     const float SceneSaturation = 0.6f;
     const int QuadTriangleCount = 2; // the full-screen light quad is a strip of two triangles
-    const int LitSamplerCount = 4; // colour, normal, height and the wall tile texture
+    const int LitSamplerCount = 3; // colour, normal and height
 
     // Light flicker is 1 plus two sine waves: amplitude (fraction of full light) and rate (radians per tick). The second
     // wave has a phase of 1 radian so the two never line up.
@@ -124,7 +122,6 @@ sealed class FramePainter
     readonly Effect _spriteEffect;
     readonly Effect _litEffect;
     readonly float _pixelEffectScale; // scales effects whose size is given in pixels (glows, flames) to the sprite scale
-    readonly Texture2D _wallHeightTexture;
     readonly Texture2D _fireball;
     readonly Texture2D _fireballTrail;
     readonly Texture2D _flame;
@@ -139,8 +136,7 @@ sealed class FramePainter
     readonly LitShaderParameters _litParameters;
     readonly LightBuffer _lights = new();
     readonly ShadowCasters _shadowCasters = new();
-    readonly Vector3[] _casterPositions = new Vector3[ShadowCasters.Max];
-    readonly Vector3[] _casterRadii = new Vector3[ShadowCasters.Max];
+    readonly CasterSlots _casterSlots = new();
 
     /// <remarks>The camera's pixels per unit must already be set from the sprite sheets: the glow sizes follow it.</remarks>
     /// <param name="torches">The torches to draw and light (none in a stress run).</param>
@@ -173,7 +169,6 @@ sealed class FramePainter
         _litEffect = content.Load<Effect>("Lit");
         _litParameters = new LitShaderParameters(name => _litEffect.Parameters[name]);
         _pixelEffectScale = _camera.Ppu / EffectReferencePpu;
-        _wallHeightTexture = CreateHeightTexture();
         _fireball = Glow.Blob(graphicsDevice, FireballSize, _fireballRamp);
         _fireballTrail = Glow.Blob(graphicsDevice, Math.Max(MinTrailGlowSize, FireballSize * TrailSizeNumerator / TrailSizeDenominator) | 1, _fireballTrailRamp);
         _flash = Glow.Blob(graphicsDevice, FlashGlowSize, _flashRamp);
@@ -293,27 +288,7 @@ sealed class FramePainter
         }
     }
 
-    /// <summary>One red texel per map tile holding the wall height (0..MaxWallHeightUnits units over 0..255); the light shader samples it for shadows.</summary>
-    Texture2D CreateHeightTexture()
-    {
-        var map = _session.World.Map;
-        var texture = new Texture2D(_graphicsDevice, map.Width, map.Depth);
-        var texels = new Color[map.Width * map.Depth];
-        for (int z = 0; z < map.Depth; z++)
-        {
-            for (int x = 0; x < map.Width; x++)
-            {
-                texels[z * map.Width + x] = new Color(EncodeMapHeight(map.HeightAt(x, z)), 0, 0);
-            }
-        }
-        texture.SetData(texels);
-        return texture;
-    }
-
-    /// <summary>Map tile height to a byte, rounding half up (the cast truncates after the added half).</summary>
-    static byte EncodeMapHeight(float heightUnits) => (byte)Math.Min(MaxTexelValue, heightUnits / MaxWallHeightUnits * MaxTexelValue + RoundHalfUp);
-
-    /// <summary>Sprite height or lift to a byte, rounding half to even (MathF.Round) and clamping. Not the same rounding as <see cref="EncodeMapHeight"/>; the screenshots depend on each.</summary>
+    /// <summary>Sprite height or lift to a byte, rounding half to even (MathF.Round) and clamping; the screenshots depend on this rounding.</summary>
     static byte EncodeSpriteHeight(float heightUnits) => (byte)Math.Clamp((int)MathF.Round(heightUnits / MaxWallHeightUnits * MaxTexelValue), 0, (int)MaxTexelValue);
 
     // The glow sizes scale with the sprite scale; |1 keeps them odd so they have a centre pixel.
@@ -429,10 +404,10 @@ sealed class FramePainter
         int torchCount = AddTorchLights(torchFlicker);
         AddFireballLights();
         AddImpactLights(alpha);
-        int casterCount = FillShadowCasters(alpha);
-        ShadowCasterCount = casterCount;
+        _casterSlots.Fill(SelectShadowCasters(alpha));
+        ShadowCasterCount = _casterSlots.Count;
 
-        SetLitEffectParameters(casterCount, torchCount, flicker);
+        SetLitEffectParameters(torchCount, flicker);
         DrawLightQuad();
     }
 
@@ -491,21 +466,6 @@ sealed class FramePainter
         }
     }
 
-    /// <summary>Puts the chosen casters in the shader arrays, zeroing the unused slots; returns how many there are.</summary>
-    int FillShadowCasters(float alpha)
-    {
-        var casters = SelectShadowCasters(alpha);
-        Array.Clear(_casterPositions);
-        Array.Clear(_casterRadii);
-        for (int i = 0; i < casters.Count; i++)
-        {
-            _casterPositions[i] = ToScene(casters[i].X, casters[i].Y, casters[i].Z);
-            var radius = casters[i].Radius;
-            _casterRadii[i] = new Vector3(radius.X, radius.Y, radius.Z);
-        }
-        return casters.Count;
-    }
-
     IReadOnlyList<Caster> SelectShadowCasters(float alpha)
     {
         _shadowCasters.Clear();
@@ -522,15 +482,15 @@ sealed class FramePainter
         return _shadowCasters.Select(_session.World.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * _camera.Ppu);
     }
 
-    void SetLitEffectParameters(int casterCount, int torchCount, float flicker)
+    void SetLitEffectParameters(int torchCount, float flicker)
     {
-        _litParameters.SetView(_camera.Ppu, new Vector2(RenderTargetWidth, RenderTargetHeight), new Vector2(_camera.Ox, _camera.Oy), new Vector2(_session.World.Map.Width, _session.World.Map.Depth));
+        _litParameters.SetView(_camera.Ppu, new Vector2(RenderTargetWidth, RenderTargetHeight), new Vector2(_camera.Ox, _camera.Oy));
         _litParameters.SetLights(_lights, torchCount, _smooth ? flicker : 1f);
-        _litParameters.SetCasters(_casterPositions, _casterRadii, casterCount);
+        _litParameters.SetCasters(_casterSlots);
         // The exporter already grades the characters, so they get neutral saturation and contrast here.
-        _litParameters.SetQuality(ShadowMarchSteps, NeutralCharacterGrade, SceneSaturation);
+        _litParameters.SetQuality(NeutralCharacterGrade, SceneSaturation);
         _litParameters.SetLook(_tune);
-        _litParameters.SetSceneTextures(_colour, _normal, _height, _wallHeightTexture);
+        _litParameters.SetSceneTextures(_colour, _normal, _height);
     }
 
     void DrawLightQuad()
