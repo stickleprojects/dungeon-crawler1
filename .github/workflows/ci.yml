@@ -1,0 +1,61 @@
+name: CI
+
+# Pull requests to any branch (we stack them), pushes to main, and the release workflow.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  test:
+    name: Tests and coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the version stamp reads the tags and counts the commits
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Core tests (90% line coverage)
+        run: dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
+      - name: Client tests (90% line coverage; the tests start their own Xvfb)
+        run: dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
+
+  build:
+    name: Build desktop and Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Package Linux, Windows and Android
+        run: tools/ci/package.sh dist
+      - name: Check the version stamp
+        run: tools/ci/check-version-stamp.sh dist/dungeon-crawler.apk "${{ github.ref_type == 'tag' && github.ref_name || '' }}"
+      - name: Run the packaged Linux build (screenshots under Xvfb)
+        run: |
+          mkdir -p smoke && tar -C smoke -xzf dist/dungeon-crawler-linux-x64.tar.gz
+          xvfb-run -a -s "-screen 0 1920x1080x24" smoke/dungeon-crawler/Game.Desktop --screenshot "$PWD/smoke/shot" --ticks 0
+          ls smoke/*.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
