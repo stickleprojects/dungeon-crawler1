@@ -37,7 +37,6 @@ public sealed class PlayController
     const float ChestHeightUnits = 0.8f;
     const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
 
-    const float PixelCentreUnits = 0.5f; // a script target is the centre of an internal pixel, not its corner
 
     readonly WorldSession _session;
     readonly Camera _camera;
@@ -251,18 +250,13 @@ public sealed class PlayController
 
     PickResult Pick(int px, int py)
     {
-        var view = View();
-        var (internalX, internalY) = view.ToInternal(px, py);
+        var (width, height) = _viewSize();
+        var view = _camera.ViewOn(width, height);
+        var (internalX, internalY) = view.ToInternal(px, py); // the hit boxes are in target px
         var map = _session.World.Map;
-        var (floorX, floorZ, _) = Iso.ToWorldVisible(internalX, internalY, _camera.Ox, _camera.Oy, _camera.Ppu, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
+        var (floorX, floorZ, _) = _camera.ScreenToWorld(px, py, width, height, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
         var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
         return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ) : new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
-    }
-
-    ViewMap View()
-    {
-        var (width, height) = _viewSize();
-        return new ViewMap(width, height, _camera.Width, _camera.Height, _camera.ShiftX, _camera.ShiftY, _camera.Margin);
     }
 
     // ---------------- play script (desktop test aid) ----------------
@@ -316,8 +310,9 @@ public sealed class PlayController
     {
         if (step.Target is ScriptTarget.Previous) return _scriptPointerPx ?? throw TargetNotFound(stepIndex, clock, "no earlier step has put the pointer anywhere to repeat");
         if (step.Target is ScriptTarget.Button button) return ButtonCentre(button.Weapon);
-        var internalPoint = ScriptPointInInternalPixels(step, stepIndex, clock);
-        var (physicalX, physicalY) = View().ToPhysical(internalPoint.X + PixelCentreUnits, internalPoint.Y + PixelCentreUnits);
+        var world = ScriptPointInWorld(step, stepIndex, clock);
+        var (width, height) = _viewSize();
+        var (physicalX, physicalY) = _camera.WorldToScreen(world.X, world.Y, world.Z, width, height);
         return ((int)MathF.Round(physicalX), (int)MathF.Round(physicalY));
     }
 
@@ -328,16 +323,16 @@ public sealed class PlayController
         return (buttonRect.CenterX, buttonRect.CenterY);
     }
 
-    /// <summary>The internal-pixel point of an entity or floor target.</summary>
-    (float X, float Y) ScriptPointInInternalPixels(ScriptStep step, int stepIndex, int clock)
+    /// <summary>The world point of an entity or floor target.</summary>
+    (float X, float Y, float Z) ScriptPointInWorld(ScriptStep step, int stepIndex, int clock)
     {
-        if (step.Target is ScriptTarget.Floor floor) return _camera.Proj(floor.X, 0, floor.Z);
+        if (step.Target is ScriptTarget.Floor floor) return (floor.X, 0, floor.Z);
         if (step.Target is ScriptTarget.Entity entityTarget)
         {
             var targetEntity = FindScriptTargetEntity(entityTarget.Kind) ?? throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} to point at");
             var renderPos = _session.RenderPos(targetEntity, _alpha());
             float bodyCentreHeight = entityTarget.Kind == EntityKind.Banshee ? SceneMetrics.BodyHalfHeightUnits : ChestCentreHeightUnits;
-            return _camera.Proj(renderPos.X, renderPos.Y + bodyCentreHeight, renderPos.Z);
+            return (renderPos.X, renderPos.Y + bodyCentreHeight, renderPos.Z);
         }
         throw new InvalidOperationException($"unhandled script target {step.Target}");
     }

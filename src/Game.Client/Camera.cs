@@ -81,6 +81,48 @@ public sealed class Camera
     /// <summary>World position (wx, y, wz) to the isometric scene axes.</summary>
     public static (float X, float Y, float Z) ToScene(float wx, float y, float wz) => ((wx - wz) * Inv2, y, (wx + wz) * Inv2);
 
+    // ---------------- screen ----------------
+
+    /// <summary>Height step of the view-ray walk in <see cref="ScreenToWorld"/>, in world units; a coarser step can skip a thin wall top.</summary>
+    const float WallScanStepUnits = 0.05f;
+    const float PixelCentrePx = 0.5f; // the middle of a target pixel, not its corner
+
+    /// <summary>How the target is placed on a screen of this size: the upscale, the centring and the sub-pixel shift.</summary>
+    public ViewMap ViewOn(int screenWidth, int screenHeight) => new(screenWidth, screenHeight, Width, Height, ShiftX, ShiftY, Margin);
+
+    /// <summary>
+    /// What a screen pixel shows: walks the view ray from <paramref name="maxHeight"/> down to the floor and returns the first point inside a wall
+    /// (Wall = true: X and Z are in the wall's tile, so a move there is rejected and a fireball there hits the wall),
+    /// else the floor point (height 0). Floor hidden behind a wall sprite therefore picks the wall, not the floor behind it.
+    /// </summary>
+    /// <param name="heightAt">The wall height of a tile, in world units (0 = floor).</param>
+    public (float X, float Z, bool Wall) ScreenToWorld(float screenX, float screenY, int screenWidth, int screenHeight, Func<int, int, float> heightAt, float maxHeight)
+    {
+        var (tx, ty) = ViewOn(screenWidth, screenHeight).ToInternal(screenX, screenY);
+        for (float y = maxHeight; y > 0f; y -= WallScanStepUnits)
+        {
+            var (wx, wz) = Unproj(tx, ty, y);
+            if (heightAt((int)MathF.Floor(wx), (int)MathF.Floor(wz)) >= y) return (wx, wz, true);
+        }
+        var floor = Unproj(tx, ty, 0f);
+        return (floor.X, floor.Z, false);
+    }
+
+    /// <summary>The screen point a finger would touch for a world position: the centre of the target pixel it projects to.</summary>
+    public (float X, float Y) WorldToScreen(float wx, float y, float wz, int screenWidth, int screenHeight)
+    {
+        var target = Proj(wx, y, wz);
+        return ViewOn(screenWidth, screenHeight).ToPhysical(target.X + PixelCentrePx, target.Y + PixelCentrePx);
+    }
+
+    /// <summary>The inverse of <see cref="Proj"/>: the world x and z under a target pixel at the height <paramref name="y"/>.</summary>
+    (float X, float Z) Unproj(float tx, float ty, float y)
+    {
+        float sceneX = (tx - Ox) / Ppu;
+        float sceneZ = ((ty - Oy) / Ppu + y * Cos30) / Sin30;
+        return ((sceneX + sceneZ) * Inv2, (sceneZ - sceneX) * Inv2);
+    }
+
     /// <summary>World position to target px (unrounded), for the current origin.</summary>
     public (float X, float Y) Proj(float wx, float y, float wz)
     {
