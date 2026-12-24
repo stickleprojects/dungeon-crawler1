@@ -71,3 +71,4 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
     }
 }
 // CI proof
+this does not compile
