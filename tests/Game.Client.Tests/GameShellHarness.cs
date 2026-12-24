@@ -4,6 +4,7 @@ using System.IO.Abstractions.TestingHelpers;
 using Game.Client.Cameras;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client.Tests;
 
@@ -51,6 +52,14 @@ sealed class GameShellHarness : IDisposable
         using var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses: false), FileSystem, new EmbeddedLevelFiles());
         game.RunOneFrame();
         for (int frame = 1; frame < frames; frame++) game.RunOneFrame();
+    }
+
+    /// <summary>A live run of one frame, then what the graphics device was actually given.</summary>
+    public PresentationParameters PresentationAfterOneFrame()
+    {
+        using var game = new GameShell(DisplaySettingsFor(null), CameraSettingsFor(null), ModeFor(null, debugPasses: false), FileSystem, new EmbeddedLevelFiles());
+        game.RunOneFrame();
+        return game.GraphicsDevice.PresentationParameters.Clone();
     }
 
     /// <summary>The display the desktop launcher would choose from the current <see cref="Options"/>.</summary>

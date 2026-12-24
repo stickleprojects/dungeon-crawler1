@@ -81,6 +81,8 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         {
             PreferredBackBufferWidth = displaySettings.WindowWidthPx,
             PreferredBackBufferHeight = displaySettings.WindowHeightPx,
+            // Nothing tests or writes depth: draw order decides what is in front.
+            PreferredDepthStencilFormat = DepthFormat.None,
         };
         IsMouseVisible = true; // desktop: draw the pointer (Android ignores it)
         IsFixedTimeStep = !mode.Offscreen;

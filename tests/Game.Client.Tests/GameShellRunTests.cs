@@ -7,6 +7,7 @@ using Xunit;
 using Game.Client.Commands;
 using Game.Client.Diagnostics;
 using Game.Client.Runs;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client.Tests;
 
@@ -29,6 +30,13 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     {
         using var harness = new GameShellHarness(display);
         harness.RunFrames(GameShellHarness.LiveFrames);
+    }
+
+    [Fact]
+    public void The_back_buffer_has_no_depth_buffer()
+    {
+        using var harness = new GameShellHarness(display);
+        Assert.Equal(DepthFormat.None, harness.PresentationAfterOneFrame().DepthStencilFormat);
     }
 
     // Every action and target kind; the hero dies and restarts (see tools/verify/lookgame-artefacts.sh, A3). Ticks are the screenshot clock.
