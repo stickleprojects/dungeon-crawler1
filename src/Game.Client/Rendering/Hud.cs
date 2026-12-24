@@ -12,12 +12,8 @@ namespace Game.Client.Rendering;
 public sealed class Hud
 {
     readonly SpriteBatch _spriteBatch;
-    readonly Texture2D _pixel;
+    readonly UiAtlas _atlas;
 
-    /// <summary>An icon is IconCells x IconCells characters: '.' is empty, '#' the main colour, anything else the second colour.</summary>
-    const int IconCells = 12;
-    const char IconEmptyCell = '.';
-    const char IconMainCell = '#';
     /// <summary>Pixels of a button the icon leaves free (4 each side) before the cell size is worked out; a smaller value makes the icon touch the border.</summary>
     const int IconFreePx = 8;
 
@@ -53,78 +49,37 @@ public sealed class Hud
     readonly HpLabel _heroLabel = new(HeroHpLabel);
     readonly HpLabel _bansheeLabel = new(BansheeHpLabel);
 
-    public Hud(SpriteBatch spriteBatch, Texture2D pixel)
+    public Hud(SpriteBatch spriteBatch, UiAtlas atlas)
     {
         _spriteBatch = spriteBatch;
-        _pixel = pixel;
+        _atlas = atlas;
     }
-
-    static readonly string[] _swordIcon =
-    {
-        "..........##",
-        ".........###",
-        "........###.",
-        ".......###..",
-        "......###...",
-        ".....###....",
-        ".o..###.....",
-        "..o###......",
-        "..ooo.......",
-        ".oo.oo......",
-        "oo...o......",
-        "o...........",
-    };
-    static readonly string[] _fireballIcon =
-    {
-        "........o...",
-        ".......##o..",
-        "......###...",
-        "....#.###o..",
-        "...#######..",
-        "..###oo####.",
-        ".####ooo###.",
-        ".###ooooo##.",
-        ".###ooooo##.",
-        ".####ooo###.",
-        "..#########.",
-        "....####....",
-    };
 
     static Rectangle ToRect(PxRect r) => new(r.X, r.Y, r.W, r.H);
 
-    void Icon(string[] bitmap, Rectangle box, Color mainColour, Color secondColour)
+    void Icon(UiIcon icon, Rectangle box, Color mainColour, Color secondColour)
     {
-        int cellPx = Math.Max(1, (box.Width - IconFreePx) / IconCells);
-        int left = box.X + (box.Width - IconCells * cellPx) / 2;
-        int top = box.Y + (box.Height - IconCells * cellPx) / 2;
-        for (int row = 0; row < IconCells; row++)
-        {
-            for (int column = 0; column < IconCells; column++)
-            {
-                char cell = bitmap[row][column];
-                if (cell == IconEmptyCell) continue;
-                var cellRect = new Rectangle(left + column * cellPx, top + row * cellPx, cellPx, cellPx);
-                _spriteBatch.Draw(_pixel, cellRect, cell == IconMainCell ? mainColour : secondColour);
-            }
-        }
+        int cellPx = Math.Max(1, (box.Width - IconFreePx) / UiIcons.Cells);
+        var area = new Rectangle(box.X + (box.Width - UiIcons.Cells * cellPx) / 2, box.Y + (box.Height - UiIcons.Cells * cellPx) / 2,
+            UiIcons.Cells * cellPx, UiIcons.Cells * cellPx);
+        _atlas.Icon(_spriteBatch, icon, IconLayer.Main, area, mainColour);
+        _atlas.Icon(_spriteBatch, icon, IconLayer.Second, area, secondColour);
     }
 
     /// <summary>Text with a one-text-pixel black shadow down and to the right.</summary>
     void Text(string text, int x, int y, int scale, Color colour)
     {
-        PixelFont.Draw(_spriteBatch, _pixel, text, x + scale, y + scale, scale, Color.Black);
-        PixelFont.Draw(_spriteBatch, _pixel, text, x, y, scale, colour);
+        _atlas.Text(_spriteBatch, text, x + scale, y + scale, scale, Color.Black);
+        _atlas.Text(_spriteBatch, text, x, y, scale, colour);
     }
-
-    static int TextWidth(string text, int scale) => text.Length * PixelFont.W * scale;
 
     void Bar(Rectangle bounds, float fraction, Color fill)
     {
         var frame = new Rectangle(bounds.X - BarFramePx, bounds.Y - BarFramePx, bounds.Width + 2 * BarFramePx, bounds.Height + 2 * BarFramePx);
-        _spriteBatch.Draw(_pixel, frame, _barFrameColour);
-        _spriteBatch.Draw(_pixel, bounds, _barEmptyColour);
+        _atlas.Fill(_spriteBatch, frame, _barFrameColour);
+        _atlas.Fill(_spriteBatch, bounds, _barEmptyColour);
         int filledWidth = (int)MathF.Round(bounds.Width * Math.Clamp(fraction, 0f, 1f));
-        _spriteBatch.Draw(_pixel, new Rectangle(bounds.X, bounds.Y, filledWidth, bounds.Height), fill);
+        _atlas.Fill(_spriteBatch, new Rectangle(bounds.X, bounds.Y, filledWidth, bounds.Height), fill);
     }
 
     /// <summary>Draw the HUD for this world. <paramref name="chestBanner"/>: show "CHEST OPENED"; <paramref name="heroDead"/>: show the restart banner.</summary>
@@ -148,21 +103,21 @@ public sealed class Hud
             var buttonWeapon = HudLayout.ButtonWeapons[i];
             bool selected = world.Hero.Weapon == buttonWeapon;
             var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, Options.SafeBottom));
-            _spriteBatch.Draw(_pixel, button, _buttonPanelColour);
+            _atlas.Fill(_spriteBatch, button, _buttonPanelColour);
             DrawButtonBorder(button, density, selected ? _buttonBorderSelectedColour : _buttonBorderIdleColour);
-            if (buttonWeapon == WeaponKind.Melee) Icon(_swordIcon, button, _swordMainColour, _swordSecondColour);
-            else Icon(_fireballIcon, button, _fireballMainColour, _fireballSecondColour);
-            if (!selected) _spriteBatch.Draw(_pixel, button, _buttonIdleShadeColour);
+            if (buttonWeapon == WeaponKind.Melee) Icon(UiIcon.Sword, button, _swordMainColour, _swordSecondColour);
+            else Icon(UiIcon.Fireball, button, _fireballMainColour, _fireballSecondColour);
+            if (!selected) _atlas.Fill(_spriteBatch, button, _buttonIdleShadeColour);
         }
     }
 
     void DrawButtonBorder(Rectangle button, float density, Color colour)
     {
         int thickness = Math.Max(MinButtonBorderPx, (int)MathF.Round(ButtonBorderDp * density));
-        _spriteBatch.Draw(_pixel, new Rectangle(button.X, button.Y, button.Width, thickness), colour);
-        _spriteBatch.Draw(_pixel, new Rectangle(button.X, button.Bottom - thickness, button.Width, thickness), colour);
-        _spriteBatch.Draw(_pixel, new Rectangle(button.X, button.Y, thickness, button.Height), colour);
-        _spriteBatch.Draw(_pixel, new Rectangle(button.Right - thickness, button.Y, thickness, button.Height), colour);
+        _atlas.Fill(_spriteBatch, new Rectangle(button.X, button.Y, button.Width, thickness), colour);
+        _atlas.Fill(_spriteBatch, new Rectangle(button.X, button.Bottom - thickness, button.Width, thickness), colour);
+        _atlas.Fill(_spriteBatch, new Rectangle(button.X, button.Y, thickness, button.Height), colour);
+        _atlas.Fill(_spriteBatch, new Rectangle(button.Right - thickness, button.Y, thickness, button.Height), colour);
     }
 
     void DrawHeroBar(Entity hero, float density, HudMetrics metrics)
@@ -191,7 +146,7 @@ public sealed class Hud
         var bar = HudLayout.EnemyBar(bw, density, Options.SafeRight, Options.SafeTop);
         Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, _enemyBarColour);
         string label = _bansheeLabel.For(entity.Hp, entity.MaxHp);
-        int x = bw - Options.SafeRight - metrics.Pad - TextWidth(label, metrics.FontScale);
+        int x = bw - Options.SafeRight - metrics.Pad - PixelFont.TextWidth(label, metrics.FontScale);
         Text(label, x, LabelY(metrics), metrics.FontScale, Color.White);
     }
 
@@ -201,18 +156,18 @@ public sealed class Hud
 
     void DrawChestBanner(int bw, HudMetrics metrics)
     {
-        int x = (bw - TextWidth(ChestBannerText, metrics.FontScale)) / 2;
+        int x = (bw - PixelFont.TextWidth(ChestBannerText, metrics.FontScale)) / 2;
         Text(ChestBannerText, x, metrics.Pad, metrics.FontScale, _chestBannerColour);
     }
 
     void DrawDeathBanner(int bw, int bh, int fontScale)
     {
-        int widest = (int)(bw * DeathTextWidthShare) / (DeathBannerText.Length * PixelFont.W);
+        int widest = (int)(bw * DeathTextWidthShare) / PixelFont.TextWidth(DeathBannerText, 1);
         int scale = Math.Max(1, Math.Min(fontScale * DeathTextScaleFactor, widest));
         int textY = bh / DeathBannerHeightDivisor;
         int backdropPad = scale * DeathBackdropPadTextPixels;
         var backdrop = new Rectangle(0, textY - backdropPad, bw, PixelFont.H * scale + backdropPad * 2);
-        _spriteBatch.Draw(_pixel, backdrop, _deathBackdropColour);
-        Text(DeathBannerText, (bw - TextWidth(DeathBannerText, scale)) / 2, textY, scale, _deathTextColour);
+        _atlas.Fill(_spriteBatch, backdrop, _deathBackdropColour);
+        Text(DeathBannerText, (bw - PixelFont.TextWidth(DeathBannerText, scale)) / 2, textY, scale, _deathTextColour);
     }
 }

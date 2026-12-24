@@ -53,7 +53,7 @@ sealed class OverlayPainter
     static readonly Color _tuneRowColour = new(230, 230, 200);
 
     readonly SpriteBatch _spriteBatch;
-    readonly Texture2D _pixel;
+    readonly UiAtlas _atlas;
     readonly Camera _camera;
     readonly WorldSession _session;
     readonly Func<int> _safeTop;
@@ -61,10 +61,10 @@ sealed class OverlayPainter
 
     /// <param name="safeTop">The top inset in px, read on every call: the activity rewrites it on each focus change.</param>
     /// <param name="density">Screen density (dp to px); set once before the game is made.</param>
-    public OverlayPainter(SpriteBatch spriteBatch, Texture2D pixel, Camera camera, WorldSession session, Func<int> safeTop, float density)
+    public OverlayPainter(SpriteBatch spriteBatch, UiAtlas atlas, Camera camera, WorldSession session, Func<int> safeTop, float density)
     {
         _spriteBatch = spriteBatch;
-        _pixel = pixel;
+        _atlas = atlas;
         _camera = camera;
         _session = session;
         _safeTop = safeTop;
@@ -84,7 +84,7 @@ sealed class OverlayPainter
         _spriteBatch.End();
     }
 
-    void DrawDot(int x, int y, int size, Color colour) => _spriteBatch.Draw(_pixel, new Rectangle(x - size / 2, y - size / 2, size, size), colour);
+    void DrawDot(int x, int y, int size, Color colour) => _atlas.Fill(_spriteBatch, new Rectangle(x - size / 2, y - size / 2, size, size), colour);
 
     /// <summary>A ring on the floor: a circle of this radius in world units, seen in the isometric view.</summary>
     void DrawFloorRing(float wx, float wz, float radius, Color colour)
@@ -156,10 +156,10 @@ sealed class OverlayPainter
         const int rowHeight = (PixelFont.H + 1) * TuneOverlayRowTextScale;
         int paramCount = overlay.Rows.Count;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        _spriteBatch.Draw(_pixel, new Rectangle(0, 0, TuneOverlayColumns * PixelFont.W * TuneOverlayRowTextScale + TuneOverlayBoxPaddingPx, paramCount * rowHeight + overlay.HelpLines.Count * rowHeight + TuneOverlayBoxPaddingPx), new Color(0, 0, 0, TuneOverlayBackdropAlpha));
+        _atlas.Fill(_spriteBatch, new Rectangle(0, 0, TuneOverlayColumns * PixelFont.W * TuneOverlayRowTextScale + TuneOverlayBoxPaddingPx, paramCount * rowHeight + overlay.HelpLines.Count * rowHeight + TuneOverlayBoxPaddingPx), new Color(0, 0, 0, TuneOverlayBackdropAlpha));
         for (int line = 0; line < overlay.HelpLines.Count; line++)
         {
-            PixelFont.Draw(_spriteBatch, _pixel, overlay.HelpLines[line], TuneOverlayMarginPx, TuneOverlayMarginPx + line * TuneOverlayHelpLineHeightPx, 1, Color.White);
+            _atlas.Text(_spriteBatch, overlay.HelpLines[line], TuneOverlayMarginPx, TuneOverlayMarginPx + line * TuneOverlayHelpLineHeightPx, 1, Color.White);
         }
         for (int i = 0; i < paramCount; i++) DrawTuneRow(overlay, i, rowHeight, TuneOverlayRowTextScale);
         _spriteBatch.End();
@@ -169,8 +169,8 @@ sealed class OverlayPainter
     {
         var row = overlay.Rows[index];
         int y = TuneOverlayMarginPx + overlay.HelpLines.Count * TuneOverlayHelpLineHeightPx + index * rowHeight;
-        if (row.IsSelected) _spriteBatch.Draw(_pixel, new Rectangle(TuneOverlaySelectionInsetPx, y - TuneOverlaySelectionInsetPx, TuneOverlayColumns * PixelFont.W * textScale + 2 * TuneOverlaySelectionInsetPx, rowHeight), _tuneSelectionColour);
-        PixelFont.Draw(_spriteBatch, _pixel, row.Text, TuneOverlayMarginPx, y, textScale, row.IsSelected ? Color.White : _tuneRowColour);
+        if (row.IsSelected) _atlas.Fill(_spriteBatch, new Rectangle(TuneOverlaySelectionInsetPx, y - TuneOverlaySelectionInsetPx, TuneOverlayColumns * PixelFont.W * textScale + 2 * TuneOverlaySelectionInsetPx, rowHeight), _tuneSelectionColour);
+        _atlas.Text(_spriteBatch, row.Text, TuneOverlayMarginPx, y, textScale, row.IsSelected ? Color.White : _tuneRowColour);
     }
 
     public void DrawFps(string text, int backBufferWidth)
@@ -181,8 +181,8 @@ sealed class OverlayPainter
         int x = (backBufferWidth - textWidth) / 2;
         int y = _safeTop() + FpsTopPaddingPx;
         // The backdrop pads the text by one text pixel (textScale px) on every side.
-        _spriteBatch.Draw(_pixel, new Rectangle(x - textScale, y - textScale, textWidth + 2 * textScale, (PixelFont.H + 2) * textScale), new Color(0, 0, 0, FpsBackdropAlpha));
-        PixelFont.Draw(_spriteBatch, _pixel, text, x, y, textScale, Color.White);
+        _atlas.Fill(_spriteBatch, new Rectangle(x - textScale, y - textScale, textWidth + 2 * textScale, (PixelFont.H + 2) * textScale), new Color(0, 0, 0, FpsBackdropAlpha));
+        _atlas.Text(_spriteBatch, text, x, y, textScale, Color.White);
         _spriteBatch.End();
     }
 }
