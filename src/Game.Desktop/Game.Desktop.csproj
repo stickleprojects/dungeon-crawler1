@@ -6,6 +6,12 @@
     <Nullable>enable</Nullable>
     <RollForward>Major</RollForward>
   </PropertyGroup>
+  <!-- A self-contained package for one system: dotnet publish -p:PackageRuntime=linux-x64 (or win-x64). Not "-r": that
+       reaches the referenced projects too, and Game.Client's Android flavour then fails to restore. -->
+  <PropertyGroup Condition="'$(PackageRuntime)' != ''">
+    <RuntimeIdentifier>$(PackageRuntime)</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
     <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.6.1" />

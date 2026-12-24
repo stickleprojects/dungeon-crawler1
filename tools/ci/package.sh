@@ -10,7 +10,7 @@ work=$(mktemp -d)
 name=dungeon-crawler
 
 for rid in linux-x64 win-x64; do
-  dotnet publish src/Game.Desktop -c Release -r "$rid" --self-contained -o "$work/$rid/$name"
+  dotnet publish src/Game.Desktop -c Release "-p:PackageRuntime=$rid" -o "$work/$rid/$name"
 done
 tar -C "$work/linux-x64" -czf "$out/$name-linux-x64.tar.gz" "$name"
 (cd "$work/win-x64" && zip -qr "$out/$name-win-x64.zip" "$name")
