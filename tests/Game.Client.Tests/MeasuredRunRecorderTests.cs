@@ -23,7 +23,7 @@ public class MeasuredRunRecorderTests
     const string MapKeysText = "map=test_room mapWidth=1 mapDepth=1";
     const string StartPrefix = "STRESS_START ";
     const string SummaryPrefix = "STRESS_SUMMARY ";
-    static readonly BuildStamp Build = new("abc123", "Release");
+    static readonly BuildStamp Build = new("1.2.3", "abc123", "Release");
 
     // The first frame starts the run; the summary comes on the frame that is warm-up plus measured seconds after it.
     const int FramesToFinish = (int)((Warmup + Measured) * 1000 / FrameMs) + 1;

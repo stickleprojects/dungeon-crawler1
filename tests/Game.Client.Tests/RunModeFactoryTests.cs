@@ -36,4 +36,14 @@ public sealed class RunModeFactoryTests
     [Fact]
     public void A_play_script_replaces_the_fixed_scene_in_a_screenshot_run() =>
         Assert.False(Make(new RunOptions { PlayScript = "0,tap,banshee" }, _anyScreenshotSettings).UsesFixedScene);
+
+    // Each breaks if the label reaches a saved picture (screenshot, trace, tune shot), or live play loses it.
+    [Fact]
+    public void Only_live_play_shows_the_version()
+    {
+        Assert.True(Make(new RunOptions(), null).ShowsVersion);
+        Assert.False(Make(new RunOptions(), _anyScreenshotSettings).ShowsVersion);
+        Assert.False(Make(new RunOptions { JitterTrace = TracePath }, _anyScreenshotSettings).ShowsVersion);
+        Assert.False(Make(new RunOptions { TuneMode = true }, null).ShowsVersion);
+    }
 }

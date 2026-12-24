@@ -20,6 +20,8 @@ public sealed class LiveRun(bool logActive) : RunMode
 
     public override bool RecordsFrames => true;
 
+    public override bool ShowsVersion => true;
+
     internal override void Start(RunParts parts) => _parts = parts;
 
     internal override void Update(GameTime gameTime, bool isActive)

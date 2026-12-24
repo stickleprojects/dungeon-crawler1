@@ -1,0 +1,27 @@
+<Project>
+  <!-- The version stamp of every project under src/, with one source of truth: the git tags (v1.2.3), read by MinVer
+       (Apache-2.0, build only). MinVer sets Version, AssemblyVersion and InformationalVersion; the SDK appends +commit. -->
+  <PropertyGroup>
+    <MinVerPackageVersion>7.0.0</MinVerPackageVersion>
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MinVer" Version="$(MinVerPackageVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Android: versionName is the MinVer version; versionCode is the number of commits, which grows with every commit on main,
+       so a newer build can install over an older one signed with the same key. A shallow clone would count too few, so it fails. -->
+  <Target Name="StampAndroidVersion" DependsOnTargets="MinVer" BeforeTargets="_GetAndroidPackageName" Condition="'$(TargetPlatformIdentifier)' == 'android'">
+    <Exec Command="git rev-parse --is-shallow-repository" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMsBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitIsShallow" />
+    </Exec>
+    <Error Condition="'$(GitIsShallow)' != 'false'" Text="Android versionCode needs the full git history, but this clone is shallow (git rev-parse --is-shallow-repository said '$(GitIsShallow)'): run git fetch --unshallow" />
+    <Exec Command="git rev-list --count HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMsBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitCommitCount" />
+    </Exec>
+    <PropertyGroup>
+      <ApplicationDisplayVersion>$(MinVerVersion)</ApplicationDisplayVersion>
+      <ApplicationVersion>$(GitCommitCount)</ApplicationVersion>
+    </PropertyGroup>
+  </Target>
+</Project>

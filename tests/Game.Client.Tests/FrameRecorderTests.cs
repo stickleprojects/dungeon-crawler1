@@ -27,7 +27,7 @@ public class FrameRecorderTests
     const int StressHeight = 176;
     const int BackBufferWidth = 2340;
     const int BackBufferHeight = 1080;
-    static readonly BuildStamp Build = new("abc123", "Release");
+    static readonly BuildStamp Build = new("1.2.3", "abc123", "Release");
 
     // The first frame starts the run (STRESS_START); the summary comes on the frame that is warm-up plus measured seconds after it.
     const int FramesToFinishStress = (int)((Warmup + Measured) * 1000 / FrameMs) + 1;

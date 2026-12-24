@@ -22,6 +22,9 @@ public abstract class RunMode
     /// <summary>Frame timings are recorded and printed.</summary>
     public virtual bool RecordsFrames => false;
 
+    /// <summary>The version label is on screen: only where a person plays, so that it is in no saved picture.</summary>
+    public virtual bool ShowsVersion => false;
+
     /// <summary>Called once, when everything a mode works on exists and before the first update.</summary>
     internal abstract void Start(RunParts parts);
 
