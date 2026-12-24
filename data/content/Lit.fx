@@ -1,9 +1,9 @@
 // Milestone 3 light pass. Reads the colour, normal and height targets, and lights each pixel: ambient + point
 // lights with character ellipsoid shadows (walls cast none, see ROADMAP), steps the brightness for the posterised
 // look, then soft-clips the result (hue-preserving).
-// The compiler turns a `break` in these loops into a test that never fires, so each loop runs all its slots. The three
-// loop-bound breaks below stay all the same: every form without them changes the picture (ROADMAP). Compare
-// screenshots after changing any loop.
+// No loop here uses `break`: the compiler turns it into a test that never fires, so the loop runs on anyway (the
+// build fails on one, see tools/ShaderCheck). In the loops that had one, each `continue` also moved the index on
+// twice, skipping the next light or character. Skip with `continue`, and compare screenshots after changing any loop.
 #if OPENGL
 	#define SV_POSITION POSITION
 	#define VS_SHADERMODEL vs_3_0
@@ -72,7 +72,7 @@ float4 LightPS(VSOut i) : COLOR0
 	float3 tl = float3(0, 0, 0); // torch part of the light
 	for (int k = 0; k < LIGHTS; k++)
 	{
-		if (k >= (int)LightCount) break;
+		if (k >= (int)LightCount) continue;
 		float3 toL = LightPos[k] - p;
 		float dist2 = dot(toL, toL);
 		float dist = sqrt(dist2);
@@ -88,7 +88,7 @@ float4 LightPS(VSOut i) : COLOR0
 			[loop]
 			for (int c = 0; c < CHARS; c++)
 			{
-				if (c >= (int)CharCount) break;
+				if (c >= (int)CharCount) continue;
 				float3 cr = CharRadius[c];
 				float3 ol = (LightPos[k] - CharPos[c]) / cr;
 				if (dot(ol, ol) < 6.0) continue; // a light inside this caster (a fireball hitting it) is not blocked by it
@@ -101,7 +101,7 @@ float4 LightPS(VSOut i) : COLOR0
 				if (disc > 0)
 				{
 					float t = (-b - sqrt(disc)) / a;
-					if (t > 0 && t < dist) shadow = 0; // no `break`: it never fired, and the code after it undid this shadow
+					if (t > 0 && t < dist) shadow = 0;
 				}
 			}
 		}
@@ -114,7 +114,7 @@ float4 LightPS(VSOut i) : COLOR0
 		[loop]
 		for (int c2 = 0; c2 < CHARS; c2++)
 		{
-			if (c2 >= (int)CharCount) break;
+			if (c2 >= (int)CharCount) continue;
 			float2 dd = (p.xz - CharPos[c2].xz) / float2(CharRadius[c2].x * 1.5, CharRadius[c2].z * 1.1);
 			float r2 = dot(dd, dd);
 			float strength = saturate(1 - (CharPos[c2].y - CharRadius[c2].y) * 0.8); // a floating character casts a fainter contact shadow
