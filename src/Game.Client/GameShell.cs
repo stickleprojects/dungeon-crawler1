@@ -43,6 +43,9 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly Camera _camera;
     readonly TimeProvider _time = TimeProvider.System;
     readonly StepCadence _cadence;
+    // Made once: a method group passed each frame would allocate a delegate each time.
+    readonly Func<Entity, Vec3> _renderPos;
+    readonly Func<double> _takeStepMs;
     FrameRecorder _recorder = null!; // made in LoadContent, once the session exists
     FramePainter _painter = null!; // made in LoadContent: it needs the graphics device
     OverlayPainter _overlays = null!;
@@ -65,6 +68,8 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _smooth = cameraSettings.Smooth;
         _camera = CameraFactory.Create(cameraSettings);
         _cadence = new StepCadence(_time);
+        _renderPos = RenderPos;
+        _takeStepMs = _cadence.TakeStepMs;
         // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
         ILevelFiles levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
         _level = Level.Load(Options.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap), _fileSystem, levels);
@@ -166,8 +171,8 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         long drawStart = _time.GetTimestamp();
         float frameSeconds = _mode.FrameSeconds(gameTime);
         float fractionalTick = _session.World.TickCount + _cadence.Alpha;
-        _camera.Follow(_session.World.Hero, _session.World.Entities, RenderPos, frameSeconds);
-        _recorder.RecordFrame(drawStart, _cadence.Alpha, _painter.Scale, _painter.ShadowCasterCount, _cadence.TakeStepMs);
+        _camera.Follow(_session.World.Hero, _session.World.Entities, _renderPos, frameSeconds);
+        _recorder.RecordFrame(drawStart, _cadence.Alpha, _painter.Scale, _painter.ShadowCasterCount, _takeStepMs);
         BuildSceneTimed(fractionalTick);
         DrawLitScene(fractionalTick);
         PresentToBackBuffer();
