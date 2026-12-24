@@ -2,11 +2,13 @@ using System;
 using Game.Client.Rendering;
 using Xunit;
 
+using Game.Client.Launch;
+
 namespace Game.Client.Tests;
 
 public class TargetFitTests
 {
-    const int InternalHeightPx = Options.DefaultInternalHeight;
+    const int InternalHeightPx = RenderOptions.DefaultInternalHeightPx;
 
     // Breaks if the scale stops being the whole number of internal heights in the window: the picture would be the wrong size.
     [Fact]

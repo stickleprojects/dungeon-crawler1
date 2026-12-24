@@ -6,6 +6,8 @@ using Microsoft.Xna.Framework.Graphics;
 
 using HudMetrics = (int FontScale, int Pad, int BarW, int BarH);
 
+using Game.Client.Launch;
+
 namespace Game.Client.Rendering;
 
 /// <summary>Weapon buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size. Layout maths is in <see cref="HudLayout"/>.</summary>
@@ -13,6 +15,8 @@ public sealed class Hud
 {
     readonly SpriteBatch _spriteBatch;
     readonly UiAtlas _atlas;
+    readonly float _density; // pixels per dp
+    readonly SafeArea _safeArea; // read at each use: Android changes it while the game runs
 
     /// <summary>Pixels of a button the icon leaves free (4 each side) before the cell size is worked out; a smaller value makes the icon touch the border.</summary>
     const int IconFreePx = 8;
@@ -49,10 +53,12 @@ public sealed class Hud
     readonly HpLabel _heroLabel = new(HeroHpLabel);
     readonly HpLabel _bansheeLabel = new(BansheeHpLabel);
 
-    public Hud(SpriteBatch spriteBatch, UiAtlas atlas)
+    public Hud(SpriteBatch spriteBatch, UiAtlas atlas, float density, SafeArea safeArea)
     {
         _spriteBatch = spriteBatch;
         _atlas = atlas;
+        _density = density;
+        _safeArea = safeArea;
     }
 
     static Rectangle ToRect(PxRect r) => new(r.X, r.Y, r.W, r.H);
@@ -85,7 +91,7 @@ public sealed class Hud
     /// <summary>Draw the HUD for this world. <paramref name="chestBanner"/>: show "CHEST OPENED"; <paramref name="heroDead"/>: show the restart banner.</summary>
     public void Draw(int bw, int bh, World world, bool heroDead, bool chestBanner)
     {
-        float density = Options.Density;
+        float density = _density;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
         var metrics = HudLayout.Metrics(density);
         DrawWeaponButtons(bw, bh, world, density);
@@ -102,7 +108,7 @@ public sealed class Hud
         {
             var buttonWeapon = HudLayout.ButtonWeapons[i];
             bool selected = world.Hero.Weapon == buttonWeapon;
-            var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, Options.SafeBottom));
+            var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
             _atlas.Fill(_spriteBatch, button, _buttonPanelColour);
             DrawButtonBorder(button, density, selected ? _buttonBorderSelectedColour : _buttonBorderIdleColour);
             if (buttonWeapon == WeaponKind.Melee) Icon(UiIcon.Sword, button, _swordMainColour, _swordSecondColour);
@@ -122,7 +128,7 @@ public sealed class Hud
 
     void DrawHeroBar(Entity hero, float density, HudMetrics metrics)
     {
-        var bar = HudLayout.HeroBar(density, Options.SafeLeft, Options.SafeTop);
+        var bar = HudLayout.HeroBar(density, _safeArea.Left, _safeArea.Top);
         float fraction = hero.MaxHp > 0 ? (float)hero.Hp / hero.MaxHp : 0;
         Bar(ToRect(bar), fraction, _heroBarColour);
         Text(_heroLabel.For(Math.Max(0, hero.Hp), hero.MaxHp), bar.X, LabelY(metrics), metrics.FontScale, Color.White);
@@ -143,16 +149,16 @@ public sealed class Hud
     {
         var entity = FirstLivingBanshee(world.Entities);
         if (entity == null) return;
-        var bar = HudLayout.EnemyBar(bw, density, Options.SafeRight, Options.SafeTop);
+        var bar = HudLayout.EnemyBar(bw, density, _safeArea.Right, _safeArea.Top);
         Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, _enemyBarColour);
         string label = _bansheeLabel.For(entity.Hp, entity.MaxHp);
-        int x = bw - Options.SafeRight - metrics.Pad - PixelFont.TextWidth(label, metrics.FontScale);
+        int x = bw - _safeArea.Right - metrics.Pad - PixelFont.TextWidth(label, metrics.FontScale);
         Text(label, x, LabelY(metrics), metrics.FontScale, Color.White);
     }
 
     /// <summary>The text under a bar: below the bar's top inset, a bar high and half a pad down.</summary>
-    static int LabelY(HudMetrics metrics) =>
-        metrics.Pad + Options.SafeTop + metrics.BarH + metrics.Pad / 2;
+    int LabelY(HudMetrics metrics) =>
+        metrics.Pad + _safeArea.Top + metrics.BarH + metrics.Pad / 2;
 
     void DrawChestBanner(int bw, HudMetrics metrics)
     {

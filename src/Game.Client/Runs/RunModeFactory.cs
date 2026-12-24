@@ -1,22 +1,23 @@
+using Game.Client.Launch;
 using Game.Client.Tuning;
 
 namespace Game.Client.Runs;
 
-/// <summary>Reads which kind of run <see cref="Options"/> asks for, so that <see cref="GameShell"/> does not.</summary>
+/// <summary>Decides from the launch options which kind of run it is, so that <see cref="GameShell"/> does not.</summary>
 public static class RunModeFactory
 {
     /// <summary>Tune mode wins, then the jitter trace, then screenshots; with none of them the run is live.</summary>
     /// <param name="screenshotSettings">Null when the run takes no screenshots.</param>
-    public static RunMode FromOptions(ScreenshotSettings? screenshotSettings)
+    public static RunMode FromOptions(RunOptions run, DiagnosticsOptions diagnostics, ScreenshotSettings? screenshotSettings)
     {
-        if (Options.TuneMode) return new TuneRun(Options.TuneStartTick, Options.TuneAutoShot);
-        bool scripted = Options.PlayScript != null;
-        if (Options.JitterTrace != null)
+        if (run.TuneMode) return new TuneRun(run.TuneStartTick, run.TuneAutoShot);
+        bool scripted = run.PlayScript != null;
+        if (run.JitterTrace != null)
         {
-            if (screenshotSettings == null) throw new InputFormatException(Options.JitterTraceOption, "the trace needs --screenshot");
-            return new TraceRun(Options.JitterTrace, scripted);
+            if (screenshotSettings == null) throw new InputFormatException(RunOptions.JitterTraceOption, "the trace needs --screenshot");
+            return new TraceRun(run.JitterTrace, scripted);
         }
         if (screenshotSettings != null) return new ScreenshotRun(screenshotSettings, scripted);
-        return new LiveRun(Options.LogCommands);
+        return new LiveRun(diagnostics.LogCommands);
     }
 }

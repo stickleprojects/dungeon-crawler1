@@ -104,7 +104,7 @@ internal sealed class RunningGame : IDisposable
         _profile.Parts.Lap(DrawPart.Present);
         var presentation = _graphicsDevice.PresentationParameters;
         _commands.DrawHud(presentation.BackBufferWidth, presentation.BackBufferHeight);
-        if (Options.ShowFps && _recorder.FpsText.Length > 0) _overlays.DrawFps(_recorder.FpsText, presentation.BackBufferWidth);
+        if (_recorder.OverlayText.Length > 0) _overlays.DrawFps(_recorder.OverlayText, presentation.BackBufferWidth);
         _profile.Parts.Lap(DrawPart.Hud);
     }
 

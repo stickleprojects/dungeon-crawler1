@@ -30,9 +30,6 @@ public sealed class Tune
         foreach (var setting in settings) _paramsByName[setting.Name].Value = setting.Value;
     }
 
-    /// <summary>Start from the old neutral values instead of the tuned look (--tune-factory).</summary>
-    public static bool Factory;
-
     /// <summary>The tuned look (Kieron, 2026-12-22): last line of tools/tune/tune-values.txt plus the H3 ghost values for the banshee.</summary>
     static readonly Dictionary<string, float> _tuned = new()
     {
@@ -71,7 +68,8 @@ public sealed class Tune
         [TuneNames.BansheeTint] = 0.7f
     };
 
-    public Tune()
+    /// <param name="factory">Start from the old neutral values instead of the tuned look (--tune-factory).</param>
+    public Tune(bool factory = false)
     {
         foreach (var character in new[] { TuneNames.Hero, TuneNames.Banshee })
         {
@@ -99,7 +97,7 @@ public sealed class Tune
         Add(TuneNames.Attenuation, 0.28f, 0.02f, 0f, 3f);
         Add(TuneNames.Levels, 8f, 1f, 2f, 64f);
         Add(TuneNames.Knee, 0.8f, 0.02f, 0.2f, 1f);
-        if (Factory) return;
+        if (factory) return;
         foreach (var tuned in _tuned)
         {
             var param = _paramsByName[tuned.Key];

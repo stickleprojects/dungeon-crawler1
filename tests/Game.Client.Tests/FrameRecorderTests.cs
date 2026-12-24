@@ -113,6 +113,18 @@ public class FrameRecorderTests
         Assert.Equal(2, Lines().Length);
     }
 
+    // Breaks if a finished stress run puts its result on screen although no fps display was asked for, or an asked-for one stays empty.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheOverlayShowsTheFpsTextOnlyWhenTheDisplayWasAskedFor(bool showFps)
+    {
+        var recorder = Make(showFps: showFps, stress: Stress(warmup: 0));
+        for (int frame = 0; frame < FramesToFinishStress; frame++) Frame(recorder);
+        Assert.NotEqual("", recorder.FpsText);
+        Assert.Equal(showFps ? recorder.FpsText : "", recorder.OverlayText);
+    }
+
     [Fact]
     public void TheFpsTextIsUpdatedWhenTheWindowClosesEvenIfNothingIsLogged()
     {

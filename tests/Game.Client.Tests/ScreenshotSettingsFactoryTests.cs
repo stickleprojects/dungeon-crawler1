@@ -1,35 +1,28 @@
 using Xunit;
 using Game.Client.Commands;
+using Game.Client.Launch;
 using Game.Client.Runs;
 
 namespace Game.Client.Tests;
 
-[Collection(HeadlessCollection.Name)] // changes the static Options
-public sealed class ScreenshotSettingsFactoryTests : System.IDisposable
+public sealed class ScreenshotSettingsFactoryTests
 {
     const string Prefix = "out/shot";
-
-    readonly OptionsSnapshot _options = new();
-
-    public void Dispose() => _options.Dispose();
 
     [Fact]
     public void No_prefix_means_no_screenshots()
     {
-        Assert.Null(ScreenshotSettingsFactory.FromOptions(null, debugPasses: true));
+        Assert.Null(ScreenshotSettingsFactory.FromOptions(new RunOptions(), null, debugPasses: true));
     }
 
     [Fact]
-    public void Ticks_are_the_fixed_scenes_when_none_are_given()
-    {
-        Options.ShotTickOverride = null;
-        Assert.Equal(FixedScene.ShotTicks, ScreenshotSettingsFactory.FromOptions(Prefix, debugPasses: false)!.Ticks);
-    }
+    public void Ticks_are_the_fixed_scenes_when_none_are_given() =>
+        Assert.Equal(FixedScene.ShotTicks, ScreenshotSettingsFactory.FromOptions(new RunOptions(), Prefix, debugPasses: false)!.Ticks);
 
     [Fact]
-    public void Ticks_given_on_the_command_line_win()
+    public void Ticks_given_at_launch_win()
     {
-        Options.ShotTickOverride = [3, 5];
-        Assert.Equal(Options.ShotTickOverride, ScreenshotSettingsFactory.FromOptions(Prefix, debugPasses: false)!.Ticks);
+        var run = new RunOptions { ShotTicks = [3, 5] };
+        Assert.Equal(run.ShotTicks, ScreenshotSettingsFactory.FromOptions(run, Prefix, debugPasses: false)!.Ticks);
     }
 }

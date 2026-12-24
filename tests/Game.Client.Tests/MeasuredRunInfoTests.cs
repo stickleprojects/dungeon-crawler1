@@ -1,6 +1,7 @@
 using System.Linq;
 using Xunit;
 using Game.Client.Diagnostics;
+using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Core;
 
@@ -23,7 +24,7 @@ public class MeasuredRunInfoTests
     public void A_normal_run_takes_its_lights_and_enemies_from_the_map() => Assert.Equal(new StressSpec(Torches.Length, Banshees.Length), Normal().Spec);
 
     [Fact]
-    public void A_normal_run_draws_the_light_once() => Assert.Equal(Options.MinStressLoad, Normal().Load);
+    public void A_normal_run_draws_the_light_once() => Assert.Equal(StressOptions.MinLoad, Normal().Load);
 
     [Fact]
     public void A_normal_run_keeps_the_warmup_and_measured_seconds_apart() =>

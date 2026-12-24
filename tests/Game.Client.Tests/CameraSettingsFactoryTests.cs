@@ -1,16 +1,11 @@
-using System;
 using Xunit;
 using Game.Client.Cameras;
+using Game.Client.Launch;
 
 namespace Game.Client.Tests;
 
-[Collection(HeadlessCollection.Name)] // changes the static Options
-public sealed class CameraSettingsFactoryTests : IDisposable
+public sealed class CameraSettingsFactoryTests
 {
-    readonly OptionsSnapshot _options = new();
-
-    public void Dispose() => _options.Dispose();
-
     [Theory]
     [InlineData(false, false, false, false, true)]  // live play
     [InlineData(true, false, false, false, false)]  // screenshot
@@ -19,20 +14,15 @@ public sealed class CameraSettingsFactoryTests : IDisposable
     [InlineData(false, false, false, true, false)]  // legacy look
     public void Camera_is_smooth_for_live_play_and_the_jitter_trace(bool screenshot, bool tune, bool trace, bool legacy, bool smooth)
     {
-        Options.TuneMode = tune;
-        Options.JitterTrace = trace ? "trace.csv" : null;
-        Options.LegacyLook = legacy;
-        Assert.Equal(smooth, CameraSettingsFactory.FromOptions(screenshot).Smooth);
+        var run = new RunOptions { TuneMode = tune, JitterTrace = trace ? "trace.csv" : null };
+        Assert.Equal(smooth, CameraSettingsFactory.FromOptions(new RenderOptions { LegacyLook = legacy }, run, screenshot).Smooth);
     }
 
     [Fact]
     public void Camera_options_are_carried_into_the_settings()
     {
-        Options.NoSubpixel = true;
-        Options.EnemyBias = 0.2f;
-        Options.CamTau = 0.18f;
-        Options.FocusOverride = new Microsoft.Xna.Framework.Vector2(3f, 4f);
-        var settings = CameraSettingsFactory.FromOptions(isScreenshot: false);
+        var render = new RenderOptions { NoSubpixel = true, EnemyBias = 0.2f, CamTau = 0.18f, Focus = (3f, 4f) };
+        var settings = CameraSettingsFactory.FromOptions(render, new RunOptions(), isScreenshot: false);
         Assert.Equal((false, 0.2f, 0.18f, (3f, 4f)), (settings.Subpixel, settings.EnemyBias, settings.EaseSeconds, settings.FocusOverride!.Value));
     }
 }

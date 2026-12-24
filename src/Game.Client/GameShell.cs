@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Client.Cameras;
 using Game.Client.Diagnostics;
+using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Rendering;
 using Game.Client.Runs;
@@ -21,22 +22,26 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly bool _smooth;
     readonly Camera _camera;
     readonly Level _level;
-    readonly StressWorld? _stress; // stress runs only
+    readonly StressRun? _stress; // stress runs only
+    readonly GameOptions _options;
+    readonly SafeArea _safeArea;
     // The shell creates the real file system (unless a test hands it another) and passes it to the code that reads files.
     readonly IFileSystem _fileSystem;
     RunningGame? _running; // made in LoadContent: it needs the graphics device and the content
 
-    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null)
+    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, GameOptions options, SafeArea safeArea, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null)
     {
         _displaySettings = displaySettings;
+        _options = options;
+        _safeArea = safeArea;
         _fileSystem = fileSystem ?? new FileSystem();
         _mode = mode;
         _smooth = cameraSettings.Smooth;
         _camera = CameraFactory.Create(cameraSettings);
         // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
         ILevelFiles levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
-        _level = Level.Load(Options.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap), _fileSystem, levels);
-        if (Options.StressMode) _stress = new StressWorld(Level.Load(Rooms.StressMap, _fileSystem, levels));
+        _level = Level.Load(options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap), _fileSystem, levels);
+        if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(Level.Load(Rooms.StressMap, _fileSystem, levels)));
         // The manager registers itself with the game; nothing else needs to read it.
         _ = new GraphicsDeviceManager(this)
         {
@@ -57,7 +62,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     internal RunningGame Running => _running ?? throw new InvalidOperationException($"{nameof(LoadContent)} has not run yet");
 
     protected override void LoadContent() =>
-        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _fileSystem, FinishRun);
+        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _options, _safeArea, _fileSystem, FinishRun);
 
     protected override void Update(GameTime gameTime)
     {
