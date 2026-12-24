@@ -11,5 +11,5 @@ namespace Game.Client;
 /// <param name="Finish">Ends the run.</param>
 internal sealed record RunParts(
     GraphicsDevice GraphicsDevice, FramePainter Painter, OverlayPainter Overlays, WorldSession Session, Camera Camera, StepCadence Cadence,
-    Tune Tune, IFileSystem FileSystem, TimeProvider Time, Torch[] Torches, string MapFileName, int InternalHeightPx,
+    Tune Tune, IFileSystem FileSystem, TimeProvider Time, Level Level, int InternalHeightPx,
     CommandSource Commands, Action StepWorld, Action<int> SetTick, Action Restart, Action Finish);

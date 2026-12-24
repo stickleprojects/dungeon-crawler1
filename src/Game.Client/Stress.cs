@@ -45,15 +45,15 @@ public static class StressWorld
     const int AngleSteps = 3600;      // angle resolution of the seeded ring, so the draw is an integer from the Rng
     const int DistanceSteps = 1000;   // the same for the distance
 
-    /// <summary>The loaded room (Core's WorldSetup takes at most one chest, so the map has one).</summary>
-    public static LoadedMap Room => _room ??= Rooms.Load(Rooms.StressMap);
-    static LoadedMap? _room;
+    /// <summary>The stress room (Core's WorldSetup takes at most one chest, so the map has one).</summary>
+    public static Level Level => _level ??= Level.Load(Rooms.StressMap);
+    static Level? _level;
 
-    public static TileMap Map => Room.Map;
-    public static Vec3 HeroStart => Room.Objects.First(o => o.Type == MapObjectTypes.HeroStart).Pos;
-    public static Vec3 ChestPos => Room.Objects.First(o => o.Type == MapObjectTypes.Chest).Pos;
+    public static TileMap Map => Level.Map;
+    public static Vec3 HeroStart => Level.PositionOf(MapObjectTypes.HeroStart);
+    public static Vec3 ChestPos => Level.PositionOf(MapObjectTypes.Chest);
     /// <summary>Open floor the hero walks round, in the order of the map file.</summary>
-    public static IReadOnlyList<Vec3> Patrol => Room.Objects.Where(o => o.Type == MapObjectTypes.PatrolPoint).Select(o => o.Pos).ToList();
+    public static IReadOnlyList<Vec3> Patrol => Level.ObjectsOfType(MapObjectTypes.PatrolPoint).Select(o => o.Pos).ToList();
 
     /// <summary>Enemy start points: unique floor tiles in a ring 2.5 to 6.5 tiles round the hero (wider if that is full), repeatable from the seed.</summary>
     public static List<Vec3> Spawns(TileMap map, Vec3 hero, Vec3 chest, int count, ulong seed)
@@ -86,7 +86,7 @@ public static class StressWorld
 
     public static World Create(StressSpec spec)
     {
-        var setup = Room.ToSetup(Seed);
+        var setup = Level.Setup(Seed);
         var world = new World(setup with { Banshees = Spawns(setup.Map, setup.HeroStart, setup.Chest!.Value, spec.Enemies, Seed) });
         world.Immortal = true;
         return world;

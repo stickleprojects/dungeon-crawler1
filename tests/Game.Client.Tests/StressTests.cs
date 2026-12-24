@@ -247,8 +247,8 @@ public class StressInfoTests
     [Fact]
     public void The_stress_rooms_keys_are_computed_from_its_map_file()
     {
-        string keys = StressInfo.MapKeys(Rooms.StressMap, StressWorld.Room);
-        Assert.Equal(StressWorld.Room.ContentHash().ToString("x16"), Field(" " + keys, "mapHash"));
+        string keys = StressWorld.Level.Keys();
+        Assert.Equal(StressWorld.Level.ContentHash().ToString("x16"), Field(" " + keys, "mapHash"));
         Assert.Equal(StressWorld.Map.Width.ToString(), Field(" " + keys, "mapWidth"));
     }
 }
