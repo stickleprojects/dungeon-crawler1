@@ -1,3 +1,4 @@
+using System.Linq;
 using Game.Core;
 using Xunit;
 using Xunit.Abstractions;
@@ -22,5 +23,19 @@ public sealed class FixedSceneCommandsTests(ITestOutputHelper output)
         session.Step(commands.Submit);
 
         Assert.Equal(WeaponKind.Fireball, session.World.Hero.Weapon); // the scene's first tick selects the fireball
+    }
+
+    [Fact]
+    public void The_scene_attacks_the_banshee_when_several_chests_come_before_it()
+    {
+        var heroStart = new Vec3(RoomHeroTile, 0f, RoomHeroTile);
+        Vec3[] chests = [new(RoomHeroTile + 2, 0f, RoomHeroTile), new(RoomHeroTile, 0f, RoomHeroTile + 2)];
+        Vec3[] banshees = [new(RoomHeroTile + 4, 0f, RoomHeroTile + 4)];
+        ulong seed = _any.AnyWorldSeed();
+        var session = new WorldSession(() => TestWorlds.OpenRoom(heroStart, seed, banshees, chests), smooth: false, _ => { }, null);
+
+        session.Step(new FixedSceneCommands(session).Submit);
+
+        Assert.Equal(session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Id, session.World.Hero.OrderTargetId);
     }
 }

@@ -45,7 +45,7 @@ public sealed class Driver
         return Attack(target.Id);
     }
 
-    /// <summary>Open the first chest that is still closed.</summary>
+    /// <summary>Open the first chest (in map order) that is still closed; call again for the next one.</summary>
     public DriverOutcome OpenChest()
     {
         var chest = _world.Entities.FirstOrDefault(e => e.Kind == EntityKind.Chest && !e.Opened);
