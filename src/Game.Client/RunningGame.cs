@@ -55,6 +55,9 @@ internal sealed class RunningGame : IDisposable
     /// <summary>True once <see cref="Dispose"/> has released the atlas the HUD and overlays draw from.</summary>
     public bool IsAtlasReleased => _atlas.IsDisposed;
 
+    /// <summary>The lights the last frame sent to the light shader.</summary>
+    public LightBuffer Lights => _painter.Lights;
+
     public bool ShowsVersion => _versionBadge != null;
 
     public void Update(GameTime gameTime, bool isActive) => _mode.Update(gameTime, isActive);

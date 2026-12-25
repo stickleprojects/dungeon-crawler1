@@ -190,6 +190,9 @@ sealed class FramePainter
     /// <summary>How many shadow casters the last light pass sent to the shader.</summary>
     public int ShadowCasterCount { get; private set; }
 
+    /// <summary>The lights the last light pass sent to the shader.</summary>
+    public LightBuffer Lights => _lights;
+
     int RenderTargetWidth => InternalWidth + 2 * _margin;
 
     int RenderTargetHeight => _internalHeight + 2 * _margin;
