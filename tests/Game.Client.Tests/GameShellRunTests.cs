@@ -89,6 +89,26 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         Assert.Equal(DepthFormat.None, harness.PresentationAfterOneFrame().DepthStencilFormat);
     }
 
+    // Breaks if the shell stops reporting the frame it presented, reports every frame, or names the wrong map.
+    [Fact]
+    public void A_live_run_writes_one_level_shown_line_naming_the_live_map()
+    {
+        using var harness = new GameShellHarness(display);
+        harness.RunFrames(GameShellHarness.LiveFrames);
+        string line = Assert.Single(harness.Output.Split('\n'), line => line.StartsWith($"{LevelShownReport.Tag} ", StringComparison.Ordinal));
+        Assert.Contains($"map={Rooms.LiveMap} ", line);
+    }
+
+    // Breaks if a stress run names the level it loaded rather than the room it draws.
+    [Fact]
+    public void A_stress_run_names_the_stress_map_in_its_level_shown_line()
+    {
+        using var harness = new GameShellHarness(display);
+        harness.Options = new GameOptions { Stress = new StressOptions { Spec = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies) } };
+        harness.RunFrames(1);
+        Assert.Contains($"{LevelShownReport.Tag} map={Rooms.StressMap} ", harness.Output);
+    }
+
     // Every action and target kind; the hero dies and restarts (see tools/verify/lookgame-artefacts.sh, A3). Ticks are the screenshot clock.
     const string PlayScript = "0,tap,btn:fire;2,tap,floor@3.5,5.5;10,down,floor@3.5,3.5;12,move,floor@4.5,3.5;14,UP,floor@4.5,3.5;16,tap,btn:sword;18,down,floor@6.5,5.5;20,move,floor@7.5,5.5;26,up;28,down,floor@5.5,4.5;29,cancel;30,tap,banshee;31,tap,chest;40,tap,btn:fire;50,down,banshee;60,up,banshee";
     static readonly int[] PlayShotTicks = { 0, 14, 31, 41, 60, 91 };
