@@ -24,6 +24,7 @@ public class PlayControllerTests
     const float MarkToleranceUnits = 0.25f; // a script target is projected to whole pixels (about 0.07 units at TestPpu)
     const int MaxAnyPixel = 100;
     const float ChestDistanceUnits = 2f;
+    const int SecondTapTick = 100; // well after the first chest has opened
     const int InsetShiftPx = 40; // moves the buttons well clear of where they were
     const int BansheeBesideHeroUnits = 1;
 
@@ -58,7 +59,7 @@ public class PlayControllerTests
         public string[] Lines(string prefix) => Log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
     }
 
-    Rig Make(bool banshee = false, Vec3? chest = null, bool logPointer = true, bool logCommands = true, Vec3? heroAt = null)
+    Rig Make(bool banshee = false, IEnumerable<Vec3>? chests = null, bool logPointer = true, bool logCommands = true, Vec3? heroAt = null)
     {
         var rig = new Rig();
         var hero = heroAt ?? _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
@@ -68,7 +69,7 @@ public class PlayControllerTests
         rig.Camera.Configure(TestPpu, InternalWidth, InternalHeight, Scale, 0);
         rig.Session = new WorldSession(() =>
         {
-            var world = TestWorlds.OpenRoom(hero, seed, banshees, chest);
+            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests);
             rig.Worlds.Add(world);
             return world;
         }, smooth: false, worldEvent => rig.Play.OnWorldEvent(worldEvent), eventLog: null);
@@ -215,7 +216,7 @@ public class PlayControllerTests
     Rig MakeWithChestNearHero()
     {
         var hero = _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
-        return Make(chest: new Vec3(hero.X, 0f, hero.Z + ChestDistanceUnits), heroAt: hero);
+        return Make(chests: [new Vec3(hero.X, 0f, hero.Z + ChestDistanceUnits)], heroAt: hero);
     }
 
     /// <summary>Steps until the chest has opened and the banner has gone again. Before the chest opens there is no banner; on the tick the event arrives there is; it returns how many ticks the banner showed.</summary>
@@ -508,7 +509,7 @@ public class PlayControllerTests
     [Fact]
     public void AChestScriptTargetOpensTheChest()
     {
-        var rig = Make(chest: new Vec3(TestWorlds.RoomSize / 2 + 0.5f, 0f, TestWorlds.RoomSize / 2 + 0.5f), heroAt: new Vec3(TestWorlds.RoomSize / 2 - 2.5f, 0f, TestWorlds.RoomSize / 2 + 0.5f));
+        var rig = Make(chests: [new Vec3(TestWorlds.RoomSize / 2 + 0.5f, 0f, TestWorlds.RoomSize / 2 + 0.5f)], heroAt: new Vec3(TestWorlds.RoomSize / 2 - 2.5f, 0f, TestWorlds.RoomSize / 2 + 0.5f));
         rig.Script.AddRange(PlayScriptParser.Parse("0,tap,chest"));
         rig.Play.BuildHitBoxes();
 
@@ -520,12 +521,72 @@ public class PlayControllerTests
         Assert.Single(rig.Lines("CMD"), line => line.Contains(nameof(OpenChest), StringComparison.Ordinal));
     }
 
+    // ---- several chests ----
+
+    Rig MakeWithTwoChests()
+    {
+        const float middle = TestWorlds.RoomSize / 2 + 0.5f;
+        var rig = Make(chests: [new Vec3(middle + ChestDistanceUnits, 0f, middle), new Vec3(middle - ChestDistanceUnits, 0f, middle)], heroAt: new Vec3(middle, 0f, middle));
+        rig.Camera.Place(middle, middle, false);
+        return rig;
+    }
+
+    static Entity[] ChestsOf(Rig rig) => rig.Session.World.Entities.Where(entity => entity.Kind == EntityKind.Chest).ToArray();
+
+    static void StepUntilOpen(Rig rig, Entity chest)
+    {
+        for (int i = 0; i < MaxTicksToKill && !chest.Opened; i++) rig.Tick();
+    }
+
+    [Fact]
+    public void ATapOnTheSecondChestOpensThatOneOnly()
+    {
+        var rig = MakeWithTwoChests();
+        var second = ChestsOf(rig)[1];
+        rig.Play.BuildHitBoxes();
+        var box = rig.Play.HitBoxes.Single(hitBox => hitBox.Id == second.Id);
+        var centre = rig.View.ToPhysical(box.X + box.W / 2, box.Y + box.H / 2);
+
+        Press(rig, (int)centre.X, (int)centre.Y);
+        StepUntilOpen(rig, second);
+
+        Assert.Equal(new[] { second }, ChestsOf(rig).Where(chest => chest.Opened));
+    }
+
+    [Fact]
+    public void AChestScriptTargetGoesToTheNextClosedChest()
+    {
+        var rig = MakeWithTwoChests();
+        rig.Script.AddRange(PlayScriptParser.Parse($"0,tap,chest;{SecondTapTick},tap,chest"));
+        rig.Play.BuildHitBoxes();
+
+        StepUntilOpen(rig, ChestsOf(rig)[0]);
+        rig.Play.BuildHitBoxes();
+        Step(rig, SecondTapTick);
+        StepUntilOpen(rig, ChestsOf(rig)[1]);
+
+        Assert.All(ChestsOf(rig), chest => Assert.True(chest.Opened));
+    }
+
+    [Fact]
+    public void AnOpenedChestLosesItsHitBoxAndTheOthersKeepTheirs()
+    {
+        var rig = MakeWithTwoChests();
+        var (first, second) = (ChestsOf(rig)[0], ChestsOf(rig)[1]);
+        rig.Session.World.Submit(new OpenChest(first.Id));
+        StepUntilOpen(rig, first);
+
+        rig.Play.BuildHitBoxes();
+
+        Assert.Equal(second.Id, Assert.Single(rig.Play.HitBoxes).Id);
+    }
+
     // ---- hit boxes and picking ----
 
     [Fact]
     public void HitBoxesCoverTheLivingBansheeAndTheClosedChest()
     {
-        var rig = Make(banshee: true, chest: new Vec3(_any.AnyCount(3) + 0.5f, 0f, _any.AnyCount(3) + 0.5f));
+        var rig = Make(banshee: true, chests: [new Vec3(_any.AnyCount(3) + 0.5f, 0f, _any.AnyCount(3) + 0.5f)]);
 
         rig.Play.BuildHitBoxes();
 

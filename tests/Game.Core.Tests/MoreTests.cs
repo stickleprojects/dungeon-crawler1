@@ -143,7 +143,7 @@ public class MoreCommandTests
     [Fact]
     public void Opening_a_chest_replaces_a_move_and_a_move_replaces_opening()
     {
-        var w = TestWorlds.World(Room(), new Vec3(10.5f, 0f, 2.5f), chest: new Vec3(20.5f, 0f, 2.5f));
+        var w = TestWorlds.World(Room(), new Vec3(10.5f, 0f, 2.5f), chests: [new Vec3(20.5f, 0f, 2.5f)]);
         w.Submit(new MoveTo(new Vec3(2.5f, 0f, 2.5f)));
         Run(w, 5);
         Assert.True(w.Submit(new OpenChest(1)).Accepted);
@@ -197,7 +197,7 @@ public class WallReachTests
     public void A_chest_does_not_open_through_a_wall()
     {
         var map = TestWorlds.Map("......", "...m..", "...m..", "...m..", "...m..");
-        var w = TestWorlds.World(map, new Vec3(2.95f, 0f, 2.5f), chest: new Vec3(4.05f, 0f, 2.5f));
+        var w = TestWorlds.World(map, new Vec3(2.95f, 0f, 2.5f), chests: [new Vec3(4.05f, 0f, 2.5f)]);
         Assert.True(w.Submit(new OpenChest(1)).Accepted);
         w.Tick();
         Assert.False(w.Entities[1].Opened);

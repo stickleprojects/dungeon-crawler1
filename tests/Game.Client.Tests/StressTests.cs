@@ -59,7 +59,7 @@ public class StressWorldTests
     public void Spawns_exact_count_on_unique_floor_tiles_away_from_the_hero(int n)
     {
         var m = RealStress.World.Map;
-        var pts = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPos, n, seed: 3);
+        var pts = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPositions, n, seed: 3);
         Assert.Equal(n, pts.Count);
         Assert.Equal(n, pts.Select(p => (p.TileX, p.TileZ)).Distinct().Count());
         foreach (var p in pts) { Assert.True(m.IsFloor(p.TileX, p.TileZ)); Assert.True(p.GroundDistanceTo(RealStress.World.HeroStart) >= 2.4f); }
@@ -69,7 +69,7 @@ public class StressWorldTests
     public void Spawns_are_repeatable_and_depend_on_the_seed()
     {
         var m = RealStress.World.Map;
-        var a = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPos, 20, 5); var b = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPos, 20, 5); var c = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPos, 20, 6);
+        var a = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPositions, 20, 5); var b = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPositions, 20, 5); var c = StressWorld.Spawns(m, RealStress.World.HeroStart, RealStress.World.ChestPositions, 20, 6);
         Assert.Equal(a, b); Assert.NotEqual(a, c);
     }
 
@@ -205,6 +205,19 @@ public class RunSummaryTests
 
 public class StressChestTests
 {
+    [Fact]
+    public void No_enemy_spawns_on_any_of_several_chests()
+    {
+        var map = RealStress.World.Map;
+        var hero = RealStress.World.HeroStart;
+        // Put the chests where enemies would otherwise spawn, so the test fails if any one chest is ignored.
+        var chests = StressWorld.Spawns(map, hero, [], count: 3, seed: StressWorld.Seed);
+
+        var spawns = StressWorld.Spawns(map, hero, chests, count: 20, seed: StressWorld.Seed);
+
+        Assert.DoesNotContain(spawns, spawn => chests.Contains(spawn));
+    }
+
     [Fact]
     public void Stress_world_has_one_chest_on_a_floor_tile_that_no_enemy_shares()
     {

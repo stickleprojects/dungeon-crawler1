@@ -18,7 +18,7 @@ public abstract record ScriptTarget
     /// <summary>No target in the script: the last point the pointer was put at.</summary>
     public sealed record Previous : ScriptTarget;
 
-    /// <summary>The first living banshee, or the first chest.</summary>
+    /// <summary>The first living banshee, or the first closed chest (the first chest when all are open).</summary>
     public sealed record Entity(EntityKind Kind) : ScriptTarget;
 
     /// <summary>A point on the floor, in world units.</summary>

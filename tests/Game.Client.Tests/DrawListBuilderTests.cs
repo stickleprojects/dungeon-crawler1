@@ -80,12 +80,12 @@ public class DrawListBuilderTests
         public List<(float X, float Z)> DirectionArguments = new();
     }
 
-    Rig Make(string[] rows, Vec3 hero, IEnumerable<Vec3>? banshees = null, Vec3? chest = null, IReadOnlyList<Torch>? torches = null, int torchOffset = 0, int directionResult = 0, bool smooth = false, FakeSprites? sprites = null)
+    Rig Make(string[] rows, Vec3 hero, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, IReadOnlyList<Torch>? torches = null, int torchOffset = 0, int directionResult = 0, bool smooth = false, FakeSprites? sprites = null)
     {
         var rig = new Rig();
         if (sprites != null) rig.Sprites = sprites;
         ulong seed = _any.AnyWorldSeed();
-        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, banshees?.ToList() ?? new List<Vec3>(), chest)), smooth, _ => { }, null);
+        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, banshees?.ToList() ?? new List<Vec3>(), chests?.ToList() ?? new List<Vec3>())), smooth, _ => { }, null);
         rig.Camera = new Camera();
         rig.Camera.Configure(TestPpu, ViewWidth, ViewHeight, ViewScale, ViewMargin);
         rig.Camera.Place(hero.X, hero.Z, false);
@@ -126,7 +126,7 @@ public class DrawListBuilderTests
     public void ItemsWithTheSameKeyKeepTheirCreationOrder()
     {
         var spot = new Vec3(6.5f, 0f, 6.5f);
-        var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f), banshees: new[] { spot }, chest: spot);
+        var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f), banshees: new[] { spot }, chests: [spot]);
 
         rig.Builder.Build(0f, Alpha0);
 
@@ -141,7 +141,7 @@ public class DrawListBuilderTests
     public void AnItemCreatedLaterWithASmallerKeySortsFirst()
     {
         var hero = new Vec3(8.5f, 0f, 8.5f);
-        var rig = Make(OpenRows(TestWorlds.RoomSize), hero, banshees: new[] { new Vec3(2.5f, 0f, 2.5f) }, chest: new Vec3(6.5f, 0f, 6.5f));
+        var rig = Make(OpenRows(TestWorlds.RoomSize), hero, banshees: new[] { new Vec3(2.5f, 0f, 2.5f) }, chests: [new Vec3(6.5f, 0f, 6.5f)]);
 
         rig.Builder.Build(0f, Alpha0);
 
@@ -270,7 +270,7 @@ public class DrawListBuilderTests
     [Fact]
     public void AClosedChestUsesTheClosedChestFrame()
     {
-        var closed = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f), chest: new Vec3(6.5f, 0f, 6.5f));
+        var closed = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f), chests: [new Vec3(6.5f, 0f, 6.5f)]);
         closed.Builder.Build(0f, Alpha0);
 
         Assert.Contains(closed.Builder.StandingItems, item => item.Frame.Sheet == ChestClosedSheet);
@@ -315,7 +315,7 @@ public class DrawListBuilderTests
     public void AnOpenedChestUsesTheOpenChestFrame()
     {
         var hero = new Vec3(4.5f, 0f, 4.5f);
-        var rig = Make(OpenRows(TestWorlds.RoomSize), hero, chest: new Vec3(5.5f, 0f, 4.5f));
+        var rig = Make(OpenRows(TestWorlds.RoomSize), hero, chests: [new Vec3(5.5f, 0f, 4.5f)]);
         var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
         rig.Session.World.Submit(new OpenChest(chest.Id));
         for (int i = 0; i < MaxTicksToOpen && !chest.Opened; i++) rig.Session.World.Tick();
@@ -325,6 +325,21 @@ public class DrawListBuilderTests
 
         Assert.Contains(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestOpenSheet);
         Assert.DoesNotContain(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestClosedSheet);
+    }
+
+    [Fact]
+    public void EachChestIsDrawnInItsOwnOpenOrClosedFrame()
+    {
+        var hero = new Vec3(4.5f, 0f, 4.5f);
+        var rig = Make(OpenRows(TestWorlds.RoomSize), hero, chests: [new Vec3(5.5f, 0f, 4.5f), new Vec3(6.5f, 0f, 6.5f)]);
+        var first = rig.Session.World.Entities.First(entity => entity.Kind == EntityKind.Chest);
+        rig.Session.World.Submit(new OpenChest(first.Id));
+        for (int i = 0; i < MaxTicksToOpen && !first.Opened; i++) rig.Session.World.Tick();
+
+        rig.Builder.Build(0f, Alpha0);
+
+        Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestOpenSheet);
+        Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestClosedSheet);
     }
 
     [Fact]
