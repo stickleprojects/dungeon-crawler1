@@ -15,4 +15,14 @@ static class ShaderRigs
             return scenes.Select(rig.Draw).ToArray();
         });
     }
+
+    public static ShaderPicture[] DrawSprites(HeadlessDisplay display, params SpriteScene[] scenes)
+    {
+        using var harness = new GameShellHarness(display);
+        return harness.RunOneFrameThen(game =>
+        {
+            using var rig = new SpriteShaderRig(game.GraphicsDevice, game.Content);
+            return scenes.Select(rig.Draw).ToArray();
+        });
+    }
 }
