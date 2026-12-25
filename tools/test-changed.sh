@@ -14,13 +14,14 @@ cd "$(git rev-parse --show-toplevel)"
 since=HEAD
 if [[ $# -gt 0 ]]; then since=$(git merge-base HEAD "$1"); fi
 
-files=$( { git diff --name-only "$since"; git ls-files --others --exclude-standard; } | grep -E '^(src|tests)/.*\.cs$' | sort -u || true)
+files=$( { git diff --name-only "$since"; git ls-files --others --exclude-standard; } | grep -E '^(src|tests|tools/ShaderCheck)/.*\.cs$' | sort -u || true)
 if [[ -z $files ]]; then echo "test-changed: no changed .cs files"; exit 0; fi
 
 filter=$(xargs -n1 basename -s .cs <<< "$files" | sed -E 's/Tests$//; s/^I([A-Z])/\1/' | sort -u | sed 's/^/FullyQualifiedName~/' | paste -sd'|')
 
 projects=(tests/Game.Client.Tests)
 if grep -qE '^(src|tests)/Game\.Core' <<< "$files"; then projects=(tests/Game.Core.Tests tests/Game.Client.Tests); fi
+if grep -qE '^(tools|tests)/ShaderCheck' <<< "$files"; then projects+=(tests/ShaderCheck.Tests); fi
 
 # On a shared machine, take a CPU slot if the "heavy" wrapper is installed.
 runner=()

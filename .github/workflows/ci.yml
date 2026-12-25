@@ -71,6 +71,10 @@ jobs:
       - name: Client tests (90% line coverage; the tests start their own Xvfb)
         if: needs.changes.outputs.client_tests == 'true'
         run: dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
+      # core_tests is true for any path no narrower rule names, which includes everything the shader check is made of
+      - name: Shader check tests (90% line coverage)
+        if: needs.changes.outputs.core_tests == 'true'
+        run: dotnet test tests/ShaderCheck.Tests -p:CollectCoverage=true
 
   desktop:
     name: Build desktop

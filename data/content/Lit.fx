@@ -1,9 +1,9 @@
 // Milestone 3 light pass. Reads the colour, normal and height targets, and lights each pixel: ambient + point
-// lights with character ellipsoid shadows (walls cast none, see ROADMAP), steps the brightness for the posterised
-// look, then soft-clips the result (hue-preserving).
-// The compiler turns a `break` in these loops into a test that never fires, so each loop runs all its slots. The three
-// loop-bound breaks below stay all the same: every form without them changes the picture (ROADMAP). Compare
-// screenshots after changing any loop.
+// lights with wall shadows and character ellipsoid shadows, steps the brightness for the posterised look, then
+// soft-clips the result (hue-preserving).
+// No loop here uses `break`: the compiler turns it into a test that never fires, so the loop runs on anyway (the
+// build fails on one, see tools/ShaderCheck). In the loops that had one, each `continue` also moved the index on
+// twice, skipping the next light or character. Skip with `continue`, and compare screenshots after changing any loop.
 #if OPENGL
 	#define SV_POSITION POSITION
 	#define VS_SHADERMODEL vs_3_0
@@ -15,12 +15,20 @@
 
 #define LIGHTS 8
 #define CHARS 12
+#define HEIGHTSCALE 4       // units in a full height texel (SceneMetrics.MaxWallHeightUnits); a mismatch misplaces every height and shadow
 #define COSA 0.8660254
 #define SINA 0.5
+#define INVSQRT2 0.70710678
+#define WALLTILES 16        // tiles a light ray is followed through, so the most texture reads per light and pixel. At least 11 units; a wall further along casts no shadow, though a torch still shows faintly on surfaces beyond that (ROADMAP)
+#define WALLSTARTOFF 0.12   // units the ray starts out from the surface, so a wall face does not start inside its own wall
+#define WALLSTARTFRONT 0.15 // and scene units towards the viewer: a pixel is 1 / 7 deep on the floor, so floor at the foot of a wall can be rebuilt inside the wall's tile, which casts no shadow on it
+#define WALLBIAS 0.03       // units a wall must rise above the ray: more than one step of a stored height (4 / 255)
+#define MINTILEDELTA 0.001  // units; a ray that hardly moves along an axis never crosses a tile edge there, and nothing divides by zero
 
 float Ppu;               // pixels per world unit
 float2 Res;              // lit target size in pixels
 float2 Origin;           // screen pixel of scene (0,0,0)
+float2 MapSize;          // tiles
 float3 LightPos[LIGHTS]; // scene space
 float3 LightCol[LIGHTS];
 float LightCount;
@@ -46,11 +54,45 @@ float Debug;             // 0 lit, 1 colour only, 2 height-rebuilt position
 sampler2D ColourTex : register(s0);
 sampler2D NormalTex : register(s1);
 sampler2D HeightTex : register(s2); // stored height / 4
+sampler2D TileTex   : register(s3); // wall height / 4, one texel per map tile
 
 struct VSIn  { float4 Pos : POSITION0; float4 Col : COLOR0; float2 UV : TEXCOORD0; };
 struct VSOut { float4 Pos : SV_POSITION; float4 Col : COLOR0; float2 UV : TEXCOORD0; };
 
 VSOut VS(VSIn i) { VSOut o; o.Pos = i.Pos; o.Col = i.Col; o.UV = i.UV; return o; }
+
+float2 SceneToTiles(float3 scene) { return float2(scene.x + scene.z, scene.z - scene.x) * INVSQRT2; }
+
+// 0 when a wall stands between a surface point and a light, else 1. Visits every tile the ray crosses, in order, so no wall is
+// stepped over and shadow edges are straight. The first tile (the surface's own) and the light's tile cast no shadow on this ray:
+// a wall face and a light touching a wall are not shadowed by the wall they sit on.
+float WallLight(float3 from, float3 to)
+{
+	float2 start = SceneToTiles(from);
+	float2 delta = SceneToTiles(to) - start;
+	float2 dir = float2(delta.x < 0 ? -1 : 1, delta.y < 0 ? -1 : 1);
+	float2 perTile = 1 / max(abs(delta), MINTILEDELTA); // share of the ray from one tile edge to the next, per axis
+	float2 tile = floor(start);
+	float2 inTile = start - tile;
+	float2 next = float2(delta.x < 0 ? inTile.x : 1 - inTile.x, delta.y < 0 ? inTile.y : 1 - inTile.y) * perTile; // where the ray meets the next edge, per axis
+	float lit = 1;
+	[loop]
+	for (int s = 0; s < WALLTILES; s++)
+	{
+		float enter = min(next.x, next.y);
+		float2 cross = next.x < next.y ? float2(1, 0) : float2(0, 1);
+		tile += dir * cross;
+		next += perTile * cross;
+		float leave = min(next.x, next.y);
+		if (leave < 1) // alone on purpose: joined to another test it compiles to `x != -x`, which the Android emulator takes as true for 0
+		{
+			float wall = tex2Dlod(TileTex, float4((tile + 0.5) / MapSize, 0, 0)).r * HEIGHTSCALE;
+			float rayLow = min(lerp(from.y, to.y, enter), lerp(from.y, to.y, leave));
+			if (wall > rayLow + WALLBIAS) lit = 0;
+		}
+	}
+	return lit;
+}
 
 float4 LightPS(VSOut i) : COLOR0
 {
@@ -59,7 +101,7 @@ float4 LightPS(VSOut i) : COLOR0
 	float3 n = normalize(nt.xyz * 2 - 1);
 	bool isChar = nt.a < 0.75; // the normal pass marks characters with alpha 0.5 (hero) or 0.4 (banshee)
 	int ci = nt.a < 0.45 ? 1 : 0;
-	float h = tex2D(HeightTex, i.UV).r * 4;
+	float h = tex2D(HeightTex, i.UV).r * HEIGHTSCALE;
 	float2 px = i.UV * Res;
 	float sx = (px.x - Origin.x) / Ppu;
 	float v = (Origin.y - px.y) / Ppu;
@@ -70,9 +112,10 @@ float4 LightPS(VSOut i) : COLOR0
 
 	float3 light = Ambient;
 	float3 tl = float3(0, 0, 0); // torch part of the light
+	float3 wallRayStart = p + n * WALLSTARTOFF + float3(0, 0, WALLSTARTFRONT);
 	for (int k = 0; k < LIGHTS; k++)
 	{
-		if (k >= (int)LightCount) break;
+		if (k >= (int)LightCount) continue;
 		float3 toL = LightPos[k] - p;
 		float dist2 = dot(toL, toL);
 		float dist = sqrt(dist2);
@@ -82,13 +125,13 @@ float4 LightPS(VSOut i) : COLOR0
 		float3 contrib = LightCol[k] * lambert / (1 + Atten * dist2);
 		if (dot(contrib, float3(1, 1, 1)) < 0.01) continue;
 
-		float shadow = 1;
-		if (shadow > 0) // always true since the march went; kept because this compiler changes the picture with the loop shape
+		float shadow = WallLight(wallRayStart, LightPos[k]);
+		if (shadow > 0)
 		{
 			[loop]
 			for (int c = 0; c < CHARS; c++)
 			{
-				if (c >= (int)CharCount) break;
+				if (c >= (int)CharCount) continue;
 				float3 cr = CharRadius[c];
 				float3 ol = (LightPos[k] - CharPos[c]) / cr;
 				if (dot(ol, ol) < 6.0) continue; // a light inside this caster (a fireball hitting it) is not blocked by it
@@ -101,7 +144,7 @@ float4 LightPS(VSOut i) : COLOR0
 				if (disc > 0)
 				{
 					float t = (-b - sqrt(disc)) / a;
-					if (t > 0 && t < dist) shadow = 0; // no `break`: it never fired, and the code after it undid this shadow
+					if (t > 0 && t < dist) shadow = 0;
 				}
 			}
 		}
@@ -114,7 +157,7 @@ float4 LightPS(VSOut i) : COLOR0
 		[loop]
 		for (int c2 = 0; c2 < CHARS; c2++)
 		{
-			if (c2 >= (int)CharCount) break;
+			if (c2 >= (int)CharCount) continue;
 			float2 dd = (p.xz - CharPos[c2].xz) / float2(CharRadius[c2].x * 1.5, CharRadius[c2].z * 1.1);
 			float r2 = dot(dd, dd);
 			float strength = saturate(1 - (CharPos[c2].y - CharRadius[c2].y) * 0.8); // a floating character casts a fainter contact shadow
@@ -142,7 +185,7 @@ float4 LightPS(VSOut i) : COLOR0
 		{
 			float2 uv = i.UV + du[q] / Res;
 			float4 nn = tex2Dlod(NormalTex, float4(uv, 0, 0));
-			float hn = tex2Dlod(HeightTex, float4(uv, 0, 0)).r * 4;
+			float hn = tex2Dlod(HeightTex, float4(uv, 0, 0)).r * HEIGHTSCALE;
 			if (nn.a >= 0.75 || hn < h - CEdge.x) rim = 1;
 			else
 			{

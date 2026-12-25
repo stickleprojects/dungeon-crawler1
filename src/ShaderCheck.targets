@@ -1,0 +1,22 @@
+<Project>
+  <!-- After the content is built, fail the build on a compiled shader with a `break` that can never fire (tools/ShaderCheck).
+       Imported by both launchers. Every top-level .xnb of the content is a compiled shader; textures are in sub-folders. -->
+  <PropertyGroup>
+    <ShaderCheckProject>$(MSBuildThisFileDirectory)..\tools\ShaderCheck\ShaderCheck.csproj</ShaderCheckProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Build order only: the tool is not part of the game. The removed properties are the Android per-ABI build's; with them the
+         tool would be built for a runtime it was not restored for. -->
+    <ProjectReference Include="$(ShaderCheckProject)" ReferenceOutputAssembly="false" Private="false"
+                      SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework;RuntimeIdentifier;RuntimeIdentifiers;SelfContained" />
+  </ItemGroup>
+  <Target Name="CheckShaderBreaks" AfterTargets="IncludeContent" DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(ShaderCheckProject)" Targets="GetTargetPath" RemoveProperties="TargetFramework;RuntimeIdentifier;RuntimeIdentifiers;SelfContained">
+      <Output TaskParameter="TargetOutputs" PropertyName="ShaderCheckDll" />
+    </MSBuild>
+    <ItemGroup>
+      <_CompiledShader Include="$(MSBuildThisFileDirectory)..\data\content\bin\$(MonoGamePlatform)\Content\*.xnb" />
+    </ItemGroup>
+    <Exec Command="&quot;$(DotnetCommand)&quot; &quot;$(ShaderCheckDll)&quot; @(_CompiledShader->'&quot;%(FullPath)&quot;', ' ')" />
+  </Target>
+</Project>
