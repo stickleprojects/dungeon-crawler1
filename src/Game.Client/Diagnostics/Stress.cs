@@ -34,7 +34,7 @@ public readonly record struct StressSpec(int Lights, int Enemies)
 }
 
 /// <summary>
-/// The stress room, loaded from `stress-room.tmj` (see <see cref="Rooms.StressMap"/>): the walls, the hero start, the one chest and the
+/// The stress room, loaded from `stress-room.tmj` (see <see cref="Rooms.StressMap"/>): the walls, the hero start, the chests and the
 /// bot's patrol points (`patrol_point` objects, in file order). The spec supplies the number of enemies and the seeded ring places them.
 /// </summary>
 public sealed class StressWorld
@@ -50,22 +50,22 @@ public sealed class StressWorld
     const int AngleSteps = 3600;      // angle resolution of the seeded ring, so the draw is an integer from the Rng
     const int DistanceSteps = 1000;   // the same for the distance
 
-    /// <param name="level">The loaded stress room (Core's WorldSetup takes at most one chest, so the map has one).</param>
+    /// <param name="level">The loaded stress room.</param>
     public StressWorld(Level level) => Level = level;
 
     public Level Level { get; }
 
     public TileMap Map => Level.Map;
     public Vec3 HeroStart => Level.PositionOf(MapObjectTypes.HeroStart);
-    public Vec3 ChestPos => Level.PositionOf(MapObjectTypes.Chest);
+    public IReadOnlyList<Vec3> ChestPositions => Level.ObjectsOfType(MapObjectTypes.Chest).Select(o => o.Pos).ToList();
     /// <summary>Open floor the hero walks round, in the order of the map file.</summary>
     public IReadOnlyList<Vec3> Patrol => Level.ObjectsOfType(MapObjectTypes.PatrolPoint).Select(o => o.Pos).ToList();
 
     /// <summary>Enemy start points: unique floor tiles in a ring 2.5 to 6.5 tiles round the hero (wider if that is full), repeatable from the seed.</summary>
-    public static List<Vec3> Spawns(TileMap map, Vec3 hero, Vec3 chest, int count, ulong seed)
+    public static List<Vec3> Spawns(TileMap map, Vec3 hero, IEnumerable<Vec3> chests, int count, ulong seed)
     {
         var rng = new Rng(seed);
-        var usedTiles = new HashSet<(int, int)> { ((int)chest.X, (int)chest.Z) }; // nobody spawns on the chest
+        var usedTiles = chests.Select(chest => (chest.TileX, chest.TileZ)).ToHashSet(); // nobody spawns on a chest
         var result = new List<Vec3>();
         float outerTiles = RingStartOuterTiles;
         int attempts = 0;
@@ -93,7 +93,7 @@ public sealed class StressWorld
     public World Create(StressSpec spec)
     {
         var setup = Level.Setup(Seed);
-        var world = new World(setup with { Banshees = Spawns(setup.Map, setup.HeroStart, setup.Chest!.Value, spec.Enemies, Seed) });
+        var world = new World(setup with { Banshees = Spawns(setup.Map, setup.HeroStart, setup.Chests, spec.Enemies, Seed) });
         world.Immortal = true;
         return world;
     }

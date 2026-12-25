@@ -100,7 +100,7 @@ public sealed class PlayController
     /// <summary>While aiming: what is under the finger.</summary>
     public PickResult AimPick => _input.AimPick;
 
-    /// <summary>Hit boxes in internal pixels for the living banshees and the closed chest, from the scene as just built.</summary>
+    /// <summary>Hit boxes in internal pixels for the living banshees and the closed chests, from the scene as just built.</summary>
     public IReadOnlyList<HitBox> HitBoxes => _hitBoxes;
 
     /// <summary>
@@ -342,14 +342,16 @@ public sealed class PlayController
     static InputFormatException TargetNotFound(int stepIndex, int clock, string reason) =>
         new(PlayScriptParser.TargetProperty(stepIndex), $"{reason} (at tick {clock})");
 
-    /// <summary>The first living banshee, or the first chest (open or not), depending on the kind.</summary>
+    /// <summary>The first living banshee, or the first closed chest (the first chest when all are open), depending on the kind.</summary>
     Entity? FindScriptTargetEntity(EntityKind kind)
     {
+        Entity? openedChest = null;
         foreach (var entity in _session.World.Entities)
         {
-            bool matches = kind == EntityKind.Banshee ? entity.Kind == EntityKind.Banshee && entity.IsAlive : entity.Kind == kind;
-            if (matches) return entity;
+            if (entity.Kind != kind || !entity.IsAlive) continue;
+            if (!entity.Opened) return entity;
+            openedChest ??= entity;
         }
-        return null;
+        return openedChest;
     }
 }
