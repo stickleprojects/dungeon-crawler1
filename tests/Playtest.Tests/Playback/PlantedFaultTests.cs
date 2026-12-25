@@ -86,6 +86,19 @@ public sealed class PlantedFaultTests
         Assert.NotEmpty(_fileSystem.Directory.GetFiles(_fileSystem.Path.Combine(folder, RunFolder.ClipsName)));
     }
 
+    /// <summary>Breaks if a second playback leaves the first one's strips among its own.</summary>
+    [Fact]
+    public void APlaybackClearsTheStripsOfTheOneBefore()
+    {
+        string folder = Scripted(Rooms.LiveMap, turns: 4);
+        string stale = _fileSystem.Path.Combine(folder, RunFolder.ClipsName, "finding-009-old.png");
+        _fileSystem.AddFile(stale, new MockFileData("old"));
+
+        FaultsOf(folder, game => game);
+
+        Assert.False(_fileSystem.File.Exists(stale));
+    }
+
     /// <summary>Breaks if a sound fireball is reported.</summary>
     [Fact]
     public void ASoundCastPlaysBackWithNothingFound()

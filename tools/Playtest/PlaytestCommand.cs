@@ -78,6 +78,8 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         var game = newGame(record.Header.Identity.Map);
         using var owned = game as IDisposable;
         string clips = fileSystem.Path.Combine(folder, RunFolder.ClipsName);
+        // Strips of an earlier playback would be taken for this one's.
+        if (fileSystem.Directory.Exists(clips)) fileSystem.Directory.Delete(clips, recursive: true);
         fileSystem.Directory.CreateDirectory(clips);
         var result = PlaybackRun.Play(game, record, Detectors(), (name, strip) => game.SavePicture(fileSystem.Path.Combine(clips, name), strip));
         string report = fileSystem.Path.Combine(folder, RunFolder.PlaybackReportName);
