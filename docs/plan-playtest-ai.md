@@ -1,6 +1,6 @@
 # Plan: an AI that playtests the game
 
-25 Dec 2026. **Proposal for Kieron to comment on; nothing is built.**
+25 Dec 2026. **Agreed; step 1 is being built.**
 
 ## Aim
 
@@ -96,8 +96,9 @@ Code goes in a new desktop-only tool project under `tools/`; the game itself gai
 
 A picture of the game at its present size is about 1,000 input tokens (an estimate from 1024 x 704 pixels). Two minutes of game with a look every half second of game time is about 240 looks, so roughly a quarter of a million tokens for the pictures alone, if old pictures are dropped. Smaller or less frequent pictures cut this. Measure it in step 4 before long runs.
 
-## Questions for Kieron
+## Decided (Kieron, 25 Dec 2026)
 
-1. Which model should play: a cheaper one for long runs, or a stronger one for short runs? Suggested: cheaper to play, stronger to review.
-2. Should it run through Claude Code sessions, or call the API itself (which needs a key and bills separately)? Suggested: Claude Code first.
-3. Should the run frames and clips be kept? Suggested: keep the run log and the flagged clips only, outside git.
+- A cheaper model plays; a stronger one reviews.
+- It runs through Claude Code, not a separately billed API key.
+- Run logs and flagged clips are kept, outside git, so they can be analysed later and bugs raised from them. Each run gets its own folder, by default under `~/.local/share/dungeon-crawler1/playtests/` (changeable), holding the run log, the build's commit, the report and the flagged clips.
+- Step 1 is to be built now.
