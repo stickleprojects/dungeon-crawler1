@@ -2,6 +2,8 @@
 
 25 Dec 2026. Design only: nothing here is in the game, and **every number for a new enemy is a starting proposal** for Kieron to change. Names and designs are our own. The models are ones already in this repo: KayKit Knight, sword and dungeon chest (CC0, licence files in `assets/`) and our banshee.
 
+**Character sheets** (portrait, poses, weapons and powers, numbers, how to beat it): [Hollow Warden](enemy-designs/sheet-hollow-warden.png), [Gnashing Coffer](enemy-designs/sheet-gnashing-coffer.png), [Cinder Shade](enemy-designs/sheet-cinder-shade.png), and for comparison the [knight](enemy-designs/sheet-hero.png) and the [banshee](enemy-designs/sheet-banshee.png), both with today's numbers.
+
 | | In one line | New for the player | Code effort |
 |---|---|---|---|
 | **Hollow Warden** (suggested first) | Empty walking armour with a huge blade | Step out of the swing | Smallest: walks, swings, dies |
@@ -12,7 +14,7 @@ The Warden comes first because it needs only what every new enemy needs (see "Wh
 
 ![Line-up](enemy-designs/line-up.png)
 
-How to read the pictures: the large figures are lit nearly white, to judge shape and colour. The strips use the exporter's real pixel size, the game's own floor tiles and a copy of the main lighting steps with today's tuned values. They have no cast shadows, so they are close to the game but are not screenshots.
+How to read the pictures: the large figures are lit nearly white, to judge shape and colour (the banshee without the game's glow, so that her shape shows). The small scenes show ranges at true distances. The strips use the exporter's real pixel size, the game's own floor tiles and a copy of the main lighting steps with today's tuned values. They have no cast shadows, so they are close to the game but are not screenshots.
 
 ## Numbers side by side
 
@@ -27,7 +29,7 @@ How to read the pictures: the large figures are lit nearly white, to judge shape
 | Ticks between attacks | sword 12, fireball 45 | 40 | **75** | **45** | **75** |
 | Warning before the blow, ticks | none | none | **18** | **9** | **20**, then the ball's flight |
 | Notices the hero at | - | 6 | **6** | **1.5** | **7** |
-| Overlap | - | soft (planned) | **never** | **never** | **soft, like the banshee** |
+| Overlap | - | keeps 1 unit from other banshees | **never** | **never** | **soft, like the banshee** |
 | Average damage a second to a hero who stands still | - | 2.3 | **3.4** | **3.3** | **1.6** |
 | Sword hits to kill, on average | - | 3 | **9** | **4** | **2** |
 | Fireballs to kill, on average | - | 2 | **5** | **2 or 3** | **1 or 2** |
@@ -36,7 +38,7 @@ The banshee already kills a hero who stands still in about 13 seconds, and `ROAD
 
 ## Hollow Warden
 
-![Hollow Warden](enemy-designs/hollow-warden.png)
+![Hollow Warden](enemy-designs/sheet-hollow-warden.png)
 
 **Look.** The Knight without head and cape: a black hollow with two pale green lights under a smaller helmet, on a body 2.15 units tall (the hero is 1.8). The armour is tarnished green-grey against the hero's dark blue, and nothing on it is red. The blade is the hero's sword made about 1.8 times as long: the whole figure is bigger, and the blade 1.35 times bigger again.
 
@@ -55,14 +57,13 @@ Being hit shows the hurt pose but does not interrupt a wind-up. Otherwise the sw
 **Art still missing**
 - The exported sheets: idle, walk, attack, hurt and die, in 8 directions. All five come from animations we have.
 - The blade needs a wider frame than the hero's 60 by 50 pixels: the poses here fill about 68 by 47, and a whole swing will need more.
-- The sword must be attached at the right angle, which the exporter does not do today (see "The hero's sword and his cast").
 - A glow for the eyes. The game has no glowing pixels on characters today; without that, the eyes are plain light pixels that dim in the dark.
 
-**Code it needs beyond the shared work:** a wind-up and a recover state with their own times, a strike that checks range and facing when it lands, and hard separation (being built on `feat/enemy-separation`).
+**Code it needs beyond the shared work:** a wind-up and a recover state with their own times, a strike that checks range and facing when it lands, and hard separation (the banshee's soft spacing is in `Game.Core/EnemySpacing.cs`; a solid rule is not).
 
 ## Gnashing Coffer
 
-![Gnashing Coffer](enemy-designs/gnashing-coffer.png)
+![Gnashing Coffer](enemy-designs/sheet-gnashing-coffer.png)
 
 **Look.** Shut, it is exactly the dungeon chest. Awake, it has spikes for teeth and two yellow eyes in the gap, and it swells: chests are drawn at the room's scale and characters 1.27 times bigger, so it goes from 0.85 to about 1.1 units wide.
 
@@ -88,7 +89,7 @@ At the game's size the tell changes only a few pixels, as the strip shows, so it
 
 ## Cinder Shade
 
-![Cinder Shade](enemy-designs/cinder-shade.png)
+![Cinder Shade](enemy-designs/sheet-cinder-shade.png)
 
 **Look.** The banshee's shape with new colours: charcoal at the head, glowing embers at the hem, pale eyes. A ball of fire grows in its hands before each throw. Dead, it is burnt out to dark red.
 
@@ -135,25 +136,6 @@ Checked by searching the code on this branch (`032c0b2`). Paths are under `src/`
 
 Suggested order, one PR each: (1) Core data and "is an enemy", with no change in play; (2) client sheets, sizes and health bar by look; (3) shader colour slots; (4) the Hollow Warden.
 
-## The hero's sword and his cast
-
-Two faults in the hero's present sprites came up while making these pictures. Neither is fixed here.
-
-**The sword is a quarter turn off.** `attach` in `tools/sprites/export_sprites.py` gives the sword no turn of its own, but Blender's importer has already tipped the blade from the model's y axis to z. In the model's rest pose the hand points forward and the blade points up. So the blade is at the wrong angle in every hero animation. In the two-handed chop tested for the Warden, the tip never came down at all until this was corrected; the hero's own one-handed stroke was not measured. The Warden pictures use the corrected angle. The fix is a few lines, plus a new export of all the hero's sheets and new screenshot baselines.
-
-**The cast looks like a sword swing, because it nearly is one.** The game plays `Throw`, a 1.4 second overarm throw with the sword still in the throwing hand. The fireball leaves on the first tick, but the arm comes forward about 0.7 seconds later.
-
-![Hero cast options](enemy-designs/hero-cast-options.png)
-
-| Action (same CC0 pack, `reference/KayKit_Character_Animations_1.1`) | Length | Hand at its farthest | Verdict |
-|---|---|---|---|
-| `Throw` (today) | 1.4 s | after 0.8 s | Big swing, long after the ball has gone |
-| `Ranged_Magic_Shoot` | 0.9 s | after 0.3 s | **Suggested:** a short push, soon after the ball leaves |
-| `Ranged_Magic_Raise` | 2.1 s | 0.4 to 1.5 s | Clear, but longer than the 1.5 s between fireballs |
-| `Ranged_Magic_Spellcasting` | 0.7 s | throughout | A loop with the arm already out; it would snap in and out |
-
-Suggested: `Ranged_Magic_Shoot` with the sword hidden. The gesture is small at the game's size, but nothing in it reads as a sword stroke. The sword would vanish and come back with each cast; hiding it for as long as the fireball is selected would avoid that, at the cost of a second set of hero sheets.
-
 ## Questions for Kieron
 
 1. Is the Warden first, and are these three the right ones?
@@ -162,7 +144,6 @@ Suggested: `Ranged_Magic_Shoot` with the sword hidden. The gesture is small at t
 4. Coffer: does it leave a reward when it dies? Suggested: yes, or chests only become less worth opening.
 5. Shade: do its fireballs hurt other enemies? Suggested: no, to begin with.
 6. Should being hurt wake an enemy? Today a banshee shot from beyond 6 units stays idle. These designs assume yes for the new ones.
-7. Hero: fix the sword's angle and change the cast to `Ranged_Magic_Shoot` with the sword hidden, in one new export?
 
 ## Making the pictures again
 
@@ -171,4 +152,4 @@ blender -b --python tools/sprites/enemy_designs.py -- --out build/enemy-designs
 python3 tools/sprites/enemy_design_sheets.py --cells build/enemy-designs --out docs/enemy-designs
 ```
 
-The first script renders the poses with the exporter's camera, passes, grade and outline (Blender 5.3; about two minutes). The second lights them and lays out the sheets (Pillow and numpy; uses the DejaVu Sans font). Colours, sizes and poses are named values at the top of each enemy's class in the first script; the proposed colour settings are in the second.
+The first script renders the poses and close-ups with the exporter's camera, passes, grade and outline (Blender 5.3; about five minutes). The second lights them and lays out the sheets and the line-up (Pillow and numpy; uses the DejaVu Sans fonts). Colours, sizes and poses are named values at the top of each subject's class in the first script; the proposed colour settings are in `tools/sprites/sheet_lighting.py`; the words and numbers on each sheet are in `tools/sprites/character_data.py`. The hero's and the banshee's numbers are read from `GameConfig.cs`; the new enemies' are copied from this file, so change both together.
