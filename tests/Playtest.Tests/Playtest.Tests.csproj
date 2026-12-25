@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Include>[Playtest]*</Include>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
+    <PackageReference Include="System.IO.Abstractions.TestingHelpers" Version="$(SystemIoAbstractionsVersion)" />
+    <!-- The real levels, embedded so that runs of the real game read no disk (see EmbeddedLevelFiles). -->
+    <EmbeddedResource Include="..\..\data\levels\*.tmj;..\..\data\levels\*.tsx" LogicalName="levels/%(Filename)%(Extension)" />
+    <!-- The private display and the level files of the client tests, one copy of each. -->
+    <Compile Include="..\Game.Client.Tests\HeadlessDisplay.cs" Link="HeadlessDisplay.cs" />
+    <Compile Include="..\Game.Client.Tests\EmbeddedLevelFiles.cs" Link="EmbeddedLevelFiles.cs" />
+    <ProjectReference Include="..\..\tools\Playtest\Playtest.csproj" />
+  </ItemGroup>
+</Project>

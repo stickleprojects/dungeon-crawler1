@@ -1,0 +1,97 @@
+using System;
+using System.IO;
+using System.IO.Abstractions.TestingHelpers;
+using System.Linq;
+using System.Text.Json;
+using Game.Client.Maps;
+using Game.Client.Runs;
+using Game.Client.Tests;
+using Playtest.Gates;
+using Xunit;
+
+namespace Playtest.Tests;
+
+/// <summary>The real game on a private display, driven by the scripted player through the whole tool: the fight, its replay and faults planted in it.</summary>
+[Collection(HeadlessCollection.Name)]
+public sealed class FightTests
+{
+    const string Out = "/runs";
+    const string DarkTuning = "amb_r=0,amb_g=0,amb_b=0,torch_mul=0,torches_on=0";
+
+    readonly MockFileSystem _fileSystem = new();
+
+    public FightTests(HeadlessDisplay display) => ArgumentNullException.ThrowIfNull(display); // without it a window could open on the real screen
+
+    HeldGame NewGame(string? map, string? tuneSet = null) => new(map, _fileSystem, new EmbeddedLevelFiles(), tuneSet);
+
+    (int Exit, JsonElement Reply) Run(Func<string?, IHeldGame> newGame, params string[] args)
+    {
+        var output = new StringWriter();
+        int exit = new PlaytestCommand(_fileSystem, TimeProvider.System, newGame).Run(args, TextReader.Null, output);
+        return (exit, JsonDocument.Parse(output.ToString().Trim().Split(Environment.NewLine)[^1]).RootElement);
+    }
+
+    static string FolderOf(JsonElement done) => done.GetProperty("folder").GetString()!;
+
+    /// <summary>Breaks if a fight cannot be played through the session, or its replay goes another way.</summary>
+    [Fact]
+    public void AScriptedFightReplaysWithTheSameStateHashes()
+    {
+        var (exit, done) = Run(map => NewGame(map), "scripted", "--map", Rooms.LiveMap, "--out", Out);
+        string folder = FolderOf(done);
+        string gameLog = _fileSystem.File.ReadAllText(_fileSystem.Path.Combine(folder, RunFolder.GameLogName));
+
+        var (replayExit, replay) = Run(map => NewGame(map), "replay", folder);
+
+        Assert.Equal(PlaytestCommand.Passed, exit);
+        Assert.Contains("EntityDied", gameLog);
+        Assert.Equal(PlaytestCommand.Passed, replayExit);
+        Assert.True(replay.GetProperty("match").GetBoolean());
+        Assert.True(replay.GetProperty("hashes").GetInt32() > 1);
+    }
+
+    /// <summary>Breaks if the replay would match whatever it did: without the first tap the game must differ.</summary>
+    [Fact]
+    public void AReplayWithoutOneOfItsInputsDoesNotMatch()
+    {
+        var (_, done) = Run(map => NewGame(map), "scripted", "--map", Rooms.LiveMap, "--out", Out);
+        string log = _fileSystem.Path.Combine(FolderOf(done), RunFolder.LogName);
+        var lines = _fileSystem.File.ReadAllLines(log).ToList();
+        lines.Remove(lines.First(line => line.Contains("\"pointer\"")));
+        _fileSystem.File.WriteAllLines(log, lines);
+
+        var (exit, replay) = Run(map => NewGame(map), "replay", FolderOf(done));
+
+        Assert.Equal(PlaytestCommand.Failed, exit);
+        Assert.False(replay.GetProperty("match").GetBoolean());
+    }
+
+    /// <summary>Breaks if a scene drawn black, HUD and all, is driven on.</summary>
+    [Fact]
+    public void ABlackSceneInTheRealGameStopsTheRun()
+    {
+        var (exit, done) = Run(map => NewGame(map, DarkTuning), "scripted", "--out", Out);
+
+        Assert.Equal(PlaytestCommand.Failed, exit);
+        Assert.Equal(ScreenAliveGate.Name, done.GetProperty("stoppedBy").GetString());
+    }
+
+    /// <summary>Breaks if taps that never reach the real game go unnoticed.</summary>
+    [Fact]
+    public void ClicksThatDoNotReachTheRealGameStopTheRun()
+    {
+        var (_, done) = Run(map => new DeafToClicks(NewGame(map)), "scripted", "--map", Rooms.LiveMap, "--out", Out);
+
+        Assert.Equal(ClicksLandGate.Name, done.GetProperty("stoppedBy").GetString());
+    }
+
+    /// <summary>The real game with its pointer cut: the planted "click that does nothing".</summary>
+    sealed class DeafToClicks(HeldGame game) : IHeldGame, IDisposable
+    {
+        public void Frame(HeldStep step) => game.Frame(step with { Pointer = null });
+        public HeldFacts Facts => game.Facts;
+        public HeldPicture Picture => game.Picture;
+        public RunIdentity Identity => game.Identity;
+        public void Dispose() => game.Dispose();
+    }
+}
