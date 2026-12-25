@@ -149,7 +149,7 @@ public sealed class PlayController
         if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
         if (_torchKeyPressed) SubmitInputCommand(new ToggleTorch());
         _torchKeyPressed = false;
-        foreach (var command in _input.Process(_session.World.TickCount, _session.World.Hero.Weapon)) SubmitInputCommand(command);
+        foreach (var command in _input.Process(_session.World.TickCount, _session.World.HeroControl.Weapon)) SubmitInputCommand(command);
     }
 
     /// <summary>The torch key was pressed: the torch is lit or put away at the next tick.</summary>
@@ -186,7 +186,7 @@ public sealed class PlayController
                 var feet = _camera.ProjI(renderPos.X, renderPos.Y, renderPos.Z);
                 _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - SceneMetrics.BodyHalfWidthUnits * ppu, feet.Y - bodyHeight, SceneMetrics.BodyWidthUnits * ppu, bodyHeight));
             }
-            else if (entity.Kind == EntityKind.Chest && !entity.Opened)
+            else if (entity.Kind == EntityKind.Chest && !entity.IsOpened)
             {
                 var chestFeet = _camera.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
                 float chestHeight = ChestHeightUnits * ppu * Camera.Cos30;
@@ -370,7 +370,7 @@ public sealed class PlayController
         foreach (var entity in _session.World.Entities)
         {
             if (entity.Kind != kind || !entity.IsAlive) continue;
-            if (!entity.Opened) return entity;
+            if (!entity.IsOpened) return entity;
             openedChest ??= entity;
         }
         return openedChest;

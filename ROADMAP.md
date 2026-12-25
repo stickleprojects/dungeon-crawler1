@@ -7,12 +7,9 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 ## Now
 - v0.1.0 is released (25 Dec 2026), the APK signed with the release key; CI and the version stamp are in. Not yet tried: the three release downloads, and the Windows build on real Windows.
 - Look tuning is closed (Kieron, 23 Dec): the S24 FE build shows the tuned values from `Tune.cs` (hero from `tools/tune/tune-values.txt`, banshee ghost look).
-- In progress (25 Dec 2026):
-  - Splitting `Entity` by plain composition (part 2 of the item under "Next").
 - Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
 
 ## Next
-- **Split Core's entity, without ECS** (Kieron, 25 Dec 2026), after enemy separation merges and before any new enemy, in two changes with no change in behaviour (same inputs, same state hashes): (1) done 25 Dec 2026: Core's files are in namespaces and matching folders (`Maps`, `Entities`, `Combat`, `Movement`); (2) still to do: `Entity` keeps what everything has (id, position, health, facing), with optional parts for hero control, the enemy brain and openable contents, and each enemy type's behaviour and numbers come from the type table in place of `Kind` checks.
 - **Match the other test projects' namespaces to their code** (Kieron, 25 Dec 2026), after the Core split (PR #54). `src/Game.Client` is split into namespaces, but all of `tests/Game.Client.Tests` (80 files) is still in one; move its tests into matching folders and namespaces. Check `tests/ShaderCheck.Tests`, `tests/Game.ShaderCases` and `tests/Game.Android.ShaderTests` too. No change to what is tested: the same test counts.
 - **AI playtester** (agreed 25 Dec): an AI plays from the screen, and the run is replayed and checked for shader and animation faults. Step 1 is built (play session, run log, replay, the screen-alive and clicks-land gates; `tools/Playtest`); next is step 2, playback to frames and the detectors. `docs/plan-playtest-ai.md`.
 - **New enemy types** (Kieron, 25 Dec 2026), after `Entity` is split. First a change of its own with no change in behaviour: the banshee is hardcoded across Core, the maps, the sprites, the HUD and the light shader's character looks, and those must become data per enemy type. Then one change per enemy.

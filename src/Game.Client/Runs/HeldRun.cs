@@ -44,7 +44,8 @@ public sealed class HeldRun : RunMode
         var session = _parts.Session;
         var world = session.World;
         var hero = world.Hero;
-        return new HeldFacts(session.ShotClock, world.StateHash(), hero.IsAlive, hero.Hp, hero.Order, hero.OrderTargetId, hero.Weapon, hero.TorchLit, Things());
+        var control = world.HeroControl;
+        return new HeldFacts(session.ShotClock, world.StateHash(), hero.IsAlive, hero.Hp, control.Order, control.OrderTargetId, control.Weapon, hero.Loadout.TorchLit, Things());
     }
 
     internal override void Start(RunParts parts) => _parts = parts;
@@ -85,7 +86,7 @@ public sealed class HeldRun : RunMode
             float centreHeight = enemy ? SceneMetrics.BodyHalfHeightUnits : PlayController.ChestCentreHeightUnits;
             var (x, y) = camera.WorldToScreen(position.X, position.Y + centreHeight, position.Z, width, height);
             float radius = (enemy ? SceneMetrics.BodyHalfWidthUnits : PlayController.ChestHalfWidthUnits) * pixelsPerUnit;
-            things.Add(new HeldThing(entity.Id, entity.Kind, entity.Hp, entity.IsAlive, entity.Opened, x, y, radius));
+            things.Add(new HeldThing(entity.Id, entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius));
         }
         return things;
     }

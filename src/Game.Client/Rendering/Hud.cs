@@ -99,7 +99,7 @@ public sealed class Hud
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
         var metrics = HudLayout.Metrics(density);
         DrawWeaponButtons(bw, bh, world, density);
-        DrawTorchButton(bw, bh, world.Hero.TorchLit, density);
+        DrawTorchButton(bw, bh, world.Hero.Loadout.TorchLit, density);
         DrawHeroBar(world.Hero, density, metrics);
         DrawEnemyBar(world, bw, density, metrics);
         if (chestBanner) DrawChestBanner(bw, metrics);
@@ -112,7 +112,7 @@ public sealed class Hud
         for (int i = 0; i < HudLayout.ButtonCount; i++)
         {
             var buttonWeapon = HudLayout.ButtonWeapons[i];
-            bool selected = world.Hero.Weapon == buttonWeapon;
+            bool selected = world.HeroControl.Weapon == buttonWeapon;
             var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
             if (buttonWeapon == WeaponKind.Melee) Button(button, density, selected, UiIcon.Sword, _swordMainColour, _swordSecondColour);
             else Button(button, density, selected, UiIcon.Fireball, _fireballMainColour, _fireballSecondColour);

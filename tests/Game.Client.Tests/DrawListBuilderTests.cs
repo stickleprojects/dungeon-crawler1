@@ -320,8 +320,8 @@ public class DrawListBuilderTests
         var rig = Make(OpenRows(TestWorlds.RoomSize), hero, chests: [new Vec3(5.5f, 0f, 4.5f)]);
         var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
         rig.Session.World.Submit(new OpenChest(chest.Id));
-        for (int i = 0; i < MaxTicksToOpen && !chest.Opened; i++) rig.Session.World.Tick();
-        Assert.True(chest.Opened, "the hero must have opened the chest for this test to mean anything");
+        for (int i = 0; i < MaxTicksToOpen && !chest.IsOpened; i++) rig.Session.World.Tick();
+        Assert.True(chest.IsOpened, "the hero must have opened the chest for this test to mean anything");
 
         rig.Builder.Build(0f, Alpha0);
 
@@ -336,7 +336,7 @@ public class DrawListBuilderTests
         var rig = Make(OpenRows(TestWorlds.RoomSize), hero, chests: [new Vec3(5.5f, 0f, 4.5f), new Vec3(6.5f, 0f, 6.5f)]);
         var first = rig.Session.World.Entities.First(entity => entity.Kind == EntityKind.Chest);
         rig.Session.World.Submit(new OpenChest(first.Id));
-        for (int i = 0; i < MaxTicksToOpen && !first.Opened; i++) rig.Session.World.Tick();
+        for (int i = 0; i < MaxTicksToOpen && !first.IsOpened; i++) rig.Session.World.Tick();
 
         rig.Builder.Build(0f, Alpha0);
 

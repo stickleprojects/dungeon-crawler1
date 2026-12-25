@@ -98,7 +98,7 @@ public class PathfindingTests
         var w = TestWorlds.World(map, new Vec3(0.5f, 0f, 0.5f));
         var r = w.Submit(new MoveTo(new Vec3(2.5f, 0f, 2.5f)));
         Assert.False(r.Accepted);
-        Assert.Equal(CommandOrder.None, w.Hero.Order);
+        Assert.Equal(CommandOrder.None, w.HeroControl.Order);
         w.Tick(); // and the world carries on
     }
 }

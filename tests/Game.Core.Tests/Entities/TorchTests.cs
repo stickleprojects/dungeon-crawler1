@@ -10,7 +10,7 @@ public class TorchTests
 
     static World NewWorld(params Vec3[] banshees) => TestWorlds.World(TestWorlds.Map(TestWorlds.OpenRoom(12, 6)), _start, banshees: banshees);
 
-    static int TorchSlot(World world) => world.Hero.Equipment[(int)EquipSlot.Light];
+    static int TorchSlot(World world) => world.Hero.Loadout[EquipSlot.Light];
 
     // Breaks if the hero starts without the torch, or with it already lit.
     [Fact]
@@ -19,7 +19,7 @@ public class TorchTests
         var world = NewWorld();
 
         Assert.Equal(TypeTables.TorchItem, TorchSlot(world));
-        Assert.False(world.Hero.TorchLit);
+        Assert.False(world.Hero.Loadout.TorchLit);
     }
 
     // Breaks if the torch takes a weapon's place: the sword or the staff could not be held with it.
@@ -39,9 +39,9 @@ public class TorchTests
         var world = NewWorld();
 
         Assert.True(world.Submit(new ToggleTorch()).Accepted);
-        Assert.True(world.Hero.TorchLit);
+        Assert.True(world.Hero.Loadout.TorchLit);
         Assert.True(world.Submit(new ToggleTorch()).Accepted);
-        Assert.False(world.Hero.TorchLit);
+        Assert.False(world.Hero.Loadout.TorchLit);
     }
 
     // Breaks if reaching for the torch stops the hero where he is.
@@ -53,7 +53,7 @@ public class TorchTests
 
         world.Submit(new ToggleTorch());
 
-        Assert.Equal(CommandOrder.Move, world.Hero.Order);
+        Assert.Equal(CommandOrder.Move, world.HeroControl.Order);
     }
 
     // Breaks if a hero with nothing to light gets a light anyway.
@@ -66,7 +66,7 @@ public class TorchTests
         var result = world.Submit(new ToggleTorch());
 
         Assert.False(result.Accepted);
-        Assert.False(world.Hero.TorchLit);
+        Assert.False(world.Hero.Loadout.TorchLit);
     }
 
     // Breaks if a torch taken away goes on shining.
@@ -78,7 +78,7 @@ public class TorchTests
 
         world.Equip(world.Hero.Id, EquipSlot.Light, TypeTables.NoItem);
 
-        Assert.False(world.Hero.TorchLit);
+        Assert.False(world.Hero.Loadout.TorchLit);
     }
 
     // Breaks if a dead hero still acts.

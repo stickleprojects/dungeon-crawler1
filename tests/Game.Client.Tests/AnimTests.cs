@@ -68,7 +68,7 @@ public sealed class AnimTests
     [Fact]
     public void ResetForgetsWhenAnEntityDied()
     {
-        var dead = new Entity { Id = _any.AnyEntityId(), Kind = EntityKind.Hero }; // no hit points, so dead
+        var dead = new Entity(_any.AnyEntityId(), EntityKind.Hero, default, maxHp: 0); // no hit points, so dead
         int tick = AnyEventTick();
         WithAnims((anim, untouched) =>
         {

@@ -35,7 +35,7 @@ public sealed class FixedSceneCommandsTests(ITestOutputHelper output)
 
         session.Step(commands.Submit);
 
-        Assert.Equal(WeaponKind.Fireball, session.World.Hero.Weapon); // the scene's first tick selects the fireball
+        Assert.Equal(WeaponKind.Fireball, session.World.HeroControl.Weapon); // the scene's first tick selects the fireball
     }
 
     [Fact]
@@ -49,6 +49,6 @@ public sealed class FixedSceneCommandsTests(ITestOutputHelper output)
 
         session.Step(new FixedSceneCommands(session).Submit);
 
-        Assert.Equal(session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Id, session.World.Hero.OrderTargetId);
+        Assert.Equal(session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Id, session.World.HeroControl.OrderTargetId);
     }
 }
