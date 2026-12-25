@@ -136,6 +136,7 @@ sealed class FramePainter
     // Reused by every light pass, so it allocates nothing.
     readonly LitShaderParameters _litParameters;
     readonly LightBuffer _lights = new();
+    readonly TorchLightSelector _torchChoice;
     readonly ShadowCasters _shadowCasters = new();
     readonly CasterSlots _casterSlots = new();
 
@@ -158,6 +159,7 @@ sealed class FramePainter
         _session = session;
         _tune = tune;
         _torches = torches;
+        _torchChoice = new TorchLightSelector(torches);
         _fileSystem = fileSystem;
         _internalHeight = internalHeight;
         _smooth = smooth;
@@ -409,7 +411,7 @@ sealed class FramePainter
         if (_noFlicker) flicker = 1f;
         float torchFlicker = _smooth ? 1f : flicker; // smooth modes: the flicker is applied after quantisation, in the shader
         if (_stress.HasValue) AddStressLights(fractionalTick, alpha);
-        int torchCount = AddTorchLights(torchFlicker);
+        int torchCount = AddTorchLights(torchFlicker, fractionalTick, alpha);
         AddFireballLights();
         AddImpactLights(alpha);
         _casterSlots.Fill(SelectShadowCasters(alpha));
@@ -425,17 +427,26 @@ sealed class FramePainter
 
     bool TorchesAreOff => _tune[TuneNames.TorchesOn] < TuneController.TorchesOnThreshold;
 
-    /// <summary>One light per torch on the room-side face of its wall; returns how many were added (the shader needs the count).</summary>
-    int AddTorchLights(float torchFlicker)
+    /// <summary>
+    /// One light on the room-side face of its wall for each torch that <see cref="TorchLightSelector"/> chooses; returns how many were added
+    /// (the shader needs the count, and takes the first that many lights as torches). The fire lights added after them keep their slots.
+    /// </summary>
+    int AddTorchLights(float torchFlicker, float fractionalTick, float alpha)
     {
+        if (TorchesAreOff) return 0;
+        var (viewX, viewZ) = _camera.FloorAtViewCentre;
+        int otherLights = _lights.Count + _session.World.Fireballs.Count + GlowingImpactCount(alpha);
+        _torchChoice.Update(viewX, viewZ, TorchLightSelector.Budget(_torches.Count, otherLights), fractionalTick);
         int torchCount = 0;
-        foreach (var torch in _torches)
+        for (int i = 0; i < _torches.Count; i++)
         {
-            if (TorchesAreOff) break;
+            float strength = _torchChoice.Strength(i);
+            if (strength <= 0f) continue;
+            var torch = _torches[i];
             // Its own expression, not the mount point plus an offset: that sum rounds differently.
             float lightX = torch.TileX + TileCentreUnits + torch.FaceDirX * (Torch.MountOffsetUnits + TorchLightOutUnits);
             float lightZ = torch.TileZ + TileCentreUnits + torch.FaceDirZ * (Torch.MountOffsetUnits + TorchLightOutUnits);
-            _lights.Add(ToScene(lightX, TorchLightHeightUnits, lightZ), _torchLightColour * torchFlicker * _tune[TuneNames.TorchMultiplier]);
+            _lights.Add(ToScene(lightX, TorchLightHeightUnits, lightZ), _torchLightColour * torchFlicker * _tune[TuneNames.TorchMultiplier] * strength);
             torchCount++;
         }
         return torchCount;
@@ -450,14 +461,29 @@ sealed class FramePainter
         }
     }
 
+    float ImpactAge(Impact impact, float alpha) => _session.World.TickCount + alpha - impact.Tick;
+
+    static bool StillGlows(float impactAge) => impactAge >= 0 && impactAge <= ImpactLightTicks;
+
+    int GlowingImpactCount(float alpha)
+    {
+        int count = 0;
+        var impacts = _session.Impacts;
+        for (int i = 0; i < impacts.Count; i++)
+        {
+            if (StillGlows(ImpactAge(impacts[i], alpha))) count++;
+        }
+        return count;
+    }
+
     /// <summary>A fading light at each recent impact; a wall impact is moved towards the hero so the light sits in the room.</summary>
     void AddImpactLights(float alpha)
     {
         var heroPos = _session.World.Hero.Pos;
         foreach (var impact in _session.Impacts)
         {
-            float age = _session.World.TickCount + alpha - impact.Tick;
-            if (age < 0 || age > ImpactLightTicks) continue;
+            float age = ImpactAge(impact, alpha);
+            if (!StillGlows(age)) continue;
             var lightPos = new Vector3(impact.WorldPos.X, impact.WorldPos.Y, impact.WorldPos.Z);
             if (impact.IsWall)
             {

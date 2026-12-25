@@ -98,6 +98,9 @@ public sealed class Camera
         return ViewOn(screenWidth, screenHeight).ToPhysical(target.X + PixelCentrePx, target.Y + PixelCentrePx);
     }
 
+    /// <summary>The floor point shown in the middle of the view: what the picture is centred on, for choosing what lights it.</summary>
+    public (float X, float Z) FloorAtViewCentre => Unproj(Width / 2f + Margin, Height / 2f + Margin, 0f);
+
     /// <summary>The inverse of <see cref="Proj"/>: the world x and z under a target pixel at the height <paramref name="y"/>.</summary>
     (float X, float Z) Unproj(float tx, float ty, float y)
     {
