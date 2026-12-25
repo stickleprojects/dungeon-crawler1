@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The AI playtester (docs/plan-playtest-ai.md): desktop only, never packaged. -->
+  <Import Project="$(MSBuildThisFileDirectory)../../src/Directory.Build.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
+    <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
+    <ProjectReference Include="..\..\src\Game.Client\Game.Client.csproj" />
+    <!-- The desktop launcher builds the content and copies the levels the game loads, and reads command lines (ArgumentLine). -->
+    <ProjectReference Include="..\..\src\Game.Desktop\Game.Desktop.csproj" />
+    <InternalsVisibleTo Include="Playtest.Tests" />
+  </ItemGroup>
+</Project>

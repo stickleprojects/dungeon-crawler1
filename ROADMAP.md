@@ -7,16 +7,13 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 ## Now
 - v0.1.0 is released (25 Dec 2026), the APK signed with the release key; CI and the version stamp are in. Not yet tried: the three release downloads, and the Windows build on real Windows.
 - Look tuning is closed (Kieron, 23 Dec): the S24 FE build shows the tuned values from `Tune.cs` (hero from `tools/tune/tune-values.txt`, banshee ghost look).
-- In progress (25 Dec 2026):
-  - Splitting `Entity` by plain composition (part 2 of the item under "Next").
-  - The AI playtester, step 1: the play session and run log (`docs/plan-playtest-ai.md`).
 - Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
 
 ## Next
-- **Split Core's entity, without ECS** (Kieron, 25 Dec 2026), after enemy separation merges and before any new enemy, in two changes with no change in behaviour (same inputs, same state hashes): (1) done 25 Dec 2026: Core's files are in namespaces and matching folders (`Maps`, `Entities`, `Combat`, `Movement`); (2) still to do: `Entity` keeps what everything has (id, position, health, facing), with optional parts for hero control, the enemy brain and openable contents, and each enemy type's behaviour and numbers come from the type table in place of `Kind` checks.
 - **Match the other test projects' namespaces to their code** (Kieron, 25 Dec 2026), after the Core split (PR #54). `src/Game.Client` is split into namespaces, but all of `tests/Game.Client.Tests` (80 files) is still in one; move its tests into matching folders and namespaces. Check `tests/ShaderCheck.Tests`, `tests/Game.ShaderCases` and `tests/Game.Android.ShaderTests` too. No change to what is tested: the same test counts.
-- **AI playtester** (agreed 25 Dec; step 1 being built): an AI plays from the screen, and the run is replayed and checked for shader and animation faults. `docs/plan-playtest-ai.md`.
+- **AI playtester** (agreed 25 Dec): an AI plays from the screen, and the run is replayed and checked for shader and animation faults. Step 1 is built (play session, run log, replay, the screen-alive and clicks-land gates; `tools/Playtest`); next is step 2, playback to frames and the detectors. `docs/plan-playtest-ai.md`.
 - **New enemy types** (Kieron, 25 Dec 2026), after `Entity` is split. First a change of its own with no change in behaviour: the banshee is hardcoded across Core, the maps, the sprites, the HUD and the light shader's character looks, and those must become data per enemy type. Then one change per enemy.
+- **Controllers and sides** (Kieron, 25 Dec 2026; deferred until there is a companion): the player and an AI would be controllers giving the same orders, so an entity does not care which sent them; `PathWalker` only walks the path. Each entity would carry its own side (today `IsEnemy` follows its type), and the speed and range numbers would leave the enemy-only type row. Today's differences in walking: enemies re-plan while moving and keep apart, and `Chase` uses the hero's speed.
 - **Give a fight an ending** (proposed, not decided): a "room cleared, tap to restart" message, and later exits between rooms.
 - **Cache wall torches' wall shadows** (Kieron's idea, 25 Dec 2026; not decided): the light pass follows every light's ray for every pixel, every frame. A fixed torch and the walls do not move, so keep what each torch can see, in map space (a screen-space copy would be lost whenever the view moves); flicker, fades and character shadows stay live. Time the light pass under load first: the phone holds 60 fps today.
 - **Map rules still to come** (Kieron, 25 Dec 2026; how to add one: README, "Map checks"): "no exit", once the game has exits (there is no exit object yet). The enemy warning at 30 and the torch warning at 6 per screen move when a bigger load is measured or the light slots change.
@@ -39,6 +36,7 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Our own Blender sources for tiles: swap the `model` paths in `tools/tiled/tileset.json` (walls and floor are still procedural).
 - Small fixes: restart button in the HUD, away from the weapon buttons; Android app category "game" (it lands in "utilities").
 - Small fixes: redraw the fireball icon as a flame; cooldown indicator on the weapon buttons; a clear sign that a hold has switched to aiming.
+- Small bug (25 Dec 2026, seen by the AI playtester build, not yet investigated): a dead banshee stays on the floor with its white outline, as bright as a living one, so in a fight it can be taken for a live enemy.
 - Balance: the banshee is very deadly when the hero stands still (hero died in about 12 s in emulator runs). Tuning decision for Kieron.
 - Phone checks: aim dots (2 internal px, about 12 phone px: too coarse?), reverse landscape rotation, real cutout and gesture-bar sizes, tap and hold feel, other phones and Android versions.
 

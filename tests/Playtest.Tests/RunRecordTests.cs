@@ -1,0 +1,92 @@
+using System.IO.Abstractions.TestingHelpers;
+using Game.Client;
+using Game.Client.Input;
+using Game.Client.Runs;
+using Xunit;
+
+namespace Playtest.Tests;
+
+public class RunRecordTests
+{
+    const string Folder = "/run", LogPath = "/run/run.jsonl";
+    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc"), 8, 30);
+
+    static MockFileSystem Written(params LogEntry[] entries)
+    {
+        var fileSystem = new MockFileSystem();
+        fileSystem.Directory.CreateDirectory(Folder);
+        using var log = new RunLog(fileSystem, LogPath);
+        foreach (var entry in entries) log.Write(entry);
+        return fileSystem;
+    }
+
+    static string HeaderLine() => Written(_header).File.ReadAllText(LogPath).TrimEnd();
+
+    static RunRecord Read(params string[] lines)
+    {
+        var fileSystem = new MockFileSystem();
+        fileSystem.AddFile(LogPath, new MockFileData(string.Join("\n", lines)));
+        return RunRecord.Read(fileSystem, LogPath);
+    }
+
+    /// <summary>Breaks if what is logged cannot be read back as it was.</summary>
+    [Fact]
+    public void WhatIsLoggedIsReadBack()
+    {
+        var fileSystem = Written(_header, new LogEntry.Hash(0, 11), new LogEntry.Pointer(8, "down", 1, 2), new LogEntry.Key(9, "torch"),
+            new LogEntry.Stopped(10, "screenAlive", "black"), new LogEntry.End(10));
+
+        var record = RunRecord.Read(fileSystem, LogPath);
+
+        Assert.Equal(_header, record.Header);
+        Assert.Equal(new HeldStep(Pointer: new HeldPointer(PointerPhase.Down, 1, 2)), record.Inputs[8]);
+        Assert.Equal(new HeldStep(Key: HeldKey.Torch), record.Inputs[9]);
+        Assert.Equal(11ul, record.Hashes[0]);
+        Assert.Equal(10, record.EndTick);
+    }
+
+    /// <summary>Breaks if a run cut off by a crash cannot be replayed as far as it got.</summary>
+    [Fact]
+    public void ALogWithoutAnEndGoesAsFarAsItsLastHash()
+    {
+        Assert.Equal(30, Read(HeaderLine(), """{"type":"hash","tick":30,"state":1}""").EndTick);
+    }
+
+    /// <summary>Breaks if a damaged log is replayed, or the error does not say which line and part.</summary>
+    [Theory]
+    [InlineData("not json", "run.jsonl[1]")]
+    [InlineData("null", "run.jsonl[1]")]
+    [InlineData("""{"tick":1}""", "run.jsonl[1]")]
+    [InlineData("""{"type":"hash","tick":1}""", "run.jsonl[1]")]
+    [InlineData("""{"type":"hash","tick":1,"state":1,"more":2}""", "run.jsonl[1]")]
+    [InlineData("""{"type":"pointer","tick":1,"action":"poke","x":1,"y":1}""", "run.jsonl[1].action")]
+    [InlineData("""{"type":"pointer","tick":1,"action":"tap","x":1,"y":1}""", "run.jsonl[1].action")]
+    [InlineData("""{"type":"key","tick":1,"pressed":"jump"}""", "key")]
+    public void ABadLineThrowsNamingIt(string line, string property)
+    {
+        Assert.Equal(property, Assert.Throws<InputFormatException>(() => Read(HeaderLine(), line)).Property);
+    }
+
+    /// <summary>Breaks if a log with no header is accepted.</summary>
+    [Fact]
+    public void ALogWithNoHeaderThrows()
+    {
+        Assert.Equal("run.jsonl", Assert.Throws<InputFormatException>(() => Read("""{"type":"end","tick":1}""")).Property);
+    }
+
+    /// <summary>Breaks if a second header silently replaces the first.</summary>
+    [Fact]
+    public void ASecondHeaderThrows()
+    {
+        Assert.Equal("run.jsonl[1]", Assert.Throws<InputFormatException>(() => Read(HeaderLine(), HeaderLine())).Property);
+    }
+
+    /// <summary>Breaks if a second input or hash for a tick silently replaces the first.</summary>
+    [Fact]
+    public void ATickGivenTwiceThrows()
+    {
+        const string hash = """{"type":"hash","tick":1,"state":1}""";
+
+        Assert.Equal("run.jsonl[2].tick", Assert.Throws<InputFormatException>(() => Read(HeaderLine(), hash, hash)).Property);
+    }
+}

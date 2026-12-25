@@ -27,9 +27,9 @@ public class ChestTests
         var chosen = ChestsOf(w)[1];
 
         w.Submit(new OpenChest(chosen.Id));
-        for (int i = 0; i < TickBudget && !chosen.Opened; i++) w.Tick();
+        for (int i = 0; i < TickBudget && !chosen.IsOpened; i++) w.Tick();
 
-        Assert.Equal(new[] { chosen }, ChestsOf(w).Where(chest => chest.Opened));
+        Assert.Equal(new[] { chosen }, ChestsOf(w).Where(chest => chest.IsOpened));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class ChestTests
 
         foreach (var _ in _chests) Assert.Equal(DriverOutcome.Done, driver.OpenChest());
 
-        Assert.All(ChestsOf(w), chest => Assert.True(chest.Opened));
+        Assert.All(ChestsOf(w), chest => Assert.True(chest.IsOpened));
         Assert.Equal(DriverOutcome.Rejected, driver.OpenChest());
     }
 

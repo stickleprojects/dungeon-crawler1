@@ -9,7 +9,7 @@ namespace Game.Core.Movement;
 public readonly record struct Neighbour(Vec3 Pos, float Spacing);
 
 /// <summary>Who goes first. The lowest rank is the front one: it is never blocked or pushed by the others.</summary>
-public readonly record struct EnemyRank(EnemyState State, float PathLeft, int Id) : IComparable<EnemyRank>
+public readonly record struct EnemyRank(BrainState State, float PathLeft, int Id) : IComparable<EnemyRank>
 {
     public int CompareTo(EnemyRank other)
     {
@@ -19,11 +19,11 @@ public readonly record struct EnemyRank(EnemyState State, float PathLeft, int Id
         return byPath != 0 ? byPath : Id.CompareTo(other.Id);
     }
 
-    static int Order(EnemyState state) => state switch
+    static int Order(BrainState state) => state switch
     {
-        EnemyState.Attack => 0,
-        EnemyState.Approach => 1,
-        EnemyState.Idle => 2,
+        BrainState.Attack => 0,
+        BrainState.Approach => 1,
+        BrainState.Idle => 2,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "only living enemies are ranked"),
     };
 }

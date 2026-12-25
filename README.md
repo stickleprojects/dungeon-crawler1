@@ -9,7 +9,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 ## Layout
 
-- `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, map checks), `Entities` (entities and the type tables, `TypeTables.cs`), `Combat` (weapons and fireballs) and `Movement` (pathfinding and enemy spacing); `World`, the commands, events and settings stay at the top.
+- `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, map checks), `Entities` (the entity, its parts for hero control, the enemy brain, opening and equipment, and the type tables, `TypeTables.cs`, which hold each enemy's behaviour and numbers), `Combat` (weapons and fireballs) and `Movement` (pathfinding and enemy spacing); `World`, the commands, events and settings stay at the top.
 - `tests/Game.Core.Tests`: xUnit tests for Core, in folders and namespaces that match Core's (`Maps`, `Entities`, `Combat`, `Movement`); tests of the top-level types and the shared helpers stay at the top.
 - `tests/Game.ShaderCases`, `tests/Game.Android.ShaderTests`: the shader cases, and the separate test app that runs them on Android.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin.
@@ -33,7 +33,7 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
 
 ### Enemy spacing
 
-Banshees keep at least 1 unit from each other (`EntityType.Spacing`, `src/Game.Core/Movement/EnemySpacing.cs`): a blocked one slides round or waits, and leftover overlap is pushed out. Sprites are wider than that on screen, so neighbours still overlap visually. Plan and limits: `docs/plan-enemy-separation.md`.
+Banshees keep at least 1 unit from each other (`EnemyType.Spacing`, `src/Game.Core/Movement/EnemySpacing.cs`): a blocked one slides round or waits, and leftover overlap is pushed out. Sprites are wider than that on screen, so neighbours still overlap visually. Plan and limits: `docs/plan-enemy-separation.md`.
 
 ### Map checks
 
@@ -93,6 +93,23 @@ Android installs an update only if it is signed with the same key as the install
 
 4. Uninstall the debug-signed app from the phone once; later releases then install over each other.
 
+### AI playtester
+
+`tools/Playtest` plays the game from pictures (`docs/plan-playtest-ai.md`, step 1). Linux only; `run.sh` gives it a private display, so no window opens.
+
+```
+dotnet build tools/Playtest
+tools/Playtest/run.sh session            # a player on stdin/stdout, one JSON line each way
+tools/Playtest/run.sh scripted           # the built-in crude player fights the live map
+tools/Playtest/run.sh replay <run folder>  # play the log again and compare the state hashes
+```
+
+Options for `session` and `scripted`: `--map <file>`, `--delay-ticks` (default 8), `--hash-interval` (30), `--out <folder>` (default `~/.local/share/dungeon-crawler1/playtests/`), `--max-turns` (scripted, 200).
+
+Input lines: `{"type":"tap","x":500,"y":300}` (also `down`, `move`, `up`, `cancel`), `{"type":"key","key":"torch"}` (or `restart`), `{"type":"wait","ticks":30}` (ends early when the hero is hit or an enemy dies), `{"type":"quit"}`. Each is answered with the next picture's path, size and tick, and nothing of the game's state. A bad line ends the run with an error naming the value.
+
+A run stops when the screen is black, one colour or frozen, or three taps running on something visible do nothing. A run's folder holds `run.jsonl` (map, seed, settings, commit, inputs with ticks, state hashes), `game.log` and the pictures; keep it out of git. A replay needs the same commit, map and screen; uncommitted changes are not detected.
+
 ### Measuring
 
 A stress run (`--stress 8:30`) or a normal live run with `DC_LOG=1` prints one `STRESS_SUMMARY` line after the warm-up and the measured seconds: frame times, CPU time per part of `Draw`, draw and sprite counts, bytes allocated per frame, gen0 collections, commit, configuration, back buffer size and the map. `tools/perf-desktop.sh` runs the desktop comparison runs on the real GPU (it opens a window and takes the heavy lock); `tools/phone-stress.sh` does the phone's. Results: `docs/report-2026-12-24-measurement-baseline.md`.
@@ -107,6 +124,7 @@ Test package versions (xunit, runner, Test SDK, coverlet) are set once in `tests
 dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
 dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
 dotnet test tests/ShaderCheck.Tests -p:CollectCoverage=true
+dotnet test tests/Playtest.Tests -p:CollectCoverage=true
 ```
 
 A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Client.Tests` measures the whole `Game.Client` library, rendering included. The rendering code is reached by tests that run `GameShell` in process (screenshot, play-script, debug passes, tune auto shot, jitter trace and stress modes), on a private virtual display; test files are excluded.

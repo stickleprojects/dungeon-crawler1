@@ -37,9 +37,9 @@ public sealed class PlayController
 
     // The chest hit box, in world units: a 1 unit wide, 0.8 unit high box on the floor plane.
     const float ChestWidthUnits = 1f;
-    const float ChestHalfWidthUnits = ChestWidthUnits / 2f;
+    internal const float ChestHalfWidthUnits = ChestWidthUnits / 2f;
     const float ChestHeightUnits = 0.8f;
-    const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
+    internal const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
 
 
     readonly WorldSession _session;
@@ -132,6 +132,9 @@ public sealed class PlayController
         FeedTouch(activeTouch.Value);
     }
 
+    /// <summary>One pointer event in physical pixels, handled as a finger's or a script step's is: the path of a driver that holds the game (<see cref="Runs.HeldRun"/>).</summary>
+    public void Press(PointerPhase phase, int x, int y) => Feed(phase, x, y);
+
     /// <summary>Focus lost (or similar): drop any press in progress without firing anything.</summary>
     public void CancelPointer()
     {
@@ -146,7 +149,7 @@ public sealed class PlayController
         if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
         if (_torchKeyPressed) SubmitInputCommand(new ToggleTorch());
         _torchKeyPressed = false;
-        foreach (var command in _input.Process(_session.World.TickCount, _session.World.Hero.Weapon)) SubmitInputCommand(command);
+        foreach (var command in _input.Process(_session.World.TickCount, _session.World.HeroControl.Weapon)) SubmitInputCommand(command);
     }
 
     /// <summary>The torch key was pressed: the torch is lit or put away at the next tick.</summary>
@@ -183,7 +186,7 @@ public sealed class PlayController
                 var feet = _camera.ProjI(renderPos.X, renderPos.Y, renderPos.Z);
                 _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - SceneMetrics.BodyHalfWidthUnits * ppu, feet.Y - bodyHeight, SceneMetrics.BodyWidthUnits * ppu, bodyHeight));
             }
-            else if (entity.Kind == EntityKind.Chest && !entity.Opened)
+            else if (entity.Kind == EntityKind.Chest && !entity.IsOpened)
             {
                 var chestFeet = _camera.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
                 float chestHeight = ChestHeightUnits * ppu * Camera.Cos30;
@@ -367,7 +370,7 @@ public sealed class PlayController
         foreach (var entity in _session.World.Entities)
         {
             if (entity.Kind != kind || !entity.IsAlive) continue;
-            if (!entity.Opened) return entity;
+            if (!entity.IsOpened) return entity;
             openedChest ??= entity;
         }
         return openedChest;

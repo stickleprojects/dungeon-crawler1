@@ -150,18 +150,18 @@ public class EnemySpacingTests
 
     // Breaks if the rank order (state, then path left, then id) changes, so the wrong one gives way.
     [Theory]
-    [InlineData(EnemyState.Attack, 9f, 9, EnemyState.Approach, 0f, 1)]
-    [InlineData(EnemyState.Approach, 9f, 9, EnemyState.Idle, 0f, 1)]
-    [InlineData(EnemyState.Approach, 1f, 9, EnemyState.Approach, 2f, 1)]
-    [InlineData(EnemyState.Approach, 2f, 1, EnemyState.Approach, 2f, 9)]
-    public void The_first_of_two_ranks_ahead(EnemyState state, float path, int id, EnemyState otherState, float otherPath, int otherId) =>
+    [InlineData(BrainState.Attack, 9f, 9, BrainState.Approach, 0f, 1)]
+    [InlineData(BrainState.Approach, 9f, 9, BrainState.Idle, 0f, 1)]
+    [InlineData(BrainState.Approach, 1f, 9, BrainState.Approach, 2f, 1)]
+    [InlineData(BrainState.Approach, 2f, 1, BrainState.Approach, 2f, 9)]
+    public void The_first_of_two_ranks_ahead(BrainState state, float path, int id, BrainState otherState, float otherPath, int otherId) =>
         Assert.True(new EnemyRank(state, path, id).CompareTo(new EnemyRank(otherState, otherPath, otherId)) < 0);
 
     // Breaks if a dead enemy can be ranked, and so block the living.
     [Fact]
     public void Ranking_a_dead_enemy_throws_and_names_the_state()
     {
-        var error = Assert.Throws<ArgumentOutOfRangeException>(() => new EnemyRank(EnemyState.Dead, 0f, 1).CompareTo(new EnemyRank(EnemyState.Idle, 0f, 2)));
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => new EnemyRank(BrainState.Dead, 0f, 1).CompareTo(new EnemyRank(BrainState.Idle, 0f, 2)));
         Assert.Equal("state", error.ParamName);
     }
 }

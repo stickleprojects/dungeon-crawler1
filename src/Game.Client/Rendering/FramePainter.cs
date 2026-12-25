@@ -285,6 +285,14 @@ sealed class FramePainter
 
         public void Save(string path) => _painter.Save(_target, path);
 
+        /// <summary>The target's pixels, row by row, as packed RGBA (red in the low byte).</summary>
+        public uint[] ReadPixels()
+        {
+            var colours = new Color[Width * Height];
+            _target.GetData(colours);
+            return colours.Select(colour => colour.PackedValue).ToArray();
+        }
+
         public void Dispose()
         {
             _target.Dispose();

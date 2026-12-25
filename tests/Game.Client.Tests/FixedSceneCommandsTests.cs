@@ -1,3 +1,5 @@
+using Game.Client.Input;
+using System;
 using System.Linq;
 using Game.Core;
 using Game.Core.Combat;
@@ -14,6 +16,15 @@ public sealed class FixedSceneCommandsTests(ITestOutputHelper output)
 
     readonly AnyInput _any = new(output);
 
+    /// <summary>Breaks if an input to a driver with no pointer is swallowed instead of reported.</summary>
+    [Fact]
+    public void APressIsRefused()
+    {
+        var commands = new FixedSceneCommands(new WorldSession(() => TestWorlds.OpenRoom(new Vec3(1.5f, 0f, 1.5f), 1), smooth: false, _ => { }, eventLog: null));
+
+        Assert.Throws<InvalidOperationException>(() => commands.Press(PointerPhase.Down, 0, 0));
+    }
+
     [Fact]
     public void Submit_gives_the_world_the_fixed_scene_commands_of_its_tick()
     {
@@ -24,7 +35,7 @@ public sealed class FixedSceneCommandsTests(ITestOutputHelper output)
 
         session.Step(commands.Submit);
 
-        Assert.Equal(WeaponKind.Fireball, session.World.Hero.Weapon); // the scene's first tick selects the fireball
+        Assert.Equal(WeaponKind.Fireball, session.World.HeroControl.Weapon); // the scene's first tick selects the fireball
     }
 
     [Fact]
@@ -38,6 +49,6 @@ public sealed class FixedSceneCommandsTests(ITestOutputHelper output)
 
         session.Step(new FixedSceneCommands(session).Submit);
 
-        Assert.Equal(session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Id, session.World.Hero.OrderTargetId);
+        Assert.Equal(session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Id, session.World.HeroControl.OrderTargetId);
     }
 }
