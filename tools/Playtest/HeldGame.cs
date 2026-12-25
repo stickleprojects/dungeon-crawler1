@@ -7,6 +7,7 @@ using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Playtest;
 
@@ -15,6 +16,7 @@ public sealed class HeldGame : IHeldGame, IDisposable
 {
     readonly HeldRun _run = new();
     readonly GameShell _shell;
+    readonly IFileSystem _fileSystem;
     readonly float _density;
     readonly int _internalHeight;
 
@@ -22,6 +24,7 @@ public sealed class HeldGame : IHeldGame, IDisposable
     public HeldGame(string? map, IFileSystem fileSystem, ILevelFiles? levelFiles = null, string? tuneSet = null)
     {
         var options = new GameOptions { Run = new RunOptions { MapFile = map, TuneSet = tuneSet } };
+        _fileSystem = fileSystem;
         _density = options.Render.Density;
         _internalHeight = options.Render.InternalHeightPx;
         // The reference picture size (1024 x 704), with the camera of live play.
@@ -48,6 +51,16 @@ public sealed class HeldGame : IHeldGame, IDisposable
     public HeldFacts Facts => _run.Facts();
 
     public HeldPicture Picture => _run.Picture ?? throw new InvalidOperationException("no frame has been asked for a picture yet");
+
+    public DrawnFrame Drawn => _run.Drawn ?? throw new InvalidOperationException("no frame has been looked at yet");
+
+    public void SavePicture(string path, HeldPicture picture)
+    {
+        using var texture = new Texture2D(_shell.GraphicsDevice, picture.Width, picture.Height);
+        texture.SetData(picture.Pixels);
+        using var stream = _fileSystem.File.Create(path);
+        texture.SaveAsPng(stream, picture.Width, picture.Height);
+    }
 
     public RunIdentity Identity => new(_run.MapName, _run.MapHash, Rooms.Seed, _run.ScreenSize.Width, _run.ScreenSize.Height, _internalHeight, _density,
         BuildStamp.Of(typeof(GameShell).Assembly).Commit);

@@ -38,7 +38,7 @@ sealed class FakeGame : IHeldGame
             if (_tick == DiesAtTick) _enemyAlive = false;
             if (step.Pointer.HasValue && step.Pointer.Value.Phase == PointerPhase.Down && !ClicksDoNothing) _order = CommandOrder.Attack;
         }
-        if (step.PicturePath != null) _picture = Draw();
+        if (step.PicturePath != null || step.Look) _picture = Draw();
     }
 
     public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), true, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, false,
@@ -46,6 +46,10 @@ sealed class FakeGame : IHeldGame
         [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyX + _tick % 3, EnemyY, EnemyRadius)]);
 
     public HeldPicture Picture => _picture ?? throw new InvalidOperationException("no picture was asked for");
+
+    public DrawnFrame Drawn => new(_tick, _tick, 0f, 0f, 0f, 22f, 12f, [], []);
+
+    public void SavePicture(string path, HeldPicture picture) { }
 
     public RunIdentity Identity => new("fake.tmj", 1, 7, Width, Height, 176, 1f, "abc");
 

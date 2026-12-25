@@ -1,6 +1,6 @@
 # Plan: an AI that playtests the game
 
-25 Dec 2026. **Agreed; step 1 is built** (`tools/Playtest`; how to run it is in `README.md`).
+25 Dec 2026. **Agreed; steps 1 and 2 are built** (`tools/Playtest`; how to run it is in `README.md`). Of the detector table, "clipped at its frame edge" and "missing drawing" are not built yet; the second goes with step 3.
 
 ## Aim
 

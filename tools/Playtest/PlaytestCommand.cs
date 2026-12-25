@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Text.Json;
+using Playtest.Playback;
 using System.IO;
 using System.IO.Abstractions;
 using Playtest.Gates;
@@ -10,10 +13,18 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
 {
     public const int Passed = 0, Failed = 1;
 
+    /// <summary>New ones for each playback: they remember earlier frames.</summary>
+    static IReadOnlyList<IDetector> Detectors() => [new PictureDetector(), new MotionDetector(), new AnimationDetector()];
+
     public int Run(string[] args, TextReader input, TextWriter output)
     {
         var arguments = ToolArguments.Parse(args);
-        return arguments.Command == ToolCommand.Replay ? Replay(arguments, output) : Play(arguments, input, output);
+        return arguments.Command switch
+        {
+            ToolCommand.Replay => Replay(arguments, output),
+            ToolCommand.Playback => PlayBack(arguments, output),
+            _ => Play(arguments, input, output),
+        };
     }
 
     int Play(ToolArguments arguments, TextReader input, TextWriter output)
@@ -57,6 +68,28 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         SessionProtocol.Write(output, new { type = "replay", match, firstDifferentTick = result.FirstDifferentTick, hashes = result.HashesCompared, ticks = result.Ticks });
         return match ? Passed : Failed;
     }
+
+    /// <summary>Writes the report and the strips into the run's folder. It fails on any finding, or a replay that went another way.</summary>
+    int PlayBack(ToolArguments arguments, TextWriter output)
+    {
+        string folder = arguments.Folder!;
+        var record = RunRecord.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.LogName));
+        using var console = new ConsoleTo(TextWriter.Null);
+        var game = newGame(record.Header.Identity.Map);
+        using var owned = game as IDisposable;
+        string clips = fileSystem.Path.Combine(folder, RunFolder.ClipsName);
+        // Strips of an earlier playback would be taken for this one's.
+        if (fileSystem.Directory.Exists(clips)) fileSystem.Directory.Delete(clips, recursive: true);
+        fileSystem.Directory.CreateDirectory(clips);
+        var result = PlaybackRun.Play(game, record, Detectors(), (name, strip) => game.SavePicture(fileSystem.Path.Combine(clips, name), strip));
+        string report = fileSystem.Path.Combine(folder, RunFolder.PlaybackReportName);
+        fileSystem.File.WriteAllText(report, JsonSerializer.Serialize(result, ReportJson));
+        bool match = result.Replay.FirstDifferentTick == null;
+        SessionProtocol.Write(output, new { type = "playback", match, frames = result.Frames, findings = result.Findings.Count, report });
+        return match && result.Findings.Count == 0 ? Passed : Failed;
+    }
+
+    static readonly JsonSerializerOptions ReportJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
 
     /// <summary>Sends the console elsewhere until disposed, so the game's lines never mix with the protocol.</summary>
     sealed class ConsoleTo : IDisposable

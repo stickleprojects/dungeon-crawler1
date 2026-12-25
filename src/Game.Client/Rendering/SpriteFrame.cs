@@ -1,3 +1,4 @@
+using Game.Core;
 using Game.Core.Entities;
 
 namespace Game.Client.Rendering;
@@ -44,7 +45,9 @@ public readonly record struct DrawItem<TSheet>(
     bool IsCharacter = false,
     int LookSlot = 0,
     (float X, float Y) FadeCentre = default,
-    float FadeRadius = 0f)
+    float FadeRadius = 0f,
+    int EntityId = 0,
+    Vec3 Ground = default)
 {
     /// <summary>Where the sprite lands in the target, in px.</summary>
     public PxRect Rect => new(TopLeft.X, TopLeft.Y, Frame.Source.W, Frame.Source.H);

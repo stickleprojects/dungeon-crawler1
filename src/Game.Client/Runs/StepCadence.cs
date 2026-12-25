@@ -68,6 +68,9 @@ public sealed class StepCadence
         Alpha = (TraceFrame % TraceFramesPerTick) * TraceAlphaStep;
     }
 
+    /// <summary>A held frame: the driver says where between the ticks it is drawn.</summary>
+    public void Held(float alpha) => Alpha = alpha;
+
     /// <summary>A tune frame: the world only moves when the user asks, so there is nothing to interpolate.</summary>
     public void Tune() => Alpha = 0;
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Client;
 using Game.Client.Runs;
@@ -10,7 +11,8 @@ public sealed record ReplayResult(int? FirstDifferentTick, int HashesCompared, i
 /// <summary>Plays a run log again on a held game and compares the state hashes.</summary>
 public static class Replayer
 {
-    public static ReplayResult Replay(IHeldGame game, RunRecord record)
+    /// <param name="advance">Carries out one tick's step; by default the game is just stepped.</param>
+    public static ReplayResult Replay(IHeldGame game, RunRecord record, Action<HeldStep>? advance = null)
     {
         RequireSameGame(record.Header.Identity, game.Identity);
         int compared = 0;
@@ -24,7 +26,9 @@ public static class Replayer
             }
             if (tick >= record.EndTick) return new ReplayResult(null, compared, tick);
             var step = record.Inputs.GetValueOrDefault(tick);
-            game.Frame(step with { Advance = true });
+            step = step with { Advance = true };
+            if (advance == null) game.Frame(step);
+            else advance(step);
             tick = game.Facts.Tick;
         }
     }
