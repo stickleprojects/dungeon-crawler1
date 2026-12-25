@@ -18,6 +18,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - `tools/sprites`: Blender export script and helpers that turn the 3D models into the sprite sheets (colour, normal and height images).
 - `tools/ShaderCheck`: build step that fails on a compiled shader `break` that can never fire (run by `src/ShaderCheck.targets`).
 - `tools/tiled`: builds the Tiled tileset (`data/levels`) from a manifest of models, and checks sample maps; see its README.
+- `tools/new-map.py`: makes a room-grid map in `data/levels` (`tools/new-map.py NAME --size 20 --seed 2`; `--help` lists the room, monster, chest and torch counts) and a PNG preview drawn by the Tiled snap. Play it with `--map NAME.tmj`, or on Android with `--es map NAME.tmj` (the map must be in the APK, so build after making it). Tests: `python3 -m unittest discover -s tools -p 'test_new_map.py'`. `dungeon-20.tmj` was made with its defaults.
 
 ## Running (desktop)
 

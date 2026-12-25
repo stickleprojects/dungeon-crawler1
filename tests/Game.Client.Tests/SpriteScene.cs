@@ -1,0 +1,23 @@
+using System;
+using Game.Client.Rendering;
+using Microsoft.Xna.Framework;
+
+namespace Game.Client.Tests;
+
+/// <summary>The wall fade as the painter sets it for one sprite: the hole's centre and radius in screen pixels.</summary>
+sealed record SpriteFade(Vector2 Centre, float Radius);
+
+/// <summary>One sprite, drawn at the top left of a picture its own size with one pass of the sprite shader (<see cref="SpriteShaderRig"/>).</summary>
+sealed record SpriteScene(RenderPass Pass)
+{
+    public const int SizePx = 16;
+
+    /// <summary>What the picture holds where the shader draws nothing.</summary>
+    public static readonly Color Background = new(10, 20, 30, 40);
+
+    public Func<int, int, Color> Texel { get; init; } = (_, _) => Color.White;
+    public Color Tint { get; init; } = Color.White;
+    public SpriteFade? Fade { get; init; }
+    /// <summary>False leaves the fade off while its values are still set.</summary>
+    public bool FadeOn { get; init; } = true;
+}
