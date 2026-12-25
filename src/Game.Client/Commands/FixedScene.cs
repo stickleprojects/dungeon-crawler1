@@ -10,7 +10,7 @@ namespace Game.Client.Commands;
 public static class FixedScene
 {
     /// <summary>
-    /// Commands to submit when the world is at this tick (before the tick runs). The script acts on the first banshee and the first
+    /// Commands to submit when the world is at this tick (before the tick runs). The script acts on the first enemy and the first
     /// chest of the world, however many the map has; a command for a kind the map has none of is left out.
     /// </summary>
     public static IEnumerable<Command> CommandsAt(int tick, World world)
@@ -19,10 +19,10 @@ public static class FixedScene
         {
             case 0:
                 yield return new SelectWeapon(WeaponKind.Fireball);
-                if (FirstId(world, EntityKind.Banshee) is int firstTarget) yield return new Attack(firstTarget);
+                if (FirstEnemyId(world) is int firstTarget) yield return new Attack(firstTarget);
                 break;
             case 46:
-                if (FirstId(world, EntityKind.Banshee) is int secondTarget) yield return new Attack(secondTarget);
+                if (FirstEnemyId(world) is int secondTarget) yield return new Attack(secondTarget);
                 break;
             default:
                 for (int i = 0; i < WalkTicks.Length; i++)
@@ -38,7 +38,9 @@ public static class FixedScene
 
     static int? FirstId(World world, EntityKind kind) => world.Entities.FirstOrDefault(entity => entity.Kind == kind)?.Id;
 
-    // After the banshee is dead the hero walks a loop of open floor tiles (about 8 s), then goes to the chest.
+    static int? FirstEnemyId(World world) => world.Entities.FirstOrDefault(entity => entity.IsEnemy)?.Id;
+
+    // After the enemy is dead the hero walks a loop of open floor tiles (about 8 s), then goes to the chest.
     // Tick 100 is the first leg and is unchanged from before. Each next leg starts when the straight walk
     // (HeroSpeed tiles per second) plus a short margin has finished; the route stays clear of the low wall (z 7..8, x 4..9).
     static readonly Vec3[] WalkRoute =

@@ -51,11 +51,8 @@ public sealed class Hud
     const int DeathBannerHeightDivisor = 3; // the death banner's text starts a third of the way down
     const string ChestBannerText = "CHEST OPENED";
     const string DeathBannerText = "YOU DIED - TAP TO RESTART";
-    const string HeroHpLabel = "HP";
-    const string BansheeHpLabel = "BANSHEE";
-
-    readonly HpLabel _heroLabel = new(HeroHpLabel);
-    readonly HpLabel _bansheeLabel = new(BansheeHpLabel);
+    /// <summary>One cached label per character look, by look id, so a frame builds no string while the numbers stay.</summary>
+    readonly Dictionary<string, HpLabel> _labels = new();
 
     public Hud(SpriteBatch spriteBatch, UiAtlas atlas, float density, SafeArea safeArea)
     {
@@ -63,6 +60,7 @@ public sealed class Hud
         _atlas = atlas;
         _density = density;
         _safeArea = safeArea;
+        foreach (var look in CharacterLooks.All) _labels[look.Id] = new HpLabel(look.HpName);
     }
 
     static Rectangle ToRect(PxRect r) => new(r.X, r.Y, r.W, r.H);
@@ -146,27 +144,27 @@ public sealed class Hud
         var bar = HudLayout.HeroBar(density, _safeArea.Left, _safeArea.Top);
         float fraction = hero.MaxHp > 0 ? (float)hero.Hp / hero.MaxHp : 0;
         Bar(ToRect(bar), fraction, _heroBarColour);
-        Text(_heroLabel.For(Math.Max(0, hero.Hp), hero.MaxHp), bar.X, LabelY(metrics), metrics.FontScale, Color.White);
+        Text(_labels[CharacterLooks.Of(hero.Kind).Id].For(Math.Max(0, hero.Hp), hero.MaxHp), bar.X, LabelY(metrics), metrics.FontScale, Color.White);
     }
 
     /// <summary>By index, not LINQ or foreach, which would allocate on every frame.</summary>
-    static Entity? FirstLivingBanshee(IReadOnlyList<Entity> entities)
+    static Entity? FirstLivingEnemy(IReadOnlyList<Entity> entities)
     {
         for (int i = 0; i < entities.Count; i++)
         {
-            if (entities[i].Kind == EntityKind.Banshee && entities[i].IsAlive) return entities[i];
+            if (entities[i].IsEnemy && entities[i].IsAlive) return entities[i];
         }
         return null;
     }
 
-    /// <summary>The first living banshee, top right.</summary>
+    /// <summary>The first living enemy, top right.</summary>
     void DrawEnemyBar(World world, int bw, float density, HudMetrics metrics)
     {
-        var entity = FirstLivingBanshee(world.Entities);
+        var entity = FirstLivingEnemy(world.Entities);
         if (entity == null) return;
         var bar = HudLayout.EnemyBar(bw, density, _safeArea.Right, _safeArea.Top);
         Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, _enemyBarColour);
-        string label = _bansheeLabel.For(entity.Hp, entity.MaxHp);
+        string label = _labels[CharacterLooks.Of(entity.Kind).Id].For(entity.Hp, entity.MaxHp);
         int x = bw - _safeArea.Right - metrics.Pad - PixelFont.TextWidth(label, metrics.FontScale);
         Text(label, x, LabelY(metrics), metrics.FontScale, Color.White);
     }

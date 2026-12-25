@@ -39,19 +39,19 @@ public static class CameraFollow
         Vec3 other = hero;
         foreach (var entity in entities)
         {
-            if (entity.Kind != EntityKind.Banshee) continue;
+            if (!entity.IsEnemy) continue;
             other = entity.Pos;
             break;
         }
         return ((hero.X + other.X) / 2, (hero.Z + other.Z) / 2);
     }
 
-    /// <summary>The first banshee (dead or alive) as the smooth camera's lean target, at the position <paramref name="renderPos"/> gives; with no banshee the target is the hero's position.</summary>
+    /// <summary>The first enemy (dead or alive) as the smooth camera's lean target, at the position <paramref name="renderPos"/> gives; with no enemy the target is the hero's position.</summary>
     public static LeanInputs LeanInputsOf(IEnumerable<Entity> entities, Vec3 heroPos, Func<Entity, Vec3> renderPos)
     {
         foreach (var entity in entities)
         {
-            if (entity.Kind != EntityKind.Banshee) continue;
+            if (!entity.IsEnemy) continue;
             var target = renderPos(entity);
             return new LeanInputs(true, entity.IsAlive, target.X, target.Z);
         }

@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
+using Game.Core.Maps;
 
 namespace Game.Core.Entities;
 
@@ -8,7 +10,7 @@ public enum EquipSlot { Weapon, Body, Head, Light }
 
 /// <summary>
 /// A kind of entity: ids, stats and a <see cref="Look"/> id. <see cref="Enemy"/> is the row of numbers for an enemy and null for
-/// anything else. Core never draws; the client maps a look id to its sprite layers.
+/// anything else. <see cref="Name"/> is also an enemy's map object type and play-script word. Core never draws; the client maps a look id to its sprite layers.
 /// </summary>
 public sealed record EntityType(EntityKind Kind, string Name, string Look, int MaxHp, EnemyType? Enemy = null);
 
@@ -22,11 +24,12 @@ public enum EnemyBehaviour
 /// <summary>
 /// The numbers of one enemy type. Distances are in units, times in ticks, speed in units a second. <see cref="Spacing"/> is how far
 /// apart enemies of the type keep; <see cref="LeashRange"/> is how far the hero can get before it stops striking and follows;
-/// <see cref="AimHeight"/> is how far above its position fireballs aim.
+/// <see cref="AimHeight"/> is how far above its position fireballs aim; <see cref="WallClearance"/> is the room a slide or push leaves between it
+/// and a wall (its radius; smaller and its sprite sinks into walls).
 /// </summary>
 public sealed record EnemyType(
     EnemyBehaviour Behaviour, float Speed, float FloatHeight, float AimHeight, float AggroRange, float AttackRange, float LeashRange,
-    int DamageMin, int DamageSpread, int AttackCooldown, float Spacing, EventKind AttackEvent);
+    int DamageMin, int DamageSpread, int AttackCooldown, float Spacing, float WallClearance);
 
 /// <summary>A kind of item. <see cref="Look"/> is the client's layer id; the stats are Core's.</summary>
 public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, int Damage);
@@ -44,13 +47,12 @@ public static class TypeTables
     static readonly EnemyType Banshee = new(
         EnemyBehaviour.Melee, GameConfig.BansheeSpeed, GameConfig.BansheeFloatHeight, GameConfig.BansheeAimHeight,
         GameConfig.BansheeAggroRange, GameConfig.BansheeAttackRange, GameConfig.BansheeAttackRange * LeashFactor,
-        GameConfig.BansheeDamageMin, GameConfig.BansheeDamageSpread, GameConfig.BansheeAttackCooldown, GameConfig.BansheeSpacing,
-        EventKind.BansheeAttack);
+        GameConfig.BansheeDamageMin, GameConfig.BansheeDamageSpread, GameConfig.BansheeAttackCooldown, GameConfig.BansheeSpacing, GameConfig.BansheeWallClearance);
 
     static readonly EntityType[] Entities =
     {
         new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp),
-        new(EntityKind.Banshee, "banshee", "banshee", GameConfig.BansheeHp, Banshee),
+        new(EntityKind.Banshee, MapObjectTypes.Banshee, "banshee", GameConfig.BansheeHp, Banshee),
         new(EntityKind.Chest, "chest", "chest", 1),
     };
 
@@ -62,6 +64,23 @@ public static class TypeTables
     };
 
     public static EntityType Entity(EntityKind kind) => Entities[(int)kind];
+
+    /// <summary>Every entity type, in <see cref="EntityKind"/> order.</summary>
+    public static IReadOnlyList<EntityType> AllEntities => Entities;
+
+    /// <summary>The kinds that are enemies.</summary>
+    public static IEnumerable<EntityType> AllEnemies => Entities.Where(e => e.Enemy != null);
+
+    public static bool IsEnemy(EntityKind kind) => Entity(kind).Enemy != null;
+
+    /// <summary>The enemy type of this name (a map object type); false for anything that is not an enemy's name.</summary>
+    public static bool TryEnemyNamed(string name, out EntityKind kind)
+    {
+        foreach (var e in Entities)
+            if (e.Enemy != null && e.Name == name) { kind = e.Kind; return true; }
+        kind = default;
+        return false;
+    }
 
     /// <summary>The enemy numbers of this kind; throws, naming the kind, if it is not an enemy.</summary>
     public static EnemyType EnemyOf(EntityKind kind) =>

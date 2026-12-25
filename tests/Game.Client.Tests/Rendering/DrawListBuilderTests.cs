@@ -87,7 +87,7 @@ public class DrawListBuilderTests
         var rig = new Rig();
         if (sprites != null) rig.Sprites = sprites;
         ulong seed = _any.AnyWorldSeed();
-        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, banshees?.ToList() ?? new List<Vec3>(), chests?.ToList() ?? new List<Vec3>())), smooth, _ => { }, null);
+        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).ToList(), chests?.ToList() ?? new List<Vec3>())), smooth, _ => { }, null);
         rig.Camera = new Camera();
         rig.Camera.Configure(TestPpu, ViewWidth, ViewHeight, ViewScale, ViewMargin);
         rig.Camera.Place(hero.X, hero.Z, false);

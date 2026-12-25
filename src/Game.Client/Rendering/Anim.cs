@@ -15,9 +15,9 @@ public sealed class Anim : IAnimationState
     const string CastAnimation = "cast";
     const string HitAnimation = "hit";
     const string DieAnimation = "die";
-    const string WalkAnimation = "walk";
-    const string IdleAnimation = "idle";
-    const string FloatAnimation = "float";
+    internal const string WalkAnimation = "walk";
+    internal const string IdleAnimation = "idle";
+    internal const string FloatAnimation = "float";
 
     /// <summary>The scene directions: 8 of 45 degrees each. The sprite sheets hold one row block per direction, so changing it breaks every sheet.</summary>
     const int DirectionCount = 8;
@@ -54,7 +54,7 @@ public sealed class Anim : IAnimationState
             case EventKind.FireballLaunched:
                 _lastAction[e.EntityId] = (CastAnimation, e.Tick);
                 break;
-            case EventKind.BansheeAttack:
+            case EventKind.EnemyAttack:
                 _lastAction[e.EntityId] = (CastAnimation, e.Tick);
                 break;
             case EventKind.EntityDied:
@@ -76,17 +76,18 @@ public sealed class Anim : IAnimationState
     public (Sheet, Rectangle) Frame(Entity e, float tickF)
     {
         int direction = DirIndex(MathF.Sin(e.Facing), MathF.Cos(e.Facing));
-        var sheetsOfKind = e.Kind == EntityKind.Hero ? _sheets.Hero : _sheets.Banshee;
-        (string name, float startTick) = ChooseAnimation(e, tickF, sheetsOfKind);
-        var sheet = sheetsOfKind[name];
+        var look = CharacterLooks.Of(e.Kind);
+        var sheets = _sheets.Character(look);
+        (string name, float startTick) = ChooseAnimation(e, tickF, look, sheets.Animations);
+        var sheet = sheets.Animations[name];
         int frameIndex = (int)MathF.Floor((tickF - startTick) / TicksPerFrame);
-        if (_sheets.Loops[name]) frameIndex = ((frameIndex % sheet.Frames) + sheet.Frames) % sheet.Frames;
+        if (sheets.Loops[name]) frameIndex = ((frameIndex % sheet.Frames) + sheet.Frames) % sheet.Frames;
         else frameIndex = Math.Clamp(frameIndex, 0, sheet.Frames - 1);
         return (sheet, sheet.Frame(direction, frameIndex));
     }
 
     /// <summary>The animation to show and the tick it started: dead, else just hit, else a recent action, else the resting animation.</summary>
-    (string Name, float StartTick) ChooseAnimation(Entity e, float tickF, IReadOnlyDictionary<string, Sheet> sheetsOfKind)
+    (string Name, float StartTick) ChooseAnimation(Entity e, float tickF, CharacterLook look, IReadOnlyDictionary<string, Sheet> sheetsOfKind)
     {
         if (!e.IsAlive)
         {
@@ -101,12 +102,6 @@ public sealed class Anim : IAnimationState
         {
             return (action.Name, action.StartTick);
         }
-        return (RestingAnimation(e), 0);
-    }
-
-    static string RestingAnimation(Entity e)
-    {
-        if (e.Kind != EntityKind.Hero) return FloatAnimation;
-        return e.IsMoving ? WalkAnimation : IdleAnimation;
+        return (e.IsMoving ? look.MovingAnimation : look.RestingAnimation, 0);
     }
 }

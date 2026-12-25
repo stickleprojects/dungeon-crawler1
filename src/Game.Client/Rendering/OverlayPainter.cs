@@ -105,7 +105,7 @@ sealed class OverlayPainter
         var pick = play.AimPick;
         Entity? enemy = pick.Kind == PickKind.Enemy ? _session.World.Entities.FirstOrDefault(entity => entity.Id == pick.Id) : null;
         Vec3 target = enemy != null
-            ? new Vec3(enemy.Pos.X, enemy.Pos.Y + GameConfig.BansheeAimHeight, enemy.Pos.Z)
+            ? new Vec3(enemy.Pos.X, enemy.Pos.Y + TypeTables.EnemyOf(enemy.Kind).AimHeight, enemy.Pos.Z)
             : new Vec3(pick.X, 0f, pick.Z);
         var preview = _session.World.PreviewFireball(target);
         DrawAimArc(target, preview);

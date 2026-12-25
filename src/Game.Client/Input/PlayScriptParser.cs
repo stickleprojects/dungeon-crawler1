@@ -1,3 +1,4 @@
+using Game.Core.Maps;
 using Game.Client.Rendering;
 using System;
 using System.Collections.Generic;
@@ -19,7 +20,7 @@ public abstract record ScriptTarget
     /// <summary>No target in the script: the last point the pointer was put at.</summary>
     public sealed record Previous : ScriptTarget;
 
-    /// <summary>The first living banshee, or the first closed chest (the first chest when all are open).</summary>
+    /// <summary>The first living enemy of this kind, or the first closed chest (the first chest when all are open).</summary>
     public sealed record Entity(EntityKind Kind) : ScriptTarget;
 
     /// <summary>A point on the floor, in world units.</summary>
@@ -68,11 +69,11 @@ public static class PlayScriptParser
         ("cancel", ScriptAction.Cancel),
     };
 
-    static readonly (string Word, EntityKind Kind)[] _entityWords =
-    {
-        ("banshee", EntityKind.Banshee),
-        ("chest", EntityKind.Chest),
-    };
+    /// <summary>One word per enemy type (its name), and the chest.</summary>
+    static readonly (string Word, EntityKind Kind)[] _entityWords = TypeTables.AllEnemies
+        .Select(enemy => (enemy.Name, enemy.Kind))
+        .Append((MapObjectTypes.Chest, EntityKind.Chest))
+        .ToArray();
 
     /// <summary>The word after <c>btn:</c>; the order of the buttons themselves is <see cref="HudLayout.ButtonWeapons"/>.</summary>
     static readonly (string Word, WeaponKind Weapon)[] _buttonWords =
