@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Xunit;
@@ -15,6 +16,8 @@ public sealed class CarriedTorchRenderTests(HeadlessDisplay display)
     const int ShotTick = 6;
     const byte FlameMinRed = 255, FlameMinGreen = 200, FlameMaxBlue = 180; // colour channels, 0 to 255
     const int WindowPx = 512; // many times the internal height, so the HUD is small in the picture
+
+    const int FlameFreeParts = 3; // the left third of the picture
 
     static readonly string[] _room =
     {
@@ -48,7 +51,10 @@ public sealed class CarriedTorchRenderTests(HeadlessDisplay display)
     // The flame is full red and yellow. The lit floor and walls have less green, lit metal stops short of full red, and white text has more blue.
     static bool IsFlameYellow(Color pixel) => pixel.R >= FlameMinRed && pixel.G >= FlameMinGreen && pixel.B <= FlameMaxBlue;
 
-    static long Brightness(Color[] pixels) => pixels.Sum(pixel => (long)pixel.R + pixel.G + pixel.B);
+    static long Brightness(IEnumerable<Color> pixels) => pixels.Sum(pixel => (long)pixel.R + pixel.G + pixel.B);
+
+    // The hero is in the middle of the picture, so its left part has floor and wall but no flame.
+    static IEnumerable<Color> AwayFromTheFlame(Color[] pixels) => pixels.Where((_, i) => i % WindowPx < WindowPx / FlameFreeParts);
 
     // Breaks if the lit torch adds no light to the scene around the hero.
     [Fact]
@@ -56,7 +62,10 @@ public sealed class CarriedTorchRenderTests(HeadlessDisplay display)
     {
         var focus = (3.5f, 3.5f);
 
-        Assert.True(Brightness(TopHalf(_room, focus, Lit)) > Brightness(TopHalf(_room, focus, PutAway)));
+        var lit = TopHalf(_room, focus, Lit);
+        var dark = TopHalf(_room, focus, PutAway);
+
+        Assert.True(Brightness(AwayFromTheFlame(lit)) > Brightness(AwayFromTheFlame(dark)));
     }
 
     // Breaks if the lit torch is drawn without its flame: the light alone turns nothing this yellow.
