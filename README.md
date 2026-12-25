@@ -33,6 +33,46 @@ Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test
 
 While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.
 
+### Version
+
+The git tags are the one source of truth. [MinVer](https://github.com/adamralph/minver) (build only, set up in `src/Directory.Build.targets`) reads the latest `v*` tag into every assembly: `v1.2.3` builds as `1.2.3`, and a commit after it as `1.2.4-alpha.0.N` (N commits later; `0.0.0-alpha.0.N` before the first tag). Android's `versionName` is that version and `versionCode` is the number of commits, so both need the full history (no shallow clone). Live play shows the version and short commit, faint, bottom right; screenshots, traces, tune and stress runs do not.
+
+### CI and releases
+
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, client and shader check tests with the coverage gate (the shader check's run with the Core tests), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
+
+A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first). Pushes to `main` and releases run everything.
+
+| Changed | Core tests | Client tests | Desktop build | Android build |
+|---|---|---|---|---|
+| Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `.gitignore`, the `*.png` and `*.tiled-project` files in `data/levels/`, `tools/` scripts CI does not use | | | | |
+| `screenshots/*.hash` | | yes | | |
+| `tests/Game.Core.Tests/` | yes | | | |
+| `tests/Game.Client.Tests/` | | yes | | |
+| `src/Game.Desktop/` | | yes | yes | |
+| `src/Game.Android/` | | | | yes |
+| `src/Game.Client/`, `data/` | | yes | yes | yes |
+| Anything else (`src/Game.Core/`, props and targets, the solution, `.github/`, `tools/ci/`, an unknown path) | yes | yes | yes | yes |
+
+The job `CI gate` always runs, and fails if a job the change needed failed or was cancelled. It is the check to require on `main`; the others may be skipped. Changing only the base branch of a pull request does not start CI again: push to it, or close and reopen it.
+
+To release, push a tag from `main`: `git tag v0.1.0 && git push origin v0.1.0`. `release.yml` runs CI on the tag and publishes the packages as a GitHub release (a tag with a `-suffix` makes a pre-release).
+
+#### Android signing
+
+Android installs an update only if it is signed with the same key as the installed app. Without the secrets below, a release APK is signed with the build machine's throwaway debug key, so the app must be uninstalled before each update (which loses its data). To sign with a stable key, once:
+
+1. Make the key outside the repo and back it up (if it is lost, every installed copy must be uninstalled to update): `keytool -genkeypair -v -keystore ~/dungeon-release.keystore -alias dungeon -keyalg RSA -keysize 4096 -validity 10000`
+2. On GitHub: Settings > Environments > New environment `release`; under "Deployment branches and tags" add the tag rule `v*`, so that only release builds can read the key.
+3. Add the secrets to that environment (each `gh secret set` asks for the value):
+
+        base64 -w0 ~/dungeon-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64 --env release
+        gh secret set ANDROID_KEYSTORE_PASSWORD --env release
+        gh secret set ANDROID_KEY_ALIAS --env release        # dungeon
+        gh secret set ANDROID_KEY_PASSWORD --env release     # the store password, unless you chose another
+
+4. Uninstall the debug-signed app from the phone once; later releases then install over each other.
+
 ### Measuring
 
 A stress run (`--stress 8:30`) or a normal live run with `DC_LOG=1` prints one `STRESS_SUMMARY` line after the warm-up and the measured seconds: frame times, CPU time per part of `Draw`, draw and sprite counts, bytes allocated per frame, gen0 collections, commit, configuration, back buffer size and the map. `tools/perf-desktop.sh` runs the desktop comparison runs on the real GPU (it opens a window and takes the heavy lock); `tools/phone-stress.sh` does the phone's. Results: `docs/report-2026-12-24-measurement-baseline.md`.

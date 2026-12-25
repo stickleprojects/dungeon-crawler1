@@ -65,6 +65,14 @@ sealed class GameShellHarness : IDisposable
         return (before, game.Running.IsAtlasReleased);
     }
 
+    /// <summary>A live or stress run of one frame, then whether the running game draws the version label.</summary>
+    public bool ShowsVersionAfterOneFrame()
+    {
+        using var game = NewGame(shotPrefix: null);
+        game.RunOneFrame();
+        return game.Running.ShowsVersion;
+    }
+
     /// <summary>A live run of one frame, then the presentation parameters the device was made with.</summary>
     public PresentationParameters PresentationAfterOneFrame()
     {

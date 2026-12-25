@@ -26,12 +26,13 @@ internal sealed class RunningGame : IDisposable
     readonly OverlayPainter _overlays;
     readonly UiAtlas _atlas;
     readonly CommandSource _commands;
+    readonly VersionBadge? _versionBadge; // only where a person plays
     // Made once: a method group passed each frame would allocate a delegate each time.
     readonly Func<Entity, Vec3> _renderPos;
     readonly Func<double> _takeStepMs;
 
     public RunningGame(GraphicsDevice graphicsDevice, RunMode mode, WorldSession session, Camera camera, StepCadence cadence, TimeProvider time, DrawProfile profile,
-        FrameRecorder recorder, DrawListBuilder<Sheet> drawList, FramePainter painter, OverlayPainter overlays, UiAtlas atlas, CommandSource commands)
+        FrameRecorder recorder, DrawListBuilder<Sheet> drawList, FramePainter painter, OverlayPainter overlays, UiAtlas atlas, CommandSource commands, VersionBadge? versionBadge)
     {
         _graphicsDevice = graphicsDevice;
         _mode = mode;
@@ -46,12 +47,15 @@ internal sealed class RunningGame : IDisposable
         _overlays = overlays;
         _atlas = atlas;
         _commands = commands;
+        _versionBadge = versionBadge;
         _renderPos = RenderPos;
         _takeStepMs = cadence.TakeStepMs;
     }
 
     /// <summary>True once <see cref="Dispose"/> has released the atlas the HUD and overlays draw from.</summary>
     public bool IsAtlasReleased => _atlas.IsDisposed;
+
+    public bool ShowsVersion => _versionBadge != null;
 
     public void Update(GameTime gameTime, bool isActive) => _mode.Update(gameTime, isActive);
 
@@ -104,6 +108,7 @@ internal sealed class RunningGame : IDisposable
         _profile.Parts.Lap(DrawPart.Present);
         var presentation = _graphicsDevice.PresentationParameters;
         _commands.DrawHud(presentation.BackBufferWidth, presentation.BackBufferHeight);
+        _versionBadge?.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight);
         if (_recorder.OverlayText.Length > 0) _overlays.DrawFps(_recorder.OverlayText, presentation.BackBufferWidth);
         _profile.Parts.Lap(DrawPart.Hud);
     }

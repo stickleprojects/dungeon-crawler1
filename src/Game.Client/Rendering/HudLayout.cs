@@ -38,6 +38,11 @@ public static class HudLayout
     public const int MinFontScale = 2;
     /// <summary>HUD padding and HP bar size in dp (times the density for physical pixels); the layout and the screenshots follow them.</summary>
     public const float PadDp = 8f, BarWidthDp = 120f, BarHeightDp = 10f;
+    /// <summary>The version label: pixel-font pixels per text pixel is the density times this, never below 1; small on purpose, it is read only when reporting a fault.</summary>
+    public const float VersionScalePerDensity = 0.75f;
+    /// <summary>Gap in dp between the version label and the bottom and right safe insets. The insets do not cover a screen's
+    /// rounded corners, so a smaller gap lets the corner of a phone cut the label off.</summary>
+    public const float VersionPadDp = 16f;
     public const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
 
     /// <summary>The weapon of each button, left to right. The one place that says which button is which weapon.</summary>
@@ -59,6 +64,15 @@ public static class HudLayout
         int index = ButtonIndex(weapon);
         if (index < 0) throw new ArgumentOutOfRangeException(nameof(weapon), weapon, "no button for this weapon");
         return index;
+    }
+
+    /// <summary>The version label in the bottom right corner, inside the safe insets, and its text scale.</summary>
+    public static (PxRect Bounds, int Scale) VersionLabel(string text, int bw, int bh, float density, int safeRight, int safeBottom)
+    {
+        int scale = Math.Max(1, (int)MathF.Round(density * VersionScalePerDensity));
+        int pad = (int)MathF.Round(VersionPadDp * density);
+        int width = PixelFont.TextWidth(text, scale), height = PixelFont.H * scale;
+        return (new PxRect(bw - safeRight - pad - width, bh - safeBottom - pad - height, width, height), scale);
     }
 
     /// <summary>One of the two weapon buttons: centred as a pair, above the bottom inset.</summary>

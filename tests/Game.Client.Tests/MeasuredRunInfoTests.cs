@@ -18,7 +18,7 @@ public class MeasuredRunInfoTests
     const double Warmup = 2, Measured = 7;
     const int Height = 176;
 
-    static MeasuredRunInfo Normal() => MeasuredRunInfo.ForNormalRun(Map, Warmup, Measured, Height, new BuildStamp("abc123", "Release"));
+    static MeasuredRunInfo Normal() => MeasuredRunInfo.ForNormalRun(Map, Warmup, Measured, Height, new BuildStamp("1.2.3", "abc123", "Release"));
 
     [Fact]
     public void A_normal_run_takes_its_lights_and_enemies_from_the_map() => Assert.Equal(new StressSpec(Torches.Length, Banshees.Length), Normal().Spec);

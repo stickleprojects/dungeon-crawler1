@@ -1,0 +1,167 @@
+name: CI
+
+# Pull requests to any branch (we stack them), pushes to main, and the release workflow. A pull request only runs
+# the jobs its changes need (tools/ci/changes.sh); everything else runs all of them. No "paths" filters here: a
+# workflow that does not start leaves a required check pending for ever. Require the "CI gate" job instead.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      core_tests: ${{ steps.detect.outputs.core_tests }}
+      client_tests: ${{ steps.detect.outputs.client_tests }}
+      desktop: ${{ steps.detect.outputs.desktop }}
+      android: ${{ steps.detect.outputs.android }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the pull request's merge commit and its first parent, the base
+          persist-credentials: false
+      - name: Test the change classification
+        run: tools/ci/changes-test.sh
+      - name: Work out what the change needs
+        id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          paths="$RUNNER_TEMP/paths"
+          : > "$paths"
+          # A pull request is checked out merged into its base (whichever branch that is), so the first parent is the base.
+          # --no-renames lists both ends of a move.
+          if [[ $EVENT == pull_request ]]; then
+            git rev-parse --verify --quiet HEAD^2 >/dev/null || { echo "HEAD is not the pull request's merge commit" >&2; exit 1; }
+            git diff --name-only --no-renames -z HEAD^1 HEAD > "$paths"
+          fi
+          tools/ci/changes.sh "$EVENT" < "$paths" | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    name: Tests and coverage
+    needs: changes
+    if: needs.changes.outputs.core_tests == 'true' || needs.changes.outputs.client_tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the version stamp reads the tags and counts the commits
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Core tests (90% line coverage)
+        if: needs.changes.outputs.core_tests == 'true'
+        run: dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
+      - name: Client tests (90% line coverage; the tests start their own Xvfb)
+        if: needs.changes.outputs.client_tests == 'true'
+        run: dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
+      # core_tests is true for any path no narrower rule names, which includes everything the shader check is made of
+      - name: Shader check tests (90% line coverage)
+        if: needs.changes.outputs.core_tests == 'true'
+        run: dotnet test tests/ShaderCheck.Tests -p:CollectCoverage=true
+
+  desktop:
+    name: Build desktop
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Package Linux and Windows
+        run: tools/ci/package.sh desktop dist
+      - name: Run the packaged Linux build (screenshots under Xvfb)
+        run: |
+          mkdir -p smoke && tar -C smoke -xzf dist/dungeon-crawler-linux-x64.tar.gz
+          xvfb-run -a -s "-screen 0 1920x1080x24" smoke/dungeon-crawler/Game.Desktop --screenshot "$PWD/smoke/shot" --ticks 0
+          ls smoke/*.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-desktop
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Build Android
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Package the APK
+        run: tools/ci/package.sh android dist
+      - name: Check the version stamp
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }} # through env: a tag name may hold shell syntax
+        run: tools/ci/check-version-stamp.sh dist/dungeon-crawler.apk "$TAG"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages-android
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  # The one check to require: it always reports, and a job skipped because the change does not need it passes.
+  gate:
+    name: CI gate
+    needs: [changes, test, desktop, android]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every job the change needs succeeded
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CORE_TESTS: ${{ needs.changes.outputs.core_tests }}
+          CLIENT_TESTS: ${{ needs.changes.outputs.client_tests }}
+          DESKTOP: ${{ needs.changes.outputs.desktop }}
+          ANDROID: ${{ needs.changes.outputs.android }}
+          TEST_RESULT: ${{ needs.test.result }}
+          DESKTOP_RESULT: ${{ needs.desktop.result }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+        run: |
+          set -euo pipefail
+          fail() { echo "$1" >&2; exit 1; }
+          # without it the other jobs are skipped, which would look like a pass
+          [[ $CHANGES == success ]] || fail "change detection: $CHANGES"
+          for wanted in "$CORE_TESTS" "$CLIENT_TESTS" "$DESKTOP" "$ANDROID"; do
+            [[ $wanted == true || $wanted == false ]] || fail "change detection said '$wanted', not true or false"
+          done
+          # check <job> <needed: true or false> <result>: a needed job must succeed, the others are skipped
+          check() {
+            echo "$1: needed=$2 result=$3"
+            local expected=skipped
+            [[ $2 == false ]] || expected=success
+            [[ $3 == "$expected" ]] || fail "$1: expected $expected, got $3"
+          }
+          tests=false
+          [[ $CORE_TESTS == false && $CLIENT_TESTS == false ]] || tests=true
+          check tests "$tests" "$TEST_RESULT"
+          check desktop "$DESKTOP" "$DESKTOP_RESULT"
+          check android "$ANDROID" "$ANDROID_RESULT"

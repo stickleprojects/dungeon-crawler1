@@ -53,15 +53,20 @@ internal static class RunningGameBuilder
             return (presentation.BackBufferWidth, presentation.BackBufferHeight);
         }
 
+        var measuredRun = MeasuredRunFactory.FromOptions(options.Stress, options.Diagnostics, time, Console.Out, level, stress, displaySettings.InternalHeightPx, session, profile, ViewSize);
         var recorder = new FrameRecorder(time, Console.Out, camera, session, enabled: mode.RecordsFrames, logFrames: options.Diagnostics.LogCommands, showFps: options.Diagnostics.ShowFps,
-            logCamera: options.Diagnostics.CamLog, MeasuredRunFactory.FromOptions(options.Stress, options.Diagnostics, time, Console.Out, level, stress, displaySettings.InternalHeightPx, session, profile, ViewSize), level.TorchCentres, profile.Allocations);
+            logCamera: options.Diagnostics.CamLog, measuredRun, level.TorchCentres, profile.Allocations);
         var atlas = new UiAtlas(graphicsDevice);
         var overlays = new OverlayPainter(spriteBatch, atlas, camera, session, () => safeArea.Top, options.Render.Density);
+        // Not in a measured run (stress, or a normal run with logging on): the label would add to its draw counts.
+        VersionBadge? versionBadge = mode.ShowsVersion && measuredRun == null
+            ? new VersionBadge(spriteBatch, atlas, BuildStamp.Of(typeof(RunningGameBuilder).Assembly).DisplayLabel, options.Render.Density, safeArea)
+            : null;
         if (!mode.Offscreen) TouchPanel.EnableMouseTouchPoint = true;
         var commands = CommandSourceFactory.Create(mode, session, camera, new Hud(spriteBatch, atlas, options.Render.Density, safeArea), overlays, ViewSize, () => cadence.Alpha, simulation.Restart, stress, options.Run, options.Diagnostics, options.Render.Density, safeArea);
         simulation.SetCommandSource(commands);
         tune.Set(TuneStartSettings.Load(fileSystem, options.Run.TuneSet, options.Run.TuneValues, tune.Names));
-        var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, painter, overlays, atlas, commands);
+        var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, painter, overlays, atlas, commands, versionBadge);
         mode.Start(new RunParts(graphicsDevice, painter, overlays, session, camera, cadence, tune, fileSystem, time, level, displaySettings.InternalHeightPx,
             commands, simulation.Step, simulation.RebuildTo, simulation.Restart, finish));
         return game;
