@@ -6,7 +6,7 @@ using Game.Client.Tuning;
 using Game.Core;
 using Microsoft.Xna.Framework;
 
-namespace Game.Client.Tests;
+namespace Game.ShaderCases;
 
 /// <summary>
 /// What the light shader is given for one picture (<see cref="LitShaderRig"/>): a bare white floor with no wall, light or character

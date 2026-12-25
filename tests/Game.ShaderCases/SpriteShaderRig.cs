@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Game.Client.Tests;
+namespace Game.ShaderCases;
 
 /// <summary>
 /// Draws <see cref="SpriteScene"/>s the way the painter draws a sprite, and returns the pixels. It needs only a graphics device and

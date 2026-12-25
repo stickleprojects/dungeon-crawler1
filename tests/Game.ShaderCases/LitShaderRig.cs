@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Game.Client.Tests;
+namespace Game.ShaderCases;
 
 /// <summary>
 /// Draws <see cref="LitScene"/>s with the light shader on its own and returns the pixels. It needs only a graphics device and the

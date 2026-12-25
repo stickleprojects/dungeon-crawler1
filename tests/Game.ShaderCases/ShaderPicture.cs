@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Game.Client.Tests;
+namespace Game.ShaderCases;
 
 /// <summary>A small square picture a shader drew, read back from the graphics device.</summary>
 sealed class ShaderPicture
