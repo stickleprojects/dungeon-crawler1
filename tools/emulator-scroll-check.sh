@@ -8,6 +8,10 @@
 # image shift). Software GL makes the frame rate low and uneven: judge step SIZE and evenness, not fps.
 # The emulator it started is stopped at the end. Results go to $OUT (default /tmp/scrollcheck-<label>).
 set -u
+# An emulator needs GBs of RAM. On a shared machine with the "heavy" wrapper, run the whole script
+# holding every slot, so no build or test runs beside it. Without the wrapper (CI), run as is.
+HEAVY=$HOME/.local/bin/heavy
+if [[ -x $HEAVY && -z ${HEAVY_EXCLUSIVE_HELD:-} ]]; then exec "$HEAVY" --exclusive -- bash "$0" "$@"; fi
 APK=${1:?apk}; LABEL=${2:?label}; MODE=${3:-}
 OUT=${OUT:-/tmp/scrollcheck-$LABEL}; mkdir -p "$OUT"
 SDK=${ANDROID_HOME:-$HOME/Android/Sdk}; ADB=${ADB:-adb}
