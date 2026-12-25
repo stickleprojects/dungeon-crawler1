@@ -5,11 +5,12 @@ Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in
 Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lights and 30 enemies); report in `docs/performance-s24fe-2026-12-23.md`.
 
 ## Now
-- CI and release pipelines and the version stamp are in (25 Dec 2026). For Kieron: make the Android signing key (README, "Android signing"), then run the Release workflow for the first time. Not yet run: a real release, the Windows build.
+- v0.1.0 is released (25 Dec 2026), the APK signed with the release key; CI and the version stamp are in. Not yet tried: the three release downloads, and the Windows build on real Windows.
 - Look tuning is closed (Kieron, 23 Dec): the S24 FE build shows the tuned values from `Tune.cs` (hero from `tools/tune/tune-values.txt`, banshee ghost look).
 - Nothing in progress. Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
 
 ## Next
+- **Cache wall torches' wall shadows** (Kieron's idea, 25 Dec 2026; not decided): the light pass follows every light's ray for every pixel, every frame. A fixed torch and the walls do not move, so keep what each torch can see, in map space (a screen-space copy would be lost whenever the view moves); flicker, fades and character shadows stay live. Time the light pass under load first: the phone holds 60 fps today.
 - **Map rules still to come** (Kieron, 25 Dec 2026; how to add one: README, "Map checks"): "no exit", once the game has exits (there is no exit object yet). The enemy warning at 30 and the torch warning at 6 per screen move when a bigger load is measured or the light slots change.
 - **Wall shadows: done 25 Dec 2026** (Kieron asked for them once `two-rooms.tmj` showed light coming through a wall). Still open:
   - **Phone load test, 25 Dec 2026** (S24 FE, 8 lights, 30 enemies, before and after wall shadows): average frame 16.67 ms on both, at heights 176, 264 and 352, so the shadows cost nothing visible at 60 fps. Spare capacity was not measured, and the load-4 run omitted `LOADADD`, so it may have added no work. Each light that reaches a pixel has its ray followed through up to 16 tiles, one texture read per tile crossed.
