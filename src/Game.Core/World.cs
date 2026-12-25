@@ -28,6 +28,8 @@ public sealed class World
     public TileMap Map { get; }
     public int TickCount { get; private set; }
     public Entity Hero => _entities[0];
+    /// <summary>The hero's orders, weapon and cooldown.</summary>
+    public HeroControl HeroControl => Hero.Control ?? throw new InvalidOperationException($"entity {Hero.Id} ({Hero.Kind}) has no hero control");
     public IReadOnlyList<Entity> Entities => _entities;
     public IReadOnlyList<Fireball> Fireballs => _fireballs;
     /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
@@ -38,17 +40,33 @@ public sealed class World
         Map = setup.Map;
         _spacing = new EnemySpacing(Map);
         _rng = new Rng(setup.Seed);
-        _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = TypeTables.Entity(EntityKind.Hero).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Hero).MaxHp });
-        Hero.Equipment[(int)EquipSlot.Light] = TypeTables.TorchItem; // carried from the start, put away
-        foreach (var chest in setup.Chests)
-            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = chest, Hp = TypeTables.Entity(EntityKind.Chest).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Chest).MaxHp });
-        foreach (var b in setup.Banshees)
-            _entities.Add(new Entity
-            {
-                Id = _entities.Count, Kind = EntityKind.Banshee,
-                Pos = new Vec3(b.X, GameConfig.BansheeFloatHeight, b.Z),
-                Hp = TypeTables.Entity(EntityKind.Banshee).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Banshee).MaxHp,
-            });
+        AddHero(setup.HeroStart);
+        foreach (var chest in setup.Chests) AddChest(chest);
+        foreach (var banshee in setup.Banshees) AddEnemy(EntityKind.Banshee, banshee);
+    }
+
+    void AddHero(Vec3 start)
+    {
+        var hero = new Entity(_entities.Count, EntityKind.Hero, start, TypeTables.Entity(EntityKind.Hero).MaxHp)
+        {
+            Control = new HeroControl(),
+            Walker = new PathWalker(),
+        };
+        hero.Loadout.Put(EquipSlot.Light, TypeTables.TorchItem); // carried from the start, put away
+        _entities.Add(hero);
+    }
+
+    void AddChest(Vec3 pos) =>
+        _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, TypeTables.Entity(EntityKind.Chest).MaxHp) { Openable = new Openable() });
+
+    void AddEnemy(EntityKind kind, Vec3 pos)
+    {
+        var feet = new Vec3(pos.X, TypeTables.EnemyOf(kind).FloatHeight, pos.Z);
+        _entities.Add(new Entity(_entities.Count, kind, feet, TypeTables.Entity(kind).MaxHp)
+        {
+            Brain = new EnemyBrain(),
+            Walker = new PathWalker(),
+        });
     }
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
@@ -57,8 +75,7 @@ public sealed class World
         var e = Find(entityId);
         if (e == null) return false;
         if (itemId != TypeTables.NoItem && TypeTables.Item(itemId)?.Slot != slot) return false;
-        e.Equipment[(int)slot] = itemId;
-        if (slot == EquipSlot.Light && itemId == TypeTables.NoItem) e.TorchLit = false;
+        e.Loadout.Put(slot, itemId);
         return true;
     }
 
@@ -77,7 +94,7 @@ public sealed class World
         {
             case SelectWeapon sw:
                 // Instant: it does not replace the current order (so you can swap weapon while running).
-                Hero.Weapon = sw.Weapon;
+                HeroControl.Select(sw.Weapon);
                 return CommandResult.Ok;
             case ToggleTorch: return SubmitToggleTorch();
             case MoveTo mt: return SubmitMove(mt);
@@ -91,8 +108,8 @@ public sealed class World
     CommandResult SubmitToggleTorch()
     {
         if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
-        if (Hero.Equipment[(int)EquipSlot.Light] == TypeTables.NoItem) return CommandResult.Reject("no torch");
-        Hero.TorchLit = !Hero.TorchLit;
+        if (Hero.Loadout[EquipSlot.Light] == TypeTables.NoItem) return CommandResult.Reject("no torch");
+        Hero.Loadout.ToggleTorch();
         return CommandResult.Ok;
     }
 
@@ -104,11 +121,11 @@ public sealed class World
         var path = Pathfinder.FindPath(Map, (Hero.Pos.TileX, Hero.Pos.TileZ), (tx, tz));
         if (!path.Found) return CommandResult.Reject("no path");
         ClearOrder(Hero);
-        Hero.Order = CommandOrder.Move;
+        HeroControl.OrderMove();
         var wps = path.Waypoints.ToList();
         var end = new Vec3(mt.Target.X, 0f, mt.Target.Z);
         if (wps.Count == 0) wps.Add(end); else wps[^1] = end;
-        SetPath(Hero, wps, tx, tz);
+        WalkerOf(Hero).Follow(wps, tx, tz);
         return CommandResult.Ok;
     }
 
@@ -118,22 +135,19 @@ public sealed class World
         if (at.TargetId.HasValue)
         {
             var t = Find(at.TargetId.Value);
-            if (t is null || t.Kind != EntityKind.Banshee) return CommandResult.Reject("not an enemy");
+            if (t is null || !t.IsEnemy) return CommandResult.Reject("not an enemy");
             if (!t.IsAlive) return CommandResult.Reject("already dead");
             if (!InAttackRange(t.Pos) && !CanReach(t.Pos)) return CommandResult.Reject("no path");
             ClearOrder(Hero);
-            Hero.Order = CommandOrder.Attack;
-            Hero.OrderTargetId = at.TargetId.Value;
+            HeroControl.OrderAttack(at.TargetId.Value);
             return CommandResult.Ok;
         }
         var p = at.TargetPoint!.Value;
-        if (Hero.Weapon != WeaponKind.Fireball) return CommandResult.Reject("melee needs a target");
+        if (HeroControl.Weapon != WeaponKind.Fireball) return CommandResult.Reject("melee needs a target");
         if (!Map.InBounds(p.TileX, p.TileZ)) return CommandResult.Reject("outside the map");
         if (!InAttackRange(p) && !CanReach(p)) return CommandResult.Reject("no path");
         ClearOrder(Hero);
-        Hero.Order = CommandOrder.Attack;
-        Hero.OrderTargetId = -1;
-        Hero.OrderPoint = new Vec3(p.X, 0f, p.Z);
+        HeroControl.OrderAttackAt(new Vec3(p.X, 0f, p.Z));
         return CommandResult.Ok;
     }
 
@@ -141,12 +155,11 @@ public sealed class World
     {
         if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
         var c = Find(oc.ChestId);
-        if (c is null || c.Kind != EntityKind.Chest) return CommandResult.Reject("not a chest");
-        if (c.Opened) return CommandResult.Reject("already open");
+        if (c is null || c.Openable == null) return CommandResult.Reject("not a chest");
+        if (c.IsOpened) return CommandResult.Reject("already open");
         if (!InReach(Hero.Pos, c.Pos, GameConfig.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
         ClearOrder(Hero);
-        Hero.Order = CommandOrder.OpenChest;
-        Hero.OrderTargetId = oc.ChestId;
+        HeroControl.OrderOpen(oc.ChestId);
         return CommandResult.Ok;
     }
 
@@ -164,7 +177,11 @@ public sealed class World
     public void Tick()
     {
         TickCount++;
-        foreach (var e in _entities) if (e.Cooldown > 0) e.Cooldown--;
+        foreach (var e in _entities)
+        {
+            e.Control?.CoolDown();
+            e.Brain?.CoolDown();
+        }
         TickHero();
         TickEnemies();
         TickFireballs();
@@ -173,8 +190,9 @@ public sealed class World
     void TickHero()
     {
         var h = Hero;
+        var control = HeroControl;
         if (!h.IsAlive) { ClearOrder(h); return; }
-        switch (h.Order)
+        switch (control.Order)
         {
             case CommandOrder.Move:
                 Follow(h, GameConfig.HeroSpeed);
@@ -183,11 +201,11 @@ public sealed class World
 
             case CommandOrder.OpenChest:
             {
-                var c = Find(h.OrderTargetId);
-                if (c is null || c.Opened) { ClearOrder(h); break; }
+                var c = Find(control.OrderTargetId);
+                if (c?.Openable == null || c.IsOpened) { ClearOrder(h); break; }
                 if (InReach(h.Pos, c.Pos, GameConfig.ChestRange))
                 {
-                    c.Opened = true;
+                    c.Openable.Open();
                     Emit(EventKind.ChestOpened, c.Id, h.Id, c.Pos, 0);
                     ClearOrder(h);
                 }
@@ -203,40 +221,41 @@ public sealed class World
 
     void TickAttack(Entity h)
     {
+        var control = HeroControl;
         Vec3 aim;
-        if (h.OrderTargetId >= 0)
+        if (control.OrderTargetId >= 0)
         {
-            var t = Find(h.OrderTargetId);
+            var t = Find(control.OrderTargetId);
             if (t is null || !t.IsAlive) { ClearOrder(h); return; }
             aim = t.Pos;
         }
         else
         {
-            if (h.Weapon != WeaponKind.Fireball) { ClearOrder(h); return; }
-            aim = h.OrderPoint!.Value;
+            if (control.Weapon != WeaponKind.Fireball) { ClearOrder(h); return; }
+            aim = control.OrderPoint!.Value;
         }
 
         if (!InAttackRange(aim)) { Chase(h, aim); return; }
 
-        h.Path.Clear(); h.PathIndex = 0; h.PathGoalX = int.MinValue; // stand and act
-        Face(h, aim);
-        if (h.Cooldown > 0) return;
+        WalkerOf(h).Stop(); // stand and act
+        h.Face(aim);
+        if (control.Cooldown > 0) return;
 
-        if (h.Weapon == WeaponKind.Melee)
+        if (control.Weapon == WeaponKind.Melee)
         {
-            var t = Find(h.OrderTargetId)!;
+            var t = Find(control.OrderTargetId)!;
             Emit(EventKind.MeleeSwing, h.Id, t.Id, t.Pos, 0);
             Damage(t, GameConfig.MeleeDamageMin + _rng.NextInt(0, GameConfig.MeleeDamageSpread), h.Id);
-            h.Cooldown = GameConfig.MeleeCooldown;
+            control.StartCooldown(GameConfig.MeleeCooldown);
         }
         else
         {
-            var target = h.OrderTargetId >= 0
-                ? new Vec3(aim.X, aim.Y + GameConfig.BansheeAimHeight, aim.Z)
+            var target = control.OrderTargetId >= 0
+                ? new Vec3(aim.X, aim.Y + TypeTables.EnemyOf(Find(control.OrderTargetId)!.Kind).AimHeight, aim.Z)
                 : new Vec3(aim.X, 0f, aim.Z);
             Launch(h, target);
-            h.Cooldown = GameConfig.FireballCooldown;
-            if (h.OrderTargetId < 0) ClearOrder(h); // a shot at the floor is one shot
+            control.StartCooldown(GameConfig.FireballCooldown);
+            if (control.OrderTargetId < 0) ClearOrder(h); // a shot at the floor is one shot
         }
     }
 
@@ -265,7 +284,7 @@ public sealed class World
             }
             Emit(EventKind.FireballLanded, 0, -1, f.Result.Impact, 0);
             foreach (var e in _entities.ToArray())
-                if (e.Kind == EntityKind.Banshee && e.IsAlive && e.Pos.GroundDistanceTo(f.Result.Impact) <= GameConfig.FireballSplash)
+                if (e.IsEnemy && e.IsAlive && e.Pos.GroundDistanceTo(f.Result.Impact) <= GameConfig.FireballSplash)
                     Damage(e, GameConfig.FireballDamageMin + _rng.NextInt(0, GameConfig.FireballDamageSpread), 0);
         }
     }
@@ -277,7 +296,7 @@ public sealed class World
         var ahead = new List<Neighbour>(ranked.Count);
         foreach (var b in ranked)
         {
-            TickBanshee(b, ahead);
+            TickEnemy(b, ahead);
             ahead.Add(NeighbourOf(b));
         }
         PushApart(ranked);
@@ -287,7 +306,7 @@ public sealed class World
     {
         var ranked = new List<(EnemyRank Rank, Entity Enemy)>();
         foreach (var e in _entities)
-            if (e.Kind == EntityKind.Banshee && e.IsAlive) ranked.Add((new EnemyRank(e.State, PathLeft(e), e.Id), e));
+            if (e.IsEnemy && e.IsAlive) ranked.Add((new EnemyRank(BrainOf(e).State, PathLeft(e), e.Id), e));
         ranked.Sort((a, b) => a.Rank.CompareTo(b.Rank));
         return ranked.ConvertAll(r => r.Enemy);
     }
@@ -295,53 +314,47 @@ public sealed class World
     /// <summary>How far an approaching enemy still has to walk; one with no path yet is last. Attacking and idle ones are not walking.</summary>
     static float PathLeft(Entity e)
     {
-        if (e.State != EnemyState.Approach) return 0f;
+        if (BrainOf(e).State != EnemyState.Approach) return 0f;
         if (!e.IsMoving) return float.MaxValue;
-        var at = e.Pos;
-        float length = 0f;
-        for (int i = e.PathIndex; i < e.Path.Count; i++)
-        {
-            length += at.GroundDistanceTo(e.Path[i]);
-            at = e.Path[i];
-        }
-        return length;
+        return WalkerOf(e).LengthLeft(e.Pos);
     }
 
     void PushApart(List<Entity> ranked)
     {
-        const float step = GameConfig.BansheeSpeed * GameConfig.TickSeconds;
         var placed = new List<Neighbour>(ranked.Count);
         foreach (var b in ranked)
         {
-            MoveEnemy(b, _spacing.Push(b.Id, b.Pos, TypeTables.Entity(b.Kind).Spacing, step, placed));
+            var type = TypeTables.EnemyOf(b.Kind);
+            MoveEnemy(b, _spacing.Push(b.Id, b.Pos, type.Spacing, type.Speed * GameConfig.TickSeconds, placed));
             placed.Add(NeighbourOf(b));
         }
     }
 
-    static Neighbour NeighbourOf(Entity e) => new(e.Pos, TypeTables.Entity(e.Kind).Spacing);
+    static Neighbour NeighbourOf(Entity e) => new(e.Pos, TypeTables.EnemyOf(e.Kind).Spacing);
 
     /// <summary>Moves an enemy off its path (a slide or push); a new tile makes it plan again next tick, so no step crosses a wall.</summary>
     static void MoveEnemy(Entity e, Vec3 to)
     {
         bool newTile = to.TileX != e.Pos.TileX || to.TileZ != e.Pos.TileZ;
-        e.Pos = to;
-        if (newTile) e.RepathIn = 0;
+        e.PlaceAt(to);
+        if (newTile) WalkerOf(e).ReplanNow();
     }
 
     /// <summary>One approach step along the path, kept clear of the enemies ahead.</summary>
-    void Approach(Entity b, Vec3 target, IReadOnlyList<Neighbour> ahead)
+    void Approach(Entity b, EnemyType type, Vec3 target, IReadOnlyList<Neighbour> ahead)
     {
         if (!Plan(b, target)) return;
+        var walker = WalkerOf(b);
         var from = b.Pos;
-        int pathIndex = b.PathIndex;
-        var waypoint = b.IsMoving ? b.Path[b.PathIndex] : target;
+        int pathIndex = walker.Index;
+        var waypoint = walker.IsMoving ? walker.Next : target;
         var aim = BodyLineClear(from, target) ? target : waypoint;
-        Follow(b, GameConfig.BansheeSpeed);
+        Follow(b, type.Speed);
         var to = b.Pos;
-        var kept = _spacing.Step(b.Id, from, to, aim, TypeTables.Entity(b.Kind).Spacing, GameConfig.BansheeSpeed * GameConfig.TickSeconds, ahead);
+        var kept = _spacing.Step(b.Id, from, to, aim, type.Spacing, type.Speed * GameConfig.TickSeconds, ahead);
         if (kept == to) return;
-        b.Pos = from;
-        b.PathIndex = pathIndex;
+        b.PlaceAt(from);
+        walker.RewindTo(pathIndex);
         MoveEnemy(b, kept);
     }
 
@@ -355,30 +368,41 @@ public sealed class World
         return Map.LineClear(a.X + sideX, a.Z + sideZ, b.X + sideX, b.Z + sideZ) && Map.LineClear(a.X - sideX, a.Z - sideZ, b.X - sideX, b.Z - sideZ);
     }
 
-    void TickBanshee(Entity b, IReadOnlyList<Neighbour> ahead)
+    void TickEnemy(Entity e, IReadOnlyList<Neighbour> ahead)
+    {
+        var type = TypeTables.EnemyOf(e.Kind);
+        switch (type.Behaviour)
+        {
+            case EnemyBehaviour.Melee: TickMeleeEnemy(e, type, ahead); break;
+            default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
+        }
+    }
+
+    void TickMeleeEnemy(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
     {
         var hero = Hero;
-        float d = b.Pos.GroundDistanceTo(hero.Pos);
-        if (!hero.IsAlive) { b.State = EnemyState.Idle; return; }
+        var brain = BrainOf(e);
+        float d = e.Pos.GroundDistanceTo(hero.Pos);
+        if (!hero.IsAlive) { brain.Become(EnemyState.Idle); return; }
 
-        switch (b.State)
+        switch (brain.State)
         {
             case EnemyState.Idle:
-                if (d <= GameConfig.BansheeAggroRange) b.State = EnemyState.Approach;
+                if (d <= type.AggroRange) brain.Become(EnemyState.Approach);
                 break;
             case EnemyState.Approach:
-                if (InReach(b.Pos, hero.Pos, GameConfig.BansheeAttackRange)) { b.State = EnemyState.Attack; break; }
-                Approach(b, hero.Pos, ahead);
+                if (InReach(e.Pos, hero.Pos, type.AttackRange)) { brain.Become(EnemyState.Attack); break; }
+                Approach(e, type, hero.Pos, ahead);
                 break;
             case EnemyState.Attack:
-                if (!InReach(b.Pos, hero.Pos, GameConfig.BansheeAttackRange * 1.25f)) { b.State = EnemyState.Approach; break; }
-                Face(b, hero.Pos);
-                if (b.Cooldown == 0)
+                if (!InReach(e.Pos, hero.Pos, type.LeashRange)) { brain.Become(EnemyState.Approach); break; }
+                e.Face(hero.Pos);
+                if (brain.Cooldown == 0)
                 {
-                    int dmg = GameConfig.BansheeDamageMin + _rng.NextInt(0, GameConfig.BansheeDamageSpread);
-                    Emit(EventKind.BansheeAttack, b.Id, hero.Id, hero.Pos, dmg);
-                    Damage(hero, dmg, b.Id);
-                    b.Cooldown = GameConfig.BansheeAttackCooldown;
+                    int dmg = type.DamageMin + _rng.NextInt(0, type.DamageSpread);
+                    Emit(type.AttackEvent, e.Id, hero.Id, hero.Pos, dmg);
+                    Damage(hero, dmg, e.Id);
+                    brain.StartCooldown(type.AttackCooldown);
                 }
                 break;
         }
@@ -389,19 +413,19 @@ public sealed class World
     void Damage(Entity e, int amount, int sourceId)
     {
         if (!e.IsAlive) return;
-        if (Immortal) { e.LastHitTick = TickCount; Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
-        e.Hp = Math.Max(0, e.Hp - amount);
-        e.LastHitTick = TickCount;
+        if (Immortal) { e.MarkHit(TickCount); Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
+        e.LoseHp(amount);
+        e.MarkHit(TickCount);
         Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount);
         if (e.Hp > 0) return;
-        if (e.Kind == EntityKind.Banshee) e.State = EnemyState.Dead;
-        e.Path.Clear(); e.PathIndex = 0;
+        e.Brain?.Become(EnemyState.Dead);
+        e.Walker?.Stop();
         Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
     }
 
     // ---- movement ----
 
-    bool InAttackRange(Vec3 p) => Hero.Weapon == WeaponKind.Melee
+    bool InAttackRange(Vec3 p) => HeroControl.Weapon == WeaponKind.Melee
         ? InReach(Hero.Pos, p, GameConfig.MeleeRange)
         : Hero.Pos.GroundDistanceTo(p) <= GameConfig.FireballRange;
 
@@ -422,56 +446,52 @@ public sealed class World
     bool Plan(Entity e, Vec3 target)
     {
         int gx = target.TileX, gz = target.TileZ;
-        bool stale = e.PathGoalX != gx || e.PathGoalZ != gz;
-        if (e.RepathIn > 0) e.RepathIn--;
-        if (stale || (!e.IsMoving && e.RepathIn == 0) || e.RepathIn == 0 && e.Kind == EntityKind.Banshee)
+        var walker = WalkerOf(e);
+        if (!walker.IsPlanDue(gx, gz, whileMoving: e.IsEnemy)) return true;
+        var p = Pathfinder.FindPath(Map, (e.Pos.TileX, e.Pos.TileZ), (gx, gz));
+        walker.WaitToReplan(GameConfig.RepathInterval);
+        if (!p.Found)
         {
-            var p = Pathfinder.FindPath(Map, (e.Pos.TileX, e.Pos.TileZ), (gx, gz));
-            e.RepathIn = GameConfig.RepathInterval;
-            if (!p.Found) { e.Path.Clear(); e.PathIndex = 0; e.PathGoalX = gx; e.PathGoalZ = gz; if (e.Kind == EntityKind.Hero) ClearOrder(e); return false; }
-            SetPath(e, p.Waypoints.ToList(), gx, gz);
+            walker.FailToReach(gx, gz);
+            if (e.Control != null) ClearOrder(e);
+            return false;
         }
+        walker.Follow(p.Waypoints.ToList(), gx, gz);
         return true;
-    }
-
-    static void SetPath(Entity e, List<Vec3> waypoints, int goalX, int goalZ)
-    {
-        e.Path = waypoints; e.PathIndex = 0; e.PathGoalX = goalX; e.PathGoalZ = goalZ;
     }
 
     static void ClearOrder(Entity e)
     {
-        e.Order = CommandOrder.None; e.OrderTargetId = -1; e.OrderPoint = null;
-        e.Path = new List<Vec3>(); e.PathIndex = 0; e.PathGoalX = int.MinValue; e.PathGoalZ = int.MinValue;
+        e.Control?.ClearOrder();
+        e.Walker?.Stop();
     }
 
     void Follow(Entity e, float speed)
     {
+        var walker = WalkerOf(e);
         float step = speed * GameConfig.TickSeconds;
-        while (e.PathIndex < e.Path.Count && step > 0f)
+        while (walker.IsMoving && step > 0f)
         {
-            var wp = e.Path[e.PathIndex];
+            var wp = walker.Next;
             var target = new Vec3(wp.X, e.Pos.Y, wp.Z);
             float d = e.Pos.GroundDistanceTo(target);
-            Face(e, target);
+            e.Face(target);
             if (d <= step)
             {
-                e.Pos = target; step -= d; e.PathIndex++;
+                e.PlaceAt(target); step -= d; walker.Advance();
             }
             else
             {
                 float k = step / d;
-                e.Pos = new Vec3(e.Pos.X + (target.X - e.Pos.X) * k, e.Pos.Y, e.Pos.Z + (target.Z - e.Pos.Z) * k);
+                e.PlaceAt(new Vec3(e.Pos.X + (target.X - e.Pos.X) * k, e.Pos.Y, e.Pos.Z + (target.Z - e.Pos.Z) * k));
                 step = 0f;
             }
         }
     }
 
-    static void Face(Entity e, Vec3 at)
-    {
-        float dx = at.X - e.Pos.X, dz = at.Z - e.Pos.Z;
-        if (dx * dx + dz * dz > 1e-8f) e.Facing = MathF.Atan2(dx, dz);
-    }
+    static EnemyBrain BrainOf(Entity e) => e.Brain ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) is not an enemy");
+
+    static PathWalker WalkerOf(Entity e) => e.Walker ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) does not walk");
 
     Entity? Find(int id) => id >= 0 && id < _entities.Count ? _entities[id] : null;
 
@@ -488,14 +508,19 @@ public sealed class World
         void MixF(float f) => Mix((ulong)BitConverter.SingleToInt32Bits(f) & 0xFFFFFFFFUL);
 
         Mix((ulong)TickCount); Mix(_rng.State);
+        // Every entity mixes the same fields in the same order; a part it lacks mixes that part's empty value.
         foreach (var e in _entities)
         {
+            var control = e.Control;
             Mix((ulong)e.Id); Mix((ulong)e.Kind); Mix((ulong)e.Hp); Mix((ulong)e.Cooldown);
             MixF(e.Pos.X); MixF(e.Pos.Y); MixF(e.Pos.Z); MixF(e.Facing);
-            Mix((ulong)e.State); Mix((ulong)e.Order); Mix((ulong)(e.OrderTargetId + 1)); Mix((ulong)e.Weapon);
-            Mix(e.TorchLit ? 1UL : 0UL);
-            foreach (var item in e.Equipment) Mix((ulong)item);
-            Mix(e.Opened ? 1UL : 0UL); Mix((ulong)e.PathIndex); Mix((ulong)e.Path.Count);
+            Mix((ulong)(e.Brain?.State ?? EnemyState.Idle));
+            Mix((ulong)(control?.Order ?? CommandOrder.None));
+            Mix((ulong)((control?.OrderTargetId ?? HeroControl.NoTarget) + 1));
+            Mix((ulong)(control?.Weapon ?? default));
+            Mix(e.Loadout.TorchLit ? 1UL : 0UL);
+            foreach (var item in e.Loadout.Items) Mix((ulong)item);
+            Mix(e.IsOpened ? 1UL : 0UL); Mix((ulong)(e.Walker?.Index ?? 0)); Mix((ulong)(e.Walker?.Count ?? 0));
         }
         foreach (var f in _fireballs) { Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
         return h;

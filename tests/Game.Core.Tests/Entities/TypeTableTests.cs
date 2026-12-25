@@ -63,7 +63,7 @@ public class TypeTableTests
     {
         var w = NewWorld();
         Assert.True(w.Equip(w.Hero.Id, Sword.Slot, Sword.Id));
-        Assert.Equal(Sword.Id, w.Hero.Equipment[(int)Sword.Slot]);
+        Assert.Equal(Sword.Id, w.Hero.Loadout[Sword.Slot]);
     }
 
     [Fact]
@@ -72,8 +72,8 @@ public class TypeTableTests
         var w = NewWorld();
         var banshee = w.Entities.First(e => e.Kind == EntityKind.Banshee);
         Assert.True(w.Equip(banshee.Id, Sword.Slot, Sword.Id));
-        Assert.Equal(Sword.Id, banshee.Equipment[(int)Sword.Slot]);
-        Assert.Equal(TypeTables.NoItem, w.Hero.Equipment[(int)Sword.Slot]);
+        Assert.Equal(Sword.Id, banshee.Loadout[Sword.Slot]);
+        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[Sword.Slot]);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public class TypeTableTests
         var w = NewWorld();
         w.Equip(w.Hero.Id, Sword.Slot, Sword.Id);
         Assert.True(w.Equip(w.Hero.Id, Sword.Slot, TypeTables.NoItem));
-        Assert.Equal(TypeTables.NoItem, w.Hero.Equipment[(int)Sword.Slot]);
+        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[Sword.Slot]);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class TypeTableTests
         var w = NewWorld();
         var wrongSlot = Enum.GetValues<EquipSlot>().First(s => s != Sword.Slot);
         Assert.False(w.Equip(w.Hero.Id, wrongSlot, Sword.Id));
-        Assert.Equal(TypeTables.NoItem, w.Hero.Equipment[(int)wrongSlot]);
+        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[wrongSlot]);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class TypeTableTests
         var w = NewWorld();
         int unknownItem = TypeTables.AllItems.Max(i => i.Id) + 1;
         Assert.False(w.Equip(w.Hero.Id, Sword.Slot, unknownItem));
-        Assert.Equal(TypeTables.NoItem, w.Hero.Equipment[(int)Sword.Slot]);
+        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[Sword.Slot]);
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class TypeTableTests
     {
         var plain = NewWorld(); var armed = NewWorld();
         Assert.Equal(plain.StateHash(), armed.StateHash());
-        armed.Hero.Equipment[(int)Sword.Slot] = Sword.Id;
+        armed.Hero.Loadout.Put(Sword.Slot, Sword.Id);
         Assert.NotEqual(plain.StateHash(), armed.StateHash());
     }
 
@@ -127,8 +127,8 @@ public class TypeTableTests
     {
         var other = TypeTables.AllItems.First(i => i.Id != Sword.Id);
         var a = NewWorld(); var b = NewWorld();
-        a.Hero.Equipment[(int)Sword.Slot] = Sword.Id;
-        b.Hero.Equipment[(int)Sword.Slot] = other.Id;
+        a.Hero.Loadout.Put(Sword.Slot, Sword.Id);
+        b.Hero.Loadout.Put(Sword.Slot, other.Id);
         Assert.NotEqual(a.StateHash(), b.StateHash());
     }
 }

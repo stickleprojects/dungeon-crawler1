@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Game.Core.Entities;
@@ -6,9 +7,26 @@ namespace Game.Core.Entities;
 public enum EquipSlot { Weapon, Body, Head, Light }
 
 /// <summary>
-/// A kind of entity: ids, stats and a <see cref="Look"/> id only. <see cref="Spacing"/> is how far apart enemies of the kind keep (units; 0 for the others). Core never draws; the client maps a look id to its sprite layers.
+/// A kind of entity: ids, stats and a <see cref="Look"/> id. <see cref="Enemy"/> is the row of numbers for an enemy and null for
+/// anything else. Core never draws; the client maps a look id to its sprite layers.
 /// </summary>
-public sealed record EntityType(EntityKind Kind, string Name, string Look, int MaxHp, float Spacing);
+public sealed record EntityType(EntityKind Kind, string Name, string Look, int MaxHp, EnemyType? Enemy = null);
+
+/// <summary>How an enemy acts. A new way of fighting is a new value here and a case in <see cref="World"/>.</summary>
+public enum EnemyBehaviour
+{
+    /// <summary>Waits until the hero is near, walks to him and strikes at close range.</summary>
+    Melee,
+}
+
+/// <summary>
+/// The numbers of one enemy type. Distances are in units, times in ticks, speed in units a second. <see cref="Spacing"/> is how far
+/// apart enemies of the type keep; <see cref="LeashRange"/> is how far the hero can get before it stops striking and follows;
+/// <see cref="AimHeight"/> is how far above its position fireballs aim.
+/// </summary>
+public sealed record EnemyType(
+    EnemyBehaviour Behaviour, float Speed, float FloatHeight, float AimHeight, float AggroRange, float AttackRange, float LeashRange,
+    int DamageMin, int DamageSpread, int AttackCooldown, float Spacing, EventKind AttackEvent);
 
 /// <summary>A kind of item. <see cref="Look"/> is the client's layer id; the stats are Core's.</summary>
 public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, int Damage);
@@ -20,11 +38,20 @@ public static class TypeTables
     /// <summary>The torch the hero carries.</summary>
     public const int TorchItem = 3;
 
+    /// <summary>A melee enemy keeps striking until the hero is this many times its attack range away, so that it does not flicker between the two.</summary>
+    const float LeashFactor = 1.25f;
+
+    static readonly EnemyType Banshee = new(
+        EnemyBehaviour.Melee, GameConfig.BansheeSpeed, GameConfig.BansheeFloatHeight, GameConfig.BansheeAimHeight,
+        GameConfig.BansheeAggroRange, GameConfig.BansheeAttackRange, GameConfig.BansheeAttackRange * LeashFactor,
+        GameConfig.BansheeDamageMin, GameConfig.BansheeDamageSpread, GameConfig.BansheeAttackCooldown, GameConfig.BansheeSpacing,
+        EventKind.BansheeAttack);
+
     static readonly EntityType[] Entities =
     {
-        new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp, 0f),
-        new(EntityKind.Banshee, "banshee", "banshee", GameConfig.BansheeHp, GameConfig.BansheeSpacing),
-        new(EntityKind.Chest, "chest", "chest", 1, 0f),
+        new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp),
+        new(EntityKind.Banshee, "banshee", "banshee", GameConfig.BansheeHp, Banshee),
+        new(EntityKind.Chest, "chest", "chest", 1),
     };
 
     static readonly ItemType[] Items =
@@ -35,6 +62,10 @@ public static class TypeTables
     };
 
     public static EntityType Entity(EntityKind kind) => Entities[(int)kind];
+
+    /// <summary>The enemy numbers of this kind; throws, naming the kind, if it is not an enemy.</summary>
+    public static EnemyType EnemyOf(EntityKind kind) =>
+        Entity(kind).Enemy ?? throw new ArgumentOutOfRangeException(nameof(kind), kind, "not an enemy type");
 
     /// <summary>The item with this id, or null for <see cref="NoItem"/> or an unknown id.</summary>
     public static ItemType? Item(int id)

@@ -65,7 +65,7 @@ public class CommandTests
         Assert.True(w.Hero.Pos.X < afterEast, "the hero turned round and heads west");
         Run(w, 300);
         Assert.Equal(2.5f, w.Hero.Pos.X, 2);
-        Assert.Equal(CommandOrder.None, w.Hero.Order);
+        Assert.Equal(CommandOrder.None, w.HeroControl.Order);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public class CommandTests
         var w = TestWorlds.World(map, new Vec3(0.5f, 0f, 0.5f));
         Assert.True(w.Submit(new MoveTo(new Vec3(5.5f, 0f, 0.5f))).Accepted);
         Assert.False(w.Submit(new MoveTo(new Vec3(2.5f, 0f, 2.5f))).Accepted); // sealed pocket
-        Assert.Equal(CommandOrder.Move, w.Hero.Order);
+        Assert.Equal(CommandOrder.Move, w.HeroControl.Order);
     }
 
     [Fact]
@@ -98,8 +98,8 @@ public class CommandTests
         w.Submit(new MoveTo(new Vec3(20.5f, 0f, 2.5f)));
         Run(w, 5);
         Assert.True(w.Submit(new SelectWeapon(WeaponKind.Fireball)).Accepted);
-        Assert.Equal(WeaponKind.Fireball, w.Hero.Weapon);
-        Assert.Equal(CommandOrder.Move, w.Hero.Order);
+        Assert.Equal(WeaponKind.Fireball, w.HeroControl.Weapon);
+        Assert.Equal(CommandOrder.Move, w.HeroControl.Order);
     }
 
     [Fact]
@@ -109,9 +109,9 @@ public class CommandTests
         var chest = w.Entities.First(e => e.Kind == EntityKind.Chest);
         Assert.True(w.Submit(new OpenChest(chest.Id)).Accepted);
         w.Tick();
-        Assert.False(chest.Opened);
-        Run(w, 300, x => chest.Opened);
-        Assert.True(chest.Opened);
+        Assert.False(chest.IsOpened);
+        Run(w, 300, x => chest.IsOpened);
+        Assert.True(chest.IsOpened);
         Assert.Equal(1, w.DrainEvents().Count(e => e.Kind == EventKind.ChestOpened));
 
         Assert.False(w.Submit(new OpenChest(chest.Id)).Accepted, "a chest opens once");
@@ -126,8 +126,8 @@ public class CommandTests
         var b = w.Entities.First(e => e.Kind == EntityKind.Banshee);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         Assert.True(w.Submit(new Attack(b.Id)).Accepted);
-        Run(w, 600, x => b.State == EnemyState.Dead);
-        Assert.Equal(EnemyState.Dead, b.State);
+        Run(w, 600, x => b.Brain!.State == EnemyState.Dead);
+        Assert.Equal(EnemyState.Dead, b.Brain!.State);
         Assert.Contains(w.DrainEvents(), e => e.Kind == EventKind.EntityDied && e.EntityId == b.Id);
     }
 
@@ -172,8 +172,8 @@ public class CommandTests
         Assert.Equal(0.5f, b.Pos.Y, 3); // she floats
 
         w.Submit(new Attack(b.Id));
-        Run(w, 600, x => b.State == EnemyState.Dead);
-        Assert.Equal(EnemyState.Dead, b.State);
+        Run(w, 600, x => b.Brain!.State == EnemyState.Dead);
+        Assert.Equal(EnemyState.Dead, b.Brain!.State);
         Assert.True(w.Hero.Hp > 0);
     }
 }

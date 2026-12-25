@@ -54,7 +54,7 @@ public class DriverTests
         var w = TestWorlds.World(Room(), Start, chests: [new Vec3(8.5f, 0f, 2.5f)]);
         var d = new Driver(w, 300);
         Assert.Equal(DriverOutcome.Done, d.OpenChest());
-        Assert.True(w.Entities.First(e => e.Kind == EntityKind.Chest).Opened);
+        Assert.True(w.Entities.First(e => e.Kind == EntityKind.Chest).IsOpened);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class DriverTests
         var w = TestWorlds.World(Room(), Start);
         var d = new Driver(w, 100);
         Assert.Equal(DriverOutcome.Done, d.Select(WeaponKind.Fireball));
-        Assert.Equal(WeaponKind.Fireball, w.Hero.Weapon);
+        Assert.Equal(WeaponKind.Fireball, w.HeroControl.Weapon);
         Assert.Equal(0, d.TicksUsed);
     }
 

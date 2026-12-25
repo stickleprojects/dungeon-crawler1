@@ -26,7 +26,7 @@ public static class CarriedTorch
     public static bool TryPlace(Entity hero, Vec3 heroPos, TileMap map, out (float X, float Z) at)
     {
         at = (heroPos.X, heroPos.Z);
-        if (!hero.TorchLit) return false;
+        if (!hero.Loadout.TorchLit) return false;
         var side = new Vec3(heroPos.X + SideOffsetUnits, 0f, heroPos.Z - SideOffsetUnits);
         if (map.IsFloor(side.TileX, side.TileZ) && map.LineClear(heroPos.X, heroPos.Z, side.X, side.Z)) at = (side.X, side.Z);
         return true;

@@ -1,50 +1,70 @@
-using System.Collections.Generic;
-using Game.Core.Combat;
+using Game.Core.Movement;
 
 namespace Game.Core.Entities;
 
 public enum EntityKind { Hero, Banshee, Chest }
-public enum EnemyState { Idle, Approach, Attack, Dead }
-public enum CommandOrder { None, Move, Attack, OpenChest }
 
-/// <summary>One thing in the world. A single class keeps the state easy to hash and to read from the client.</summary>
+/// <summary>
+/// One thing in the world. It holds what everything has (identity, position, facing, health, what it wears); what only some things do
+/// is in an optional part that is present or null for the thing's whole life: <see cref="Control"/>, <see cref="Brain"/>,
+/// <see cref="Openable"/> and the walking state.
+/// </summary>
 public sealed class Entity
 {
-    public int Id { get; init; }
-    public EntityKind Kind { get; init; }
-    public Vec3 Pos { get; internal set; }
-    public int Hp { get; internal set; }
-    public int MaxHp { get; init; }
+    /// <summary>Below this squared ground distance there is no direction to face (units squared; float noise).</summary>
+    const float NoDirectionDistanceSquared = 1e-8f;
+
+    public Entity(int id, EntityKind kind, Vec3 pos, int maxHp)
+    {
+        Id = id;
+        Kind = kind;
+        Pos = pos;
+        Hp = MaxHp = maxHp;
+    }
+
+    public int Id { get; }
+    public EntityKind Kind { get; }
+    public Vec3 Pos { get; private set; }
     /// <summary>The direction it faces on the ground, in radians: atan2(dx, dz).</summary>
-    public float Facing { get; internal set; }
-    public int Cooldown { get; internal set; }
+    public float Facing { get; private set; }
+
+    public int Hp { get; private set; }
+    public int MaxHp { get; }
     /// <summary>The tick it was last hurt (for the lean-back animation); -1 if never.</summary>
-    public int LastHitTick { get; internal set; } = -1;
+    public int LastHitTick { get; private set; } = -1;
 
-    // Hero
-    public WeaponKind Weapon { get; internal set; }
-    public CommandOrder Order { get; internal set; }
-    public int OrderTargetId { get; internal set; } = -1;
-    public Vec3? OrderPoint { get; internal set; }
+    /// <summary>What is in its equipment slots, and whether its torch is lit.</summary>
+    public Loadout Loadout { get; } = new();
 
-    /// <summary>Item id per <see cref="EquipSlot"/> (<see cref="TypeTables.NoItem"/> = empty). Part of the state hash.</summary>
-    public int[] Equipment { get; } = new int[System.Enum.GetValues<EquipSlot>().Length];
+    /// <summary>Orders, weapon and cooldown; only the hero has it.</summary>
+    public HeroControl? Control { get; init; }
+    /// <summary>State and cooldown of an enemy; null for anything that is not one.</summary>
+    public EnemyBrain? Brain { get; init; }
+    /// <summary>Whether it has been opened; null for anything that cannot be.</summary>
+    public Openable? Openable { get; init; }
+    /// <summary>The path it walks; null for anything that does not move. Core's own: the client reads <see cref="IsMoving"/>.</summary>
+    internal PathWalker? Walker { get; init; }
 
-    /// <summary>The carried torch is lit (only ever with an item in the <see cref="EquipSlot.Light"/> slot). Part of the state hash.</summary>
-    public bool TorchLit { get; internal set; }
+    public bool IsEnemy => Brain != null;
+    public bool IsOpened => Openable != null && Openable.Opened;
+    public bool IsMoving => Walker != null && Walker.IsMoving;
 
-    // Banshee
-    public EnemyState State { get; internal set; }
+    /// <summary>An enemy lives until its brain is dead, something openable cannot die, and anything else lives while it has hit points.</summary>
+    public bool IsAlive => Brain != null ? Brain.State != EnemyState.Dead : Openable != null || Hp > 0;
 
-    // Chest
-    public bool Opened { get; internal set; }
+    /// <summary>Ticks until it can act again; 0 for anything that never acts.</summary>
+    public int Cooldown => Control?.Cooldown ?? Brain?.Cooldown ?? 0;
 
-    // Movement along a path
-    internal List<Vec3> Path = new();
-    internal int PathIndex;
-    internal int PathGoalX = int.MinValue, PathGoalZ = int.MinValue;
-    internal int RepathIn;
+    internal void PlaceAt(Vec3 pos) => Pos = pos;
 
-    public bool IsAlive => Kind == EntityKind.Chest || (Kind == EntityKind.Hero ? Hp > 0 : State != EnemyState.Dead);
-    public bool IsMoving => PathIndex < Path.Count;
+    /// <summary>Turns towards a point on the ground; a point where it stands leaves the facing as it was.</summary>
+    internal void Face(Vec3 at)
+    {
+        float dx = at.X - Pos.X, dz = at.Z - Pos.Z;
+        if (dx * dx + dz * dz > NoDirectionDistanceSquared) Facing = System.MathF.Atan2(dx, dz);
+    }
+
+    internal void MarkHit(int tick) => LastHitTick = tick;
+
+    internal void LoseHp(int amount) => Hp = System.Math.Max(0, Hp - amount);
 }

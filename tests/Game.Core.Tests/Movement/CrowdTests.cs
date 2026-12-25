@@ -83,7 +83,7 @@ public class CrowdTests
     {
         var w = Crowd(_openMap, _middle, Enumerable.Range(0, 4).Select(i => new Vec3(10.5f + i, 0f, 8.5f)));
         Run(w, SettleTicks);
-        var sides = Enemies(w).Where(e => e.State == EnemyState.Attack).Select(e => e.Pos.Z - _middle.Z).ToList();
+        var sides = Enemies(w).Where(e => e.Brain!.State == EnemyState.Attack).Select(e => e.Pos.Z - _middle.Z).ToList();
         Assert.True(sides.Count >= 3, $"{sides.Count} attack");
         Assert.Contains(sides, z => z > GameConfig.BansheeSpacing / 2);
         Assert.Contains(sides, z => z < -GameConfig.BansheeSpacing / 2);
@@ -118,7 +118,7 @@ public class CrowdTests
         var map = TestWorlds.Map("##########", "..........", "##########");
         var w = Crowd(map, new Vec3(1.5f, 0f, 1.5f), new[] { 3.5f, 4.5f, 5.5f, 6.5f }.Select(x => new Vec3(x, 0f, 1.5f)));
         Run(w, SettleTicks, () => Assert.True(Closest(w) >= Least, $"tick {w.TickCount}: closest pair {Closest(w)}"));
-        Assert.Single(Enemies(w), e => e.State == EnemyState.Attack);
+        Assert.Single(Enemies(w), e => e.Brain!.State == EnemyState.Attack);
     }
 
     static readonly TileMap _pillars = TestWorlds.Map(
@@ -193,7 +193,7 @@ public class CrowdTests
         w.Submit(new Attack(front.Id));
         Run(w, GameConfig.TickRate * 3);
         Assert.False(front.IsAlive);
-        Assert.Equal(EnemyState.Attack, back.State);
+        Assert.Equal(EnemyState.Attack, back.Brain!.State);
     }
 
     // Breaks if spacing keeps one fireball from hurting a bunch.
@@ -202,7 +202,7 @@ public class CrowdTests
     {
         var w = Crowd(_openMap, _middle, Ring(10));
         Run(w, SettleTicks);
-        var target = Enemies(w).First(e => e.State == EnemyState.Attack);
+        var target = Enemies(w).First(e => e.Brain!.State == EnemyState.Attack);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         w.Submit(new Attack(target.Id));
         var hurt = new HashSet<int>();
