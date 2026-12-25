@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace Game.Core;
 
-/// <summary>Everything needed to build a world. Entity ids: hero 0, chest 1 (if any), then the banshees.</summary>
-public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<Vec3> Banshees, Vec3? Chest);
+/// <summary>Everything needed to build a world. Entity ids: hero 0, then the chests in order (from 1), then the banshees.</summary>
+public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<Vec3> Banshees, IEnumerable<Vec3> Chests);
 
 /// <summary>
 /// The whole simulation. Fixed timestep (one <see cref="Tick"/> is 1/30 s), seeded randomness, no clock.
@@ -32,8 +32,8 @@ public sealed class World
         Map = setup.Map;
         _rng = new Rng(setup.Seed);
         _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = TypeTables.Entity(EntityKind.Hero).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Hero).MaxHp });
-        if (setup.Chest.HasValue)
-            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = setup.Chest.Value, Hp = TypeTables.Entity(EntityKind.Chest).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Chest).MaxHp });
+        foreach (var chest in setup.Chests)
+            _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = chest, Hp = TypeTables.Entity(EntityKind.Chest).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Chest).MaxHp });
         foreach (var b in setup.Banshees)
             _entities.Add(new Entity
             {

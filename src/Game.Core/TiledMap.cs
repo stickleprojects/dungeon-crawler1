@@ -55,20 +55,21 @@ public sealed record MapObject(string Type, Vec3 Pos, Facing Facing);
 /// <summary>A loaded Tiled map: the wall grid and the objects placed in it.</summary>
 public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
 {
-    /// <summary>Builds a world setup from the placed objects: first hero start, the first chest, every banshee. Torches are looks only.</summary>
+    /// <summary>Builds a world setup from the placed objects: first hero start, every chest and every banshee (in file order). Torches are looks only.</summary>
     public WorldSetup ToSetup(ulong seed)
     {
-        Vec3? hero = null, chest = null;
+        Vec3? hero = null;
+        var chests = new List<Vec3>();
         var banshees = new List<Vec3>();
         foreach (var o in Objects)
             switch (o.Type)
             {
                 case MapObjectTypes.HeroStart: hero ??= o.Pos; break;
-                case MapObjectTypes.Chest: chest ??= o.Pos; break;
+                case MapObjectTypes.Chest: chests.Add(o.Pos); break;
                 case MapObjectTypes.Banshee: banshees.Add(o.Pos); break;
             }
         if (hero is null) throw new MapFormatException("objects", $"map has no {MapObjectTypes.HeroStart} object");
-        return new WorldSetup(Map, seed, hero.Value, banshees, chest);
+        return new WorldSetup(Map, seed, hero.Value, banshees, chests);
     }
 
     /// <summary>Number of wall tiles (height above 0).</summary>

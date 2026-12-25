@@ -49,7 +49,7 @@ public class DriverTests
     [Fact]
     public void OpenChest_walks_up_and_opens_it()
     {
-        var w = TestWorlds.World(Room(), Start, chest: new Vec3(8.5f, 0f, 2.5f));
+        var w = TestWorlds.World(Room(), Start, chests: [new Vec3(8.5f, 0f, 2.5f)]);
         var d = new Driver(w, 300);
         Assert.Equal(DriverOutcome.Done, d.OpenChest());
         Assert.True(w.Entities.First(e => e.Kind == EntityKind.Chest).Opened);
@@ -91,7 +91,7 @@ public class DriverTests
     {
         ulong Go()
         {
-            var w = TestWorlds.World(Room(), Start, seed: 7, banshees: new[] { new Vec3(12.5f, 0f, 2.5f) }, chest: new Vec3(5.5f, 0f, 4.5f));
+            var w = TestWorlds.World(Room(), Start, seed: 7, banshees: new[] { new Vec3(12.5f, 0f, 2.5f) }, chests: [new Vec3(5.5f, 0f, 4.5f)]);
             var d = new Driver(w, 2000);
             d.OpenChest(); d.Select(WeaponKind.Fireball); d.AttackNearest();
             return w.StateHash();

@@ -16,6 +16,6 @@ internal static class TestWorlds
         return rows;
     }
 
-    public static World World(TileMap map, Vec3 hero, ulong seed = 1, IEnumerable<Vec3>? banshees = null, Vec3? chest = null)
-        => new World(new WorldSetup(map, seed, hero, banshees ?? new List<Vec3>(), chest));
+    public static World World(TileMap map, Vec3 hero, ulong seed = 1, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null)
+        => new World(new WorldSetup(map, seed, hero, banshees ?? new List<Vec3>(), chests ?? new List<Vec3>()));
 }

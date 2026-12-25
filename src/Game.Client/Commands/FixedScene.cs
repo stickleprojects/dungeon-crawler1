@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 
 namespace Game.Client.Commands;
@@ -6,22 +7,34 @@ namespace Game.Client.Commands;
 /// <summary>The command list that --screenshot and --tune play on the real Core world (the reference look is judged on it).</summary>
 public static class FixedScene
 {
-    public const int HeroId = 0, ChestId = 1, BansheeId = 2;
-
-    /// <summary>Commands to submit when the world is at this tick (before the tick runs).</summary>
-    public static IEnumerable<Command> CommandsAt(int tick)
+    /// <summary>
+    /// Commands to submit when the world is at this tick (before the tick runs). The script acts on the first banshee and the first
+    /// chest of the world, however many the map has; a command for a kind the map has none of is left out.
+    /// </summary>
+    public static IEnumerable<Command> CommandsAt(int tick, World world)
     {
         switch (tick)
         {
-            case 0: yield return new SelectWeapon(WeaponKind.Fireball); yield return new Attack(BansheeId); break;
-            case 46: yield return new Attack(BansheeId); break;
+            case 0:
+                yield return new SelectWeapon(WeaponKind.Fireball);
+                if (FirstId(world, EntityKind.Banshee) is int firstTarget) yield return new Attack(firstTarget);
+                break;
+            case 46:
+                if (FirstId(world, EntityKind.Banshee) is int secondTarget) yield return new Attack(secondTarget);
+                break;
             default:
                 for (int i = 0; i < WalkTicks.Length; i++)
                     if (WalkTicks[i] == tick) yield return new MoveTo(WalkRoute[i]);
-                if (tick == ChestTick) { yield return new SelectWeapon(WeaponKind.Melee); yield return new OpenChest(ChestId); }
+                if (tick == ChestTick)
+                {
+                    yield return new SelectWeapon(WeaponKind.Melee);
+                    if (FirstId(world, EntityKind.Chest) is int chest) yield return new OpenChest(chest);
+                }
                 break;
         }
     }
+
+    static int? FirstId(World world, EntityKind kind) => world.Entities.FirstOrDefault(entity => entity.Kind == kind)?.Id;
 
     // After the banshee is dead the hero walks a loop of open floor tiles (about 8 s), then goes to the chest.
     // Tick 100 is the first leg and is unchanged from before. Each next leg starts when the straight walk
