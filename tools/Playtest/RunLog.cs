@@ -1,0 +1,56 @@
+using System;
+using System.IO.Abstractions;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.IO;
+
+namespace Playtest;
+
+/// <summary>One line of a run log. The run log is what a replay needs: the game, every input with its tick and the state hashes.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(Header), "header")]
+[JsonDerivedType(typeof(Pointer), "pointer")]
+[JsonDerivedType(typeof(Key), "key")]
+[JsonDerivedType(typeof(Hash), "hash")]
+[JsonDerivedType(typeof(Stopped), "stopped")]
+[JsonDerivedType(typeof(End), "end")]
+public abstract record LogEntry
+{
+    public sealed record Header(RunIdentity Identity, int DelayTicks, int HashIntervalTicks) : LogEntry;
+
+    /// <summary>A pointer event applied in the step that left <paramref name="Tick"/>; <paramref name="Action"/> is a play-script word.</summary>
+    public sealed record Pointer(int Tick, string Action, int X, int Y) : LogEntry;
+
+    public sealed record Key(int Tick, string Pressed) : LogEntry;
+
+    public sealed record Hash(int Tick, ulong State) : LogEntry;
+
+    /// <summary>A gate stopped the run. <paramref name="Detail"/> may hold game state: it is for people and the referee, never the player.</summary>
+    public sealed record Stopped(int Tick, string Gate, string Detail) : LogEntry;
+
+    public sealed record End(int Tick) : LogEntry;
+}
+
+/// <summary>Writes a run log, one JSON object a line, each on disk as soon as it is written.</summary>
+public sealed class RunLog : IDisposable
+{
+    internal static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+    };
+
+    readonly TextWriter _writer;
+
+    public RunLog(IFileSystem fileSystem, string path) => _writer = fileSystem.File.CreateText(path);
+
+    public void Write(LogEntry entry)
+    {
+        _writer.WriteLine(JsonSerializer.Serialize(entry, Json));
+        _writer.Flush();
+    }
+
+    public void Dispose() => _writer.Dispose();
+}

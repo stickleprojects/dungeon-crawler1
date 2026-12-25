@@ -117,7 +117,8 @@ public static class PlayScriptParser
         return tick;
     }
 
-    static ScriptAction ParseAction(string text, string property)
+    /// <summary>The action a script word names; throws <see cref="InputFormatException"/> with <paramref name="property"/> for any other word.</summary>
+    public static ScriptAction ParseAction(string text, string property)
     {
         string word = text.Trim().ToLowerInvariant();
         foreach (var entry in _actionWords)

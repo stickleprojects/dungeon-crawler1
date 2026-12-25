@@ -38,6 +38,8 @@ internal class PlayerCommands(PlayController play, WorldSession session, Hud hud
 
     public override void PressTorchKey() => play.PressTorchKey();
 
+    public override void Press(PointerPhase phase, int x, int y) => play.Press(phase, x, y);
+
     static PointerPhase PhaseOf(TouchLocationState state) => state switch
     {
         TouchLocationState.Pressed => PointerPhase.Down,

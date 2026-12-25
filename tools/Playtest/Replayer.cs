@@ -1,0 +1,49 @@
+using System.Collections.Generic;
+using Game.Client;
+using Game.Client.Runs;
+
+namespace Playtest;
+
+/// <param name="FirstDifferentTick">The first tick whose hash did not match; null when all did.</param>
+public sealed record ReplayResult(int? FirstDifferentTick, int HashesCompared, int Ticks);
+
+/// <summary>Plays a run log again on a held game and compares the state hashes.</summary>
+public static class Replayer
+{
+    public static ReplayResult Replay(IHeldGame game, RunRecord record)
+    {
+        RequireSameGame(record.Header.Identity, game.Identity);
+        int compared = 0;
+        int tick = game.Facts.Tick;
+        while (true)
+        {
+            if (record.Hashes.TryGetValue(tick, out ulong expected))
+            {
+                compared++;
+                if (game.Facts.StateHash != expected) return new ReplayResult(tick, compared, tick);
+            }
+            if (tick >= record.EndTick) return new ReplayResult(null, compared, tick);
+            var step = record.Inputs.GetValueOrDefault(tick);
+            game.Frame(step with { Advance = true });
+            tick = game.Facts.Tick;
+        }
+    }
+
+    /// <summary>A replay on another map, seed, screen or build proves nothing, so it throws, naming what differs.</summary>
+    static void RequireSameGame(RunIdentity logged, RunIdentity now)
+    {
+        Require("map", logged.Map, now.Map);
+        Require("mapHash", logged.MapHash, now.MapHash);
+        Require("seed", logged.Seed, now.Seed);
+        Require("width", logged.Width, now.Width);
+        Require("height", logged.Height, now.Height);
+        Require("internalHeight", logged.InternalHeight, now.InternalHeight);
+        Require("density", logged.Density, now.Density);
+        Require("commit", logged.Commit, now.Commit);
+    }
+
+    static void Require<T>(string property, T logged, T now)
+    {
+        if (!EqualityComparer<T>.Default.Equals(logged, now)) throw new InputFormatException(property, $"the run was made with '{logged}', this is '{now}'");
+    }
+}

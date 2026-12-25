@@ -1,4 +1,6 @@
+using System;
 using Game.Core;
+using Game.Client.Input;
 
 namespace Game.Client.Commands;
 
@@ -28,6 +30,9 @@ internal abstract class CommandSource
 
     /// <summary>Drop any press in progress without firing anything.</summary>
     public virtual void CancelPointer() { }
+
+    /// <summary>One pointer event in physical pixels. Unlike the hooks above, a driver with no pointer refuses it: an input must never vanish.</summary>
+    public virtual void Press(PointerPhase phase, int x, int y) => throw new InvalidOperationException($"{GetType().Name} has no pointer to press");
 
     /// <summary>The torch key was pressed.</summary>
     public virtual void PressTorchKey() { }

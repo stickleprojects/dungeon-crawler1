@@ -1,6 +1,6 @@
 # Plan: an AI that playtests the game
 
-25 Dec 2026. **Agreed; step 1 is being built.**
+25 Dec 2026. **Agreed; step 1 is built** (`tools/Playtest`; how to run it is in `README.md`).
 
 ## Aim
 

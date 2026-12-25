@@ -1,0 +1,21 @@
+using Game.Client.Runs;
+
+namespace Playtest;
+
+/// <summary>A game held still until asked: the seam between the play session and the real game (tests plant faults here).</summary>
+public interface IHeldGame
+{
+    /// <summary>Carries out one frame.</summary>
+    void Frame(HeldStep step);
+
+    HeldFacts Facts { get; }
+
+    /// <summary>The frame saved by the last step that asked for one.</summary>
+    HeldPicture Picture { get; }
+
+    RunIdentity Identity { get; }
+}
+
+/// <summary>What must be the same for a run to replay: the game it ran on.</summary>
+/// <param name="Commit">The commit the game was built from; uncommitted changes do not show.</param>
+public sealed record RunIdentity(string Map, ulong MapHash, ulong Seed, int Width, int Height, int InternalHeight, float Density, string Commit);
