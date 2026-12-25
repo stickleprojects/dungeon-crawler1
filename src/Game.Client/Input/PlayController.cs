@@ -37,9 +37,9 @@ public sealed class PlayController
 
     // The chest hit box, in world units: a 1 unit wide, 0.8 unit high box on the floor plane.
     const float ChestWidthUnits = 1f;
-    const float ChestHalfWidthUnits = ChestWidthUnits / 2f;
+    internal const float ChestHalfWidthUnits = ChestWidthUnits / 2f;
     const float ChestHeightUnits = 0.8f;
-    const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
+    internal const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
 
 
     readonly WorldSession _session;
@@ -131,6 +131,9 @@ public sealed class PlayController
         }
         FeedTouch(activeTouch.Value);
     }
+
+    /// <summary>One pointer event in physical pixels, handled as a finger's or a script step's is: the path of a driver that holds the game (<see cref="Runs.HeldRun"/>).</summary>
+    public void Press(PointerPhase phase, int x, int y) => Feed(phase, x, y);
 
     /// <summary>Focus lost (or similar): drop any press in progress without firing anything.</summary>
     public void CancelPointer()
