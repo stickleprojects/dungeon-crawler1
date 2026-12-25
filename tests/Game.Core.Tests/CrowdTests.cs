@@ -16,8 +16,8 @@ public class CrowdTests
     const int SettleTicks = 600;
     const float Still = 0.001f;
 
-    static readonly TileMap OpenMap = TestWorlds.Map(TestWorlds.OpenRoom(16, 16));
-    static readonly Vec3 Middle = new(8.5f, 0f, 8.5f);
+    static readonly TileMap _openMap = TestWorlds.Map(TestWorlds.OpenRoom(16, 16));
+    static readonly Vec3 _middle = new(8.5f, 0f, 8.5f);
 
     static World Crowd(TileMap map, Vec3 hero, IEnumerable<Vec3> banshees)
     {
@@ -26,11 +26,11 @@ public class CrowdTests
         return w;
     }
 
-    /// <summary>Banshees on the tiles of a ring round <see cref="Middle"/>, 3 to 5 units out.</summary>
+    /// <summary>Banshees on the tiles of a ring round <see cref="_middle"/>, 3 to 5 units out.</summary>
     static IEnumerable<Vec3> Ring(int count) => Enumerable.Range(0, count).Select(i =>
     {
         float angle = i * MathF.PI * 2f / count, radius = i % 2 == 0 ? 3f : 5f;
-        return new Vec3(MathF.Floor(Middle.X + MathF.Cos(angle) * radius) + 0.5f, 0f, MathF.Floor(Middle.Z + MathF.Sin(angle) * radius) + 0.5f);
+        return new Vec3(MathF.Floor(_middle.X + MathF.Cos(angle) * radius) + 0.5f, 0f, MathF.Floor(_middle.Z + MathF.Sin(angle) * radius) + 0.5f);
     });
 
     static List<Entity> Enemies(World w) => w.Entities.Where(e => e.Kind == EntityKind.Banshee && e.IsAlive).ToList();
@@ -57,7 +57,7 @@ public class CrowdTests
     [InlineData(20)]
     public void A_crowd_round_a_still_hero_ends_the_minimum_apart(int count)
     {
-        var w = Crowd(OpenMap, Middle, Ring(count));
+        var w = Crowd(_openMap, _middle, Ring(count));
         Run(w, SettleTicks);
         Assert.True(Closest(w) >= Least, $"closest pair {Closest(w)}");
     }
@@ -69,7 +69,7 @@ public class CrowdTests
     [InlineData(20)]
     public void A_settled_crowd_does_not_move(int count)
     {
-        var w = Crowd(OpenMap, Middle, Ring(count));
+        var w = Crowd(_openMap, _middle, Ring(count));
         Run(w, SettleTicks);
         var rest = Enemies(w).Select(e => e.Pos).ToList();
         Run(w, GameConfig.TickRate * 5, () => Assert.All(Enemies(w).Zip(rest), p => Assert.True(p.First.Pos.GroundDistanceTo(p.Second) <= Still, $"enemy {p.First.Id} moved")));
@@ -79,9 +79,9 @@ public class CrowdTests
     [Fact]
     public void A_row_spreads_round_the_hero()
     {
-        var w = Crowd(OpenMap, Middle, Enumerable.Range(0, 4).Select(i => new Vec3(10.5f + i, 0f, 8.5f)));
+        var w = Crowd(_openMap, _middle, Enumerable.Range(0, 4).Select(i => new Vec3(10.5f + i, 0f, 8.5f)));
         Run(w, SettleTicks);
-        var sides = Enemies(w).Where(e => e.State == EnemyState.Attack).Select(e => e.Pos.Z - Middle.Z).ToList();
+        var sides = Enemies(w).Where(e => e.State == EnemyState.Attack).Select(e => e.Pos.Z - _middle.Z).ToList();
         Assert.True(sides.Count >= 3, $"{sides.Count} attack");
         Assert.Contains(sides, z => z > GameConfig.BansheeSpacing / 2);
         Assert.Contains(sides, z => z < -GameConfig.BansheeSpacing / 2);
@@ -119,7 +119,7 @@ public class CrowdTests
         Assert.Single(Enemies(w), e => e.State == EnemyState.Attack);
     }
 
-    static readonly TileMap Pillars = TestWorlds.Map(
+    static readonly TileMap _pillars = TestWorlds.Map(
         "##########",
         "#........#",
         "#..#..#..#",
@@ -130,7 +130,7 @@ public class CrowdTests
         "#........#",
         "##########");
 
-    static World PillarCrowd() => Crowd(Pillars, new Vec3(1.5f, 0f, 1.5f),
+    static World PillarCrowd() => Crowd(_pillars, new Vec3(1.5f, 0f, 1.5f),
         new Vec3[] { new(3.5f, 0f, 3.5f), new(4.5f, 0f, 3.5f), new(3.5f, 0f, 1.5f), new(4.5f, 0f, 1.5f), new(5.5f, 0f, 3.5f), new(5.5f, 0f, 1.5f), new(1.5f, 0f, 5.5f), new(2.5f, 0f, 5.5f), new(4.5f, 0f, 5.5f), new(1.5f, 0f, 3.5f) });
 
     /// <summary>No wall tile within the clearance (a circle), measured here independently of the code under test.</summary>
@@ -151,7 +151,7 @@ public class CrowdTests
     public void No_enemy_leaves_the_floor_or_loses_clearance_beside_walls()
     {
         var w = PillarCrowd();
-        Run(w, SettleTicks, () => Assert.All(Enemies(w), e => Assert.True(HasRoom(Pillars, e.Pos), $"tick {w.TickCount}: enemy {e.Id} at {e.Pos}")));
+        Run(w, SettleTicks, () => Assert.All(Enemies(w), e => Assert.True(HasRoom(_pillars, e.Pos), $"tick {w.TickCount}: enemy {e.Id} at {e.Pos}")));
     }
 
     // Breaks if an enemy pushed into another tile walks its old path from there, through the corner of a wall.
@@ -163,7 +163,7 @@ public class CrowdTests
         Run(w, SettleTicks, () =>
         {
             var now = Enemies(w).Select(e => e.Pos).ToList();
-            Assert.All(before.Zip(now), s => Assert.True(Pillars.LineClear(s.First.X, s.First.Z, s.Second.X, s.Second.Z), $"tick {w.TickCount}: {s.First} to {s.Second}"));
+            Assert.All(before.Zip(now), s => Assert.True(_pillars.LineClear(s.First.X, s.First.Z, s.Second.X, s.Second.Z), $"tick {w.TickCount}: {s.First} to {s.Second}"));
             before = now;
         });
     }
@@ -173,7 +173,7 @@ public class CrowdTests
     public void Two_on_one_point_separate()
     {
         var spot = new Vec3(3.5f, 0f, 3.5f);
-        var w = Crowd(OpenMap, new Vec3(13.5f, 0f, 13.5f), new[] { spot, spot }); // too far to wake them
+        var w = Crowd(_openMap, new Vec3(13.5f, 0f, 13.5f), new[] { spot, spot }); // too far to wake them
         Run(w, GameConfig.TickRate * 2);
         Assert.True(Closest(w) >= Least, $"closest pair {Closest(w)}");
     }
@@ -198,7 +198,7 @@ public class CrowdTests
     [Fact]
     public void One_fireball_still_splashes_a_group()
     {
-        var w = Crowd(OpenMap, Middle, Ring(10));
+        var w = Crowd(_openMap, _middle, Ring(10));
         Run(w, SettleTicks);
         var target = Enemies(w).First(e => e.State == EnemyState.Attack);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
@@ -214,7 +214,7 @@ public class CrowdTests
     {
         List<ulong> Hashes()
         {
-            var w = Crowd(OpenMap, Middle, Ring(20));
+            var w = Crowd(_openMap, _middle, Ring(20));
             var hashes = new List<ulong>();
             Run(w, SettleTicks, () => hashes.Add(w.StateHash()));
             return hashes;
