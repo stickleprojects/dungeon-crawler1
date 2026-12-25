@@ -28,7 +28,7 @@ runs:
       id: wine
       with:
         path: ~/.winemonogame
-        key: winemonogame-${{ runner.os }}-${{ hashFiles('tools/ci/setup-mgfxc-wine.sh') }}
+        key: winemonogame-${{ runner.os }}-${{ hashFiles('tools/ci/setup-mgfxc-wine.sh', 'tools/ci/fxccs/fxccs.zip') }}
     - name: Set up the shader compiler under Wine
       if: steps.wine.outputs.cache-hit != 'true'
       shell: bash
