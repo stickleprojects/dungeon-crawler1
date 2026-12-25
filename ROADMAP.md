@@ -39,6 +39,7 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Our own Blender sources for tiles: swap the `model` paths in `tools/tiled/tileset.json` (walls and floor are still procedural).
 - Small fixes: restart button in the HUD, away from the weapon buttons; Android app category "game" (it lands in "utilities").
 - Small fixes: redraw the fireball icon as a flame; cooldown indicator on the weapon buttons; a clear sign that a hold has switched to aiming.
+- Small bug (25 Dec 2026, seen by the AI playtester build, not yet investigated): a dead banshee stays on the floor with its white outline, as bright as a living one, so in a fight it can be taken for a live enemy.
 - Balance: the banshee is very deadly when the hero stands still (hero died in about 12 s in emulator runs). Tuning decision for Kieron.
 - Phone checks: aim dots (2 internal px, about 12 phone px: too coarse?), reverse landscape rotation, real cutout and gesture-bar sizes, tap and hold feel, other phones and Android versions.
 
