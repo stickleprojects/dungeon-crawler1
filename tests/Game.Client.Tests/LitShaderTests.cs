@@ -1,5 +1,8 @@
+using System;
+using System.Linq;
 using Game.Client.Rendering;
 using Game.Client.Tuning;
+using Game.Core;
 using Microsoft.Xna.Framework;
 using Xunit;
 using static Game.Client.Tests.ShaderPicture;
@@ -125,15 +128,49 @@ public sealed class LitShaderTests(HeadlessDisplay display)
         Assert.Equal(pictures[1].Centre, pictures[0].Centre);
     }
 
-    // Breaks if the shadow under feet is painted on things raised above the floor.
+    // Breaks if the shadow under feet is painted on things raised above the floor. A pixel one unit up lies further back, so the
+    // character stands there, right under it.
     [Fact]
     public void A_raised_pixel_gets_no_shadow_under_feet()
     {
-        var raised = Standing(feetUnits: 0f) with { HeightUnits = (_, _) => 1f };
+        const float RaisedUnits = 1f;
+        float furtherBack = RaisedUnits * 2f * MathF.Cos(MathF.PI / 6f); // the 30 degree view: height moves a pixel's floor point in z
+        var under = _centre + new Vector3(0f, ShadowCasters.RadiusOf(EntityKind.Hero).Y, furtherBack);
+        var raised = new LitScene { HeightUnits = (_, _) => RaisedUnits, Casters = [LitScene.CasterAt(under)], Look = _fineSteps };
 
         var pictures = ShaderRigs.DrawLit(display, raised, raised with { Casters = [] });
 
         Assert.Equal(pictures[1].Centre, pictures[0].Centre);
+    }
+
+    public static TheoryData<int> CasterSlotNumbers => new(Enumerable.Range(0, ShadowCasters.Max));
+
+    /// <summary>Characters far off the picture in the first <paramref name="slot"/> places, then <paramref name="caster"/>.</summary>
+    static Caster[] InSlot(int slot, Caster caster) =>
+        [.. Enumerable.Repeat(LitScene.CasterAt(new Vector3(50f, 1f, 50f)), slot), caster];
+
+    // Breaks if the shader skips any of its caster slots when it casts shadows.
+    [Theory]
+    [MemberData(nameof(CasterSlotNumbers))]
+    public void A_character_in_any_slot_shadows_the_floor(int slot)
+    {
+        var lit = new LitScene { Lights = LitScene.LightsOf((_sideLight, _strong)) };
+
+        var pictures = ShaderRigs.DrawLit(display, lit with { Casters = InSlot(slot, LitScene.CasterAt(HalfwayToTheSideLight)) }, lit);
+
+        Assert.True(Brightness(pictures[0].Centre) < Brightness(pictures[1].Centre));
+    }
+
+    // Breaks if the shader skips any of its caster slots for the shadow under the feet.
+    [Theory]
+    [MemberData(nameof(CasterSlotNumbers))]
+    public void A_character_in_any_slot_darkens_the_floor_it_stands_on(int slot)
+    {
+        var standing = Standing(feetUnits: 0f);
+
+        var pictures = ShaderRigs.DrawLit(display, standing with { Casters = InSlot(slot, standing.Casters[0]) }, standing with { Casters = [] });
+
+        Assert.True(Brightness(pictures[0].Centre) < Brightness(pictures[1].Centre));
     }
 
     // Breaks if a pixel's height is ignored: the light is above the floor but below a pixel one unit up.
@@ -189,7 +226,7 @@ public sealed class LitShaderTests(HeadlessDisplay display)
     /// <summary>A character over the middle pixel with its feet at this height, and no light but the ambient.</summary>
     static LitScene Standing(float feetUnits) => new()
     {
-        Casters = [LitScene.CasterAt(_centre + Vector3.Up * (feetUnits + ShadowCasters.RadiusOf(Game.Core.EntityKind.Hero).Y))],
+        Casters = [LitScene.CasterAt(_centre + Vector3.Up * (feetUnits + ShadowCasters.RadiusOf(EntityKind.Hero).Y))],
         Look = _fineSteps,
     };
 }
