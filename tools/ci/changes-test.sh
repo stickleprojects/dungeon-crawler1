@@ -22,6 +22,8 @@ expect "client_tests" pull_request screenshots/reference-room.hash
 # Breaks if a test-only change skips its own suite, or builds packages.
 expect "core_tests" pull_request tests/Game.Core.Tests/WorldTests.cs
 expect "client_tests" pull_request tests/Game.Client.Tests/RoomsTests.cs
+# Breaks if the playtester is not tested, or starts a package build.
+expect "client_tests" pull_request tools/Playtest/PlaySession.cs tests/Playtest.Tests/PlaySessionTests.cs
 # Breaks if a desktop launcher change builds Android, or an Android one builds or tests the desktop.
 expect "client_tests desktop" pull_request src/Game.Desktop/Program.cs
 expect "android" pull_request src/Game.Android/MainActivity.cs
