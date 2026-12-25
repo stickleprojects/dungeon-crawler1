@@ -49,6 +49,10 @@ public sealed class IntentOptionsTests(ITestOutputHelper output)
     [MemberData(nameof(Flags))]
     public void A_flag_extra_switches_its_own_option_on_whatever_its_value(string name, GameOptions expected) => Assert.Equal(expected, Read((name, "0")));
 
+    // Breaks if Android can no longer start on a chosen map.
+    [Fact]
+    public void The_map_extra_names_the_map_to_play() => Assert.Equal("dungeon-20.tmj", Read((IntentOptions.Map, "dungeon-20.tmj")).Run.MapFile);
+
     [Fact]
     public void Number_extras_are_read_with_the_invariant_culture()
     {
