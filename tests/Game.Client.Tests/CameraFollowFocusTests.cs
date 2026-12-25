@@ -79,7 +79,7 @@ public class CameraFollowFocusTests
     {
         var hero = AnyHero();
         var chest = new Vec3(hero.X + FarAwayUnits, 0f, hero.Z);
-        var world = TestWorlds.OpenRoom(hero, _any.AnyWorldSeed(), chest: chest);
+        var world = TestWorlds.OpenRoom(hero, _any.AnyWorldSeed(), chests: [chest]);
 
         var focus = CameraFollow.LegacyFocus(world.Hero.Pos, world.Entities, null);
 

@@ -11,7 +11,7 @@ public class DeterminismTests
         TestWorlds.Map(TestWorlds.OpenRoom(24, 8)),
         new Vec3(2.5f, 0f, 4.5f), seed,
         banshees: new[] { new Vec3(12.5f, 0.5f, 3.5f), new Vec3(14.5f, 0.5f, 6.5f), new Vec3(18.5f, 0.5f, 2.5f) },
-        chest: new Vec3(5.5f, 0f, 1.5f));
+        chests: [new Vec3(5.5f, 0f, 1.5f)]);
 
     /// <summary>A fixed list of commands by tick.</summary>
     static readonly (int Tick, Command Cmd)[] Script =

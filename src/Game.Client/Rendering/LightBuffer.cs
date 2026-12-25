@@ -5,7 +5,8 @@ namespace Game.Client.Rendering;
 
 /// <summary>
 /// One frame's point lights, in the fixed-length arrays the light shader takes. Reused from frame to frame, so filling it allocates
-/// nothing. Lights beyond the shader's array are dropped (ROADMAP).
+/// nothing. Lights beyond the shader's array are dropped, so the painter chooses which torches to add (<see cref="TorchLightSelector"/>)
+/// and keeps the slots that fire lights need.
 /// </summary>
 public sealed class LightBuffer
 {

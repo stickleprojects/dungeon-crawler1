@@ -103,7 +103,7 @@ public class CommandTests
     [Fact]
     public void Open_chest_walks_into_range_then_opens_it_once()
     {
-        var w = TestWorlds.World(Room(), Hero, chest: new Vec3(12.5f, 0f, 2.5f));
+        var w = TestWorlds.World(Room(), Hero, chests: [new Vec3(12.5f, 0f, 2.5f)]);
         var chest = w.Entities.First(e => e.Kind == EntityKind.Chest);
         Assert.True(w.Submit(new OpenChest(chest.Id)).Accepted);
         w.Tick();
