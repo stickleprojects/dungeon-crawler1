@@ -17,8 +17,7 @@ namespace Game.Client.Tests;
 public sealed class LitShaderTests(HeadlessDisplay display)
 {
     static readonly Vector3 _overTheFloor = new(0f, 1f, 0f);
-    // Where the middle pixel's floor point is, in scene units (pixel 16 of 32, at 16 pixels per unit).
-    static readonly Vector3 _centre = new(0.03125f, 0f, 0.0625f);
+    static readonly Vector3 _centre = LitScene.MiddleOfTheFloor;
     // A light high and to the side, so a character halfway to it stands clear of the floor point and of its contact shadow.
     static readonly Vector3 _sideLight = _centre + new Vector3(-2f, 2f, 0f);
     static readonly Vector3 _strong = new(4f);
@@ -59,7 +58,7 @@ public sealed class LitShaderTests(HeadlessDisplay display)
     [Fact]
     public void A_farther_light_is_dimmer()
     {
-        var scene = new LitScene { Look = LitScene.Dark(new TuneSetting(TuneNames.Levels, 64f)) };
+        var scene = new LitScene { Look = LitScene.Dark(new TuneSetting(TuneNames.Levels, LitScene.FineSteps)) };
 
         var pictures = ShaderRigs.DrawLit(display,
             scene with { Lights = LitScene.LightsOf((_centre + Vector3.Up, Vector3.One)) },
@@ -221,7 +220,7 @@ public sealed class LitShaderTests(HeadlessDisplay display)
 
     static Vector3 HalfwayToTheSideLight => Vector3.Lerp(_centre, _sideLight, 0.5f);
 
-    static readonly TuneSetting[] _fineSteps = [new(TuneNames.Levels, 64f)];
+    static readonly TuneSetting[] _fineSteps = [new(TuneNames.Levels, LitScene.FineSteps)];
 
     /// <summary>A character over the middle pixel with its feet at this height, and no light but the ambient.</summary>
     static LitScene Standing(float feetUnits) => new()

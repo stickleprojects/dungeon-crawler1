@@ -12,12 +12,11 @@ namespace Game.Client.Tests;
 [Collection(HeadlessCollection.Name)]
 public sealed class LitToneTests(HeadlessDisplay display)
 {
-    static readonly Vector3 _centre = new(0.03125f, 0f, 0.0625f); // the floor point of the middle pixel
+    static readonly Vector3 _centre = LitScene.MiddleOfTheFloor;
     static readonly Vector3 _above = _centre + Vector3.Up;
     static readonly Vector3 _justHigher = _centre + Vector3.Up * 1.1f;
     static readonly Vector3 _dim = new(0.4f);
     static readonly Vector3 _bright = new(4f, 2f, 1f);
-    const float FineSteps = 64f;
     const float Flaring = 1.5f;
 
     ShaderPicture[] Draw(params LitScene[] scenes) => ShaderRigs.DrawLit(display, scenes);
@@ -36,7 +35,7 @@ public sealed class LitToneTests(HeadlessDisplay display)
         var strength = new Vector3(0.9f); // both distances then fall well inside the middle step
 
         var pictures = Draw(Lit(TwoSteps, (_above, strength)), Lit(TwoSteps, (_justHigher, strength)),
-            Lit(FineSteps, (_above, strength)), Lit(FineSteps, (_justHigher, strength)));
+            Lit(LitScene.FineSteps, (_above, strength)), Lit(LitScene.FineSteps, (_justHigher, strength)));
 
         Assert.Equal(pictures[0].Centre, pictures[1].Centre);
         Assert.NotEqual(pictures[2].Centre, pictures[3].Centre);
@@ -46,7 +45,7 @@ public sealed class LitToneTests(HeadlessDisplay display)
     [Fact]
     public void Flicker_brightens_torch_light()
     {
-        var torch = Lit(FineSteps, (_above, _dim)) with { TorchCount = 1 };
+        var torch = Lit(LitScene.FineSteps, (_above, _dim)) with { TorchCount = 1 };
 
         var pictures = Draw(torch with { Flicker = Flaring }, torch);
 
@@ -57,7 +56,7 @@ public sealed class LitToneTests(HeadlessDisplay display)
     [Fact]
     public void Flicker_leaves_other_light_steady()
     {
-        var fire = Lit(FineSteps, (_above, _dim));
+        var fire = Lit(LitScene.FineSteps, (_above, _dim));
 
         var pictures = Draw(fire with { Flicker = Flaring }, fire);
 
@@ -68,7 +67,7 @@ public sealed class LitToneTests(HeadlessDisplay display)
     [Fact]
     public void Flicker_moves_only_the_torches_share_of_the_light()
     {
-        var two = Lit(FineSteps, (_above, _dim), (_above, _dim)) with { Flicker = Flaring };
+        var two = Lit(LitScene.FineSteps, (_above, _dim), (_above, _dim)) with { Flicker = Flaring };
 
         var pictures = Draw(two with { TorchCount = 2 }, two with { TorchCount = 1 }, two with { TorchCount = 0 });
 
@@ -79,7 +78,7 @@ public sealed class LitToneTests(HeadlessDisplay display)
     static LitScene Kneed(float knee, Vector3 colour) => new()
     {
         Lights = LitScene.LightsOf((_above, colour)),
-        Look = LitScene.Dark(new(TuneNames.Levels, FineSteps), new(TuneNames.Knee, knee)),
+        Look = LitScene.Dark(new(TuneNames.Levels, LitScene.FineSteps), new(TuneNames.Knee, knee)),
     };
 
     // Breaks if the tone curve no longer rolls off strong light from the knee up.
@@ -136,7 +135,7 @@ public sealed class LitToneTests(HeadlessDisplay display)
     {
         LitScene Character(float saturation) => Orange(saturation) with
         {
-            Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, Rendering.FramePainter.HeroNormalMarkAlpha),
+            Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, Game.Client.Rendering.FramePainter.HeroNormalMarkAlpha),
         };
 
         var pictures = Draw(Character(0f), Character(1f));

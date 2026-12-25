@@ -21,7 +21,7 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
 
     static readonly Color _midGrey = new(128, 128, 128);
     // Over the middle pixel, so it grazes a surface that faces sideways.
-    static readonly Vector3 _overhead = new(0.03125f, 1f, 0.0625f);
+    static readonly Vector3 _overhead = LitScene.MiddleOfTheFloor + Vector3.Up;
     static readonly Vector3 _sideways = Vector3.UnitX;
 
     /// <summary>Every pixel of one kind, mid grey under plain ambient light.</summary>
@@ -29,7 +29,7 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     {
         Colour = (_, _) => _midGrey,
         Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, markAlpha),
-        Look = [new(TuneNames.AmbientRed, 0.5f), new(TuneNames.AmbientGreen, 0.5f), new(TuneNames.AmbientBlue, 0.5f), new(TuneNames.Levels, 64f), .. look],
+        Look = [new(TuneNames.AmbientRed, 0.5f), new(TuneNames.AmbientGreen, 0.5f), new(TuneNames.AmbientBlue, 0.5f), new(TuneNames.Levels, LitScene.FineSteps), .. look],
     };
 
     ShaderPicture[] Draw(params LitScene[] scenes) => ShaderRigs.DrawLit(display, scenes);

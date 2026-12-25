@@ -17,6 +17,12 @@ sealed record LitScene
     public const int SizePx = 32;
     public const float PixelsPerUnit = 16f; // the picture is 2 units wide and, on the floor, 4 deep, with the scene's origin in the middle
 
+    /// <summary>Enough brightness steps that a small change of light still shows.</summary>
+    public const float FineSteps = 64f;
+
+    /// <summary>Where the middle pixel's point of the floor is, in scene units: half a pixel right of and below the origin, twice as deep as tall.</summary>
+    public static readonly Vector3 MiddleOfTheFloor = new(0.5f / PixelsPerUnit, 0f, 1f / PixelsPerUnit);
+
     /// <summary>The normal of a floor, straight up.</summary>
     public static readonly Vector3 Up = Vector3.Up;
 
