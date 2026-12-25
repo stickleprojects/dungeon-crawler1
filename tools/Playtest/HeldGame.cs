@@ -1,0 +1,56 @@
+using System;
+using System.IO.Abstractions;
+using Game.Client;
+using Game.Client.Cameras;
+using Game.Client.Diagnostics;
+using Game.Client.Launch;
+using Game.Client.Maps;
+using Game.Client.Rendering;
+using Game.Client.Runs;
+
+namespace Playtest;
+
+/// <summary>The real game, held: a <see cref="GameShell"/> in a <see cref="HeldRun"/> with the settings of live play. It needs a display (run.sh gives it a private one).</summary>
+public sealed class HeldGame : IHeldGame, IDisposable
+{
+    readonly HeldRun _run = new();
+    readonly GameShell _shell;
+    readonly float _density;
+    readonly int _internalHeight;
+
+    /// <param name="map">A level name or a map file's path; null = the live map.</param>
+    public HeldGame(string? map, IFileSystem fileSystem, ILevelFiles? levelFiles = null, string? tuneSet = null)
+    {
+        var options = new GameOptions { Run = new RunOptions { MapFile = map, TuneSet = tuneSet } };
+        _density = options.Render.Density;
+        _internalHeight = options.Render.InternalHeightPx;
+        // The reference picture size (1024 x 704), with the camera of live play.
+        var display = DisplaySettingsFactory.Create(_internalHeight, isScreenshot: true, windowOverride: null);
+        var camera = CameraSettingsFactory.FromOptions(options.Render, options.Run, isScreenshot: false);
+        _shell = new GameShell(display, camera, _run, options, new SafeArea(), fileSystem, levelFiles);
+        try
+        {
+            _shell.RunOneFrame(); // builds the game; the facts are those of tick 0
+        }
+        catch
+        {
+            _shell.Dispose();
+            throw;
+        }
+    }
+
+    public void Frame(HeldStep step)
+    {
+        _run.Ask(step);
+        _shell.RunOneFrame();
+    }
+
+    public HeldFacts Facts => _run.Facts();
+
+    public HeldPicture Picture => _run.Picture ?? throw new InvalidOperationException("no frame has been asked for a picture yet");
+
+    public RunIdentity Identity => new(_run.MapName, _run.MapHash, Rooms.Seed, _run.ScreenSize.Width, _run.ScreenSize.Height, _internalHeight, _density,
+        BuildStamp.Of(typeof(GameShell).Assembly).Commit);
+
+    public void Dispose() => _shell.Dispose();
+}
