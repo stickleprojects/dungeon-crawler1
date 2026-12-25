@@ -1,0 +1,76 @@
+using System.Collections.Generic;
+using System.Linq;
+using Game.Client.Launch;
+using Game.Client.Runs;
+using Game.Core;
+using Microsoft.Xna.Framework;
+
+namespace Game.Client.Tests;
+
+/// <summary>
+/// Small rooms drawn as rows of characters, rendered to a picture through the whole game. The view is <see cref="ViewPx"/> pixels
+/// (4.6 units) square, so a test chooses what is in it with the focus.
+/// </summary>
+sealed class TorchRooms(HeadlessDisplay display, char facing, (float X, float Z) focus)
+{
+    public const char Wall = 'H', Floor = '.', TorchWall = 't', Hero = 'h';
+
+    const string MapFolder = "maps", MapFile = MapFolder + "/rooms.tmj", TilesetFile = "tiles.tsx", ShotPrefix = "out/shot";
+    const int WallGid = 1, HeroGid = 2, TorchGid = 3;
+    const int TileHeightPx = 10;
+    const int ViewPx = RenderOptions.MinInternalHeightPx;
+
+    /// <summary>The play script to run before the picture, or none.</summary>
+    public string? PlayScript { get; init; }
+
+    /// <summary>The screenshot tick of the picture.</summary>
+    public int Tick { get; init; }
+
+    string Tileset => $"""
+        <tileset name="t">
+          <tile id="{WallGid - 1}"><properties><property name="height" type="float" value="3.0"/></properties></tile>
+          <tile id="{HeroGid - 1}" type="{MapObjectTypes.HeroStart}"/>
+          <tile id="{TorchGid - 1}" type="{MapObjectTypes.Torch}"><properties><property name="facing" value="{facing}"/></properties></tile>
+        </tileset>
+        """;
+
+    static string MapOf(string[] rows)
+    {
+        var cells = rows.SelectMany(row => row).Select(tile => tile is Wall or TorchWall ? WallGid : 0);
+        var objects = new List<string>();
+        for (int z = 0; z < rows.Length; z++)
+        {
+            for (int x = 0; x < rows[z].Length; x++)
+            {
+                if (rows[z][x] is Wall or Floor) continue;
+                int gid = rows[z][x] == TorchWall ? TorchGid : HeroGid;
+                objects.Add($$"""{ "gid": {{gid}}, "x": {{x * TileHeightPx + TileHeightPx / 2}}, "y": {{z * TileHeightPx + TileHeightPx / 2}} }""");
+            }
+        }
+        return $$"""
+            {
+              "orientation": "isometric", "width": {{rows[0].Length}}, "height": {{rows.Length}}, "tileheight": {{TileHeightPx}},
+              "tilesets": [ { "firstgid": 1, "source": "{{TilesetFile}}" } ],
+              "layers": [
+                { "name": "walls", "type": "tilelayer", "data": [{{string.Join(",", cells)}}] },
+                { "name": "objects", "type": "objectgroup", "objects": [{{string.Join(",", objects)}}] }
+              ]
+            }
+            """;
+    }
+
+    /// <summary>The saved picture (PNG bytes) of these rooms.</summary>
+    public byte[] Picture(string[] rows)
+    {
+        using var harness = new GameShellHarness(display);
+        harness.FileSystem.AddFile(MapFile, new(MapOf(rows)));
+        harness.FileSystem.AddFile(MapFolder + "/" + TilesetFile, new(Tileset));
+        harness.Options = new GameOptions
+        {
+            Run = new RunOptions { MapFile = MapFile, ShotTicks = [Tick], PlayScript = PlayScript },
+            Render = new RenderOptions { InternalHeightPx = ViewPx, WindowSize = new Point(ViewPx, ViewPx), Focus = focus },
+        };
+        harness.RunToEnd(ShotPrefix);
+        return harness.FileSystem.File.ReadAllBytes(harness.FileSystem.AllFiles.Single(path => path.EndsWith(ShotFiles.PngExtension)));
+    }
+}
