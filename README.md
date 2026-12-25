@@ -93,6 +93,23 @@ Android installs an update only if it is signed with the same key as the install
 
 4. Uninstall the debug-signed app from the phone once; later releases then install over each other.
 
+### AI playtester
+
+`tools/Playtest` plays the game from pictures (`docs/plan-playtest-ai.md`, step 1). Linux only; `run.sh` gives it a private display, so no window opens.
+
+```
+dotnet build tools/Playtest
+tools/Playtest/run.sh session            # a player on stdin/stdout, one JSON line each way
+tools/Playtest/run.sh scripted           # the built-in crude player fights the live map
+tools/Playtest/run.sh replay <run folder>  # play the log again and compare the state hashes
+```
+
+Options for `session` and `scripted`: `--map <file>`, `--delay-ticks` (default 8), `--hash-interval` (30), `--out <folder>` (default `~/.local/share/dungeon-crawler1/playtests/`), `--max-turns` (scripted, 200).
+
+Input lines: `{"type":"tap","x":500,"y":300}` (also `down`, `move`, `up`, `cancel`), `{"type":"key","key":"torch"}` (or `restart`), `{"type":"wait","ticks":30}` (ends early when the hero is hit or an enemy dies), `{"type":"quit"}`. Each is answered with the next picture's path, size and tick, and nothing of the game's state. A bad line ends the run with an error naming the value.
+
+A run stops when the screen is black, one colour or frozen, or three taps running on something visible do nothing. A run's folder holds `run.jsonl` (map, seed, settings, commit, inputs with ticks, state hashes), `game.log` and the pictures; keep it out of git. A replay needs the same commit, map and screen; uncommitted changes are not detected.
+
 ### Measuring
 
 A stress run (`--stress 8:30`) or a normal live run with `DC_LOG=1` prints one `STRESS_SUMMARY` line after the warm-up and the measured seconds: frame times, CPU time per part of `Draw`, draw and sprite counts, bytes allocated per frame, gen0 collections, commit, configuration, back buffer size and the map. `tools/perf-desktop.sh` runs the desktop comparison runs on the real GPU (it opens a window and takes the heavy lock); `tools/phone-stress.sh` does the phone's. Results: `docs/report-2026-12-24-measurement-baseline.md`.
