@@ -25,6 +25,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly StressRun? _stress; // stress runs only
     readonly GameOptions _options;
     readonly SafeArea _safeArea;
+    readonly LevelShownReport _levelShown;
     // The shell creates the real file system (unless a test hands it another) and passes it to the code that reads files.
     readonly IFileSystem _fileSystem;
     RunningGame? _running; // made in LoadContent: it needs the graphics device and the content
@@ -40,11 +41,15 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _camera = CameraFactory.Create(cameraSettings);
         // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
         ILevelFiles levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
+        string mapFile = options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
+        // Made before the load, which it times. A stress run draws its own room, not the level of the map above.
+        _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(), options.Stress.Spec.HasValue ? Rooms.StressMap : mapFile, Console.Out);
         try
         {
             var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
-            _level = mapCheck.Check(Level.Load(options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap), _fileSystem, levels));
+            _level = mapCheck.Check(Level.Load(mapFile, _fileSystem, levels));
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, levels))));
+            _levelShown.StageDone(LoadStage.Level);
         }
         catch
         {
@@ -71,8 +76,12 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     /// <summary>The built game; there is none before <see cref="LoadContent"/>.</summary>
     internal RunningGame Running => _running ?? throw new InvalidOperationException($"{nameof(LoadContent)} has not run yet");
 
-    protected override void LoadContent() =>
-        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _options, _safeArea, _fileSystem, FinishRun);
+    protected override void LoadContent()
+    {
+        _levelShown.StageDone(LoadStage.Device);
+        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone);
+        _levelShown.StageDone(LoadStage.Setup);
+    }
 
     protected override void Update(GameTime gameTime)
     {
@@ -84,6 +93,13 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     {
         Running.Draw(gameTime);
         base.Draw(gameTime);
+    }
+
+    // The base call presents the frame, so the level is on screen once it returns.
+    protected override void EndDraw()
+    {
+        base.EndDraw();
+        _levelShown.FramePresented();
     }
 
     protected override void Dispose(bool disposing)
