@@ -26,6 +26,9 @@ public abstract record ScriptTarget
 
     /// <summary>The centre of a weapon button on the HUD.</summary>
     public sealed record Button(WeaponKind Weapon) : ScriptTarget;
+
+    /// <summary>The centre of the torch button on the HUD.</summary>
+    public sealed record TorchButton : ScriptTarget;
 }
 
 /// <summary>
@@ -50,6 +53,7 @@ public static class PlayScriptParser
     const string ActionSuffix = ".action";
     const string TargetSuffix = ".target";
     const string ButtonPrefix = "btn:";
+    const string TorchButtonWord = "torch"; // after btn:, beside the weapon words below
     const string FloorPrefix = "floor@";
     const int FloorCoordinateCount = 2;
 
@@ -137,11 +141,12 @@ public static class PlayScriptParser
     static ScriptTarget ParseButton(string text, string property)
     {
         string word = text.Substring(ButtonPrefix.Length);
+        if (word == TorchButtonWord) return new ScriptTarget.TorchButton();
         foreach (var entry in _buttonWords)
         {
             if (entry.Word == word) return new ScriptTarget.Button(entry.Weapon);
         }
-        throw new InputFormatException(property, $"unknown button '{word}' (known: {string.Join(", ", _buttonWords.Select(known => known.Word))})");
+        throw new InputFormatException(property, $"unknown button '{word}' (known: {string.Join(", ", _buttonWords.Select(known => known.Word).Append(TorchButtonWord))})");
     }
 
     static ScriptTarget ParseFloor(string text, string property)

@@ -155,9 +155,9 @@ public class HitTesterTests
 
 public class PlayInputTests
 {
-    // Fake world: pixel x < 100 floor at (x/10, 0) ; x in 100..119 enemy 7; x in 120..139 chest 9; x >= 1000 button 0 (sword), >= 1100 button 1 (fire).
+    // Fake world: pixel x < 100 floor at (x/10, 0) ; x in 100..119 enemy 7; x in 120..139 chest 9; x >= 1000 button 0 (sword), >= 1100 button 1 (fire), >= 1200 torch.
     static PlayInput Make() => new(
-        (x, y) => x >= 1100 ? WeaponKind.Fireball : x >= 1000 ? WeaponKind.Melee : null,
+        (x, y) => x >= 1200 ? new ToggleTorch() : x >= 1100 ? new SelectWeapon(WeaponKind.Fireball) : x >= 1000 ? new SelectWeapon(WeaponKind.Melee) : null,
         (x, y) => x is >= 100 and < 120 ? new PickResult(PickKind.Enemy, 7, x / 10f, y / 10f)
                 : x is >= 120 and < 140 ? new PickResult(PickKind.Chest, 9, x / 10f, y / 10f)
                 : new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
@@ -269,6 +269,19 @@ public class PlayInputTests
         Assert.Empty(Run(p, 6, WeaponKind.Fireball));
     }
 
+    // Breaks if the torch button also moves the hero, or is taken for a weapon swap.
+    [Fact]
+    public void The_torch_button_only_toggles_the_torch_and_keeps_the_weapon()
+    {
+        var p = Make();
+        p.OnPointer(PointerPhase.Down, 1250, 20); p.OnPointer(PointerPhase.Up, 1250, 20);
+        p.OnPointer(PointerPhase.Down, 30, 20);
+
+        var c = Run(p, 0, WeaponKind.Melee);
+
+        Assert.Equal(new[] { typeof(ToggleTorch), typeof(MoveTo) }, c.Select(command => command.GetType()));
+    }
+
     [Fact]
     public void Select_then_floor_press_in_the_same_tick_uses_the_new_weapon()
     {
@@ -283,7 +296,7 @@ public class PlayInputTests
 
 public class PlayInputRobustnessTests
 {
-    static PlayInput Make(System.Func<int, int, PickResult> pick) => new((x, y) => x >= 1000 ? WeaponKind.Melee : null, pick);
+    static PlayInput Make(System.Func<int, int, PickResult> pick) => new((x, y) => x >= 1000 ? new SelectWeapon(WeaponKind.Melee) : null, pick);
 
     [Fact]
     public void Still_finger_keeps_its_world_target_while_the_camera_moves()

@@ -10,7 +10,7 @@ using Game.Client.Launch;
 
 namespace Game.Client.Rendering;
 
-/// <summary>Weapon buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size. Layout maths is in <see cref="HudLayout"/>.</summary>
+/// <summary>Weapon and torch buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size. Layout maths is in <see cref="HudLayout"/>.</summary>
 public sealed class Hud
 {
     readonly SpriteBatch _spriteBatch;
@@ -30,6 +30,8 @@ public sealed class Hud
     static readonly Color _swordSecondColour = new(160, 100, 50);
     static readonly Color _fireballMainColour = new(255, 140, 30);
     static readonly Color _fireballSecondColour = new(255, 235, 150);
+    static readonly Color _torchFlameColour = new(255, 170, 40);
+    static readonly Color _torchStickColour = new(160, 100, 50);
     static readonly Color _barFrameColour = new(0, 0, 0, 200);
     static readonly Color _barEmptyColour = new(50, 20, 20);
     static readonly Color _heroBarColour = new(200, 40, 40);
@@ -95,6 +97,7 @@ public sealed class Hud
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
         var metrics = HudLayout.Metrics(density);
         DrawWeaponButtons(bw, bh, world, density);
+        DrawTorchButton(bw, bh, world.Hero.TorchLit, density);
         DrawHeroBar(world.Hero, density, metrics);
         DrawEnemyBar(world, bw, density, metrics);
         if (chestBanner) DrawChestBanner(bw, metrics);
@@ -109,12 +112,22 @@ public sealed class Hud
             var buttonWeapon = HudLayout.ButtonWeapons[i];
             bool selected = world.Hero.Weapon == buttonWeapon;
             var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
-            _atlas.Fill(_spriteBatch, button, _buttonPanelColour);
-            DrawButtonBorder(button, density, selected ? _buttonBorderSelectedColour : _buttonBorderIdleColour);
-            if (buttonWeapon == WeaponKind.Melee) Icon(UiIcon.Sword, button, _swordMainColour, _swordSecondColour);
-            else Icon(UiIcon.Fireball, button, _fireballMainColour, _fireballSecondColour);
-            if (!selected) _atlas.Fill(_spriteBatch, button, _buttonIdleShadeColour);
+            if (buttonWeapon == WeaponKind.Melee) Button(button, density, selected, UiIcon.Sword, _swordMainColour, _swordSecondColour);
+            else Button(button, density, selected, UiIcon.Fireball, _fireballMainColour, _fireballSecondColour);
         }
+    }
+
+    /// <summary>Highlighted while the torch is lit.</summary>
+    void DrawTorchButton(int bw, int bh, bool lit, float density) =>
+        Button(ToRect(HudLayout.TorchButtonRect(bw, bh, density, _safeArea.Bottom)), density, lit, UiIcon.Torch, _torchFlameColour, _torchStickColour);
+
+    /// <summary>A panel with a border and an icon; one that is not selected is dimmed.</summary>
+    void Button(Rectangle button, float density, bool selected, UiIcon icon, Color mainColour, Color secondColour)
+    {
+        _atlas.Fill(_spriteBatch, button, _buttonPanelColour);
+        DrawButtonBorder(button, density, selected ? _buttonBorderSelectedColour : _buttonBorderIdleColour);
+        Icon(icon, button, mainColour, secondColour);
+        if (!selected) _atlas.Fill(_spriteBatch, button, _buttonIdleShadeColour);
     }
 
     void DrawButtonBorder(Rectangle button, float density, Color colour)

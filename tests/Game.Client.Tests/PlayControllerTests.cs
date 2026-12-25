@@ -647,5 +647,58 @@ public class PlayControllerTests
         Assert.NotEqual(targets[0], targets[1]);
     }
 
+    // ---- the torch ----
+
+    // Breaks if a press on the torch button does not reach the world.
+    [Fact]
+    public void APressOnTheTorchButtonLightsTheTorch()
+    {
+        var rig = Make();
+        var (width, height) = rig.ViewSize;
+        var button = HudLayout.TorchButtonRect(width, height, TestDensity, rig.SafeBottom);
+
+        Press(rig, button.CenterX, button.CenterY);
+
+        Assert.True(rig.Session.World.Hero.TorchLit);
+    }
+
+    // Breaks if the key does nothing, or goes on toggling every tick after one press.
+    [Fact]
+    public void TheTorchKeyTogglesTheTorchOnce()
+    {
+        var rig = Make();
+
+        rig.Play.PressTorchKey();
+        Step(rig, 2);
+
+        Assert.True(rig.Session.World.Hero.TorchLit);
+    }
+
+    // Breaks if a key pressed just before a restart lights the torch of the new game.
+    [Fact]
+    public void RestartingForgetsAPressedTorchKey()
+    {
+        var rig = Make();
+        rig.Play.PressTorchKey();
+
+        rig.Session.Restart();
+        rig.Play.ResetAfterRestart();
+        rig.Tick();
+
+        Assert.False(rig.Session.World.Hero.TorchLit);
+    }
+
+    // Breaks if the script's torch target is not where the button is.
+    [Fact]
+    public void AScriptTapOnTheTorchButtonLightsTheTorch()
+    {
+        var rig = Make();
+        rig.Script.AddRange(PlayScriptParser.Parse("0,tap,btn:torch"));
+
+        Step(rig, 2);
+
+        Assert.True(rig.Session.World.Hero.TorchLit);
+    }
+
     static string Invariant(float value) => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
 }

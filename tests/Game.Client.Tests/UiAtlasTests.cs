@@ -93,6 +93,8 @@ public sealed class UiAtlasTests
     [InlineData(UiIcon.Sword, IconLayer.Second)]
     [InlineData(UiIcon.Fireball, IconLayer.Main)]
     [InlineData(UiIcon.Fireball, IconLayer.Second)]
+    [InlineData(UiIcon.Torch, IconLayer.Main)]
+    [InlineData(UiIcon.Torch, IconLayer.Second)]
     public void An_icon_layer_lights_its_own_pixels(UiIcon icon, IconLayer layer)
     {
         var area = new Rectangle(Left, Top, UiIcons.Cells * Scale, UiIcons.Cells * Scale);

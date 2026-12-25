@@ -1,0 +1,84 @@
+using System.Linq;
+using Microsoft.Xna.Framework;
+using Xunit;
+
+namespace Game.Client.Tests;
+
+/// <summary>
+/// The carried torch on rendered pictures, lit and put away by the play script. Only the top half of a picture is compared: the
+/// buttons, one of which lights up with the torch, are along the bottom.
+/// </summary>
+[Collection(HeadlessCollection.Name)]
+public sealed class CarriedTorchRenderTests(HeadlessDisplay display)
+{
+    const string Lit = "0,tap,btn:torch", PutAway = "0,tap,btn:sword", LitThenPutAway = "0,tap,btn:torch;3,tap,btn:torch";
+    const int ShotTick = 6;
+    const int WindowPx = 512; // many times the internal height, so the HUD is small in the picture
+
+    static readonly string[] _room =
+    {
+        "HHHHHHH",
+        "H.....H",
+        "H.....H",
+        "H..h..H",
+        "H.....H",
+        "H.....H",
+        "HHHHHHH",
+    };
+
+    // The hero is in the left room and the view is deep in the right one.
+    static readonly string[] _dividedRooms =
+    {
+        "HHHHHHHHHHH",
+        "H....H....H",
+        "H....H....H",
+        "H....H....H",
+        "H.h..H....H",
+        "H....H....H",
+        "H....H....H",
+        "H....H....H",
+        "HHHHHHHHHHH",
+    };
+    static readonly string[] _roomsWithADoorway = _dividedRooms.Select((row, z) => z == 4 ? "H.h.......H" : row).ToArray();
+
+    Color[] TopHalf(string[] rows, (float X, float Z) focus, string script) =>
+        new TorchRooms(display, facing: 'S', focus) { PlayScript = script, Tick = ShotTick, WindowPx = WindowPx }.Pixels(rows)[..(WindowPx * WindowPx / 2)];
+
+    static long Brightness(Color[] pixels) => pixels.Sum(pixel => (long)pixel.R + pixel.G + pixel.B);
+
+    // Breaks if the lit torch adds no light to the scene around the hero.
+    [Fact]
+    public void Lighting_the_torch_brightens_the_room_around_the_hero()
+    {
+        var focus = (3.5f, 3.5f);
+
+        Assert.True(Brightness(TopHalf(_room, focus, Lit)) > Brightness(TopHalf(_room, focus, PutAway)));
+    }
+
+    // Breaks if the light or the flame stays after the torch is put away.
+    [Fact]
+    public void Putting_the_torch_away_leaves_the_scene_as_it_was()
+    {
+        var focus = (3.5f, 3.5f);
+
+        Assert.Equal(TopHalf(_room, focus, PutAway), TopHalf(_room, focus, LitThenPutAway));
+    }
+
+    // Breaks if the carried light is not stopped by walls.
+    [Fact]
+    public void A_carried_torch_does_not_light_the_room_behind_a_wall()
+    {
+        var focus = (7.5f, 4.5f);
+
+        Assert.Equal(TopHalf(_dividedRooms, focus, PutAway), TopHalf(_dividedRooms, focus, Lit));
+    }
+
+    // Breaks if the wall test above would pass anyway because the light does not reach that far.
+    [Fact]
+    public void A_carried_torch_lights_the_next_room_through_a_doorway()
+    {
+        var focus = (7.5f, 4.5f);
+
+        Assert.NotEqual(TopHalf(_roomsWithADoorway, focus, PutAway), TopHalf(_roomsWithADoorway, focus, Lit));
+    }
+}

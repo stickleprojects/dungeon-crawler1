@@ -29,6 +29,9 @@ public sealed class Entity
     /// <summary>Item id per <see cref="EquipSlot"/> (<see cref="TypeTables.NoItem"/> = empty). Part of the state hash.</summary>
     public int[] Equipment { get; } = new int[System.Enum.GetValues<EquipSlot>().Length];
 
+    /// <summary>The carried torch is lit (only ever with an item in the <see cref="EquipSlot.Light"/> slot). Part of the state hash.</summary>
+    public bool TorchLit { get; internal set; }
+
     // Banshee
     public EnemyState State { get; internal set; }
 

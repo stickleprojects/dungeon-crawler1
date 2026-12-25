@@ -20,6 +20,9 @@ public sealed record OpenChest(int ChestId) : Command;
 
 public sealed record SelectWeapon(WeaponKind Weapon) : Command;
 
+/// <summary>Light the carried torch, or put it away.</summary>
+public sealed record ToggleTorch : Command;
+
 public readonly record struct CommandResult(bool Accepted, string Reason)
 {
     public static CommandResult Ok => new(true, "");
