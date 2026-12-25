@@ -1,8 +1,8 @@
 using System.Linq;
-using Game.Core;
+using Game.Core.Maps;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Maps;
 
 public class MapSummaryTests
 {

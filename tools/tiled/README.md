@@ -41,4 +41,4 @@ Every tile with a `model` needs an `origin` (for example `ours`, `KayKit Dungeon
 
 ## In the game
 
-`Game.Core/TiledMap.cs` loads the map. The levels are plain files, not embedded: the desktop build copies every `.tmj` and `.tsx` in this folder to a `levels` folder beside the executable (`src/Levels.props`) and the Android build packs them as assets, so edit in Tiled and rebuild. `--map room.tmj` picks a level by name from that folder; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `sample-room.tmj`; screenshots and `--tune` use `reference-room.tmj`.
+`Game.Core/Maps/TiledMap.cs` loads the map. The levels are plain files, not embedded: the desktop build copies every `.tmj` and `.tsx` in this folder to a `levels` folder beside the executable (`src/Levels.props`) and the Android build packs them as assets, so edit in Tiled and rebuild. `--map room.tmj` picks a level by name from that folder; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `sample-room.tmj`; screenshots and `--tune` use `reference-room.tmj`.

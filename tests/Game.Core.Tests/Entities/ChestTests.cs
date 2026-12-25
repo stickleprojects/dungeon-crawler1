@@ -1,7 +1,8 @@
 using System.Linq;
+using Game.Core.Entities;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Entities;
 
 /// <summary>A world with several chests: every one is there, opens on its own and counts in the state hash.</summary>
 public class ChestTests

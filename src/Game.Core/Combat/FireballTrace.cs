@@ -1,6 +1,7 @@
 using System;
+using Game.Core.Maps;
 
-namespace Game.Core;
+namespace Game.Core.Combat;
 
 public enum FireballOutcome { Landed, HitWall }
 

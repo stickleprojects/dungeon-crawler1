@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.Core;
+using Game.Core.Combat;
 using Xunit;
 using Xunit.Abstractions;
 

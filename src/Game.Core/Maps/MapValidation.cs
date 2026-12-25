@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Game.Core;
+namespace Game.Core.Maps;
 
 /// <summary>A rectangle of tiles, both ends included.</summary>
 public readonly record struct TileArea(int MinX, int MinZ, int MaxX, int MaxZ)

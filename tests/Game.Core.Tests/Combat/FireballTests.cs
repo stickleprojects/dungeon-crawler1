@@ -1,7 +1,8 @@
-using Game.Core;
+using Game.Core.Combat;
+using Game.Core.Maps;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Combat;
 
 public class FireballTests
 {

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Game.Core;
+using Game.Core.Maps;
 
 namespace Game.Core.Tests;
 

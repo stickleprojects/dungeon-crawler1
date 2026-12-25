@@ -4,6 +4,9 @@ using System.Globalization;
 using System.Linq;
 using Game.Core;
 using Game.Client.Maps;
+using Game.Core.Combat;
+using Game.Core.Entities;
+using Game.Core.Maps;
 
 namespace Game.Client.Diagnostics;
 

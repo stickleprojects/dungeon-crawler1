@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using Game.Client;
-using Game.Core;
+using Game.Core.Combat;
 using Xunit;
 using Game.Client.Rendering;
 

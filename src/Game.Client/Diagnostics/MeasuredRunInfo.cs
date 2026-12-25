@@ -1,6 +1,6 @@
 using Game.Client.Launch;
 using Game.Client.Maps;
-using Game.Core;
+using Game.Core.Maps;
 
 namespace Game.Client.Diagnostics;
 

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Game.Core;
+using Game.Core.Combat;
+using Game.Core.Entities;
+using Game.Core.Maps;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Movement;
 
 /// <summary>Enemy spacing as it shows in a running world. The hero is immortal, so a crowd can be left to settle.</summary>
 public class CrowdTests

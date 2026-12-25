@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Game.Core.Entities;
+using Game.Core.Maps;
 
-namespace Game.Core;
+namespace Game.Core.Movement;
 
 /// <summary>An enemy that another one must keep its distance from: where it is and how far apart its type keeps.</summary>
 public readonly record struct Neighbour(Vec3 Pos, float Spacing);

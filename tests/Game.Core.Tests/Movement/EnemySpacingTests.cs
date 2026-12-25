@@ -1,8 +1,9 @@
 using System;
-using Game.Core;
+using Game.Core.Entities;
+using Game.Core.Movement;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Movement;
 
 public class EnemySpacingTests
 {

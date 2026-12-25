@@ -1,6 +1,7 @@
+using Game.Core.Entities;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Entities;
 
 /// <summary>The torch the hero carries.</summary>
 public class TorchTests

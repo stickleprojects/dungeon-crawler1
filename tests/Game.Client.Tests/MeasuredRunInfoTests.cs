@@ -1,4 +1,5 @@
 using System.Linq;
+using Game.Core.Maps;
 using Xunit;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;

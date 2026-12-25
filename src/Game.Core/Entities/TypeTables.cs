@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Game.Core;
+namespace Game.Core.Entities;
 
 /// <summary>The torch has a slot of its own (<see cref="Light"/>) and takes no hand. New slots go at the end: the numbers index the equipment array.</summary>
 public enum EquipSlot { Weapon, Body, Head, Light }

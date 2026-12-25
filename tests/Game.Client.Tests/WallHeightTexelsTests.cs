@@ -1,6 +1,6 @@
 using System.Linq;
 using Game.Client.Rendering;
-using Game.Core;
+using Game.Core.Maps;
 using Microsoft.Xna.Framework;
 using Xunit;
 using Xunit.Abstractions;

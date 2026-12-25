@@ -1,5 +1,5 @@
 using System.IO;
-using Game.Core;
+using Game.Core.Maps;
 
 namespace Game.Client.Maps;
 

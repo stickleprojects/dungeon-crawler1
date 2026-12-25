@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Game.Core;
+namespace Game.Core.Maps;
 
 /// <summary>A map has exactly one hero start. With none the world cannot be made (<see cref="LoadedMap.ToSetup"/>); with several only the first is used.</summary>
 public sealed class HeroStartRule : IMapRule

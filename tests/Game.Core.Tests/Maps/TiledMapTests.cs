@@ -1,11 +1,11 @@
 using System;
 using System.Linq;
 using System.Text.Json.Nodes;
-using Game.Core;
+using Game.Core.Maps;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Maps;
 
 public class TiledMapTests
 {

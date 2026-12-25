@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
+using Game.Core.Entities;
+using Game.Core.Maps;
 using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Cameras;

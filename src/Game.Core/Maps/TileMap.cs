@@ -1,6 +1,7 @@
 using System;
+using Game.Core.Combat;
 
-namespace Game.Core;
+namespace Game.Core.Maps;
 
 /// <summary>A grid of tiles. Each tile has a wall height in tiles; 0 is floor.</summary>
 public sealed class TileMap

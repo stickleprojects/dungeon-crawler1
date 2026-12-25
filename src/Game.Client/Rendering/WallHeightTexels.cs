@@ -1,5 +1,5 @@
 using System;
-using Game.Core;
+using Game.Core.Maps;
 using Microsoft.Xna.Framework;
 
 namespace Game.Client.Rendering;

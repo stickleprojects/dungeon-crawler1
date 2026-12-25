@@ -2,7 +2,7 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client.Diagnostics;
 using Game.Client.Maps;
-using Game.Core;
+using Game.Core.Entities;
 using Xunit;
 using Xunit.Abstractions;
 
