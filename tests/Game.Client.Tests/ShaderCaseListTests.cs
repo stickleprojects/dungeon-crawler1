@@ -31,6 +31,13 @@ public sealed class ShaderCaseListTests
         public void Takes_a_word(string word) => Assert.NotNull(word.Length > 0 ? canvas : null);
     }
 
+    sealed class EmptySource(ShaderCanvas canvas)
+    {
+        public static IEnumerable<object> NoWords => [];
+        [CaseSource(nameof(NoWords))]
+        public void Takes_a_word(string word) => Assert.NotNull(word.Length > 0 ? canvas : null);
+    }
+
     // Breaks if a case, or one of its sets of arguments, is left out or named so two cannot be told apart.
     [Fact]
     public void Every_public_method_is_a_case_once_for_each_set_of_arguments()
@@ -64,6 +71,15 @@ public sealed class ShaderCaseListTests
         var error = Assert.Throws<InvalidOperationException>(() => ShaderCaseList.Of(typeof(MissingSource)).ToList());
 
         Assert.Contains("Nowhere", error.Message);
+    }
+
+    // Breaks if a case with nothing to run on disappears from the list without saying so.
+    [Fact]
+    public void A_case_source_with_no_values_is_rejected_by_name()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => ShaderCaseList.Of(typeof(EmptySource)).ToList());
+
+        Assert.Contains("NoWords", error.Message);
     }
 
     // Breaks if asking for a case that is not there runs nothing.
