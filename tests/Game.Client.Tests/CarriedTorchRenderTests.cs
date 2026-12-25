@@ -13,6 +13,7 @@ public sealed class CarriedTorchRenderTests(HeadlessDisplay display)
 {
     const string Lit = "0,tap,btn:torch", PutAway = "0,tap,btn:sword", LitThenPutAway = "0,tap,btn:torch;3,tap,btn:torch";
     const int ShotTick = 6;
+    const byte FlameMinRed = 255, FlameMinGreen = 200, FlameMaxBlue = 180; // colour channels, 0 to 255
     const int WindowPx = 512; // many times the internal height, so the HUD is small in the picture
 
     static readonly string[] _room =
@@ -44,6 +45,9 @@ public sealed class CarriedTorchRenderTests(HeadlessDisplay display)
     Color[] TopHalf(string[] rows, (float X, float Z) focus, string script) =>
         new TorchRooms(display, facing: 'S', focus) { PlayScript = script, Tick = ShotTick, WindowPx = WindowPx }.Pixels(rows)[..(WindowPx * WindowPx / 2)];
 
+    // The flame is full red and yellow. The lit floor and walls have less green, lit metal stops short of full red, and white text has more blue.
+    static bool IsFlameYellow(Color pixel) => pixel.R >= FlameMinRed && pixel.G >= FlameMinGreen && pixel.B <= FlameMaxBlue;
+
     static long Brightness(Color[] pixels) => pixels.Sum(pixel => (long)pixel.R + pixel.G + pixel.B);
 
     // Breaks if the lit torch adds no light to the scene around the hero.
@@ -53,6 +57,16 @@ public sealed class CarriedTorchRenderTests(HeadlessDisplay display)
         var focus = (3.5f, 3.5f);
 
         Assert.True(Brightness(TopHalf(_room, focus, Lit)) > Brightness(TopHalf(_room, focus, PutAway)));
+    }
+
+    // Breaks if the lit torch is drawn without its flame: the light alone turns nothing this yellow.
+    [Fact]
+    public void A_lit_torch_shows_its_flame()
+    {
+        var focus = (3.5f, 3.5f);
+
+        Assert.DoesNotContain(TopHalf(_room, focus, PutAway), IsFlameYellow);
+        Assert.Contains(TopHalf(_room, focus, Lit), IsFlameYellow);
     }
 
     // Breaks if the light or the flame stays after the torch is put away.
