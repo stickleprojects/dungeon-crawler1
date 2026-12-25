@@ -41,6 +41,7 @@ public sealed class IntentOptionsTests(ITestOutputHelper output)
         { IntentOptions.CamLog, new() { Diagnostics = new() { CamLog = true } } },
         { IntentOptions.Fps, new() { Diagnostics = new() { ShowFps = true } } },
         { IntentOptions.NoSubpixel, new() { Render = new() { NoSubpixel = true } } },
+        { IntentOptions.StrictMaps, new() { Run = new() { StrictMaps = true } } },
     };
 
     // Breaks if a flag extra switches another option on, or if a value such as "0" (phone-route.sh passes any) stops switching it on.

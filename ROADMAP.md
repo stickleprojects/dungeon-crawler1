@@ -10,6 +10,7 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Nothing in progress. Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
 
 ## Next
+- **Map rules still to come** (Kieron, 25 Dec 2026; how to add one: README, "Map checks"): "no exit", once the game has exits (there is no exit object yet). The enemy warning at 30 and the torch warning at 6 per screen move when a bigger load is measured or the light slots change.
 - **Wall shadows: done 25 Dec 2026** (Kieron asked for them once `two-rooms.tmj` showed light coming through a wall). Still open:
   - **The cost on the phone is not measured.** Each light that reaches a pixel now has its ray followed through up to 16 tiles, one texture read per tile crossed. Run `tools/phone-stress.sh` at 8 lights and 30 enemies before relying on 60 fps.
   - A wall more than 16 tile crossings from the surface (never nearer than 11 units) casts no shadow on it, and a torch can still lighten a surface that faces it by a step at up to about 30 units. No map does this today. In a bigger map, raise the limit or fade lights out before it (a look change: Kieron's decision).

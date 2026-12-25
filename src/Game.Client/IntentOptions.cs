@@ -13,7 +13,7 @@ namespace Game.Client;
 public static class IntentOptions
 {
     public const string Height = "height", Log = "log", CamTau = "camtau", Lean = "lean", CamLog = "camlog", Fps = "fps", Stress = "stress",
-        LoadAdditive = "loadadd", Load = "load", StressDuration = "stressdur", StressWarmup = "stresswarm", NoSubpixel = "nosub";
+        LoadAdditive = "loadadd", Load = "load", StressDuration = "stressdur", StressWarmup = "stresswarm", NoSubpixel = "nosub", StrictMaps = "strictmaps";
 
     /// <summary>The values of the <see cref="LoadAdditive"/> extra that switch the additive probe on and off.</summary>
     public const string LoadAdditiveOn = "1", LoadAdditiveOff = "0";
@@ -30,6 +30,7 @@ public static class IntentOptions
         var stress = new StressOptions();
         return new GameOptions
         {
+            Run = new RunOptions { StrictMaps = extra(StrictMaps) != null },
             Render = render with
             {
                 InternalHeightPx = Number(extra, Height, render.InternalHeightPx, text => RenderOptions.ClampInternalHeight(int.Parse(text))),

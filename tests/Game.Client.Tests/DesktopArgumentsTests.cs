@@ -40,6 +40,7 @@ public sealed class DesktopArgumentsTests(ITestOutputHelper output)
         { DesktopArguments.Fps, new() { Diagnostics = new() { ShowFps = true } } },
         { DesktopArguments.Tune, new() { Run = new() { TuneMode = true } } },
         { DesktopArguments.TuneFactory, new() { Run = new() { TuneFactory = true } } },
+        { DesktopArguments.StrictMaps, new() { Run = new() { StrictMaps = true } } },
         { DesktopArguments.LoadAdditive, new() { Stress = new() { LoadAdditive = true } } },
     };
 

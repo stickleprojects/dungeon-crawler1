@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Core;
 using Game.Client.Maps;
@@ -24,6 +25,46 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         using var harness = new GameShellHarness(display);
         harness.RunToEnd(ShotPrefix);
         Assert.Equal(FixedScene.ShotTicks.Length, harness.FileSystem.AllFiles.Count(path => path.EndsWith(ShotFiles.PngExtension)));
+    }
+
+    /// <summary>A map file that loads and has one finding: two hero starts. It reads the repo's object tileset, copied beside it.</summary>
+    static string AddMapWithAFinding(GameShellHarness harness)
+    {
+        const string path = "maps/two-starts.tmj";
+        const string map = """
+            {
+              "orientation": "isometric", "width": 3, "height": 1, "tilewidth": 20, "tileheight": 10,
+              "tilesets": [],
+              "layers": [
+                { "name": "walls", "type": "tilelayer", "data": [0, 0, 0] },
+                { "name": "objects", "type": "objectgroup", "objects": [
+                  { "type": "hero_start", "x": 5, "y": 5 },
+                  { "type": "hero_start", "x": 15, "y": 5 }
+                ] }
+              ]
+            }
+            """;
+        harness.FileSystem.AddFile(path, new MockFileData(map));
+        return path;
+    }
+
+    // Breaks if the shell stops checking the map it loads.
+    [Fact]
+    public void A_map_with_findings_is_warned_about_and_played()
+    {
+        using var harness = new GameShellHarness(display);
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = AddMapWithAFinding(harness) } };
+        harness.RunFrames(1);
+        Assert.Contains($"{MapCheck.WarningTag} map=", harness.Output);
+    }
+
+    // Breaks if the strict option is not handed to the check.
+    [Fact]
+    public void Strict_maps_stop_the_launch_on_a_map_with_findings()
+    {
+        using var harness = new GameShellHarness(display);
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = AddMapWithAFinding(harness), StrictMaps = true } };
+        Assert.Throws<MapValidationException>(() => harness.RunFrames(1));
     }
 
     [Fact]

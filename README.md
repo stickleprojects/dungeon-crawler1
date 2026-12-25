@@ -29,6 +29,18 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)
 
+### Map checks
+
+Every map that loads is checked (`src/Game.Core/MapRules.cs`; the numbers are in `MapLimits.cs`), and each finding is printed as a `MAP_WARNING` line (on Android, `adb logcat -s mono-stdout`). The game then runs, unless strict maps are on (desktop `--strict-maps`, Android intent extra `--es strictmaps 1`): then the launch stops with an error that lists the findings. A map that cannot be loaded fails either way.
+
+| Rule | Finds |
+|---|---|
+| `hero-start` | no `hero_start` (the game cannot run such a map), or more than one (only the first is used) |
+| `enemy-count` | more than 30 enemies: a warning threshold, not a limit, because no bigger load has been measured |
+| `torches-per-screen` | more than 6 torches within one screen of floor (the 8 light slots less one for a fireball and one for a carried torch) |
+
+To add a rule, implement `IMapRule` and list it in `MapValidator.Rules`.
+
 Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`; shader build check: `dotnet test tests/ShaderCheck.Tests`.
 
 While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.

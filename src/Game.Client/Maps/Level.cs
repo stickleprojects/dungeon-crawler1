@@ -46,6 +46,9 @@ public sealed class Level
     /// <summary>What a new world starts from.</summary>
     public WorldSetup Setup(ulong seed) => _map.ToSetup(seed);
 
+    /// <summary>What the map rules find wrong with this level (see <see cref="MapValidator"/>).</summary>
+    public IReadOnlyList<MapFinding> Findings() => MapValidator.Validate(_map);
+
     /// <summary>The map's descriptive keys for a results line (see <see cref="StressInfo.MapKeys"/>).</summary>
     public string Keys() => StressInfo.MapKeys(FileName, _map);
 
