@@ -19,6 +19,8 @@ public sealed class World
     readonly List<Fireball> _fireballs = new();
     readonly List<WorldEvent> _events = new();
 
+    readonly EnemySpacing _spacing;
+
     public TileMap Map { get; }
     public int TickCount { get; private set; }
     public Entity Hero => _entities[0];
@@ -30,6 +32,7 @@ public sealed class World
     public World(WorldSetup setup)
     {
         Map = setup.Map;
+        _spacing = new EnemySpacing(Map);
         _rng = new Rng(setup.Seed);
         _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = TypeTables.Entity(EntityKind.Hero).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Hero).MaxHp });
         Hero.Equipment[(int)EquipSlot.Light] = TypeTables.TorchItem; // carried from the start, put away
@@ -159,7 +162,7 @@ public sealed class World
         TickCount++;
         foreach (var e in _entities) if (e.Cooldown > 0) e.Cooldown--;
         TickHero();
-        foreach (var e in _entities) if (e.Kind == EntityKind.Banshee) TickBanshee(e);
+        TickEnemies();
         TickFireballs();
     }
 
@@ -263,9 +266,93 @@ public sealed class World
         }
     }
 
-    void TickBanshee(Entity b)
+    /// <summary>Living enemies act in rank order (front first), each keeping its distance from those ahead; then leftover overlap is pushed out.</summary>
+    void TickEnemies()
     {
-        if (b.State == EnemyState.Dead) return;
+        var ranked = RankedEnemies();
+        var ahead = new List<Neighbour>(ranked.Count);
+        foreach (var b in ranked)
+        {
+            TickBanshee(b, ahead);
+            ahead.Add(NeighbourOf(b));
+        }
+        PushApart(ranked);
+    }
+
+    List<Entity> RankedEnemies()
+    {
+        var ranked = new List<(EnemyRank Rank, Entity Enemy)>();
+        foreach (var e in _entities)
+            if (e.Kind == EntityKind.Banshee && e.IsAlive) ranked.Add((new EnemyRank(e.State, PathLeft(e), e.Id), e));
+        ranked.Sort((a, b) => a.Rank.CompareTo(b.Rank));
+        return ranked.ConvertAll(r => r.Enemy);
+    }
+
+    /// <summary>How far an approaching enemy still has to walk; one with no path yet is last. Attacking and idle ones are not walking.</summary>
+    static float PathLeft(Entity e)
+    {
+        if (e.State != EnemyState.Approach) return 0f;
+        if (!e.IsMoving) return float.MaxValue;
+        var at = e.Pos;
+        float length = 0f;
+        for (int i = e.PathIndex; i < e.Path.Count; i++)
+        {
+            length += at.GroundDistanceTo(e.Path[i]);
+            at = e.Path[i];
+        }
+        return length;
+    }
+
+    void PushApart(List<Entity> ranked)
+    {
+        const float step = GameConfig.BansheeSpeed * GameConfig.TickSeconds;
+        var placed = new List<Neighbour>(ranked.Count);
+        foreach (var b in ranked)
+        {
+            MoveEnemy(b, _spacing.Push(b.Id, b.Pos, TypeTables.Entity(b.Kind).Spacing, step, placed));
+            placed.Add(NeighbourOf(b));
+        }
+    }
+
+    static Neighbour NeighbourOf(Entity e) => new(e.Pos, TypeTables.Entity(e.Kind).Spacing);
+
+    /// <summary>Moves an enemy off its path (a slide or push); a new tile makes it plan again next tick, so no step crosses a wall.</summary>
+    static void MoveEnemy(Entity e, Vec3 to)
+    {
+        bool newTile = to.TileX != e.Pos.TileX || to.TileZ != e.Pos.TileZ;
+        e.Pos = to;
+        if (newTile) e.RepathIn = 0;
+    }
+
+    /// <summary>One approach step along the path, kept clear of the enemies ahead.</summary>
+    void Approach(Entity b, Vec3 target, IReadOnlyList<Neighbour> ahead)
+    {
+        if (!Plan(b, target)) return;
+        var from = b.Pos;
+        int pathIndex = b.PathIndex;
+        var waypoint = b.IsMoving ? b.Path[b.PathIndex] : target;
+        var aim = BodyLineClear(from, target) ? target : waypoint;
+        Follow(b, GameConfig.BansheeSpeed);
+        var to = b.Pos;
+        var kept = _spacing.Step(b.Id, from, to, aim, TypeTables.Entity(b.Kind).Spacing, GameConfig.BansheeSpeed * GameConfig.TickSeconds, ahead);
+        if (kept == to) return;
+        b.Pos = from;
+        b.PathIndex = pathIndex;
+        MoveEnemy(b, kept);
+    }
+
+    /// <summary>The straight line is free of walls on both sides of the body, not only at its centre.</summary>
+    bool BodyLineClear(Vec3 a, Vec3 b)
+    {
+        float dx = b.X - a.X, dz = b.Z - a.Z;
+        float length = MathF.Sqrt(dx * dx + dz * dz);
+        if (length <= 0f) return true;
+        float sideX = -dz / length * GameConfig.EnemyWallClearance, sideZ = dx / length * GameConfig.EnemyWallClearance;
+        return Map.LineClear(a.X + sideX, a.Z + sideZ, b.X + sideX, b.Z + sideZ) && Map.LineClear(a.X - sideX, a.Z - sideZ, b.X - sideX, b.Z - sideZ);
+    }
+
+    void TickBanshee(Entity b, IReadOnlyList<Neighbour> ahead)
+    {
         var hero = Hero;
         float d = b.Pos.GroundDistanceTo(hero.Pos);
         if (!hero.IsAlive) { b.State = EnemyState.Idle; return; }
@@ -277,7 +364,7 @@ public sealed class World
                 break;
             case EnemyState.Approach:
                 if (InReach(b.Pos, hero.Pos, GameConfig.BansheeAttackRange)) { b.State = EnemyState.Attack; break; }
-                Chase(b, hero.Pos, GameConfig.BansheeSpeed);
+                Approach(b, hero.Pos, ahead);
                 break;
             case EnemyState.Attack:
                 if (!InReach(b.Pos, hero.Pos, GameConfig.BansheeAttackRange * 1.25f)) { b.State = EnemyState.Approach; break; }
@@ -321,8 +408,14 @@ public sealed class World
     bool CanReach(Vec3 p) =>
         Map.IsFloor(p.TileX, p.TileZ) && Pathfinder.FindPath(Map, (Hero.Pos.TileX, Hero.Pos.TileZ), (p.TileX, p.TileZ)).Found;
 
-    /// <summary>Walk towards a moving or fixed target, re-planning when its tile changes.</summary>
-    void Chase(Entity e, Vec3 target, float speed = GameConfig.HeroSpeed)
+    /// <summary>Walk towards a moving or fixed target.</summary>
+    void Chase(Entity e, Vec3 target)
+    {
+        if (Plan(e, target)) Follow(e, GameConfig.HeroSpeed);
+    }
+
+    /// <summary>Re-plans the path when due (the target's tile changed, or the interval passed). False if there is no path.</summary>
+    bool Plan(Entity e, Vec3 target)
     {
         int gx = target.TileX, gz = target.TileZ;
         bool stale = e.PathGoalX != gx || e.PathGoalZ != gz;
@@ -331,10 +424,10 @@ public sealed class World
         {
             var p = Pathfinder.FindPath(Map, (e.Pos.TileX, e.Pos.TileZ), (gx, gz));
             e.RepathIn = GameConfig.RepathInterval;
-            if (!p.Found) { e.Path.Clear(); e.PathIndex = 0; e.PathGoalX = gx; e.PathGoalZ = gz; if (e.Kind == EntityKind.Hero) ClearOrder(e); return; }
+            if (!p.Found) { e.Path.Clear(); e.PathIndex = 0; e.PathGoalX = gx; e.PathGoalZ = gz; if (e.Kind == EntityKind.Hero) ClearOrder(e); return false; }
             SetPath(e, p.Waypoints.ToList(), gx, gz);
         }
-        Follow(e, speed);
+        return true;
     }
 
     static void SetPath(Entity e, List<Vec3> waypoints, int goalX, int goalZ)
