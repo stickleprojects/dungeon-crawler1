@@ -6,7 +6,7 @@ LEVEL_SHOWN_SOURCE=$(dirname "${BASH_SOURCE[0]}")/../src/Game.Client/Diagnostics
 LEVEL_SHOWN_TAG=$(sed -n 's/.*const string Tag = "\([^"]*\)".*/\1/p' "$LEVEL_SHOWN_SOURCE")
 [[ -n $LEVEL_SHOWN_TAG ]] || { echo "level-shown: no Tag constant in $LEVEL_SHOWN_SOURCE" >&2; exit 1; }
 APP_LOG_TAG=DOTNET          # the logcat tag of the app's console output
-LEVEL_SHOWN_TIMEOUT_S=${LEVEL_SHOWN_TIMEOUT_S:-120} # a first launch on the software-GL emulator takes a fraction of this
+LEVEL_SHOWN_TIMEOUT_S=${LEVEL_SHOWN_TIMEOUT_S:-180} # software-GL emulator: 25 to 95 s measured, the longest just after a boot
 LEVEL_SHOWN_POLL_S=0.5
 APP_START_GRACE_S=10        # after this long with no app process, it has died rather than not started yet
 
