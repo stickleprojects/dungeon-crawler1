@@ -8,6 +8,11 @@ on:
   push:
     branches: [main]
   workflow_call:
+    inputs:
+      version:
+        description: The version to stamp (no "v"), for a release whose tag does not exist yet
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -19,6 +24,7 @@ concurrency:
 env:
   DOTNET_NOLOGO: "true"
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  MinVerVersionOverride: ${{ inputs.version }} # empty (so ignored) except in a release started by hand
 
 jobs:
   changes:
@@ -37,6 +43,8 @@ jobs:
           persist-credentials: false
       - name: Test the change classification
         run: tools/ci/changes-test.sh
+      - name: Test the release numbering
+        run: tools/ci/next-version-test.sh
       - name: Work out what the change needs
         id: detect
         env:
@@ -118,7 +126,7 @@ jobs:
         run: tools/ci/package.sh android dist
       - name: Check the version stamp
         env:
-          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }} # through env: a tag name may hold shell syntax
+          TAG: ${{ inputs.version && format('v{0}', inputs.version) || github.ref_type == 'tag' && github.ref_name || '' }} # through env: a tag name may hold shell syntax
         run: tools/ci/check-version-stamp.sh dist/dungeon-crawler.apk "$TAG"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

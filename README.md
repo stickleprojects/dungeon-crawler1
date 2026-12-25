@@ -47,7 +47,7 @@ While editing, `tools/test-changed.sh` runs only the tests named after the files
 
 ### Version
 
-The git tags are the one source of truth. [MinVer](https://github.com/adamralph/minver) (build only, set up in `src/Directory.Build.targets`) reads the latest `v*` tag into every assembly: `v1.2.3` builds as `1.2.3`, and a commit after it as `1.2.4-alpha.0.N` (N commits later; `0.0.0-alpha.0.N` before the first tag). Android's `versionName` is that version and `versionCode` is the number of commits, so both need the full history (no shallow clone). Live play shows the version and short commit, faint, bottom right; screenshots, traces, tune and stress runs do not.
+The git tags are the one source of truth; the release workflow works out the next one (below). [MinVer](https://github.com/adamralph/minver) (build only, set up in `src/Directory.Build.targets`) reads the latest `v*` tag into every assembly: `v1.2.3` builds as `1.2.3`, and a commit after it as `1.2.4-alpha.0.N` (N commits later; `0.0.0-alpha.0.N` before the first tag). Android's `versionName` is that version and `versionCode` is the number of commits, so both need the full history (no shallow clone). Live play shows the version and short commit, faint, bottom right; screenshots, traces, tune and stress runs do not.
 
 ### CI and releases
 
@@ -68,14 +68,14 @@ A pull request runs only what its own changes (against its base branch) need, as
 
 The job `CI gate` always runs, and fails if a job the change needed failed or was cancelled. It is the check to require on `main`; the others may be skipped. Changing only the base branch of a pull request does not start CI again: push to it, or close and reopen it.
 
-To release, push a tag from `main`: `git tag v0.1.0 && git push origin v0.1.0`. `release.yml` runs CI on the tag and publishes the packages as a GitHub release (a tag with a `-suffix` makes a pre-release).
+To release: GitHub > Actions > Release > Run workflow, on `main`. `release.yml` takes the latest release tag and bumps it by the labels of the PRs merged since: `semver:major`, else `semver:minor`, else patch (no label needed). The first release is `v0.1.0`. It runs CI with that version, then publishes the packages as a GitHub release, which creates the tag. Pushing a `v*` tag by hand still works (a `-suffix` makes a pre-release).
 
 #### Android signing
 
 Android installs an update only if it is signed with the same key as the installed app. Without the secrets below, a release APK is signed with the build machine's throwaway debug key, so the app must be uninstalled before each update (which loses its data). To sign with a stable key, once:
 
 1. Make the key outside the repo and back it up (if it is lost, every installed copy must be uninstalled to update): `keytool -genkeypair -v -keystore ~/dungeon-release.keystore -alias dungeon -keyalg RSA -keysize 4096 -validity 10000`
-2. On GitHub: Settings > Environments > New environment `release`; under "Deployment branches and tags" add the tag rule `v*`, so that only release builds can read the key.
+2. On GitHub: Settings > Environments > New environment `release`; under "Deployment branches and tags" add the branch rule `main` and the tag rule `v*`, so that only release builds can read the key.
 3. Add the secrets to that environment (each `gh secret set` asks for the value):
 
         base64 -w0 ~/dungeon-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64 --env release

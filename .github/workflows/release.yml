@@ -1,20 +1,63 @@
 name: Release
 
-# Push a tag vMAJOR.MINOR.PATCH (a -suffix makes a pre-release). The tag is the version of the game.
+# "Run workflow" on main: the next version is worked out from the pull requests merged since the last release
+# (tools/ci/release-version.sh), and publishing creates the tag. Pushing a tag by hand still works (a -suffix makes a
+# pre-release). Either way the tag is the version of the game.
 on:
+  workflow_dispatch:
   push:
     tags: ["v*"]
 
 permissions:
   contents: read
 
+concurrency:
+  group: release # two at once would work out the same number
+
 jobs:
+  version:
+    name: Work out the version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      override: ${{ steps.version.outputs.override }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ $EVENT == workflow_dispatch ]]; then
+            [[ $REF == refs/heads/main ]] || { echo "Releases are made from main, not $REF" >&2; exit 1; }
+            tag=$(tools/ci/release-version.sh)
+            echo "override=${tag#v}" >> "$GITHUB_OUTPUT"
+          else
+            tag=$REF_NAME
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag" >> "$GITHUB_STEP_SUMMARY"
+
   ci:
+    needs: version
     uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.override }}
 
   publish:
     name: Publish the GitHub release
-    needs: ci
+    needs: [version, ci]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Signing secrets can be limited to this environment (Settings > Environments > release).
@@ -53,8 +96,14 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.version.outputs.tag }}
+          EVENT: ${{ github.event_name }}
         run: |
-          flags=(--generate-notes --verify-tag)
+          flags=(--generate-notes)
+          if [[ $EVENT == workflow_dispatch ]]; then
+            flags+=(--target "$GITHUB_SHA") # creates the tag on the commit that was built
+          else
+            flags+=(--verify-tag)
+          fi
           [[ $TAG == *-* ]] && flags+=(--prerelease)
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" "${flags[@]}"
