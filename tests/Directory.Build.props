@@ -9,7 +9,8 @@
     <CoverletVersion>6.0.4</CoverletVersion>
   </PropertyGroup>
 
-  <ItemGroup>
+  <!-- A project that only supports tests (the shader cases and the Android app that runs them) sets UsesXunitRunner to false. -->
+  <ItemGroup Condition="'$(UsesXunitRunner)' != 'false'">
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="$(TestSdkVersion)" />
     <PackageReference Include="xunit" Version="$(XunitVersion)" />
     <PackageReference Include="xunit.runner.visualstudio" Version="$(XunitRunnerVersion)" />

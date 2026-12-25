@@ -1,16 +1,15 @@
 using Game.Client.Tuning;
 using Microsoft.Xna.Framework;
 using Xunit;
-using static Game.Client.Tests.ShaderPicture;
+using static Game.ShaderCases.ShaderPicture;
 
-namespace Game.Client.Tests;
+namespace Game.ShaderCases;
 
 /// <summary>
 /// What the light shader does to the light after adding it up (brightness steps, torch flicker, the tone curve, saturation): two
 /// pictures that differ in one thing. No colour is pinned.
 /// </summary>
-[Collection(HeadlessCollection.Name)]
-public sealed class LitToneTests(HeadlessDisplay display)
+sealed class LitToneCases(ShaderCanvas canvas)
 {
     static readonly Vector3 _centre = LitScene.MiddleOfTheFloor;
     static readonly Vector3 _above = _centre + Vector3.Up;
@@ -19,7 +18,7 @@ public sealed class LitToneTests(HeadlessDisplay display)
     static readonly Vector3 _bright = new(4f, 2f, 1f);
     const float Flaring = 1.5f;
 
-    ShaderPicture[] Draw(params LitScene[] scenes) => ShaderRigs.DrawLit(display, scenes);
+    ShaderPicture[] Draw(params LitScene[] scenes) => canvas.DrawLit(scenes);
 
     static LitScene Lit(float levels, params (Vector3, Vector3)[] lights) => new()
     {
@@ -28,7 +27,6 @@ public sealed class LitToneTests(HeadlessDisplay display)
     };
 
     // Breaks if brightness is no longer stepped: with two steps, a slightly farther light falls on the same one.
-    [Fact]
     public void Few_brightness_steps_hide_a_small_change_of_light()
     {
         const float TwoSteps = 2f;
@@ -42,7 +40,6 @@ public sealed class LitToneTests(HeadlessDisplay display)
     }
 
     // Breaks if torch light stops flickering.
-    [Fact]
     public void Flicker_brightens_torch_light()
     {
         var torch = Lit(LitScene.FineSteps, (_above, _dim)) with { TorchCount = 1 };
@@ -53,7 +50,6 @@ public sealed class LitToneTests(HeadlessDisplay display)
     }
 
     // Breaks if light that is not a torch's flickers too.
-    [Fact]
     public void Flicker_leaves_other_light_steady()
     {
         var fire = Lit(LitScene.FineSteps, (_above, _dim));
@@ -64,7 +60,6 @@ public sealed class LitToneTests(HeadlessDisplay display)
     }
 
     // Breaks if the flicker moves all the light where torches give only part of it.
-    [Fact]
     public void Flicker_moves_only_the_torches_share_of_the_light()
     {
         var two = Lit(LitScene.FineSteps, (_above, _dim), (_above, _dim)) with { Flicker = Flaring };
@@ -82,7 +77,6 @@ public sealed class LitToneTests(HeadlessDisplay display)
     };
 
     // Breaks if the tone curve no longer rolls off strong light from the knee up.
-    [Fact]
     public void A_lower_knee_dims_strong_light()
     {
         var pictures = Draw(Kneed(0.4f, _bright), Kneed(0.9f, _bright));
@@ -91,7 +85,6 @@ public sealed class LitToneTests(HeadlessDisplay display)
     }
 
     // Breaks if the tone curve touches light below the knee.
-    [Fact]
     public void The_knee_leaves_dim_light_alone()
     {
         var pictures = Draw(Kneed(0.4f, _dim), Kneed(0.9f, _dim));
@@ -100,10 +93,9 @@ public sealed class LitToneTests(HeadlessDisplay display)
     }
 
     // Breaks if strong light clips channel by channel and washes orange out to pale yellow, also with the knee tuned to 1 or above.
-    [Theory]
-    [InlineData(0.8f)]
-    [InlineData(1f)]
-    [InlineData(1.5f)]
+    [CaseData(0.8f)]
+    [CaseData(1f)]
+    [CaseData(1.5f)]
     public void Strong_light_keeps_its_hue(float knee)
     {
         const float Tolerance = 0.04f; // of one channel's share of the brightest, for the brightness steps and 8-bit rounding
@@ -123,7 +115,6 @@ public sealed class LitToneTests(HeadlessDisplay display)
     };
 
     // Breaks if the scenery's saturation is ignored.
-    [Fact]
     public void No_scene_saturation_draws_scenery_grey()
     {
         var pictures = Draw(Orange(0f), Orange(1f));
@@ -133,7 +124,6 @@ public sealed class LitToneTests(HeadlessDisplay display)
     }
 
     // Breaks if the scenery's saturation is applied to characters, which have their own.
-    [Fact]
     public void Scene_saturation_leaves_characters_alone()
     {
         LitScene Character(float saturation) => Orange(saturation) with
