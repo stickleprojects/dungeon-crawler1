@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The shader cases, each written once: the desktop tests (Game.Client.Tests) and the Android test app
+       (Game.Android.ShaderTests) both run them. Not part of the game. -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">24</SupportedOSPlatformVersion>
+    <UsesXunitRunner>false</UsesXunitRunner>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The assertions only (Apache-2.0, part of the xunit package the tests use): no test runner, so the Android app can load it. -->
+    <PackageReference Include="xunit.assert" Version="$(XunitVersion)" />
+    <ProjectReference Include="..\..\src\Game.Client\Game.Client.csproj" />
+    <InternalsVisibleTo Include="Game.Client.Tests" />
+  </ItemGroup>
+</Project>

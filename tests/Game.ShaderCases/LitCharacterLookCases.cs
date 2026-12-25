@@ -3,16 +3,15 @@ using Game.Client.Rendering;
 using Game.Client.Tuning;
 using Microsoft.Xna.Framework;
 using Xunit;
-using static Game.Client.Tests.ShaderPicture;
+using static Game.ShaderCases.ShaderPicture;
 
-namespace Game.Client.Tests;
+namespace Game.ShaderCases;
 
 /// <summary>
 /// The character look in the light shader (wrap lighting, grading, rim and inner lines): two pictures that differ in one tune value.
 /// No colour is pinned, only brighter, darker or the same, so tuning the look does not break these.
 /// </summary>
-[Collection(HeadlessCollection.Name)]
-public sealed class LitCharacterLookTests(HeadlessDisplay display)
+sealed class LitCharacterLookCases(ShaderCanvas canvas)
 {
     const int Hero = FramePainter.HeroNormalMarkAlpha, Banshee = FramePainter.BansheeNormalMarkAlpha, Scenery = byte.MaxValue;
     const int Middle = LitScene.SizePx / 2;
@@ -32,7 +31,7 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
         Look = [new(TuneNames.AmbientRed, 0.5f), new(TuneNames.AmbientGreen, 0.5f), new(TuneNames.AmbientBlue, 0.5f), new(TuneNames.Levels, LitScene.FineSteps), .. look],
     };
 
-    ShaderPicture[] Draw(params LitScene[] scenes) => ShaderRigs.DrawLit(display, scenes);
+    ShaderPicture[] Draw(params LitScene[] scenes) => canvas.DrawLit(scenes);
 
     static LitScene Grazed(int markAlpha, float wrapOffset) => Surface(markAlpha, new TuneSetting(TuneNames.HeroWrapOff, wrapOffset)) with
     {
@@ -41,7 +40,6 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     };
 
     // Breaks if characters lose the wrap lighting that lets a light reach past their side.
-    [Fact]
     public void A_light_grazing_a_character_lights_it_by_the_wrap_offset()
     {
         var pictures = Draw(Grazed(Hero, wrapOffset: 0.5f), Grazed(Hero, wrapOffset: 0f));
@@ -50,7 +48,6 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if wrap lighting reaches scenery.
-    [Fact]
     public void The_wrap_offset_does_not_light_scenery()
     {
         var pictures = Draw(Grazed(Scenery, wrapOffset: 0.5f), Grazed(Scenery, wrapOffset: 0f));
@@ -59,10 +56,9 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if the named tune value no longer reaches the character's pixels, or works the other way round.
-    [Theory]
-    [InlineData(TuneNames.HeroGain, 1f, 1.5f)]
-    [InlineData(TuneNames.HeroMinSelf, 0f, 1f)]
-    [InlineData(TuneNames.HeroGamma, 2f, 1f)]
+    [CaseData(TuneNames.HeroGain, 1f, 1.5f)]
+    [CaseData(TuneNames.HeroMinSelf, 0f, 1f)]
+    [CaseData(TuneNames.HeroGamma, 2f, 1f)]
     public void Changing_a_hero_setting_brightens_the_hero(string name, float darker, float brighter)
     {
         var pictures = Draw(Surface(Hero, new TuneSetting(name, brighter)), Surface(Hero, new TuneSetting(name, darker)));
@@ -71,7 +67,6 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if the wrap scale stops multiplying the angle of the light.
-    [Fact]
     public void A_larger_wrap_scale_lights_a_facing_character_more()
     {
         LitScene Lit(float scale) => Surface(Hero, new TuneSetting(TuneNames.HeroWrapScale, scale), new TuneSetting(TuneNames.HeroWrapOff, 0f))
@@ -83,9 +78,8 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if contrast no longer spreads colours away from the middle: light colours up, dark colours down.
-    [Theory]
-    [InlineData(200, 1)]
-    [InlineData(60, -1)]
+    [CaseData(200, 1)]
+    [CaseData(60, -1)]
     public void Contrast_pushes_a_colour_away_from_the_middle(int grey, int expectedSign)
     {
         LitScene With(float contrast) => Surface(Hero, new TuneSetting(TuneNames.HeroContrast, contrast))
@@ -97,7 +91,6 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if a character's saturation setting no longer drains its colour.
-    [Fact]
     public void No_hero_saturation_draws_the_hero_grey()
     {
         var coloured = Surface(Hero, new TuneSetting(TuneNames.HeroSat, 0f)) with { Colour = (_, _) => new Color(200, 80, 40) };
@@ -108,10 +101,9 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if the hero's and the banshee's settings are swapped or shared.
-    [Theory]
-    [InlineData(TuneNames.HeroGain, Hero, Banshee)]
-    [InlineData(TuneNames.BansheeGain, Banshee, Hero)]
-    [InlineData(TuneNames.HeroGain, Hero, Scenery)]
+    [CaseData(TuneNames.HeroGain, Hero, Banshee)]
+    [CaseData(TuneNames.BansheeGain, Banshee, Hero)]
+    [CaseData(TuneNames.HeroGain, Hero, Scenery)]
     public void A_character_setting_changes_only_its_own_pixels(string name, int changed, int unchanged)
     {
         var brighter = new TuneSetting(name, 1.5f);
@@ -123,7 +115,6 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if the banshee's cool tint is lost: less red and more blue.
-    [Fact]
     public void The_banshee_tint_turns_the_banshee_cooler()
     {
         var pictures = Draw(Surface(Banshee, new TuneSetting(TuneNames.BansheeTint, 1f)), Surface(Banshee, new TuneSetting(TuneNames.BansheeTint, 0f)));
@@ -142,10 +133,9 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     static LitScene Ledge(params TuneSetting[] look) => Surface(Hero, look) with { HeightUnits = (x, _) => x < Middle ? 1f : 0f };
 
     // Breaks if the rim is not found, or is not limited to the outline.
-    [Theory]
-    [InlineData(TuneNames.HeroRimGain, 1f, 2f, false)]
-    [InlineData(TuneNames.HeroRimSelf, 0f, 0.5f, false)]
-    [InlineData(TuneNames.HeroRimGain, 1f, 2f, true)]
+    [CaseData(TuneNames.HeroRimGain, 1f, 2f, false)]
+    [CaseData(TuneNames.HeroRimSelf, 0f, 0.5f, false)]
+    [CaseData(TuneNames.HeroRimGain, 1f, 2f, true)]
     public void A_rim_setting_brightens_the_outline_and_not_the_inside(string name, float off, float on, bool againstLowerNeighbour)
     {
         Func<TuneSetting[], LitScene> shape = againstLowerNeighbour ? Ledge : Outline;
@@ -157,7 +147,6 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if the rim cannot be turned off.
-    [Fact]
     public void With_the_rim_off_the_rim_gain_changes_nothing()
     {
         var off = new TuneSetting(TuneNames.HeroRimOn, 0f);
@@ -168,9 +157,8 @@ public sealed class LitCharacterLookTests(HeadlessDisplay display)
     }
 
     // Breaks if no line is drawn where a character's own surface turns or steps, or the line spreads beyond that edge.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [CaseData(true)]
+    [CaseData(false)]
     public void The_inner_line_darkens_an_edge_within_a_character_and_not_the_rest(bool turns)
     {
         const float SmallStepUnits = 0.3f; // above the inner threshold, below the rim threshold

@@ -14,6 +14,7 @@
     <EmbeddedResource Include="..\..\data\levels\*.tmj;..\..\data\levels\*.tsx" LogicalName="levels/%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\src\Game.Client\Game.Client.csproj" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
+    <ProjectReference Include="..\Game.ShaderCases\Game.ShaderCases.csproj" />
     <!-- The desktop launcher builds the content (.xnb) that GameShell loads; referencing it copies the content beside the tests. -->
     <ProjectReference Include="..\..\src\Game.Desktop\Game.Desktop.csproj" />
   </ItemGroup>

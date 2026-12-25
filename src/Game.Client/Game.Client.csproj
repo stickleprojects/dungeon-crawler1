@@ -12,5 +12,6 @@
     <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
     <ProjectReference Include="..\Game.Core\Game.Core.csproj" />
     <InternalsVisibleTo Include="Game.Client.Tests" />
+    <InternalsVisibleTo Include="Game.ShaderCases" />
   </ItemGroup>
 </Project>

@@ -1,27 +1,26 @@
+using System.Collections.Generic;
 using System.Linq;
 using Game.Client.Rendering;
 using Microsoft.Xna.Framework;
 using Xunit;
 
-namespace Game.Client.Tests;
+namespace Game.ShaderCases;
 
 /// <summary>The sprite shader on its own: what each of its three passes writes for one sprite, and the fade of a wall that hides the hero.</summary>
-[Collection(HeadlessCollection.Name)]
-public sealed class SpriteShaderTests(HeadlessDisplay display)
+sealed class SpriteShaderCases(ShaderCanvas canvas)
 {
     static readonly Color _texel = new(200, 120, 40);
     const int HalfSize = SpriteScene.SizePx / 2;
 
-    public static TheoryData<string> Passes => new(RenderPass.Colour.TechniqueName, RenderPass.Normal.TechniqueName, RenderPass.Height.TechniqueName);
+    public static IEnumerable<object> Passes => [RenderPass.Colour.TechniqueName, RenderPass.Normal.TechniqueName, RenderPass.Height.TechniqueName];
 
     static RenderPass PassNamed(string technique) =>
         new[] { RenderPass.Colour, RenderPass.Normal, RenderPass.Height }.Single(pass => pass.TechniqueName == technique);
 
-    ShaderPicture[] Draw(params SpriteScene[] scenes) => ShaderRigs.DrawSprites(display, scenes);
+    ShaderPicture[] Draw(params SpriteScene[] scenes) => canvas.DrawSprites(scenes);
 
     // Breaks if a pass draws a sprite's see-through surround over what is behind it, or drops its solid pixels.
-    [Theory]
-    [MemberData(nameof(Passes))]
+    [CaseSource(nameof(Passes))]
     public void Only_the_mostly_solid_texels_are_drawn(string technique)
     {
         const int JustBelowHalf = 100, JustAboveHalf = 160;
@@ -34,7 +33,6 @@ public sealed class SpriteShaderTests(HeadlessDisplay display)
     }
 
     // Breaks if the colour pass changes the sprite's colour, or lets the tint reach it.
-    [Fact]
     public void The_colour_pass_writes_the_texel_as_it_is_whatever_the_tint()
     {
         var scene = new SpriteScene(RenderPass.Colour) { Texel = (_, _) => _texel, Tint = new Color(10, 20, 30, 40) };
@@ -43,10 +41,9 @@ public sealed class SpriteShaderTests(HeadlessDisplay display)
     }
 
     // Breaks if the normal pass changes the normal, or loses the tint's alpha that marks a character for the light shader.
-    [Theory]
-    [InlineData(FramePainter.HeroNormalMarkAlpha)]
-    [InlineData(FramePainter.BansheeNormalMarkAlpha)]
-    [InlineData(byte.MaxValue)]
+    [CaseData(FramePainter.HeroNormalMarkAlpha)]
+    [CaseData(FramePainter.BansheeNormalMarkAlpha)]
+    [CaseData(byte.MaxValue)]
     public void The_normal_pass_writes_the_normal_with_the_mark_from_the_tint(int markAlpha)
     {
         var scene = new SpriteScene(RenderPass.Normal) { Texel = (_, _) => _texel, Tint = new Color(255, 255, 255, markAlpha) };
@@ -62,7 +59,6 @@ public sealed class SpriteShaderTests(HeadlessDisplay display)
     };
 
     // Breaks if the height pass no longer scales the sprite's height by the tint's red.
-    [Fact]
     public void The_height_pass_scales_the_texel_by_the_tint()
     {
         var centre = Draw(Height(texel: 200, scale: 128, lift: 0))[0].Centre;
@@ -71,7 +67,6 @@ public sealed class SpriteShaderTests(HeadlessDisplay display)
     }
 
     // Breaks if a floating sprite's lift is lost, and it is lit as if it stood on the floor.
-    [Fact]
     public void The_height_pass_adds_the_lift_from_the_tint()
     {
         var pictures = Draw(Height(texel: 100, scale: 255, lift: 60), Height(texel: 100, scale: 255, lift: 0));
@@ -89,7 +84,6 @@ public sealed class SpriteShaderTests(HeadlessDisplay display)
     static readonly SpriteFade _outside = new(new Vector2(-100f, HalfSize), 50f);
 
     // Breaks if the hole in a hiding wall does not thin it, or thins it no more towards the middle.
-    [Fact]
     public void The_fade_drops_more_of_a_wall_towards_the_middle_of_the_hole()
     {
         var pictures = Draw(Faded(RenderPass.Colour, _inner), Faded(RenderPass.Colour, _ring), Faded(RenderPass.Colour, _outside));
@@ -99,14 +93,12 @@ public sealed class SpriteShaderTests(HeadlessDisplay display)
     }
 
     // Breaks if a wall outside the hole loses pixels.
-    [Fact]
     public void A_wall_outside_the_hole_is_drawn_whole()
     {
         Assert.Equal(SpriteScene.SizePx * SpriteScene.SizePx, Drawn(Draw(Faded(RenderPass.Colour, _outside))[0]));
     }
 
     // Breaks if walls are thinned while the fade is off.
-    [Fact]
     public void With_the_fade_off_the_hole_is_ignored()
     {
         var picture = Draw(Faded(RenderPass.Colour, _inner) with { FadeOn = false })[0];
@@ -115,7 +107,6 @@ public sealed class SpriteShaderTests(HeadlessDisplay display)
     }
 
     // Breaks if the passes drop different pixels: what shows through the wall is then lit with the wall's normal or height.
-    [Fact]
     public void Every_pass_drops_the_same_pixels_of_a_faded_wall()
     {
         var pictures = Draw(Faded(RenderPass.Colour, _inner), Faded(RenderPass.Normal, _inner), Faded(RenderPass.Height, _inner));
