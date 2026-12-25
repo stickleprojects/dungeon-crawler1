@@ -9,7 +9,7 @@ namespace Playtest.Tests;
 public class RunRecordTests
 {
     const string Folder = "/run", LogPath = "/run/run.jsonl";
-    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc"), 8, 30);
+    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc"), 8, 30, "map=a.tmj");
 
     static MockFileSystem Written(params LogEntry[] entries)
     {
@@ -43,6 +43,7 @@ public class RunRecordTests
         Assert.Equal(new HeldStep(Key: HeldKey.Torch), record.Inputs[9]);
         Assert.Equal(11ul, record.Hashes[0]);
         Assert.Equal(10, record.EndTick);
+        Assert.Equal(new LogEntry.Stopped(10, "screenAlive", "black"), record.Stopped);
     }
 
     /// <summary>Breaks if a run cut off by a crash cannot be replayed as far as it got.</summary>

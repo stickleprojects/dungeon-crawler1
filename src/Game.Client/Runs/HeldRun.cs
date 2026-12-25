@@ -35,6 +35,9 @@ public sealed class HeldRun : RunMode
     /// <summary>A hash of the parsed map, so that a run is not replayed on a changed one.</summary>
     public ulong MapHash => _parts.Level.ContentHash();
 
+    /// <summary>What a result of this run is recorded as having run on: the map and its contents, and the lights and enemies.</summary>
+    public string RanOn => $"{_parts.Level.Keys()} lights={_parts.Level.Torches.Count} enemies={_parts.Level.Enemies.Count}";
+
     /// <summary>The screen the pointer is on and the pictures are of, in pixels.</summary>
     public (int Width, int Height) ScreenSize => (_parts.Painter.InternalWidth * _parts.Painter.Scale, _parts.InternalHeightPx * _parts.Painter.Scale);
 
@@ -68,7 +71,12 @@ public sealed class HeldRun : RunMode
 
     internal override void Start(RunParts parts) => _parts = parts;
 
-    internal override float FrameSeconds(GameTime gameTime) => GameConfig.TickSeconds;
+    internal override float FrameSeconds(GameTime gameTime) => _step.Still ? 0f : GameConfig.TickSeconds;
+
+    internal override void SceneBuilt()
+    {
+        if (_step.Omit.HasValue) _parts.DrawList.Omit(_step.Omit.Value);
+    }
 
     internal override void Update(GameTime gameTime, bool isActive)
     {

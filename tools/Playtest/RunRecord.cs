@@ -9,7 +9,7 @@ using Game.Client.Runs;
 namespace Playtest;
 
 /// <summary>A run log read back and checked: the game it ran on, what was done at each tick and the hashes to meet.</summary>
-public sealed record RunRecord(LogEntry.Header Header, IReadOnlyDictionary<int, HeldStep> Inputs, IReadOnlyDictionary<int, ulong> Hashes, int EndTick)
+public sealed record RunRecord(LogEntry.Header Header, IReadOnlyDictionary<int, HeldStep> Inputs, IReadOnlyDictionary<int, ulong> Hashes, int EndTick, LogEntry.Stopped? Stopped = null)
 {
     const string ActionSuffix = ".action", TickSuffix = ".tick"; // after the line, in the Property of an error
     /// <summary>Reads the log; a bad line throws <see cref="InputFormatException"/> naming it (<c>run.jsonl[3].action</c>).</summary>
@@ -19,6 +19,7 @@ public sealed record RunRecord(LogEntry.Header Header, IReadOnlyDictionary<int, 
         string name = fileSystem.Path.GetFileName(path);
         LogEntry.Header? header = null;
         int? end = null;
+        LogEntry.Stopped? stopped = null;
         var inputs = new Dictionary<int, HeldStep>();
         var hashes = new Dictionary<int, ulong>();
         for (int index = 0; index < lines.Length; index++)
@@ -42,7 +43,8 @@ public sealed record RunRecord(LogEntry.Header Header, IReadOnlyDictionary<int, 
                 case LogEntry.Hash hash:
                     Add(hashes, hash.Tick, hash.State, property + TickSuffix);
                     break;
-                case LogEntry.Stopped:
+                case LogEntry.Stopped gate:
+                    stopped = gate;
                     break;
                 case LogEntry.End last:
                     end = last.Tick;
@@ -53,7 +55,7 @@ public sealed record RunRecord(LogEntry.Header Header, IReadOnlyDictionary<int, 
         }
         if (header == null) throw new InputFormatException(name, "has no header");
         // A run cut off before its end (a crash) can still be replayed as far as its last hash.
-        return new RunRecord(header, inputs, hashes, end ?? hashes.Keys.DefaultIfEmpty(0).Max());
+        return new RunRecord(header, inputs, hashes, end ?? hashes.Keys.DefaultIfEmpty(0).Max(), stopped);
     }
 
     static LogEntry Entry(string line, string property)

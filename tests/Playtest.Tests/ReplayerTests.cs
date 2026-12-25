@@ -18,7 +18,7 @@ public class ReplayerTests
         var hashes = new Dictionary<int, ulong> { [0] = HashAt(0), [MiddleTick] = HashAt(MiddleTick), [EndTick] = HashAt(EndTick) };
         if (wrongAt.HasValue) hashes[wrongAt.Value]++;
         var inputs = new Dictionary<int, HeldStep> { [InputTick] = new HeldStep(Key: HeldKey.Torch) };
-        return new RunRecord(new LogEntry.Header(identity, 8, 2), inputs, hashes, EndTick);
+        return new RunRecord(new LogEntry.Header(identity, 8, 2, "map=a.tmj"), inputs, hashes, EndTick);
     }
 
     /// <summary>Breaks if a faithful replay does not give each input at its tick and match every hash.</summary>

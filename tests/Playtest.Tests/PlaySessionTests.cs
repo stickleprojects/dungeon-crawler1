@@ -130,4 +130,16 @@ public class PlaySessionTests
 
         Assert.Throws<InvalidOperationException>(() => _rig.Session.Play(new PlayerInput.Quit()));
     }
+
+    /// <summary>Breaks if a run goes on although its enemy is never drawn.</summary>
+    [Fact]
+    public void AnEnemyThatIsNeverDrawnStopsTheRun()
+    {
+        var rig = new SessionRig();
+        rig.Game.InvisibleEnemy = true;
+        var reply = rig.Session.Start();
+        for (int turn = 1; turn < StateVisibleGate.HiddenLimit; turn++) reply = rig.Session.Play(new PlayerInput.Wait(1));
+
+        Assert.Equal(StateVisibleGate.Name, reply.Failure?.Gate);
+    }
 }

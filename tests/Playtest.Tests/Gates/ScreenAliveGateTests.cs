@@ -22,7 +22,7 @@ public class ScreenAliveGateTests
         return new HeldPicture(Side, Side, pixels);
     }
 
-    GateFailure? Check(HeldPicture picture, int tick, int heroHp = 30) => _gate.Check(new Turn(null, null, Facts(tick, heroHp), picture));
+    GateFailure? Check(HeldPicture picture, int tick, int heroHp = 30) => _gate.Check(new Turn(null, null, Facts(tick, heroHp), picture, []));
 
     /// <summary>Breaks if a black screen with only a HUD on it passes.</summary>
     [Fact]

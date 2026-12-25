@@ -15,7 +15,7 @@ public class PlaybackRunTests
 
     PlaybackResult Play(params int[] faultFrames)
     {
-        var record = new RunRecord(new LogEntry.Header(_game.Identity, 8, EndTick), new Dictionary<int, HeldStep>(), new Dictionary<int, ulong>(), EndTick);
+        var record = new RunRecord(new LogEntry.Header(_game.Identity, 8, EndTick, _game.RanOn), new Dictionary<int, HeldStep>(), new Dictionary<int, ulong>(), EndTick);
         return PlaybackRun.Play(_game, record, [new Planted(faultFrames)], _clips.Add);
     }
 

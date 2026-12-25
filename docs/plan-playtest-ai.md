@@ -1,6 +1,6 @@
 # Plan: an AI that playtests the game
 
-25 Dec 2026. **Agreed; steps 1 and 2 are built** (`tools/Playtest`; how to run it is in `README.md`). Of the detector table, "clipped at its frame edge" and "missing drawing" are not built yet; the second goes with step 3.
+25 Dec 2026. **Agreed; steps 1 to 3 are built** (`tools/Playtest`; how to run it is in `README.md`). Of the detector table, "clipped at its frame edge" is not built yet. "Missing drawing" is covered by the "state is visible" gate, for living enemies and once a turn.
 
 ## Aim
 

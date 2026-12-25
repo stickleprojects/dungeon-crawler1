@@ -65,5 +65,7 @@ public sealed class HeldGame : IHeldGame, IDisposable
     public RunIdentity Identity => new(_run.MapName, _run.MapHash, Rooms.Seed, _run.ScreenSize.Width, _run.ScreenSize.Height, _internalHeight, _density,
         BuildStamp.Of(typeof(GameShell).Assembly).Commit);
 
+    public string RanOn => _run.RanOn;
+
     public void Dispose() => _shell.Dispose();
 }

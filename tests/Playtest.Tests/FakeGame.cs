@@ -16,8 +16,12 @@ sealed class FakeGame : IHeldGame
     public const int Width = 320, Height = 240, EnemyId = 4, EnemyHp = 12, HeroHp = 30;
     public const int EnemyX = 100, EnemyY = 100;
     const float EnemyRadius = 20f;
+    const int EnemyHalf = 10;
+    public const int EnemyPixels = 4 * EnemyHalf * EnemyHalf;
+    /// <summary>Moves where the enemy is said to be, to put it off the screen.</summary>
+    public int EnemyShift;
 
-    public bool BlackScreen, FrozenPicture, ClicksDoNothing;
+    public bool BlackScreen, FrozenPicture, ClicksDoNothing, InvisibleEnemy;
     /// <summary>The tick the enemy hits the hero on, and the tick it dies on; null = never.</summary>
     public int? HitAtTick, DiesAtTick;
     public readonly List<(int Tick, HeldStep Step)> Steps = [];
@@ -38,12 +42,12 @@ sealed class FakeGame : IHeldGame
             if (_tick == DiesAtTick) _enemyAlive = false;
             if (step.Pointer.HasValue && step.Pointer.Value.Phase == PointerPhase.Down && !ClicksDoNothing) _order = CommandOrder.Attack;
         }
-        if (step.PicturePath != null || step.Look) _picture = Draw();
+        if (step.PicturePath != null || step.Look) _picture = Draw(step.Omit);
     }
 
     public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), true, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, false,
         // The enemy sways, so the state always moves on.
-        [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyX + _tick % 3, EnemyY, EnemyRadius)]);
+        [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyX + EnemyShift + _tick % 3, EnemyY, EnemyRadius)]);
 
     public HeldPicture Picture => _picture ?? throw new InvalidOperationException("no picture was asked for");
 
@@ -53,14 +57,26 @@ sealed class FakeGame : IHeldGame
 
     public RunIdentity Identity => new("fake.tmj", 1, 7, Width, Height, 176, 1f, "abc");
 
-    HeldPicture Draw()
+    public string RanOn => "map=fake.tmj lights=0 enemies=1";
+
+    HeldPicture Draw(int? omitted)
     {
         var pixels = new uint[Width * Height];
         if (!BlackScreen)
         {
             int shift = FrozenPicture ? 0 : _tick;
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = (uint)((i + shift) % 251) * 0x010101u;
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = (uint)((i + shift) % 200) * 0x010101u;
         }
+        if (!BlackScreen && !InvisibleEnemy && _enemyAlive && omitted != EnemyId) DrawEnemy(pixels);
         return new HeldPicture(Width, Height, pixels);
+    }
+
+    /// <summary>A white square on the enemy, brighter than anything behind it.</summary>
+    static void DrawEnemy(uint[] pixels)
+    {
+        for (int y = EnemyY - EnemyHalf; y < EnemyY + EnemyHalf; y++)
+        {
+            for (int x = EnemyX - EnemyHalf; x < EnemyX + EnemyHalf; x++) pixels[y * Width + x] = 0x00FFFFFFu;
+        }
     }
 }

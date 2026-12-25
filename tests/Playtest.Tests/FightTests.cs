@@ -92,6 +92,7 @@ public sealed class FightTests
         public HeldFacts Facts => game.Facts;
         public HeldPicture Picture => game.Picture;
         public RunIdentity Identity => game.Identity;
+        public string RanOn => game.RanOn;
         public DrawnFrame Drawn => game.Drawn;
         public void SavePicture(string path, HeldPicture picture) => game.SavePicture(path, picture);
         public void Dispose() => game.Dispose();
