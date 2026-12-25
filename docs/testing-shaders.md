@@ -1,6 +1,6 @@
 # Testing the light shader (25 Dec 2026)
 
-Test a shader in layers: what the game sends it, what it draws from known inputs, then a few whole pictures. Here, lights, the light slots and wall shadows are covered. Most of the look, the second shader (`Sprite.fx`) and Android are not.
+Test a shader in layers: what the game sends it, what it draws from known inputs, then a few whole pictures. Here, both shaders are tested on their own on the desktop. No pixel test runs on Android, and no test says the colours are right.
 
 ## How shader code is tested, in principle
 
@@ -25,12 +25,12 @@ Most shader faults are silent: the build passes and the picture is just wrong. "
 | The compiler turns `break` into a test that never fires | Yes: walls cast no shadows | Build check (`tools/ShaderCheck`) |
 | `continue` in such a loop skips the next light or character | Yes | Build check, slot tests |
 | Unused array slots are still read; a zero radius divides by zero | Yes: near-black walls on the Android emulator | Harmless filler values, unit tests |
-| A guard compiles to `x != -x`, which the emulator treats as true for zero | Suspected, not proven | Reading the compiled code, Android run |
+| A guard compiles to `x != -x`, which the emulator treats as true for zero | Suspected, not proven. `Lit.fx` holds one now | Reading the compiled code, Android run |
 | A ray is sampled at steps wide enough to jump over a thin wall | Design risk, fixed by a tile-by-tile march | Wall shadow tests |
-| A loop limit cuts the work short (walls are followed for 16 tiles) | Known limit | Nothing |
+| A loop limit cuts the work short (walls are followed for 16 tiles) | Known limit | A wall 10 units out, within the guaranteed 11 |
 | More lights than slots, so some are dropped | Yes, by design | Selector and crowd tests |
 | A parameter is renamed or removed by the compiler | Possible | Parameter lookup test |
-| Constants differ between game code and shader (slot count, height scale) | Possible | Partly: slot and wall height tests |
+| Constants differ between game code and shader (slot count, height scale, character marks) | Possible | Partly: slot, wall height and shader-alone tests |
 | Low precision on phones makes positions jitter on large maps | Not observed | Nothing |
 | The shader is too slow on a phone | Not observed | Manual load test only |
 
@@ -46,7 +46,10 @@ Most shader faults are silent: the build passes and the picture is just wrong. "
 | Inputs | `CasterSlotsTests` | Unused shadow slots are harmless |
 | Inputs | `WallHeightTexelsTests` | The wall height texture matches the map |
 | Inputs | `CarriedTorchRenderTests` (light list tests) | A lit torch adds one light, even among 8 or 23 wall torches |
-| Shader alone | `LitShaderTests` | A light in any of the 8 slots lights the floor |
+| Shader alone | `LitShaderTests` | A light in any of the 8 slots lights the floor; it weakens with distance; a surface facing away stays dark; a character shadows the floor behind it and under its feet, in any of the 12 slots; a pixel's height changes its light and shadow; a wall 10 units out shadows |
+| Shader alone | `LitCharacterLookTests` | Wrap lighting, gain, gamma, contrast, saturation, minimum self-light, banshee tint, rim and inner lines; hero and banshee settings stay apart |
+| Shader alone | `LitToneTests` | Brightness steps, flicker on the torches' share only, the tone curve keeps hue, scenery saturation |
+| Shader alone | `SpriteShaderTests` | What the colour, normal and height passes write; the wall fade, the same in all three |
 | Whole picture | `WallShadowTests` | Walls stop light along both axes; a doorway lets it through |
 | Whole picture | `CarriedTorchRenderTests` | Brightens, shows a flame, stops at walls, goes out |
 | Whole picture | `TorchChoiceRenderTests` | A torch in view lights it, wherever the map lists it |
@@ -55,20 +58,16 @@ Pixel tests run on a software driver, on the desktop and in CI.
 
 ## Gaps, and what to do next
 
-The largest gap is Android: no pixel test runs there, and one fault above appeared only there. The order below is a proposal, by risk.
+The shader-alone tests draw hand-made scenes and compare two pictures that differ in one thing. No reference pictures are saved, because the colours are still being tuned. `LitShaderRig` and `SpriteShaderRig` need only a graphics device and the content, so the same scenes could be drawn by an Android test app.
 
-| Gap | Proposed test |
+The largest gap is still Android: no pixel test runs there, and one fault above appeared only there.
+
+| Gap | What would close it |
 | --- | --- |
-| No automated picture check on Android | Run the shader-alone cases on the emulator and read the pixels |
-| Character shadows and contact shadows | Shader alone: one caster between light and floor |
-| Surfaces facing away from a light stay dark | Shader alone: flip the normal |
-| Height changes where a pixel sits, so which light and shadow it gets | Shader alone: raised pixel against floor pixel |
-| Light weakens with distance | Shader alone: near pixel brighter than far pixel |
-| `Sprite.fx` (colour, normal, height, wall fade) has no test of its own | Shader alone, per pass |
-| Character look: wrap lighting, grading, rim and inner lines | A few pictures against saved ones, after colours settle |
-| Brightness steps, flicker, tone curve, saturation | The same saved pictures |
+| No automated picture check on Android | Draw the two rigs' scenes in an Android test app on the emulator and compare the same way |
+| `Lit.fx` compiles `if (shadow > 0)`, around the character shadow loop, to `x != -x` | Harmless today: if it runs with no light left, the loop can only set it to none again. `ShaderCheck` does not report the shape, because the build would fail on this guard |
 | Walls beyond 16 tiles cast no shadow | A test once the intended range is decided |
-| Compiled guards written as `x != -x` | Extend `ShaderCheck` to report them |
+| The look as a whole: whether the colours are right | Saved pictures, after colours settle |
+| The rim and inner-line thresholds, and a light inside a caster or a caster touching its own pixel, have no test | Shader alone, one case each |
+| Low precision on phones | A large-map run on a phone |
 | Frame time on the phone | Stays a manual load test |
-
-The next three shader-alone cases (caster, normal, height) can reuse the setup in `tests/Game.Client.Tests/LitShaderTests.cs`.

@@ -45,6 +45,8 @@ jobs:
         run: tools/ci/changes-test.sh
       - name: Test the release numbering
         run: tools/ci/next-version-test.sh
+      - name: Test the map generator
+        run: python3 -m unittest discover -s tools -p 'test_new_map.py'
       - name: Work out what the change needs
         id: detect
         env:

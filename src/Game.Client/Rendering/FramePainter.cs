@@ -54,8 +54,8 @@ sealed class FramePainter
     // marks a character in it (the lit shader reads it). Hero 0.5, banshee 0.4 of full alpha. Lit.fx treats alpha below 0.75
     // as a character and below 0.45 as a banshee, so the hero value must stay in [0.45, 0.75) and the banshee value below 0.45.
     static readonly Color _flatNormalColour = new(128, 128, 255);
-    const int HeroNormalMarkAlpha = 128;
-    const int BansheeNormalMarkAlpha = 102;
+    internal const int HeroNormalMarkAlpha = 128;
+    internal const int BansheeNormalMarkAlpha = 102;
     const byte FullAlpha = 255;
 
     const float TorchLightOutUnits = 0.35f; // how far the light sits out from the wall face, past the mount point
