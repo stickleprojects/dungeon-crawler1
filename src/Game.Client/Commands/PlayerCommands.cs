@@ -36,6 +36,8 @@ internal class PlayerCommands(PlayController play, WorldSession session, Hud hud
 
     public override void CancelPointer() => play.CancelPointer();
 
+    public override void PressTorchKey() => play.PressTorchKey();
+
     static PointerPhase PhaseOf(TouchLocationState state) => state switch
     {
         TouchLocationState.Pressed => PointerPhase.Down,

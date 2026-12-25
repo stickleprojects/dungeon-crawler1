@@ -2,7 +2,8 @@ using System.Collections.Generic;
 
 namespace Game.Core;
 
-public enum EquipSlot { Weapon, Body, Head }
+/// <summary>The torch has a slot of its own (<see cref="Light"/>) and takes no hand. New slots go at the end: the numbers index the equipment array.</summary>
+public enum EquipSlot { Weapon, Body, Head, Light }
 
 /// <summary>
 /// A kind of entity: ids, stats and a <see cref="Look"/> id only. Core never draws; the client maps a look id to its sprite layers.
@@ -16,6 +17,8 @@ public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, 
 public static class TypeTables
 {
     public const int NoItem = 0;
+    /// <summary>The torch the hero carries.</summary>
+    public const int TorchItem = 3;
 
     static readonly EntityType[] Entities =
     {
@@ -28,6 +31,7 @@ public static class TypeTables
     {
         new(1, "sword", "sword", EquipSlot.Weapon, GameConfig.MeleeDamageMin),
         new(2, "fire_staff", "fire_staff", EquipSlot.Weapon, GameConfig.FireballDamageMin),
+        new(TorchItem, "torch", "torch", EquipSlot.Light, 0),
     };
 
     public static EntityType Entity(EntityKind kind) => Entities[(int)kind];

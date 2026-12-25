@@ -32,6 +32,7 @@ public sealed class World
         Map = setup.Map;
         _rng = new Rng(setup.Seed);
         _entities.Add(new Entity { Id = 0, Kind = EntityKind.Hero, Pos = setup.HeroStart, Hp = TypeTables.Entity(EntityKind.Hero).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Hero).MaxHp });
+        Hero.Equipment[(int)EquipSlot.Light] = TypeTables.TorchItem; // carried from the start, put away
         foreach (var chest in setup.Chests)
             _entities.Add(new Entity { Id = _entities.Count, Kind = EntityKind.Chest, Pos = chest, Hp = TypeTables.Entity(EntityKind.Chest).MaxHp, MaxHp = TypeTables.Entity(EntityKind.Chest).MaxHp });
         foreach (var b in setup.Banshees)
@@ -50,6 +51,7 @@ public sealed class World
         if (e == null) return false;
         if (itemId != TypeTables.NoItem && TypeTables.Item(itemId)?.Slot != slot) return false;
         e.Equipment[(int)slot] = itemId;
+        if (slot == EquipSlot.Light && itemId == TypeTables.NoItem) e.TorchLit = false;
         return true;
     }
 
@@ -70,11 +72,21 @@ public sealed class World
                 // Instant: it does not replace the current order (so you can swap weapon while running).
                 Hero.Weapon = sw.Weapon;
                 return CommandResult.Ok;
+            case ToggleTorch: return SubmitToggleTorch();
             case MoveTo mt: return SubmitMove(mt);
             case Attack at: return SubmitAttack(at);
             case OpenChest oc: return SubmitOpenChest(oc);
             default: return CommandResult.Reject("unknown command");
         }
+    }
+
+    /// <summary>Instant, like a weapon swap: the current order goes on.</summary>
+    CommandResult SubmitToggleTorch()
+    {
+        if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
+        if (Hero.Equipment[(int)EquipSlot.Light] == TypeTables.NoItem) return CommandResult.Reject("no torch");
+        Hero.TorchLit = !Hero.TorchLit;
+        return CommandResult.Ok;
     }
 
     CommandResult SubmitMove(MoveTo mt)
@@ -384,6 +396,7 @@ public sealed class World
             Mix((ulong)e.Id); Mix((ulong)e.Kind); Mix((ulong)e.Hp); Mix((ulong)e.Cooldown);
             MixF(e.Pos.X); MixF(e.Pos.Y); MixF(e.Pos.Z); MixF(e.Facing);
             Mix((ulong)e.State); Mix((ulong)e.Order); Mix((ulong)(e.OrderTargetId + 1)); Mix((ulong)e.Weapon);
+            Mix(e.TorchLit ? 1UL : 0UL);
             foreach (var item in e.Equipment) Mix((ulong)item);
             Mix(e.Opened ? 1UL : 0UL); Mix((ulong)e.PathIndex); Mix((ulong)e.Path.Count);
         }

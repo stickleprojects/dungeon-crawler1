@@ -14,7 +14,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers. Each ships the levels (listed once in `src/Levels.props`) as plain files: Desktop copies them to `levels/` beside the executable, Android packs them as `levels/` assets.
 - `data/levels` (Tiled maps and tileset) and `data/content` (shaders and sprite sheets, built by the MonoGame content pipeline): what the game is made of at build time. Source models stay in `assets/`.
-  Lighting is one pass (`data/content/Lit.fx`): torches and fireballs light each pixel, and walls and characters cast shadows. `--map two-rooms.tmj` shows the wall shadows best. A map may place any number of torches: the 8 light slots go to those nearest the view (`TorchLightSelector`), and every torch shows its flame.
+  Lighting is one pass (`data/content/Lit.fx`): torches and fireballs light each pixel, and walls and characters cast shadows. `--map two-rooms.tmj` shows the wall shadows best. A map may place any number of torches: the 8 light slots go to those nearest the view (`TorchLightSelector`), and every torch shows its flame. The hero carries a torch of his own, put away at the start: the button right of the weapons lights it (play-script word `btn:torch`).
 - `tools/sprites`: Blender export script and helpers that turn the 3D models into the sprite sheets (colour, normal and height images).
 - `tools/ShaderCheck`: build step that fails on a compiled shader `break` that can never fire (run by `src/ShaderCheck.targets`).
 - `tools/tiled`: builds the Tiled tileset (`data/levels`) from a manifest of models, and checks sample maps; see its README.
@@ -24,7 +24,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonogame` before building.
 
     dotnet build src/Game.Desktop
-    dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll              # play (mouse = one finger; R restarts)
+    dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll              # play (mouse = one finger; T or the torch button lights the carried torch; R restarts)
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --tune       # live look tuning (keys listed in docs/archive/DECISIONS-to-2026-12-23.md); add --tune-factory for the old neutral values
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)

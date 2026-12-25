@@ -14,4 +14,6 @@ internal sealed class StressBotCommands(PlayController play, WorldSession sessio
     }
 
     public override void PollPointer() { }
+
+    public override void PressTorchKey() { }
 }

@@ -34,13 +34,16 @@ public sealed class LiveRun(bool logActive) : RunMode
             _parts.Cadence.HoldAlpha();
             return;
         }
-        // R restarts the demo from tick 0: a fresh World from the same setup.
+        // R restarts the demo from tick 0: a fresh World from the same setup. T lights the torch or puts it away.
         _keyboardPrev = _keyboard;
         _keyboard = Keyboard.GetState();
-        if (_keyboard.IsKeyDown(Keys.R) && _keyboardPrev.IsKeyUp(Keys.R)) _parts.Restart();
+        if (WasPressed(Keys.R)) _parts.Restart();
+        if (WasPressed(Keys.T)) _parts.Commands.PressTorchKey();
         _parts.Commands.PollPointer();
         _parts.Cadence.Live(gameTime.ElapsedGameTime.TotalSeconds, _parts.StepWorld);
     }
+
+    bool WasPressed(Keys key) => _keyboard.IsKeyDown(key) && _keyboardPrev.IsKeyUp(key);
 
     void LogActiveOncePerInterval(bool isActive)
     {

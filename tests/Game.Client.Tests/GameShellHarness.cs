@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
+using System.Linq;
+using Microsoft.Xna.Framework;
 using Game.Client.Cameras;
 using Game.Client.Launch;
 using Game.Client.Rendering;
@@ -45,6 +47,22 @@ sealed class GameShellHarness : IDisposable
             if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
             game.RunOneFrame();
         }
+    }
+
+    /// <summary><see cref="RunToEnd"/>, then the first saved picture decoded into pixels, row by row (decoding needs the run's graphics device).</summary>
+    public Color[] RunToEndAndRead(string shotPrefix)
+    {
+        using var game = NewGame(shotPrefix);
+        for (int frame = 0; !game.IsFinished; frame++)
+        {
+            if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
+            game.RunOneFrame();
+        }
+        using var file = FileSystem.File.OpenRead(FileSystem.AllFiles.Single(path => path.EndsWith(ShotFiles.PngExtension)));
+        using var picture = Texture2D.FromStream(game.GraphicsDevice, file);
+        var pixels = new Color[picture.Width * picture.Height];
+        picture.GetData(pixels);
+        return pixels;
     }
 
     /// <summary>Live or tune run: draws a fixed number of frames, then stops.</summary>

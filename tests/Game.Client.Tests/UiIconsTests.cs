@@ -9,6 +9,7 @@ public class UiIconsTests
     [Theory]
     [InlineData(UiIcon.Sword)]
     [InlineData(UiIcon.Fireball)]
+    [InlineData(UiIcon.Torch)]
     public void The_layers_of_an_icon_never_light_the_same_cell(UiIcon icon)
     {
         var main = UiIcons.Mask(icon, IconLayer.Main);
