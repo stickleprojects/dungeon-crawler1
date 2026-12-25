@@ -30,6 +30,7 @@ public class EntityTests
     [Fact]
     public void Something_openable_is_alive_with_no_hit_points() => Assert.True(With(openable: new Openable(), maxHp: 0).IsAlive);
 
+    // Breaks if the hero can go below zero hit points or lives on without any.
     [Fact]
     public void Anything_else_dies_when_its_hit_points_are_gone()
     {
@@ -52,6 +53,7 @@ public class EntityTests
         Assert.Equal(before, e.Facing);
     }
 
+    // Breaks if the world builds a kind with a part missing or one it should not have.
     [Fact]
     public void A_world_gives_each_kind_of_thing_its_own_parts()
     {

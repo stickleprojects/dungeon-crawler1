@@ -27,6 +27,7 @@ public class PathWalkerTests
     [Fact]
     public void A_new_goal_tile_makes_a_plan_due_at_once() => Assert.True(Walking().IsPlanDue(GoalX + 1, GoalZ, whileMoving: false));
 
+    // Breaks if a chasing enemy stops refreshing its path, or does so before the wait ends.
     [Fact]
     public void One_that_refreshes_while_moving_plans_again_when_the_wait_is_over()
     {
@@ -35,6 +36,7 @@ public class PathWalkerTests
         Assert.True(walker.IsPlanDue(GoalX, GoalZ, whileMoving: true));
     }
 
+    // Breaks if the hero plans again in the middle of a walk, which would change where he goes.
     [Fact]
     public void One_that_does_not_refresh_while_moving_keeps_its_path_until_it_stops()
     {
@@ -64,6 +66,7 @@ public class PathWalkerTests
         Assert.False(walker.IsMoving);
     }
 
+    // Breaks if a stopped walker still counts waypoints or thinks it has a goal.
     [Fact]
     public void Stopping_drops_the_path_and_the_goal()
     {
@@ -73,6 +76,7 @@ public class PathWalkerTests
         Assert.True(walker.IsPlanDue(GoalX, GoalZ, whileMoving: false));
     }
 
+    // Breaks if passed waypoints still count, which would reorder a queue of enemies.
     [Fact]
     public void The_length_left_is_from_the_point_through_the_waypoints_not_yet_passed()
     {
