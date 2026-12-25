@@ -29,6 +29,10 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)
 
+### Enemy spacing
+
+Banshees keep at least 1 unit from each other (`EntityType.Spacing`, `src/Game.Core/EnemySpacing.cs`): a blocked one slides round or waits, and leftover overlap is pushed out. Sprites are wider than that on screen, so neighbours still overlap visually. Plan and limits: `docs/plan-enemy-separation.md`.
+
 ### Map checks
 
 Every map that loads is checked (`src/Game.Core/MapRules.cs`; the numbers are in `MapLimits.cs`), and each finding is printed as a `MAP_WARNING` line (on Android, `adb logcat -s mono-stdout`). The game then runs, unless strict maps are on (desktop `--strict-maps`, Android intent extra `--es strictmaps 1`): then the launch stops with an error that lists the findings. A map that cannot be loaded fails either way.
