@@ -1,0 +1,59 @@
+using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace Game.Client.Tests;
+
+/// <summary>
+/// Draws <see cref="SpriteScene"/>s the way the painter draws a sprite, and returns the pixels. It needs only a graphics device and
+/// the content, so the same scenes can be drawn wherever the game runs.
+/// </summary>
+sealed class SpriteShaderRig : IDisposable
+{
+    readonly GraphicsDevice _device;
+    readonly Effect _effect;
+    readonly SpriteBatch _batch;
+
+    public SpriteShaderRig(GraphicsDevice device, ContentManager content)
+    {
+        _device = device;
+        _effect = content.Load<Effect>("Sprite");
+        _batch = new SpriteBatch(device);
+    }
+
+    public ShaderPicture Draw(SpriteScene scene)
+    {
+        var texels = new Color[SpriteScene.SizePx * SpriteScene.SizePx];
+        for (int y = 0; y < SpriteScene.SizePx; y++)
+        {
+            for (int x = 0; x < SpriteScene.SizePx; x++) texels[y * SpriteScene.SizePx + x] = scene.Texel(x, y);
+        }
+        using var sprite = new Texture2D(_device, SpriteScene.SizePx, SpriteScene.SizePx);
+        sprite.SetData(texels);
+        using var target = new RenderTarget2D(_device, SpriteScene.SizePx, SpriteScene.SizePx);
+
+        _device.SetRenderTarget(target);
+        _device.Clear(SpriteScene.Background);
+        _effect.CurrentTechnique = _effect.Techniques[scene.Pass.TechniqueName];
+        SetFade(scene);
+        _batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, RasterizerState.CullNone, _effect);
+        _batch.Draw(sprite, Vector2.Zero, scene.Tint);
+        _batch.End();
+        _device.SetRenderTarget(null);
+        return ShaderPicture.Of(target);
+    }
+
+    // The same parameter names as the painter's faded draw.
+    void SetFade(SpriteScene scene)
+    {
+        _effect.Parameters["FadeOn"].SetValue(scene.Fade != null && scene.FadeOn ? 1f : 0f);
+        if (scene.Fade == null) return;
+        _effect.Parameters["SpriteOrigin"].SetValue(Vector2.Zero);
+        _effect.Parameters["TexSize"].SetValue(new Vector2(SpriteScene.SizePx));
+        _effect.Parameters["FadeCentre"].SetValue(scene.Fade.Centre);
+        _effect.Parameters["FadeRadius"].SetValue(scene.Fade.Radius);
+    }
+
+    public void Dispose() => _batch.Dispose();
+}

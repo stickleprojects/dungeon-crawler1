@@ -23,6 +23,7 @@
 #define WALLSTARTOFF 0.12   // units the ray starts out from the surface, so a wall face does not start inside its own wall
 #define WALLSTARTFRONT 0.15 // and scene units towards the viewer: a pixel is 1 / 7 deep on the floor, so floor at the foot of a wall can be rebuilt inside the wall's tile, which casts no shadow on it
 #define WALLBIAS 0.03       // units a wall must rise above the ray: more than one step of a stored height (4 / 255)
+#define MAXKNEE 0.99        // the tone curve divides by 1 - knee, so a knee tuned to 1 or above is held here; above 1 it brightens without limit
 #define MINTILEDELTA 0.001  // units; a ray that hardly moves along an axis never crosses a tile edge there, and nothing divides by zero
 
 float Ppu;               // pixels per world unit
@@ -203,10 +204,11 @@ float4 LightPS(VSOut i) : COLOR0
 	// Hue-preserving soft shoulder: below Knee nothing changes; above it the brightest channel rolls off towards 1
 	// and the other channels scale with it, so strongly lit areas stay orange instead of clipping to pale yellow.
 	float m = max(c.r, max(c.g, c.b));
-	if (m > Knee)
+	float knee = min(Knee, MAXKNEE);
+	if (m > knee)
 	{
-		float room = 1 - Knee;
-		float m2 = Knee + room * (1 - exp(-(m - Knee) / room));
+		float room = 1 - knee;
+		float m2 = knee + room * (1 - exp(-(m - knee) / room));
 		c *= m2 / m;
 	}
 	return float4(c, 1);
