@@ -99,13 +99,16 @@ public sealed class LitToneTests(HeadlessDisplay display)
         Assert.Equal(pictures[1].Centre, pictures[0].Centre);
     }
 
-    // Breaks if strong light clips channel by channel and washes orange out to pale yellow.
-    [Fact]
-    public void Strong_light_keeps_its_hue()
+    // Breaks if strong light clips channel by channel and washes orange out to pale yellow, also with the knee tuned to 1 or above.
+    [Theory]
+    [InlineData(0.8f)]
+    [InlineData(1f)]
+    [InlineData(1.5f)]
+    public void Strong_light_keeps_its_hue(float knee)
     {
         const float Tolerance = 0.04f; // of one channel's share of the brightest, for the brightness steps and 8-bit rounding
 
-        var centre = Draw(Kneed(0.8f, _bright))[0].Centre;
+        var centre = Draw(Kneed(knee, _bright))[0].Centre;
 
         Assert.InRange((float)centre.G / centre.R, _bright.Y / _bright.X - Tolerance, _bright.Y / _bright.X + Tolerance);
         Assert.InRange((float)centre.B / centre.R, _bright.Z / _bright.X - Tolerance, _bright.Z / _bright.X + Tolerance);
