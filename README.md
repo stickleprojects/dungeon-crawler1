@@ -11,6 +11,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 - `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Also the type tables (`TypeTables.cs`) and the Tiled `.tmj` loader (`TiledMap.cs`).
 - `tests/Game.Core.Tests`: xUnit tests for Core.
+- `tests/Game.ShaderCases`, `tests/Game.Android.ShaderTests`: the shader cases, and the separate test app that runs them on Android.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers. Each ships the levels (listed once in `src/Levels.props`) as plain files: Desktop copies them to `levels/` beside the executable, Android packs them as `levels/` assets.
 - `data/levels` (Tiled maps and tileset) and `data/content` (shaders and sprite sheets, built by the MonoGame content pipeline): what the game is made of at build time. Source models stay in `assets/`.
@@ -42,6 +43,8 @@ Every map that loads is checked (`src/Game.Core/MapRules.cs`; the numbers are in
 To add a rule, implement `IMapRule` and list it in `MapValidator.Rules`.
 
 Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`; shader build check: `dotnet test tests/ShaderCheck.Tests`.
+
+**Shader cases on Android.** The shader tests are written once in `tests/Game.ShaderCases`; the client tests run them on the desktop, and `tools/emulator-shader-test.sh` runs them on the virtual phone (AVD `S24`, headless) in a separate test app, `tests/Game.Android.ShaderTests`, which is not part of the game. Run it after a shader change. CI does not.
 
 While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.
 
