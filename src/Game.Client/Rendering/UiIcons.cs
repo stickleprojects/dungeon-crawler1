@@ -2,8 +2,8 @@ using System;
 
 namespace Game.Client.Rendering;
 
-/// <summary>The icons of the weapon buttons.</summary>
-public enum UiIcon { Sword, Fireball }
+/// <summary>The icons of the HUD buttons.</summary>
+public enum UiIcon { Sword, Fireball, Torch }
 
 /// <summary>An icon's two colours, each drawn as its own picture so one tint colours it.</summary>
 public enum IconLayer { Main, Second }
@@ -48,12 +48,29 @@ public static class UiIcons
         "....####....",
     };
 
+    static readonly string[] _torch =
+    {
+        "......#.....",
+        ".....##.....",
+        "....###.#...",
+        "....######..",
+        "...#######..",
+        "...#######..",
+        "....#####...",
+        "....ooooo...",
+        ".....ooo....",
+        ".....ooo....",
+        ".....ooo....",
+        ".....ooo....",
+    };
+
     public static PixelMask Mask(UiIcon icon, IconLayer layer)
     {
         var art = icon switch
         {
             UiIcon.Sword => _sword,
             UiIcon.Fireball => _fireball,
+            UiIcon.Torch => _torch,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "no picture for this icon"),
         };
         var (lit, other) = layer switch

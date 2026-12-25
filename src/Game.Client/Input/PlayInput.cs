@@ -61,7 +61,7 @@ public static class HitTester
 public enum PointerPhase { Down, Move, Up, Cancel }
 
 /// <summary>
-/// One finger: weapon buttons, tap, hold to run, hold to aim. Events are queued by OnPointer and handled in Process
+/// One finger: HUD buttons, tap, hold to run, hold to aim. Events are queued by OnPointer and handled in Process
 /// (once per Core tick, before the tick runs), so what happens depends on ticks held, not on frame timing.
 /// It knows nothing about which touch or mouse button owns the press, the play script, the hit boxes or the HUD: <see cref="PlayController"/> decides what reaches it.
 /// </summary>
@@ -72,7 +72,7 @@ public sealed class PlayInput
     /// <summary>Melee hold: a new MoveTo at most this often (ticks); a smaller value floods Core with commands.</summary>
     public const int RepathTicks = 4;
 
-    readonly Func<int, int, WeaponKind?> _buttonAt;
+    readonly Func<int, int, Command?> _buttonAt;
     readonly Func<int, int, PickResult> _pick;
     readonly Queue<(PointerPhase Phase, int X, int Y)> _events = new();
 
@@ -93,7 +93,8 @@ public sealed class PlayInput
     public int AimY => _y;
     public PickResult AimPick { get; private set; }
 
-    public PlayInput(Func<int, int, WeaponKind?> buttonAt, Func<int, int, PickResult> pick)
+    /// <param name="buttonAt">The command of the HUD button at a pixel, or null when there is none there.</param>
+    public PlayInput(Func<int, int, Command?> buttonAt, Func<int, int, PickResult> pick)
     {
         _buttonAt = buttonAt;
         _pick = pick;
@@ -151,10 +152,10 @@ public sealed class PlayInput
         _downTick = tick;
         Aiming = false;
         var button = _buttonAt(x, y);
-        if (button.HasValue)
+        if (button != null)
         {
-            weapon = button.Value;
-            commands.Add(new SelectWeapon(button.Value));
+            if (button is SelectWeapon select) weapon = select.Weapon;
+            commands.Add(button);
             _mode = Mode.Consumed;
             return;
         }
@@ -210,7 +211,7 @@ public sealed class PlayInput
         bool wasAiming = Aiming || tick - _downTick >= HoldTicks;
         if (wasAiming)
         {
-            if (_buttonAt(_x, _y) != null) return; // released over a weapon button: cancel the aim
+            if (_buttonAt(_x, _y) != null) return; // released over a HUD button: cancel the aim
             var picked = _pick(_x, _y);
             commands.Add(picked.Kind == PickKind.Enemy ? new Attack(picked.Id) : new Attack(new Vec3(picked.X, 0f, picked.Z)));
         }

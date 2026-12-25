@@ -59,6 +59,20 @@ public class HudLayoutTests
         Assert.False(a.Contains(a.Right, a.Y)); // right edge is outside
     }
 
+    // Breaks if the torch button covers a weapon button, leaves the row or runs off a phone screen.
+    [Fact]
+    public void TheTorchButtonSitsRightOfTheWeaponPair()
+    {
+        const int width = 2340, height = 1080, inset = 72;
+        const float density = 2.6f;
+        var last = HudLayout.ButtonRect(HudLayout.ButtonCount - 1, width, height, density, inset);
+        var torch = HudLayout.TorchButtonRect(width, height, density, inset);
+
+        Assert.True(torch.X > last.Right);
+        Assert.Equal((last.Y, last.W, last.H), (torch.Y, torch.W, torch.H));
+        Assert.True(torch.Right <= width);
+    }
+
     [Fact]
     public void BarsStayInsideTheSafeInsets()
     {

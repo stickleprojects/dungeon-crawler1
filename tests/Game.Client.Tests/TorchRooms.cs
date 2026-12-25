@@ -26,6 +26,9 @@ sealed class TorchRooms(HeadlessDisplay display, char facing, (float X, float Z)
     /// <summary>The screenshot tick of the picture.</summary>
     public int Tick { get; init; }
 
+    /// <summary>The square window, and so the picture, in pixels; the view inside it stays <see cref="ViewPx"/> pixels.</summary>
+    public int WindowPx { get; init; } = ViewPx;
+
     string Tileset => $"""
         <tileset name="t">
           <tile id="{WallGid - 1}"><properties><property name="height" type="float" value="3.0"/></properties></tile>
@@ -62,15 +65,30 @@ sealed class TorchRooms(HeadlessDisplay display, char facing, (float X, float Z)
     /// <summary>The saved picture (PNG bytes) of these rooms.</summary>
     public byte[] Picture(string[] rows)
     {
-        using var harness = new GameShellHarness(display);
+        using var harness = Run(rows, game => game.RunToEnd(ShotPrefix));
+        return harness.FileSystem.File.ReadAllBytes(harness.FileSystem.AllFiles.Single(path => path.EndsWith(ShotFiles.PngExtension)));
+    }
+
+    /// <summary>The same picture as pixels, row by row.</summary>
+    public Color[] Pixels(string[] rows)
+    {
+        Color[] pixels = [];
+        using var harness = Run(rows, game => pixels = game.RunToEndAndRead(ShotPrefix));
+        return pixels;
+    }
+
+    /// <summary>A harness that has run these rooms with <paramref name="run"/>; the caller disposes it.</summary>
+    GameShellHarness Run(string[] rows, System.Action<GameShellHarness> run)
+    {
+        var harness = new GameShellHarness(display);
         harness.FileSystem.AddFile(MapFile, new(MapOf(rows)));
         harness.FileSystem.AddFile(MapFolder + "/" + TilesetFile, new(Tileset));
         harness.Options = new GameOptions
         {
             Run = new RunOptions { MapFile = MapFile, ShotTicks = [Tick], PlayScript = PlayScript },
-            Render = new RenderOptions { InternalHeightPx = ViewPx, WindowSize = new Point(ViewPx, ViewPx), Focus = focus },
+            Render = new RenderOptions { InternalHeightPx = ViewPx, WindowSize = new Point(WindowPx, WindowPx), Focus = focus },
         };
-        harness.RunToEnd(ShotPrefix);
-        return harness.FileSystem.File.ReadAllBytes(harness.FileSystem.AllFiles.Single(path => path.EndsWith(ShotFiles.PngExtension)));
+        run(harness);
+        return harness;
     }
 }

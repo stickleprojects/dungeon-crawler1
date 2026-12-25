@@ -110,6 +110,13 @@ public class PlayScriptParserTests
         Assert.Equal(new ScriptTarget.Button(expected), ParseOne($"{_any.AnyTick()},tap,{word}").Target);
     }
 
+    // Breaks if the torch button cannot be scripted.
+    [Fact]
+    public void The_torch_button_word_is_a_target()
+    {
+        Assert.IsType<ScriptTarget.TorchButton>(ParseOne($"{_any.AnyTick()},tap,btn:torch").Target);
+    }
+
     [Fact]
     public void A_floor_target_holds_both_numbers()
     {
@@ -201,7 +208,8 @@ public class PlayScriptParserTests
     [InlineData("btn:shield", "shield")]
     [InlineData("btn:", "")]
     [InlineData("btn:Sword", "Sword")]
-    public void A_button_that_is_not_sword_or_fire_throws_naming_the_target_where_it_used_to_be_the_fire_button(string target, string wrongButton)
+    [InlineData("btn:Torch", "Torch")]
+    public void A_button_word_that_is_not_known_throws_naming_the_target(string target, string wrongButton)
     {
         var exception = ParseFails($"{_any.AnyTick()},tap,{target}");
         Assert.Equal("play-script[0].target", exception.Property);

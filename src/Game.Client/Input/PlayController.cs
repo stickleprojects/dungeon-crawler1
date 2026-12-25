@@ -61,6 +61,7 @@ public sealed class PlayController
     int _lastTouchX;
     int _lastTouchY;
     bool _mouseDown;
+    bool _torchKeyPressed;
 
     /// <param name="viewSize">The physical view (the shot size or the back buffer); read on every call, as the window can be resized.</param>
     /// <param name="density">Screen density (dp to px); set once before the game is made.</param>
@@ -141,8 +142,13 @@ public sealed class PlayController
     public void Tick()
     {
         if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
+        if (_torchKeyPressed) SubmitInputCommand(new ToggleTorch());
+        _torchKeyPressed = false;
         foreach (var command in _input.Process(_session.World.TickCount, _session.World.Hero.Weapon)) SubmitInputCommand(command);
     }
+
+    /// <summary>The torch key was pressed: the torch is lit or put away at the next tick.</summary>
+    public void PressTorchKey() => _torchKeyPressed = true;
 
     public void OnWorldEvent(WorldEvent worldEvent)
     {
@@ -158,6 +164,7 @@ public sealed class PlayController
         _chestOpenedTick = LongAgoTick;
         MoveMark = MoveMark with { Tick = LongAgoTick };
         _touchId = NoTouchId;
+        _torchKeyPressed = false;
     }
 
     /// <summary>Rebuilds the boxes from the scene as just built; <see cref="PlayInput"/> picks against them in the next update.</summary>
@@ -240,13 +247,14 @@ public sealed class PlayController
 
     // ---------------- picking ----------------
 
-    WeaponKind? ButtonAt(int px, int py)
+    Command? ButtonAt(int px, int py)
     {
         var (width, height) = _viewSize();
         for (int i = 0; i < HudLayout.ButtonCount; i++)
         {
-            if (HudLayout.ButtonRect(i, width, height, _density, _safeBottom()).Contains(px, py)) return HudLayout.ButtonWeapons[i];
+            if (HudLayout.ButtonRect(i, width, height, _density, _safeBottom()).Contains(px, py)) return new SelectWeapon(HudLayout.ButtonWeapons[i]);
         }
+        if (HudLayout.TorchButtonRect(width, height, _density, _safeBottom()).Contains(px, py)) return new ToggleTorch();
         return null;
     }
 
@@ -312,6 +320,7 @@ public sealed class PlayController
     {
         if (step.Target is ScriptTarget.Previous) return _scriptPointerPx ?? throw TargetNotFound(stepIndex, clock, "no earlier step has put the pointer anywhere to repeat");
         if (step.Target is ScriptTarget.Button button) return ButtonCentre(button.Weapon);
+        if (step.Target is ScriptTarget.TorchButton) return TorchButtonCentre();
         var world = ScriptPointInWorld(step, stepIndex, clock);
         var (width, height) = _viewSize();
         var (physicalX, physicalY) = _camera.WorldToScreen(world.X, world.Y, world.Z, width, height);
@@ -322,6 +331,13 @@ public sealed class PlayController
     {
         var (width, height) = _viewSize();
         var buttonRect = HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), width, height, _density, _safeBottom());
+        return (buttonRect.CenterX, buttonRect.CenterY);
+    }
+
+    (int X, int Y) TorchButtonCentre()
+    {
+        var (width, height) = _viewSize();
+        var buttonRect = HudLayout.TorchButtonRect(width, height, _density, _safeBottom());
         return (buttonRect.CenterX, buttonRect.CenterY);
     }
 

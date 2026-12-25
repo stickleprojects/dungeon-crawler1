@@ -28,4 +28,7 @@ internal abstract class CommandSource
 
     /// <summary>Drop any press in progress without firing anything.</summary>
     public virtual void CancelPointer() { }
+
+    /// <summary>The torch key was pressed.</summary>
+    public virtual void PressTorchKey() { }
 }

@@ -411,7 +411,14 @@ sealed class FramePainter
         if (_noFlicker) flicker = 1f;
         float torchFlicker = _smooth ? 1f : flicker; // smooth modes: the flicker is applied after quantisation, in the shader
         if (_stress.HasValue) AddStressLights(fractionalTick, alpha);
-        int torchCount = AddTorchLights(torchFlicker, fractionalTick, alpha);
+        bool carriesLight = CarriedTorch.TryPlace(_session.World.Hero, _session.RenderPos(_session.World.Hero, alpha), _session.World.Map, out var carried);
+        int torchCount = AddTorchLights(torchFlicker, fractionalTick, alpha, carriesLight ? 1 : 0);
+        if (carriesLight)
+        {
+            // Counted with the torches, so it flickers as they do; added whatever the map's torches take, so it is never the one dropped.
+            _lights.Add(ToScene(carried.X, CarriedTorch.LightHeightUnits, carried.Z), _torchLightColour * torchFlicker * _tune[TuneNames.TorchMultiplier] * CarriedTorch.Brightness);
+            torchCount++;
+        }
         AddFireballLights();
         AddImpactLights(alpha);
         _casterSlots.Fill(SelectShadowCasters(alpha));
@@ -431,11 +438,11 @@ sealed class FramePainter
     /// One light on the room-side face of its wall for each torch that <see cref="TorchLightSelector"/> chooses; returns how many were added
     /// (the shader needs the count, and takes the first that many lights as torches). The fire lights added after them keep their slots.
     /// </summary>
-    int AddTorchLights(float torchFlicker, float fractionalTick, float alpha)
+    int AddTorchLights(float torchFlicker, float fractionalTick, float alpha, int carriedLights)
     {
         if (TorchesAreOff) return 0;
         var (viewX, viewZ) = _camera.FloorAtViewCentre;
-        int otherLights = _lights.Count + _session.World.Fireballs.Count + GlowingImpactCount(alpha);
+        int otherLights = _lights.Count + carriedLights + _session.World.Fireballs.Count + GlowingImpactCount(alpha);
         _torchChoice.Update(viewX, viewZ, TorchLightSelector.Budget(_torches.Count, otherLights), fractionalTick);
         int torchCount = 0;
         for (int i = 0; i < _torches.Count; i++)
@@ -546,6 +553,7 @@ sealed class FramePainter
     {
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp);
         DrawTorchFlames(fractionalTick);
+        DrawCarriedFlame(fractionalTick, alpha);
         DrawFireballs(fractionalTick, alpha);
         DrawImpactBursts(alpha);
         _spriteBatch.End();
@@ -558,12 +566,26 @@ sealed class FramePainter
         {
             if (TorchesAreOff) break;
             var (groundX, groundZ) = torch.MountPoint;
-            var flameBase = _camera.ProjI(groundX, Torch.FlameHeightUnits, groundZ);
-            int sway = (int)MathF.Round(MathF.Sin(fractionalTick * FlameSwayRate + torchIndex * FlameSwayPhasePerTorch));
-            int stretch = (((int)(fractionalTick * FlameStretchRate) + torchIndex) % FlameStretchPeriod == 0) ? 1 : 0;
-            _spriteBatch.Draw(_flame, new Rectangle(flameBase.X - _flame.Width / 2 + sway, flameBase.Y - _flame.Height - stretch, _flame.Width, _flame.Height + stretch), Color.White);
+            DrawFlame(_camera.ProjI(groundX, Torch.FlameHeightUnits, groundZ), fractionalTick, torchIndex, 1f);
             torchIndex++;
         }
+    }
+
+    /// <summary>The small flame of the torch the hero carries, beside him.</summary>
+    void DrawCarriedFlame(float fractionalTick, float alpha)
+    {
+        var hero = _session.World.Hero;
+        if (!CarriedTorch.TryPlace(hero, _session.RenderPos(hero, alpha), _session.World.Map, out var at)) return;
+        // One past the map's torches, so it sways out of step with its neighbour in the list.
+        DrawFlame(_camera.ProjI(at.X, CarriedTorch.FlameHeightUnits, at.Z), fractionalTick, _torches.Count, CarriedTorch.FlameScale);
+    }
+
+    void DrawFlame((int X, int Y) flameBase, float fractionalTick, int flameIndex, float scale)
+    {
+        int width = (int)MathF.Round(_flame.Width * scale), height = (int)MathF.Round(_flame.Height * scale);
+        int sway = (int)MathF.Round(MathF.Sin(fractionalTick * FlameSwayRate + flameIndex * FlameSwayPhasePerTorch));
+        int stretch = (((int)(fractionalTick * FlameStretchRate) + flameIndex) % FlameStretchPeriod == 0) ? 1 : 0;
+        _spriteBatch.Draw(_flame, new Rectangle(flameBase.X - width / 2 + sway, flameBase.Y - height - stretch, width, height + stretch), Color.White);
     }
 
     /// <summary>Each fireball: a short ember trail (positions of the last 6 ticks), then the glowing ball with a flicker.</summary>

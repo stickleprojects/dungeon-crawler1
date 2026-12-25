@@ -30,6 +30,13 @@ public class VersionLayoutTests
         Assert.False(Box().Intersects(HudLayout.ButtonRect(button, PhoneWidth, PhoneHeight, PhoneDensity, BottomInset)));
     }
 
+    // Breaks if the label grows or moves enough to cover the torch button on the phone.
+    [Fact]
+    public void The_label_is_clear_of_the_torch_button()
+    {
+        Assert.False(Box().Intersects(HudLayout.TorchButtonRect(PhoneWidth, PhoneHeight, PhoneDensity, BottomInset)));
+    }
+
     // Breaks if the scale reaches 0 on a low-density screen, which would draw nothing.
     [Fact]
     public void The_text_scale_is_never_below_one()

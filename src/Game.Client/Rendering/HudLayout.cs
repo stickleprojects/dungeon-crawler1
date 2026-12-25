@@ -83,6 +83,13 @@ public static class HudLayout
         return new PxRect(index == 0 ? x0 : x0 + s + gap, y, s, s);
     }
 
+    /// <summary>The torch button: the same size, one gap to the right of the weapon pair, which stays centred.</summary>
+    public static PxRect TorchButtonRect(int bw, int bh, float density, int safeBottom)
+    {
+        var last = ButtonRect(ButtonCount - 1, bw, bh, density, safeBottom);
+        return last with { X = last.Right + (int)MathF.Round(ButtonGapDp * density) };
+    }
+
     /// <summary>Text scale (at least 2), padding and HP bar size for the density.</summary>
     public static (int FontScale, int Pad, int BarW, int BarH) Metrics(float density) =>
         (Math.Max(MinFontScale, (int)MathF.Round(density * FontScalePerDensity)),
