@@ -147,20 +147,25 @@ public sealed class Hud
         Text(_labels[CharacterLooks.Of(hero.Kind).Id].For(Math.Max(0, hero.Hp), hero.MaxHp), bar.X, LabelY(metrics), metrics.FontScale, Color.White);
     }
 
-    /// <summary>By index, not LINQ or foreach, which would allocate on every frame.</summary>
-    static Entity? FirstLivingEnemy(IReadOnlyList<Entity> entities)
+    /// <summary>
+    /// The living enemy hurt last, the one the hero is fighting; before any is hurt, the first living one.
+    /// By index, not LINQ or foreach, which would allocate on every frame.
+    /// </summary>
+    internal static Entity? EnemyShown(IReadOnlyList<Entity> entities)
     {
+        Entity? shown = null;
         for (int i = 0; i < entities.Count; i++)
         {
-            if (entities[i].IsEnemy && entities[i].IsAlive) return entities[i];
+            var e = entities[i];
+            if (e.IsEnemy && e.IsAlive && (shown == null || e.LastHitTick > shown.LastHitTick)) shown = e;
         }
-        return null;
+        return shown;
     }
 
-    /// <summary>The first living enemy, top right.</summary>
+    /// <summary>The bar of <see cref="EnemyShown"/>, top right.</summary>
     void DrawEnemyBar(World world, int bw, float density, HudMetrics metrics)
     {
-        var entity = FirstLivingEnemy(world.Entities);
+        var entity = EnemyShown(world.Entities);
         if (entity == null) return;
         var bar = HudLayout.EnemyBar(bw, density, _safeArea.Right, _safeArea.Top);
         Bar(ToRect(bar), (float)entity.Hp / entity.MaxHp, _enemyBarColour);

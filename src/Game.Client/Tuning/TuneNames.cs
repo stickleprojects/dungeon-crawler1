@@ -45,6 +45,19 @@ public static class TuneNames
     public const string BansheeInnerDark = "banshee_inner_dark";
 
     public const string BansheeTint = "banshee_tint";
+
+    public const string WardenGain = "warden_gain";
+    public const string WardenGamma = "warden_gamma";
+    public const string WardenSat = "warden_sat";
+    public const string WardenContrast = "warden_contrast";
+    public const string WardenWrapScale = "warden_wrap_scale";
+    public const string WardenWrapOff = "warden_wrap_off";
+    public const string WardenMinSelf = "warden_min_self";
+    public const string WardenRimOn = "warden_rim_on";
+    public const string WardenRimGain = "warden_rim_gain";
+    public const string WardenRimSelf = "warden_rim_self";
+    public const string WardenInnerDark = "warden_inner_dark";
+
     public const string RimHeightThreshold = "rim_hthr";
     public const string InnerHeightThreshold = "inner_hthr";
     public const string InnerNormalThreshold = "inner_nthr";
@@ -64,4 +77,8 @@ public static class TuneNames
     public static readonly CharacterTuneNames Banshee = new(
         Gain: BansheeGain, Gamma: BansheeGamma, Sat: BansheeSat, Contrast: BansheeContrast, WrapScale: BansheeWrapScale, WrapOff: BansheeWrapOff,
         MinSelf: BansheeMinSelf, RimOn: BansheeRimOn, RimGain: BansheeRimGain, RimSelf: BansheeRimSelf, InnerDark: BansheeInnerDark);
+
+    public static readonly CharacterTuneNames Warden = new(
+        Gain: WardenGain, Gamma: WardenGamma, Sat: WardenSat, Contrast: WardenContrast, WrapScale: WardenWrapScale, WrapOff: WardenWrapOff,
+        MinSelf: WardenMinSelf, RimOn: WardenRimOn, RimGain: WardenRimGain, RimSelf: WardenRimSelf, InnerDark: WardenInnerDark);
 }

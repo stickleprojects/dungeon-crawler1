@@ -169,14 +169,14 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     }
 
     [Fact]
-    public void A_live_run_with_logging_on_starts_a_summary_that_counts_the_live_maps_torches_and_banshees()
+    public void A_live_run_with_logging_on_starts_a_summary_that_counts_the_live_maps_torches_and_enemies()
     {
         using var harness = new GameShellHarness(display);
         harness.Options = new GameOptions { Diagnostics = new DiagnosticsOptions { LogCommands = true } };
         harness.RunFrames(GameShellHarness.LiveFrames);
         var map = Level.Load(Rooms.LiveMap, harness.FileSystem, new EmbeddedLevelFiles());
         string start = harness.Output.Split('\n').Single(line => line.StartsWith("STRESS_START ", StringComparison.Ordinal));
-        Assert.Contains($"lights={map.Torches.Count} enemies={map.ObjectsOfType(MapObjectTypes.Banshee).Count} ", start);
+        Assert.Contains($"lights={map.Torches.Count} enemies={map.Enemies.Count()} ", start);
         Assert.Contains($"map={Rooms.LiveMap} ", start);
     }
 

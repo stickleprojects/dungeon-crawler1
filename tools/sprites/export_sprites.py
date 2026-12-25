@@ -23,6 +23,7 @@ import bpy
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import faces
+import hollow_warden
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -65,6 +66,15 @@ JOBS = {
                         "cast": dict(action="Ranged_Magic_Shoot", loop=False, hide_attached=True),     # an open hand casts: no sword
                         "hit": dict(action="Hit_A", loop=False), "die": dict(action="Death_A", loop=False)}),
 }
+# cell: fits the raised and the fallen blade in every direction with 1 px spare
+JOBS["hollow_warden"] = dict(JOBS["hero"], size=(104, 72), anchor=(52, 50), height_scale=3.4, faces=False, target_height=hollow_warden.SOURCE_HEIGHT,
+    procedural="hollow_warden", weapon_scale=hollow_warden.WEAPON_SCALE, fit_action="Melee_2H_Idle",
+    # Few idle and walk frames: the big cells make a sheet's size (and the game's and the tests' memory) grow with every row of 12.
+    anims={"idle": dict(action="Melee_2H_Idle", loop=True, frames=4), "walk": dict(action="Walking_C", loop=True, frames=12),
+           # The game plays it from the start of the wind-up (GameConfig.WardenWindUp, 18 ticks = 7.2 frames at FPS), so frame 7
+           # is the blow. `times` are places in the source animation, 0 to 1.
+           "attack": dict(action="Melee_2H_Attack_Chop", loop=False, times=(0.0, 0.14, 0.24, 0.31, 0.35, 0.37, 0.39, 0.52, 0.60, 0.72, 0.86, 1.0)),
+           "hit": dict(action="Hit_A", loop=False), "die": dict(action="Death_A", loop=False, dark_eyes=True)})
 JOBS["chest"] = dict(kind="prop", source=A("assets", "dungeon", "chest.gltf"), size=(24, 24), anchor=(12, 16),
                      width=0.85, lift=0.0, directions=8, height_scale=1.0, states=["closed", "open"], lid="chest_lid")
 JOBS["torch"] = dict(kind="prop", source=A("assets", "dungeon", "torch_mounted.gltf"), size=(18, 34), anchor=(9, 27),
@@ -161,6 +171,13 @@ def to_emission(mat, texture_tint=None):
         else:
             em.inputs["Color"].default_value = sock.default_value
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+
+
+def flat_material(name, colour):
+    """A plain unlit colour."""
+    def build(nt, em):
+        em.inputs["Color"].default_value = (*colour, 1.0)
+    return data_material(name, build)
 
 
 def data_material(name, build):
@@ -543,13 +560,19 @@ def run_character(job, sc, ss, out_dir, name, only=None):
     arm, meshes = import_model(job["source"])
     actions = load_actions(job["anim_files"]) if "anim_files" in job else {}
     arm.rotation_mode = "XYZ"
+    extras, eyes = [], []
+    if job.get("procedural") == "hollow_warden":
+        meshes, extras, eyes = hollow_warden.dress(arm, meshes, flat_material)
     body = list(meshes)                      # the character alone: used for its height
+    meshes += extras
     attached = []
     for path, bone in job.get("attach", []):
         attached += attach(arm, path, bone)
+    for o in (o for o in bpy.data.objects if "weapon_scale" in job and o.parent == arm and o.parent_type == "BONE"):
+        o.scale = (job["weapon_scale"],) * 3
     meshes += attached
     for m in bpy.data.materials:
-        if m.users and m.name not in ("pass_normal", "pass_height"):
+        if m.users and not m.name.startswith(("pass_", "flat", "glow")):
             to_emission(m, job.get("texture_tint"))
     if job.get("procedural") == "banshee":
         arm.animation_data_create()
@@ -560,7 +583,7 @@ def run_character(job, sc, ss, out_dir, name, only=None):
     # scale to a target height if asked (the hero: about 1.8 tiles); ground = the model's z = 0
     if "target_height" in job:
         first = next(iter(actions.values()), None)
-        set_action(arm, actions.get("Idle_A", first))
+        set_action(arm, actions.get(job.get("fit_action", "Idle_A"), first))
         sc.frame_set(0)
         lo, hi = mesh_bounds(body)
         k = job["target_height"] / (hi.z - lo.z)
@@ -594,6 +617,7 @@ def run_character(job, sc, ss, out_dir, name, only=None):
             f0, f1 = act.frame_range
             dur = (f1 - f0) / sc.render.fps
             n = max(1, round(dur * FPS)) if spec["loop"] else max(2, round(dur * FPS) + 1)
+            n = spec.get("frames", len(spec["times"]) if "times" in spec else n)
         else:
             n = spec["frames"]
         frames_passes = []
@@ -601,6 +625,9 @@ def run_character(job, sc, ss, out_dir, name, only=None):
             arm.rotation_euler.z = base_rot + math.radians(d * 360 / job["directions"])
             for fi in range(n):
                 t = fi / n if spec["loop"] else fi / max(1, n - 1)
+                t = spec["times"][fi] if "times" in spec else t
+                for eye in eyes:
+                    eye.hide_render = spec.get("dark_eyes", False)     # the lights go out
                 if "action" in spec:
                     sc.frame_set(int(round(f0 + (f1 - f0) * t)))
                 else:
@@ -617,7 +644,9 @@ def run_character(job, sc, ss, out_dir, name, only=None):
                 mask = cov >= 0.5
                 if job.get("lighten_dark"):
                     col = lighten_dark(col, mask, job.get("lift", 0.6))
-                if job.get("grade"):
+                if job.get("procedural") == "hollow_warden":
+                    col = hollow_warden.recolour(col, mask, job["grade"], grade, luma)
+                elif job.get("grade"):
                     col = grade(col, mask, job["grade"])
                 if job.get("faces") and anim != "die":
                     col = faces.paint_eyes(col, mask, d)

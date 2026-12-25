@@ -66,7 +66,19 @@ public sealed class Tune
         [TuneNames.Attenuation] = 0.08f,
         [TuneNames.Levels] = 8f,
         [TuneNames.Knee] = 0.8f,
-        [TuneNames.BansheeTint] = 0.7f
+        [TuneNames.BansheeTint] = 0.7f,
+        // Proposed, from the design sheet; not yet tuned by eye in the game.
+        [TuneNames.WardenGain] = 1.35f,
+        [TuneNames.WardenGamma] = 2.2f,
+        [TuneNames.WardenSat] = 1f,
+        [TuneNames.WardenContrast] = 1.35f,
+        [TuneNames.WardenWrapScale] = 0.65f,
+        [TuneNames.WardenWrapOff] = 0.28f,
+        [TuneNames.WardenMinSelf] = 0.44f,
+        [TuneNames.WardenRimOn] = 0f,
+        [TuneNames.WardenRimGain] = 1f,
+        [TuneNames.WardenRimSelf] = 0f,
+        [TuneNames.WardenInnerDark] = 0.15f,
     };
 
     /// <param name="factory">Start from the old neutral values instead of the tuned look (--tune-factory).</param>

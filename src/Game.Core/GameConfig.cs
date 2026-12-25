@@ -32,6 +32,24 @@ public static class GameConfig
     public const float BansheeWallClearance = 0.35f;
     public const int BansheeDamageMin = 2, BansheeDamageSpread = 3;   // 2..4
     public const int BansheeAttackCooldown = 40;
+
+    public const int WardenHp = 36;
+    public const float WardenSpeed = 1.4f;
+    public const float WardenAimHeight = 1.1f;        // fireballs aim at the chest of its 2.15 unit body
+    public const float WardenAggroRange = 6f;
+    public const float WardenAttackRange = 1.6f;
+    public const int WardenDamageMin = 7, WardenDamageSpread = 4;     // 7..10
+    /// <summary>Ticks from one wind-up to the next; the wind-up is part of them.</summary>
+    public const int WardenAttackCooldown = 75;
+    /// <summary>Ticks the blade is raised before the blow: the player's time to step away. Shorter and it cannot be read.</summary>
+    public const int WardenWindUp = 18;
+    /// <summary>The blow lands within this angle either side of the facing fixed at the wind-up (radians; 60 degrees). Wider and stepping round it does not help.</summary>
+    public const float WardenStrikeHalfAngle = 1.0472f;
+    /// <summary>A solid enemy: the least distance from its centre to any other enemy's (units).</summary>
+    public const float WardenSpacing = 1.2f;
+    /// <summary>As <see cref="BansheeWallClearance"/>; also the radius of its shadow ellipsoid. Over 0.5 it could not use a corridor one tile wide.</summary>
+    public const float WardenWallClearance = 0.42f;
+
     public const int RepathInterval = 10;
 
     /// <summary>How high above the straight line the lob rises: higher for longer shots.</summary>

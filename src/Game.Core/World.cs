@@ -26,6 +26,9 @@ public sealed class World
     readonly List<Fireball> _fireballs = new();
     readonly List<WorldEvent> _events = new();
 
+    /// <summary>Some enemy in the world is solid.</summary>
+    bool _hasSolid;
+
     /// <summary>One per enemy type in the world, since each keeps its own room from walls.</summary>
     readonly Dictionary<EntityKind, EnemySpacing> _spacing = new();
 
@@ -67,6 +70,7 @@ public sealed class World
     void AddEnemy(EntityKind kind, Vec3 pos)
     {
         _spacing.TryAdd(kind, new EnemySpacing(Map, TypeTables.EnemyOf(kind).WallClearance));
+        _hasSolid |= TypeTables.EnemyOf(kind).Solid;
         var feet = new Vec3(pos.X, TypeTables.EnemyOf(kind).FloatHeight, pos.Z);
         _entities.Add(new Entity(_entities.Count, kind, feet, TypeTables.Entity(kind).MaxHp)
         {
@@ -331,12 +335,27 @@ public sealed class World
         foreach (var b in ranked)
         {
             var type = TypeTables.EnemyOf(b.Kind);
-            MoveEnemy(b, SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, type.Speed * GameConfig.TickSeconds, placed));
+            var to = SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, type.Speed * GameConfig.TickSeconds, placed);
+            if (!BlockedBySolid(b, b.Pos, to)) MoveEnemy(b, to);
             placed.Add(NeighbourOf(b));
         }
     }
 
-    static Neighbour NeighbourOf(Entity e) => new(e.Pos, TypeTables.EnemyOf(e.Kind).Spacing);
+    static Neighbour NeighbourOf(Entity e)
+    {
+        var type = TypeTables.EnemyOf(e.Kind);
+        return new Neighbour(e.Pos, type.Spacing, type.Solid);
+    }
+
+    /// <summary>True if the move would take this enemy, or a solid one, into the room of another (<see cref="EnemySpacing.BreaksSolidRule"/>).</summary>
+    bool BlockedBySolid(Entity mover, Vec3 from, Vec3 to)
+    {
+        if (!_hasSolid) return false; // the usual case: no search over every pair
+        var moving = NeighbourOf(mover) with { Pos = from };
+        foreach (var other in _entities)
+            if (other != mover && other.IsEnemy && other.IsAlive && EnemySpacing.BreaksSolidRule(moving, to, NeighbourOf(other))) return true;
+        return false;
+    }
 
     /// <summary>Moves an enemy off its path (a slide or push); a new tile makes it plan again next tick, so no step crosses a wall.</summary>
     static void MoveEnemy(Entity e, Vec3 to)
@@ -358,6 +377,7 @@ public sealed class World
         Follow(b, type.Speed);
         var to = b.Pos;
         var kept = SpacingFor(b.Kind).Step(b.Id, from, to, aim, type.Spacing, type.Speed * GameConfig.TickSeconds, ahead);
+        if (BlockedBySolid(b, from, kept)) kept = from;
         if (kept == to) return;
         b.PlaceAt(from);
         walker.RewindTo(pathIndex);
@@ -380,6 +400,7 @@ public sealed class World
         switch (type.Behaviour)
         {
             case EnemyBehaviour.Melee: TickMeleeEnemy(e, type, ahead); break;
+            case EnemyBehaviour.WindUp: TickWindUpEnemy(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
         }
     }
@@ -414,11 +435,57 @@ public sealed class World
         }
     }
 
+    /// <summary>The attack cooldown runs from the start of the wind-up, so it also times the blow.</summary>
+    void TickWindUpEnemy(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
+    {
+        var hero = Hero;
+        var brain = BrainOf(e);
+        if (!hero.IsAlive) { brain.Become(BrainState.Idle); return; }
+
+        switch (brain.State)
+        {
+            case BrainState.Idle:
+                if (e.Pos.GroundDistanceTo(hero.Pos) <= type.AggroRange) brain.Become(BrainState.Approach);
+                break;
+            case BrainState.Approach:
+                if (brain.Cooldown == 0 && InReach(e.Pos, hero.Pos, type.AttackRange)) StartWindUp(e, type);
+                else if (!InReach(e.Pos, hero.Pos, type.AttackRange)) Approach(e, type, hero.Pos, ahead);
+                break;
+            case BrainState.WindUp:
+                if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) break;
+                Strike(e, type);
+                brain.Become(BrainState.Recover);
+                break;
+            case BrainState.Recover:
+                if (brain.Cooldown == 0) brain.Become(BrainState.Approach);
+                break;
+        }
+    }
+
+    /// <summary>It stops and fixes its facing; from now on it does not turn.</summary>
+    void StartWindUp(Entity e, EnemyType type)
+    {
+        WalkerOf(e).Stop();
+        e.Face(Hero.Pos);
+        BrainOf(e).Become(BrainState.WindUp);
+        BrainOf(e).StartCooldown(type.AttackCooldown);
+        Emit(EventKind.EnemyWindUp, e.Id, Hero.Id, e.Pos, 0);
+    }
+
+    /// <summary>Hurts the hero only if he is still in reach and in front.</summary>
+    void Strike(Entity e, EnemyType type)
+    {
+        var hero = Hero;
+        if (!InReach(e.Pos, hero.Pos, type.AttackRange) || !e.IsFacing(hero.Pos, type.StrikeHalfAngle)) return;
+        Damage(hero, type.DamageMin + _rng.NextInt(0, type.DamageSpread), e.Id);
+    }
+
     // ---- damage ----
 
     void Damage(Entity e, int amount, int sourceId)
     {
         if (!e.IsAlive) return;
+        if (e.IsEnemy && e.Brain?.State == BrainState.Idle && TypeTables.EnemyOf(e.Kind).WakesWhenHurt) e.Brain.Become(BrainState.Approach);
         if (Immortal) { e.MarkHit(TickCount); Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
         e.LoseHp(amount);
         e.MarkHit(TickCount);

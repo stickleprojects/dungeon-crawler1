@@ -2,7 +2,7 @@ using Game.Core.Movement;
 
 namespace Game.Core.Entities;
 
-public enum EntityKind { Hero, Banshee, Chest }
+public enum EntityKind { Hero, Banshee, Chest, HollowWarden }
 
 /// <summary>
 /// One thing in the world. It holds what everything has (identity, position, facing, health, what it wears); what only some things do
@@ -63,6 +63,15 @@ public sealed class Entity
     {
         float dx = at.X - Pos.X, dz = at.Z - Pos.Z;
         if (dx * dx + dz * dz > NoDirectionDistanceSquared) Facing = System.MathF.Atan2(dx, dz);
+    }
+
+    /// <summary>Whether a point on the ground lies within <paramref name="halfAngle"/> radians either side of its facing.</summary>
+    public bool IsFacing(Vec3 at, float halfAngle)
+    {
+        float dx = at.X - Pos.X, dz = at.Z - Pos.Z;
+        if (dx * dx + dz * dz <= NoDirectionDistanceSquared) return true;
+        float turn = System.MathF.IEEERemainder(System.MathF.Atan2(dx, dz) - Facing, System.MathF.Tau);
+        return System.MathF.Abs(turn) <= halfAngle;
     }
 
     internal void MarkHit(int tick) => LastHitTick = tick;
