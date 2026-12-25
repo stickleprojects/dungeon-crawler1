@@ -36,6 +36,30 @@ public class TypeTableTests
         foreach (var e in w.Entities) Assert.Equal(TypeTables.Entity(e.Kind).MaxHp, e.MaxHp);
     }
 
+    // Breaks if the banshee stops being an enemy, or something else starts to be one.
+    [Fact]
+    public void Only_the_banshee_has_enemy_numbers()
+    {
+        foreach (EntityKind kind in Enum.GetValues<EntityKind>())
+            Assert.Equal(kind == EntityKind.Banshee, TypeTables.Entity(kind).Enemy != null);
+    }
+
+    // Breaks if asking for the enemy numbers of a thing that is no enemy stops naming the wrong kind.
+    [Fact]
+    public void Asking_for_the_enemy_numbers_of_the_hero_throws_and_names_the_kind()
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => TypeTables.EnemyOf(EntityKind.Hero));
+        Assert.Equal(EntityKind.Hero, error.ActualValue);
+    }
+
+    // Breaks if a world places an enemy at a height other than its type's.
+    [Fact]
+    public void A_new_world_floats_an_enemy_at_its_types_height()
+    {
+        var enemy = NewWorld().Entities.Single(e => e.IsEnemy);
+        Assert.Equal(TypeTables.EnemyOf(enemy.Kind).FloatHeight, enemy.Pos.Y);
+    }
+
     // ---- the item table ----
 
     [Fact]
