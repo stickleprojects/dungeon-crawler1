@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Game.Client.Launch;
+using Game.Client.Rendering;
 using Game.Client.Runs;
 using Game.Core;
 using Microsoft.Xna.Framework;
@@ -75,6 +76,14 @@ sealed class TorchRooms(HeadlessDisplay display, char facing, (float X, float Z)
         Color[] pixels = [];
         using var harness = Run(rows, game => pixels = game.RunToEndAndRead(ShotPrefix));
         return pixels;
+    }
+
+    /// <summary>The lights the picture of these rooms was lit with.</summary>
+    public LightBuffer Lights(string[] rows)
+    {
+        LightBuffer? lights = null;
+        using var harness = Run(rows, game => lights = game.RunToEndAndReadLights(ShotPrefix));
+        return lights!;
     }
 
     /// <summary>A harness that has run these rooms with <paramref name="run"/>; the caller disposes it.</summary>

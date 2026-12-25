@@ -65,6 +65,26 @@ sealed class GameShellHarness : IDisposable
         return pixels;
     }
 
+    /// <summary><see cref="RunToEnd"/>, then the lights the last frame sent to the light shader.</summary>
+    public LightBuffer RunToEndAndReadLights(string shotPrefix)
+    {
+        using var game = NewGame(shotPrefix);
+        for (int frame = 0; !game.IsFinished; frame++)
+        {
+            if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
+            game.RunOneFrame();
+        }
+        return game.Running.Lights;
+    }
+
+    /// <summary>A live run of one frame, then <paramref name="read"/> with the game and its graphics device still alive.</summary>
+    public T RunOneFrameThen<T>(Func<GameShell, T> read)
+    {
+        using var game = NewGame(shotPrefix: null);
+        game.RunOneFrame();
+        return read(game);
+    }
+
     /// <summary>Live or tune run: draws a fixed number of frames, then stops.</summary>
     public void RunFrames(int frames, string? shotPrefix = null)
     {
