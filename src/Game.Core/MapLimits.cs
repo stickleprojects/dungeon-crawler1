@@ -12,7 +12,7 @@ public static class MapLimits
     public const int FireballLightSlots = 1;
     /// <summary>A slot kept for a torch the hero carries.</summary>
     public const int CarriedTorchLightSlots = 1;
-    /// <summary>The most placed torches that can all be lit on one screen: more, and some stay dark.</summary>
+    /// <summary>The most placed torches on one screen that are all lit even with a fireball in flight and the hero's torch alight: more, and some may stay dark.</summary>
     public const int MaxTorchesPerScreen = LightSlots - FireballLightSlots - CarriedTorchLightSlots;
 
     /// <summary>The internal view at the phone's shape (S24 FE), in pixels, and the pixels per world unit (from the sprite sheets).</summary>

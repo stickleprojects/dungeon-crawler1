@@ -52,7 +52,7 @@ public sealed class TorchDensityRule : IMapRule
         var fullest = Fullest(map.Objects.Where(o => o.Type == MapObjectTypes.Torch).Select(o => Turned(o.Pos)).OrderBy(p => p.Across).ToList());
         if (fullest.Count > MapLimits.MaxTorchesPerScreen)
             yield return new MapFinding(Name, "objects",
-                $"{fullest.Count} torches within one screen; only {MapLimits.MaxTorchesPerScreen} can be lit at once",
+                $"{fullest.Count} torches within one screen; only {MapLimits.MaxTorchesPerScreen} are sure of a light, so some may stay dark",
                 TileArea.Around(fullest));
     }
 
