@@ -40,8 +40,18 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _camera = CameraFactory.Create(cameraSettings);
         // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
         ILevelFiles levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
-        _level = Level.Load(options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap), _fileSystem, levels);
-        if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(Level.Load(Rooms.StressMap, _fileSystem, levels)));
+        try
+        {
+            var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
+            _level = mapCheck.Check(Level.Load(options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap), _fileSystem, levels));
+            if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, levels))));
+        }
+        catch
+        {
+            // The base class has made its platform already; a refused map must not leave it behind.
+            Dispose();
+            throw;
+        }
         // The manager registers itself with the game; nothing else needs to read it.
         _ = new GraphicsDeviceManager(this)
         {

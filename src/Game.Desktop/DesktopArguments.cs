@@ -18,6 +18,7 @@
 //   --stress L:E            stress run: L moving lights (0..8), E enemies (0..60) in the stress room (data/levels/stress-room.tmj), hero immortal and driven by a bot; prints STRESS_SUMMARY after the run (needs --fps or DC_LOG=1 to see FRAMES lines); DC_LOG=1 also prints STRESS_START and STRESS_SUMMARY for a normal live run
 //   --map <file>            the Tiled map to play on (a .tmj in data/levels; default: the screenshot map for screenshots and --tune, the live map otherwise)
 //   --load N / --loadadd / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe), drawn additively; measured seconds (60); warm-up seconds (5)
+//   --strict-maps           stop the launch if a map has any validation finding (default: print MAP_WARNING lines and play)
 // An unknown option, a stray word, an option without its value or a value that cannot be read is an error that names it.
 using System;
 using Microsoft.Xna.Framework;
@@ -38,7 +39,7 @@ public static class DesktopArguments
         NoFlicker = "--no-flicker", InternalHeight = "--internal-height", Stress = "--stress", Map = "--map", LoadAdditive = "--loadadd", Load = "--load",
         StressSeconds = "--stress-seconds", StressWarmup = "--stress-warmup", Density = "--density", Window = "--window", PlayScript = "--play-script",
         Tune = "--tune", TuneFactory = "--tune-factory", TuneTick = "--tune-tick", TuneSet = "--tune-set", TuneValues = "--tune-values",
-        TuneShot = "--tune-shot", TorchDir = "--torch-dir";
+        TuneShot = "--tune-shot", TorchDir = "--torch-dir", StrictMaps = "--strict-maps";
 
     /// <summary>The environment variable that switches command logging on when it is <see cref="LogOn"/>.</summary>
     public const string LogVariable = "DC_LOG", LogOn = "1";
@@ -46,7 +47,7 @@ public static class DesktopArguments
     /// <summary>Separates the two numbers of --focus x,z and --window w,h, and the ticks of --ticks.</summary>
     const char ListSeparator = ',';
 
-    static readonly string[] _flags = [DebugPasses, LegacyLook, NoSubpixel, CamLog, Fps, NoFlicker, LoadAdditive, Tune, TuneFactory];
+    static readonly string[] _flags = [DebugPasses, LegacyLook, NoSubpixel, CamLog, Fps, NoFlicker, LoadAdditive, Tune, TuneFactory, StrictMaps];
     static readonly string[] _values = [Screenshot, Focus, Ticks, JitterTrace, CamTau, Lean, InternalHeight, Stress, Map, Load, StressSeconds,
         StressWarmup, Density, Window, PlayScript, TuneTick, TuneSet, TuneValues, TuneShot, TorchDir];
 
@@ -72,6 +73,7 @@ public static class DesktopArguments
     static RunOptions ReadRun(ArgumentLine line) => new()
     {
         MapFile = line.Value(Map),
+        StrictMaps = line.Has(StrictMaps),
         PlayScript = line.Value(PlayScript),
         ShotTicks = Read<int[]?>(line, Ticks, null, text => Array.ConvertAll(text.Split(ListSeparator), int.Parse)),
         JitterTrace = line.Value(JitterTrace),
