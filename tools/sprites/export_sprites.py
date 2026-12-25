@@ -32,6 +32,9 @@ ELEV = math.radians(30.0)
 OUTLINE = (0.075, 0.045, 0.09)
 VIEWER = np.array([0.0, math.sin(ELEV), math.cos(ELEV)])   # scene-space direction towards the camera
 FPS = 12
+# Blender's glTF importer turns a model's own +y (a weapon's blade) into +z; this turns an attached model back to the
+# hand's axes. Without it the sword sits a quarter turn off the hand and the blade never comes down in the attack.
+GLTF_AXES_UNDO = (math.radians(-90.0), 0.0, 0.0)     # radians, XYZ euler
 
 
 def A(*p):
@@ -48,16 +51,18 @@ JOBS = {
                     grade=dict(sat=1.3, contrast=1.35, grey_tint=(0.80, 0.92, 1.25), gain=0.92, gamma=0.95, post_gain=1.15, post_sat=1.5), lift=0.3,
                     anims={"float": dict(frames=12, loop=True), "cast": dict(frames=8, loop=False),
                            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False)}),
-    "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(60, 50), anchor=(30, 39), char_zoom=1.27,
+    # hero cell: fits the widest frames, those of the fallen knight and his sword (33 px left of the anchor, 15 below), and 1 px spare
+    "hero": dict(kind="character", source=A("assets", "characters", "Knight.glb"), size=(68, 56), anchor=(34, 39), char_zoom=1.27,
                  height_scale=2.2, outline=True, faces=True, lighten_dark=False, target_height=1.8, directions=8,
                  grade=dict(sat=1.4, contrast=1.3, grey_tint=(0.92, 0.96, 1.08), gain=0.55, gamma=0.85, post_gain=1.35),   # charcoal armour, lifted so it reads in the room light
                  attach=[(A("assets", "weapons", "sword_1handed.gltf"), "handslot.r")],
                  anim_files=[A("assets", "animations", "Rig_Medium_General.glb"),
                              A("assets", "animations", "Rig_Medium_MovementBasic.glb"),
-                             A("assets", "animations", "Rig_Medium_CombatMelee.glb")],
+                             A("assets", "animations", "Rig_Medium_CombatMelee.glb"),
+                             A("assets", "animations", "Rig_Medium_CombatRanged.glb")],
                  anims={"idle": dict(action="Idle_A", loop=True), "walk": dict(action="Walking_A", loop=True),
                         "attack": dict(action="Melee_1H_Attack_Slice_Diagonal", loop=False),
-                        "cast": dict(action="Throw", loop=False),
+                        "cast": dict(action="Ranged_Magic_Shoot", loop=False, hide_attached=True),     # an open hand casts: no sword
                         "hit": dict(action="Hit_A", loop=False), "die": dict(action="Death_A", loop=False)}),
 }
 JOBS["chest"] = dict(kind="prop", source=A("assets", "dungeon", "chest.gltf"), size=(24, 24), anchor=(12, 16),
@@ -379,7 +384,8 @@ def set_action(arm, act):
 
 
 def attach(arm, path, bone):
-    """Parent a model (a weapon) to a bone with an identity local transform, as the KayKit notes say for handslot bones."""
+    """Parent a model (a weapon) to a handslot bone: at the bone's head, with the identity local transform of the glTF files
+    (the KayKit notes), which in Blender means undoing the importer's axis turn."""
     from mathutils import Matrix
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=path)
@@ -391,9 +397,9 @@ def attach(arm, path, bone):
         o.parent_type = "BONE"
         o.parent_bone = bone
         o.matrix_parent_inverse = Matrix.Identity(4)
-        o.location = (0, 0, 0)
+        o.location = (0, -pb.bone.length, 0)          # a bone parent's origin is the bone's tail; the slot is its head
         o.rotation_mode = "XYZ"
-        o.rotation_euler = (0, 0, 0)
+        o.rotation_euler = GLTF_AXES_UNDO
     return [o for o in new if o.type == "MESH"]
 
 
@@ -538,8 +544,10 @@ def run_character(job, sc, ss, out_dir, name, only=None):
     actions = load_actions(job["anim_files"]) if "anim_files" in job else {}
     arm.rotation_mode = "XYZ"
     body = list(meshes)                      # the character alone: used for its height
+    attached = []
     for path, bone in job.get("attach", []):
-        meshes += attach(arm, path, bone)
+        attached += attach(arm, path, bone)
+    meshes += attached
     for m in bpy.data.materials:
         if m.users and m.name not in ("pass_normal", "pass_height"):
             to_emission(m, job.get("texture_tint"))
@@ -578,6 +586,8 @@ def run_character(job, sc, ss, out_dir, name, only=None):
     for anim, spec in job["anims"].items():
         if only and anim != only:
             continue
+        for m in attached:
+            m.hide_render = spec.get("hide_attached", False)
         if "action" in spec:
             act = actions[spec["action"]]
             set_action(arm, act)

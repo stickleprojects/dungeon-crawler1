@@ -1,11 +1,11 @@
 {
   "name": "hero",
   "frame_size": [
-    60,
-    50
+    68,
+    56
   ],
   "anchor": [
-    30,
+    34,
     39
   ],
   "ppu": 14.0,
@@ -50,7 +50,7 @@
     },
     "cast": {
       "file_prefix": "hero_cast",
-      "frames": 17,
+      "frames": 12,
       "fps": 12,
       "loop": false,
       "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
