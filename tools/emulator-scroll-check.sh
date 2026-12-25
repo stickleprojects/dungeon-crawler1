@@ -2,7 +2,8 @@
 # Reproduce and measure the camera stepping on the virtual phone (AVD "S24", headless, software GL).
 # Usage: tools/emulator-scroll-check.sh <apk> <label> [nosub]
 #   nosub = launch with the old whole-pixel camera (intent extra "nosub"), to see the stepping the fix removes.
-# What it does: boots the AVD (if none is running), installs the APK, launches it with log/camlog/fps extras, drags
+# What it does: boots the AVD (if none is running), installs the APK, launches it with log/camlog/fps extras, waits for
+# the level to be on screen (tools/level-shown.sh), drags
 # a finger slowly across the floor so the hero walks, then reports in PHYSICAL pixels how the picture scrolls per
 # displayed frame, from (a) the CAM log lines and (b) a burst of screencaps (a background wall feature is tracked by
 # image shift). Software GL makes the frame rate low and uneven: judge step SIZE and evenness, not fps.
@@ -17,6 +18,7 @@ OUT=${OUT:-/tmp/scrollcheck-$LABEL}; mkdir -p "$OUT"
 SDK=${ANDROID_HOME:-$HOME/Android/Sdk}; ADB=${ADB:-adb}
 PKG=com.dungeoncrawler.prototype; ACT=$PKG/crc644849253111735a62.Activity1
 EMU_SERIAL=emulator-5554
+source "$(dirname "$0")/level-shown.sh"
 STARTED=0
 if ! $ADB devices | grep -q "^$EMU_SERIAL"; then
   "$SDK/emulator/emulator" -avd S24 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect >"$OUT/emulator.log" 2>&1 &
@@ -31,7 +33,7 @@ $A install -r "$APK" >/dev/null || exit 1
 $A shell am force-stop $PKG; $A logcat -c
 EXTRA=(--es log 1 --es camlog 1 --es fps 1); [ "$MODE" = nosub ] && EXTRA+=(--es nosub 1)
 $A shell am start -n $ACT "${EXTRA[@]}" >/dev/null
-sleep 15
+wait_level_shown "$OUT" || exit 1
 # slow drag: the hero walks while the finger moves (hold-to-run), 10 s, across open floor in landscape (x 600..1700, y 700..800)
 $A shell input swipe 600 760 1700 700 10000 &
 SW=$!
