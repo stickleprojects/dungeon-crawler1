@@ -49,6 +49,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
             var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
             _level = mapCheck.Check(Level.Load(mapFile, _fileSystem, levels));
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, levels))));
+            _levelShown.StageDone(LoadStage.Level);
         }
         catch
         {
@@ -75,8 +76,12 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     /// <summary>The built game; there is none before <see cref="LoadContent"/>.</summary>
     internal RunningGame Running => _running ?? throw new InvalidOperationException($"{nameof(LoadContent)} has not run yet");
 
-    protected override void LoadContent() =>
-        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _options, _safeArea, _fileSystem, FinishRun);
+    protected override void LoadContent()
+    {
+        _levelShown.StageDone(LoadStage.Device);
+        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone);
+        _levelShown.StageDone(LoadStage.Setup);
+    }
 
     protected override void Update(GameTime gameTime)
     {

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Game.Client.Diagnostics;
 using Xunit;
 
@@ -10,7 +11,7 @@ public sealed class LevelShownReportTests
     const string Map = "any-map.tmj";
     static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
     static readonly TimeSpan Uptime = TimeSpan.FromMilliseconds(2500); // how long the process had run when the clock reads Now
-    const double LoadMs = 750;
+    const double StageMs = 100; // the first stage's time; each later one takes this much longer than the one before
 
     readonly FakeClock _clock = new(Now);
     readonly StringWriter _output = new();
@@ -25,14 +26,44 @@ public sealed class LevelShownReportTests
         Assert.Empty(_output.ToString());
     }
 
+    /// <summary>Ends every stage that <see cref="LevelShownReport.StageDone"/> takes, giving each a different time.</summary>
+    void EndStages(LevelShownReport report)
+    {
+        foreach (var stage in Enum.GetValues<LoadStage>().Where(stage => stage != LoadStage.FirstFrame))
+        {
+            _clock.AdvanceMs(StageMs * ((int)stage + 1));
+            report.StageDone(stage);
+        }
+    }
+
     // Breaks if a time is taken from the wrong start, in the wrong unit, or a key is renamed under the scripts.
     [Fact]
-    public void The_first_presented_frame_writes_the_map_and_both_times_in_milliseconds()
+    public void The_first_presented_frame_writes_the_map_the_totals_and_each_stage_in_milliseconds()
     {
         var report = NewReport();
-        _clock.AdvanceMs(LoadMs);
+        EndStages(report);
+        _clock.AdvanceMs(StageMs * 6);
         report.FramePresented();
-        Assert.Equal($"{LevelShownReport.Tag} map={Map} sinceStartMs={Uptime.TotalMilliseconds} sinceLoadMs={LoadMs}{Environment.NewLine}", _output.ToString());
+        Assert.Equal($"{LevelShownReport.Tag} map={Map} sinceStartMs={Uptime.TotalMilliseconds} sinceLoadMs=2100 "
+            + $"levelMs=100 deviceMs=200 spritesMs=300 shadersMs=400 setupMs=500 firstFrameMs=600{Environment.NewLine}", _output.ToString());
+    }
+
+    // Breaks if a stage can be skipped or repeated, which would put a time under the wrong name.
+    [Theory]
+    [InlineData(LoadStage.Device)]
+    [InlineData(LoadStage.FirstFrame)]
+    public void A_stage_out_of_order_is_refused_by_name(LoadStage stage)
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => NewReport().StageDone(stage));
+        Assert.Contains($"{stage} is out of order", error.Message);
+    }
+
+    // Breaks if a line can be written with stages missing.
+    [Fact]
+    public void A_frame_before_the_stages_have_ended_is_refused_naming_the_missing_one()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() => NewReport().FramePresented());
+        Assert.Contains($"stage {LoadStage.Level} ended", error.Message);
     }
 
     // Breaks if every frame writes, which would flood the log.
@@ -40,6 +71,7 @@ public sealed class LevelShownReportTests
     public void Later_frames_write_nothing_more()
     {
         var report = NewReport();
+        EndStages(report);
         report.FramePresented();
         string first = _output.ToString();
         report.FramePresented();

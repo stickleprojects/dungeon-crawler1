@@ -97,6 +97,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         harness.RunFrames(GameShellHarness.LiveFrames);
         string line = Assert.Single(harness.Output.Split('\n'), line => line.StartsWith($"{LevelShownReport.Tag} ", StringComparison.Ordinal));
         Assert.Contains($"map={Rooms.LiveMap} ", line);
+        Assert.All(Enum.GetValues<LoadStage>(), stage => Assert.Contains($" {LevelShownReport.StageKey(stage)}=", line));
     }
 
     // Breaks if a stress run names the level it loaded rather than the room it draws.
