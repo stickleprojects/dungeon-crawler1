@@ -16,12 +16,12 @@ public sealed class LitShaderParameters
     const int HeroIndex = 0;
     const int BansheeIndex = 1;
 
-    readonly EffectParameter _ppu, _resolution, _origin;
+    readonly EffectParameter _ppu, _resolution, _origin, _mapSize;
     readonly EffectParameter _lightPositions, _lightColours, _lightCount;
     readonly EffectParameter _casterPositions, _casterRadii, _casterCount;
     readonly EffectParameter _ambient, _attenuation, _levels, _debug;
     readonly EffectParameter _grade, _light, _rim, _edge, _knee;
-    readonly EffectParameter _colourTexture, _normalTexture, _heightTexture;
+    readonly EffectParameter _colourTexture, _normalTexture, _heightTexture, _tileTexture;
     readonly EffectParameter? _torchCount, _flicker, _characterSaturation, _characterContrast, _saturation;
     readonly Vector4[] _gradeValues = new Vector4[CharacterKinds];
     readonly Vector4[] _lightValues = new Vector4[CharacterKinds];
@@ -34,6 +34,7 @@ public sealed class LitShaderParameters
         _ppu = Required("Ppu");
         _resolution = Required("Res");
         _origin = Required("Origin");
+        _mapSize = Required("MapSize");
         _lightPositions = Required("LightPos");
         _lightColours = Required("LightCol");
         _lightCount = Required("LightCount");
@@ -52,6 +53,7 @@ public sealed class LitShaderParameters
         _colourTexture = Required("ColourTex");
         _normalTexture = Required("NormalTex");
         _heightTexture = Required("HeightTex");
+        _tileTexture = Required("TileTex");
         _torchCount = find("TorchCount");
         _flicker = find("Flicker");
         _characterSaturation = find("CharSaturation");
@@ -114,6 +116,13 @@ public sealed class LitShaderParameters
         _gradeValues[index] = new Vector4(tune[character.Gain], tune[character.Gamma], tune[character.Sat], tune[character.Contrast]);
         _lightValues[index] = new Vector4(tune[character.WrapScale], tune[character.WrapOff], tune[character.MinSelf], tune[character.InnerDark]);
         _rimValues[index] = new Vector4(tune[character.RimOn], tune[character.RimGain], tune[character.RimSelf], tint);
+    }
+
+    /// <summary>The map's wall heights, one texel per tile (<see cref="WallHeightTexels"/>).</summary>
+    public void SetWalls(Texture2D wallHeights)
+    {
+        _mapSize.SetValue(new Vector2(wallHeights.Width, wallHeights.Height));
+        _tileTexture.SetValue(wallHeights);
     }
 
     public void SetSceneTextures(Texture2D colour, Texture2D normal, Texture2D height)

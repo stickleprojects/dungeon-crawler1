@@ -14,7 +14,9 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers. Each ships the levels (listed once in `src/Levels.props`) as plain files: Desktop copies them to `levels/` beside the executable, Android packs them as `levels/` assets.
 - `data/levels` (Tiled maps and tileset) and `data/content` (shaders and sprite sheets, built by the MonoGame content pipeline): what the game is made of at build time. Source models stay in `assets/`.
+  Lighting is one pass (`data/content/Lit.fx`): torches and fireballs light each pixel, and walls and characters cast shadows. `--map two-rooms.tmj` shows the wall shadows best.
 - `tools/sprites`: Blender export script and helpers that turn the 3D models into the sprite sheets (colour, normal and height images).
+- `tools/ShaderCheck`: build step that fails on a compiled shader `break` that can never fire (run by `src/ShaderCheck.targets`).
 - `tools/tiled`: builds the Tiled tileset (`data/levels`) from a manifest of models, and checks sample maps; see its README.
 
 ## Running (desktop)
@@ -27,7 +29,7 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)
 
-Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`.
+Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`; shader build check: `dotnet test tests/ShaderCheck.Tests`.
 
 While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.
 
@@ -42,6 +44,7 @@ Test package versions (xunit, runner, Test SDK, coverlet) are set once in `tests
 ```
 dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
 dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
+dotnet test tests/ShaderCheck.Tests -p:CollectCoverage=true
 ```
 
 A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Client.Tests` measures the whole `Game.Client` library, rendering included. The rendering code is reached by tests that run `GameShell` in process (screenshot, play-script, debug passes, tune auto shot, jitter trace and stress modes), on a private virtual display; test files are excluded.

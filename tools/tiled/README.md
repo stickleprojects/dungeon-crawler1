@@ -6,6 +6,7 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 - `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
 - `sample-room.tmj`: the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
 - `stress-room.tmj`: the room for `--stress L:E` (walls, hero start, chest, `patrol_point` objects in route order; the stress spec gives the enemy count).
+- `two-rooms.tmj`: two rooms split by a tall wall, torches in the left one only, to look at wall shadows (`--map two-rooms.tmj`).
 - `reference-room.tmj`: the screenshot map (`Rooms.ScreenshotMap`): what screenshots, `--tune` and timing runs use, and what particular lighting or enemy-count set-ups go in. Its layout is pinned by a test (it matches the old hard-coded room, so screenshots stay byte-identical); change it only on purpose. Any `.tmj` in this folder is shipped with the game and can be chosen with `--map <file or path>`.
 
 ## Map conventions

@@ -68,7 +68,7 @@ sealed class FramePainter
     const float NeutralCharacterGrade = 1.0f; // the exporter already grades characters: neutral saturation and contrast
     const float SceneSaturation = 0.6f;
     const int QuadTriangleCount = 2; // the full-screen light quad is a strip of two triangles
-    const int LitSamplerCount = 3; // colour, normal and height
+    const int LitSamplerCount = 4; // colour, normal, height and wall heights
 
     // Light flicker is 1 plus two sine waves: amplitude (fraction of full light) and rate (radians per tick). The second
     // wave has a phase of 1 radian so the two never line up.
@@ -122,6 +122,7 @@ sealed class FramePainter
     readonly Effect _spriteEffect;
     readonly Effect _litEffect;
     readonly float _pixelEffectScale; // scales effects whose size is given in pixels (glows, flames) to the sprite scale
+    readonly Texture2D _wallHeights;
     readonly Texture2D _fireball;
     readonly Texture2D _fireballTrail;
     readonly Texture2D _flame;
@@ -169,6 +170,7 @@ sealed class FramePainter
         _litEffect = content.Load<Effect>("Lit");
         _litParameters = new LitShaderParameters(name => _litEffect.Parameters[name]);
         _pixelEffectScale = _camera.Ppu / EffectReferencePpu;
+        _wallHeights = CreateWallHeights(graphicsDevice, session.World.Map);
         _fireball = Glow.Blob(graphicsDevice, FireballSize, _fireballRamp);
         _fireballTrail = Glow.Blob(graphicsDevice, Math.Max(MinTrailGlowSize, FireballSize * TrailSizeNumerator / TrailSizeDenominator) | 1, _fireballTrailRamp);
         _flash = Glow.Blob(graphicsDevice, FlashGlowSize, _flashRamp);
@@ -281,6 +283,13 @@ sealed class FramePainter
             _target.Dispose();
             _painter._graphicsDevice.SetRenderTarget(null);
         }
+    }
+
+    static Texture2D CreateWallHeights(GraphicsDevice graphicsDevice, TileMap map)
+    {
+        var texture = new Texture2D(graphicsDevice, map.Width, map.Depth);
+        texture.SetData(WallHeightTexels.Of(map));
+        return texture;
     }
 
     /// <summary>Sprite height or lift to a byte, rounding half to even (MathF.Round) and clamping; the screenshots depend on this rounding.</summary>
@@ -490,6 +499,7 @@ sealed class FramePainter
         _litParameters.SetQuality(NeutralCharacterGrade, SceneSaturation);
         _litParameters.SetLook(_tune);
         _litParameters.SetSceneTextures(_colour, _normal, _height);
+        _litParameters.SetWalls(_wallHeights);
     }
 
     void DrawLightQuad()
