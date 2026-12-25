@@ -17,7 +17,7 @@ public sealed class AnimationDetector : IDetector
     /// <summary>The events that may start each animation that has to have a cause; the names are those of the sprite files.</summary>
     static readonly Dictionary<string, EventKind[]> Causes = new()
     {
-        ["attack"] = [EventKind.MeleeSwing],
+        ["attack"] = [EventKind.MeleeSwing, EventKind.EnemyWindUp],
         ["cast"] = [EventKind.FireballLaunched, EventKind.EnemyAttack],
         ["hit"] = [EventKind.EntityDamaged],
         ["die"] = [EventKind.EntityDied],
