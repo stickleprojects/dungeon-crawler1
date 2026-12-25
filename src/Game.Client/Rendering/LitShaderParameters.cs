@@ -92,12 +92,15 @@ public sealed class LitShaderParameters
     }
 
     /// <summary>The tunable look.</summary>
-    public void SetLook(Tune tune)
+    public void SetLook(Tune tune) => SetLook(tune, CharacterLooks.All);
+
+    /// <param name="looks">The characters whose looks go into their shader slots; the game's are <see cref="CharacterLooks.All"/>.</param>
+    public void SetLook(Tune tune, ReadOnlySpan<CharacterLook> looks)
     {
         _ambient.SetValue(new Vector3(tune[TuneNames.AmbientRed], tune[TuneNames.AmbientGreen], tune[TuneNames.AmbientBlue]));
         _attenuation.SetValue(tune[TuneNames.Attenuation]);
         _levels.SetValue(MathF.Round(tune[TuneNames.Levels]));
-        foreach (var look in CharacterLooks.All) SetCharacterLook(tune, look);
+        foreach (var look in looks) SetCharacterLook(tune, look);
         _grade.SetValue(_gradeValues);
         _light.SetValue(_lightValues);
         _rim.SetValue(_rimValues);

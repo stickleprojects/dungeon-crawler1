@@ -133,7 +133,7 @@ public class DrawListBuilderTests
         rig.Builder.Build(0f, Alpha0);
 
         // The chest is created before the banshee (entity order), and both have the same key.
-        var sameKey = rig.Builder.StandingItems.Where(item => item.Frame.Sheet == ChestClosedSheet || item.IsBanshee).ToList();
+        var sameKey = rig.Builder.StandingItems.Where(item => item.Frame.Sheet == ChestClosedSheet || item.LookSlot == CharacterLooks.BansheeSlot).ToList();
         Assert.Equal(sameKey[0].Key, sameKey[1].Key);
         Assert.Equal(new[] { ChestClosedSheet, CharacterSheet }, sameKey.Select(item => item.Frame.Sheet));
         Assert.True(sameKey[0].Sequence < sameKey[1].Sequence);
@@ -148,7 +148,7 @@ public class DrawListBuilderTests
         rig.Builder.Build(0f, Alpha0);
 
         Assert.Equal(new[] { CharacterSheet, ChestClosedSheet, CharacterSheet }, rig.Builder.StandingItems.Select(item => item.Frame.Sheet));
-        Assert.True(rig.Builder.StandingItems[0].IsBanshee);
+        Assert.Equal(CharacterLooks.BansheeSlot, rig.Builder.StandingItems[0].LookSlot);
     }
 
     // ---- wall fade ----
@@ -193,7 +193,7 @@ public class DrawListBuilderTests
     }
 
     /// <summary>The hero's own sprite rectangle, which lies inside the fade box the builder uses.</summary>
-    static PxRect HeroRect(DrawListBuilder<string> builder) => builder.StandingItems.Single(item => item.IsCharacter && !item.IsBanshee).Rect;
+    static PxRect HeroRect(DrawListBuilder<string> builder) => builder.StandingItems.Single(item => item.IsCharacter && item.LookSlot != CharacterLooks.BansheeSlot).Rect;
 
     // ---- culling ----
 
@@ -217,7 +217,7 @@ public class DrawListBuilderTests
 
         rig.Builder.Build(0f, Alpha0);
 
-        var banshee = rig.Builder.StandingItems.Single(item => item.IsBanshee);
+        var banshee = rig.Builder.StandingItems.Single(item => item.LookSlot == CharacterLooks.BansheeSlot);
         Assert.True(banshee.Rect.Y >= ViewHeight + 2 * ViewMargin, "the banshee must be off the target for this test to mean anything");
     }
 
@@ -297,7 +297,7 @@ public class DrawListBuilderTests
 
         rig.Builder.Build(0f, Alpha0);
 
-        var banshee = rig.Builder.StandingItems.Single(item => item.IsBanshee);
+        var banshee = rig.Builder.StandingItems.Single(item => item.LookSlot == CharacterLooks.BansheeSlot);
         Assert.True(banshee.IsCharacter);
         Assert.Equal(rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Pos.Y, banshee.Lift);
     }
@@ -309,7 +309,7 @@ public class DrawListBuilderTests
 
         rig.Builder.Build(0f, Alpha0);
 
-        var hero = rig.Builder.StandingItems.Single(item => item.IsCharacter && !item.IsBanshee);
+        var hero = rig.Builder.StandingItems.Single(item => item.IsCharacter && item.LookSlot != CharacterLooks.BansheeSlot);
         Assert.Equal(rig.Session.World.Hero.Pos.Y, hero.Lift);
     }
 

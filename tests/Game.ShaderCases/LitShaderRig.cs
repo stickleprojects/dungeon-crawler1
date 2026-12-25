@@ -1,6 +1,7 @@
 using System;
 using Game.Client.Rendering;
 using Game.Client.Tuning;
+using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -60,6 +61,7 @@ sealed class LitShaderRig
         parameters.SetCasters(casters);
         parameters.SetQuality(characterGrade: 1f, scene.SceneSaturation);
         parameters.SetLook(tune);
+        if (scene.HeroLookSlot != null) parameters.SetLook(tune, [CharacterLooks.Of(EntityKind.Hero) with { ShaderSlot = scene.HeroLookSlot.Value }]);
         parameters.SetSceneTextures(colour, normal, height);
         parameters.SetWalls(walls);
     }
