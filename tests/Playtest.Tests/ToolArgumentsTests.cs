@@ -28,11 +28,21 @@ public class ToolArgumentsTests
         Assert.Equal("/runs/one", ToolArguments.Parse(["replay", "/runs/one"]).Folder);
     }
 
+    /// <summary>Breaks if a playback is not told from a replay, or loses its folder.</summary>
+    [Fact]
+    public void APlaybackNamesItsFolder()
+    {
+        var arguments = ToolArguments.Parse(["playback", "/runs/one"]);
+
+        Assert.Equal((ToolCommand.Playback, "/runs/one"), (arguments.Command, arguments.Folder));
+    }
+
     /// <summary>Breaks if a bad command line runs, or the error names something else.</summary>
     [Theory]
     [InlineData(new string[0], "command")]
     [InlineData(new[] { "play" }, "command")]
     [InlineData(new[] { "replay" }, "replay")]
+    [InlineData(new[] { "playback" }, "playback")]
     [InlineData(new[] { "session", "--delay-ticks", "-1" }, "delay-ticks")]
     [InlineData(new[] { "session", "--hash-interval", "0" }, "hash-interval")]
     [InlineData(new[] { "session", "--max-turns", "many" }, "max-turns")]

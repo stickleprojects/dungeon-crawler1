@@ -21,6 +21,14 @@ public sealed class Sheet
     public required float Scale { get; init; }
     public required int Frames { get; init; }
 
+    /// <summary>Which frame of its direction a source rectangle shows: the inverse of <see cref="Frame"/>.</summary>
+    public int FrameAt(int x, int y)
+    {
+        int columns = Math.Min(Frames, Sheets.Cols);
+        int rowsPerDirection = (Frames + columns - 1) / columns;
+        return y / FrameH % rowsPerDirection * columns + x / FrameW;
+    }
+
     /// <summary>The source rectangle of one frame: the frames of a direction fill rows of <see cref="Sheets.Cols"/>, one row block per direction.</summary>
     public Rectangle Frame(int direction, int frame)
     {
@@ -151,6 +159,20 @@ public sealed class Sheets
             Scale = (float)json.GetProperty(HeightScaleKey).GetDouble(),
             Frames = frames,
         };
+    }
+
+    /// <summary>The name of a character's animation sheet; throws on a sheet that is not one.</summary>
+    public string AnimationOf(Sheet sheet)
+    {
+        foreach (var (name, candidate) in _hero)
+        {
+            if (candidate == sheet) return name;
+        }
+        foreach (var (name, candidate) in _banshee)
+        {
+            if (candidate == sheet) return name;
+        }
+        throw new ArgumentException("not a character sheet", nameof(sheet));
     }
 
     /// <summary>The wall sprite for a tile height (nearest of 0.5, 1, 2, 3).</summary>

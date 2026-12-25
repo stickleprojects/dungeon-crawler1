@@ -144,7 +144,7 @@ public sealed class DrawListBuilder<TSheet>
         var renderPos = _session.RenderPos(character, alpha);
         // Feet at the entity's height (the banshee floats).
         var item = MakeItem(frame, renderPos, renderPos.X + renderPos.Z + StandingSortOffset, false);
-        _standingItems.Add(item with { IsCharacter = true, IsBanshee = character.Kind == EntityKind.Banshee, Lift = character.Pos.Y });
+        _standingItems.Add(item with { IsCharacter = true, IsBanshee = character.Kind == EntityKind.Banshee, Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos });
     }
 
     /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>

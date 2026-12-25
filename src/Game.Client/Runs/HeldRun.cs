@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using Game.Core.Entities;
 using Microsoft.Xna.Framework;
@@ -10,12 +11,14 @@ namespace Game.Client.Runs;
 /// <summary>
 /// A game that stands still until its driver asks: each frame carries out one <see cref="HeldStep"/> (nothing by default), so whoever drives
 /// it may think for as long as it likes. Drive it with <see cref="Microsoft.Xna.Framework.Game.RunOneFrame"/>: <see cref="Ask"/>, run a frame,
-/// then read <see cref="Facts"/> and <see cref="Picture"/>. It looks and picks as live play does, at tick positions (alpha 0).
+/// then read <see cref="Facts"/> and <see cref="Picture"/>. It looks and picks as live play does, at tick positions
+/// (alpha 0) unless a step asks for a point between two ticks.
 /// </summary>
 public sealed class HeldRun : RunMode
 {
     RunParts _parts = null!; // set by Start
     HeldStep _step;
+    bool _betweenTicks; // the last frame was drawn off a tick
 
     public override bool UsesFixedScene => false;
 
@@ -23,6 +26,9 @@ public sealed class HeldRun : RunMode
 
     /// <summary>The frame saved by the last step that asked for one; null before any did.</summary>
     public HeldPicture? Picture { get; private set; }
+
+    /// <summary>What the last looked-at frame put on screen; null before any was.</summary>
+    public DrawnFrame? Drawn { get; private set; }
 
     public string MapName => _parts.Level.FileName;
 
@@ -48,12 +54,26 @@ public sealed class HeldRun : RunMode
         return new HeldFacts(session.ShotClock, world.StateHash(), hero.IsAlive, hero.Hp, control.Order, control.OrderTargetId, control.Weapon, hero.Loadout.TorchLit, Things());
     }
 
+    /// <summary>
+    /// A frame drawn between two ticks leaves the camera and the hit boxes there, and picking reads both: put them back at the tick before
+    /// anything is done, so that a playback with such frames picks what the run without them picked.
+    /// </summary>
+    void LookAtTheTick()
+    {
+        var world = _parts.Session.World;
+        _parts.Camera.Follow(world.Hero, world.Entities, entity => _parts.Session.RenderPos(entity, 0f), 0f);
+        _parts.Commands.SceneBuilt();
+        _betweenTicks = false;
+    }
+
     internal override void Start(RunParts parts) => _parts = parts;
 
     internal override float FrameSeconds(GameTime gameTime) => GameConfig.TickSeconds;
 
     internal override void Update(GameTime gameTime, bool isActive)
     {
+        _parts.Cadence.Held(_step.Alpha);
+        if (_betweenTicks && (_step.Advance || _step.Pointer.HasValue || _step.Key.HasValue)) LookAtTheTick();
         if (_step.Key == HeldKey.Restart) _parts.Restart();
         if (_step.Key == HeldKey.Torch) _parts.Commands.PressTorchKey();
         if (_step.Pointer.HasValue) _parts.Commands.Press(_step.Pointer.Value.Phase, _step.Pointer.Value.X, _step.Pointer.Value.Y);
@@ -62,14 +82,35 @@ public sealed class HeldRun : RunMode
 
     internal override void AfterPresent()
     {
-        string? path = _step.PicturePath;
+        var step = _step;
         _step = default;
-        if (path == null) return;
+        _betweenTicks = step.Alpha != 0f;
+        if (step.PicturePath == null && !step.Look) return;
         using var target = _parts.Painter.BeginShot();
         target.Present();
         _parts.Commands.DrawHud(target.Width, target.Height);
-        target.Save(path);
+        if (step.PicturePath != null) target.Save(step.PicturePath);
         Picture = new HeldPicture(target.Width, target.Height, target.ReadPixels());
+        Drawn = DrawnBy(step);
+    }
+
+    DrawnFrame DrawnBy(HeldStep step)
+    {
+        var session = _parts.Session;
+        var camera = _parts.Camera;
+        var characters = new List<DrawnCharacter>();
+        foreach (var item in _parts.DrawList.StandingItems)
+        {
+            if (!item.IsCharacter) continue;
+            var sheet = item.Frame.Sheet;
+            var entity = session.World.Entities.First(candidate => candidate.Id == item.EntityId);
+            string animation = _parts.Sheets.AnimationOf(sheet);
+            characters.Add(new DrawnCharacter(entity.Id, entity.Kind, entity.IsAlive, animation, sheet.FrameAt(item.Frame.Source.X, item.Frame.Source.Y), sheet.Frames,
+                _parts.Sheets.Loops[animation], item.TopLeft.X + item.Frame.AnchorX, item.TopLeft.Y + item.Frame.AnchorY, item.Ground));
+        }
+        IReadOnlyList<WorldEvent> events = step.Advance ? session.StepEvents.ToArray() : [];
+        return new DrawnFrame(session.ShotClock, session.World.TickCount, step.Alpha, camera.EffOx - camera.Margin, camera.EffOy - camera.Margin,
+            camera.Ppu, _parts.Sheets.Fps, characters, events);
     }
 
     List<HeldThing> Things()

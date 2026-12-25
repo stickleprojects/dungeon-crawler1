@@ -26,6 +26,7 @@ public sealed class WorldSession
     readonly TextWriter? _eventLog;
     readonly Dictionary<int, Vec3> _previousPositions = new();
     readonly List<Impact> _impacts = new();
+    readonly List<WorldEvent> _stepEvents = new();
     int _clockOffset;
 
     /// <param name="newWorld">Makes a fresh world; called now and on every restart.</param>
@@ -48,6 +49,9 @@ public sealed class WorldSession
 
     public IReadOnlyList<Impact> Impacts => _impacts;
 
+    /// <summary>What happened in the last step.</summary>
+    public IReadOnlyList<WorldEvent> StepEvents => _stepEvents;
+
     /// <summary>Screenshot clock: world ticks plus the ticks of earlier worlds, so a play script and --ticks keep counting across a restart.</summary>
     public int ShotClock => World.TickCount + _clockOffset;
 
@@ -59,6 +63,7 @@ public sealed class WorldSession
     {
         beforeTick();
         _previousPositions.Clear();
+        _stepEvents.Clear();
         StepCount++;
         foreach (var entity in World.Entities) _previousPositions[entity.Id] = entity.Pos;
         World.Tick();
@@ -98,6 +103,7 @@ public sealed class WorldSession
     void HandleEvent(WorldEvent worldEvent)
     {
         _onEvent(worldEvent);
+        _stepEvents.Add(worldEvent);
         _eventLog?.WriteLine($"EVENT t={worldEvent.Tick} {worldEvent.Kind} e={worldEvent.EntityId} amount={worldEvent.Amount} pos=({worldEvent.Pos.X:F1},{worldEvent.Pos.Y:F1},{worldEvent.Pos.Z:F1})");
         if (worldEvent.Kind is not (EventKind.FireballLanded or EventKind.FireballHitWall)) return;
         _impacts.Add(new Impact(worldEvent.Pos, worldEvent.Tick, worldEvent.Kind == EventKind.FireballHitWall));

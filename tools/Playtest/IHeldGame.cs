@@ -13,6 +13,12 @@ public interface IHeldGame
     /// <summary>The frame saved by the last step that asked for one.</summary>
     HeldPicture Picture { get; }
 
+    /// <summary>What the last looked-at frame drew.</summary>
+    DrawnFrame Drawn { get; }
+
+    /// <summary>Writes a picture as a PNG.</summary>
+    void SavePicture(string path, HeldPicture picture);
+
     RunIdentity Identity { get; }
 }
 
