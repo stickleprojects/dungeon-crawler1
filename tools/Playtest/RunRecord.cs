@@ -11,6 +11,7 @@ namespace Playtest;
 /// <summary>A run log read back and checked: the game it ran on, what was done at each tick and the hashes to meet.</summary>
 public sealed record RunRecord(LogEntry.Header Header, IReadOnlyDictionary<int, HeldStep> Inputs, IReadOnlyDictionary<int, ulong> Hashes, int EndTick)
 {
+    const string ActionSuffix = ".action", TickSuffix = ".tick"; // after the line, in the Property of an error
     /// <summary>Reads the log; a bad line throws <see cref="InputFormatException"/> naming it (<c>run.jsonl[3].action</c>).</summary>
     public static RunRecord Read(IFileSystem fileSystem, string path)
     {
@@ -29,17 +30,17 @@ public sealed record RunRecord(LogEntry.Header Header, IReadOnlyDictionary<int, 
                     header = first;
                     break;
                 case LogEntry.Pointer pointer:
-                    var action = PlayScriptParser.ParseAction(pointer.Action, property + ".action");
+                    var action = PlayScriptParser.ParseAction(pointer.Action, property + ActionSuffix);
                     // A tap is logged as the down and up it became.
-                    if (action == ScriptAction.Tap) throw new InputFormatException(property + ".action", $"'{pointer.Action}' is not a pointer event");
+                    if (action == ScriptAction.Tap) throw new InputFormatException(property + ActionSuffix, $"'{pointer.Action}' is not a pointer event");
                     var phase = PointerEvents.PhaseOf(action);
-                    Add(inputs, pointer.Tick, new HeldStep(Pointer: new HeldPointer(phase, pointer.X, pointer.Y)), property + ".tick");
+                    Add(inputs, pointer.Tick, new HeldStep(Pointer: new HeldPointer(phase, pointer.X, pointer.Y)), property + TickSuffix);
                     break;
                 case LogEntry.Key key:
-                    Add(inputs, key.Tick, new HeldStep(Key: PlayerInputParser.KeyOf(key.Pressed)), property + ".tick");
+                    Add(inputs, key.Tick, new HeldStep(Key: PlayerInputParser.KeyOf(key.Pressed)), property + TickSuffix);
                     break;
                 case LogEntry.Hash hash:
-                    Add(hashes, hash.Tick, hash.State, property + ".tick");
+                    Add(hashes, hash.Tick, hash.State, property + TickSuffix);
                     break;
                 case LogEntry.Stopped:
                     break;
