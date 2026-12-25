@@ -10,8 +10,10 @@ public readonly record struct HeldPointer(PointerPhase Phase, int X, int Y);
 
 /// <summary>What one frame of a <see cref="HeldRun"/> does. The default does nothing but draw.</summary>
 /// <param name="Advance">Step the world one tick, after the pointer and key are applied.</param>
-/// <param name="PicturePath">Save the frame here and keep its pixels; null = no picture.</param>
-public readonly record struct HeldStep(bool Advance = false, HeldPointer? Pointer = null, HeldKey? Key = null, string? PicturePath = null);
+/// <param name="PicturePath">Save the frame here and keep its pixels; null = no file.</param>
+/// <param name="Alpha">How far between the previous tick and this one the frame is drawn (0 to 1), as live play smooths.</param>
+/// <param name="Look">Keep the frame's pixels and what it drew, without saving a file.</param>
+public readonly record struct HeldStep(bool Advance = false, HeldPointer? Pointer = null, HeldKey? Key = null, string? PicturePath = null, float Alpha = 0f, bool Look = false);
 
 /// <summary>A drawn frame: packed RGBA pixels (red in the low byte), row by row.</summary>
 public sealed record HeldPicture(int Width, int Height, uint[] Pixels);

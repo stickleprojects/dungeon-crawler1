@@ -16,4 +16,5 @@ namespace Game.Client.Runs;
 internal sealed record RunParts(
     GraphicsDevice GraphicsDevice, FramePainter Painter, OverlayPainter Overlays, WorldSession Session, Camera Camera, StepCadence Cadence,
     Tune Tune, IFileSystem FileSystem, TimeProvider Time, Level Level, int InternalHeightPx,
-    CommandSource Commands, Action StepWorld, Action<int> SetTick, Action Restart, Action Finish);
+    CommandSource Commands, Action StepWorld, Action<int> SetTick, Action Restart, Action Finish,
+    DrawListBuilder<Sheet> DrawList, Sheets Sheets);

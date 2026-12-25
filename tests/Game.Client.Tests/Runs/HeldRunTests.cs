@@ -17,7 +17,8 @@ namespace Game.Client.Tests.Runs;
 public sealed class HeldRunTests : IDisposable
 {
     const string PicturePath = "/shots/held.png";
-    const int IdleFrames = 5;
+    const int IdleFrames = 5, TicksToGetMoving = 2;
+    const float Tolerance = 0.0001f;
 
     readonly MockFileSystem _fileSystem = new();
     readonly HeldRun _run = new();
@@ -124,5 +125,39 @@ public sealed class HeldRunTests : IDisposable
     {
         Assert.Equal(Rooms.ScreenshotMap, _run.MapName);
         Assert.Equal(Level.Load(Rooms.ScreenshotMap, _fileSystem, new EmbeddedLevelFiles()).ContentHash(), _run.MapHash);
+    }
+
+    /// <summary>Breaks if a looked-at frame does not say which characters it drew, or saves a file nobody asked for.</summary>
+    [Fact]
+    public void ALookSaysWhoWasDrawnAndSavesNoFile()
+    {
+        Frame(new HeldStep(Look: true));
+
+        var hero = _run.Drawn!.Characters.Single(character => character.Kind == EntityKind.Hero);
+        Assert.Equal("idle", hero.Animation);
+        Assert.InRange(hero.Frame, 0, hero.FrameCount - 1);
+        Assert.Contains(_run.Drawn.Characters, character => character.Kind == EntityKind.Banshee);
+        Assert.Empty(_fileSystem.AllFiles);
+    }
+
+    /// <summary>Breaks if a frame asked for between two ticks is drawn on a tick, so smoothing would go unseen.</summary>
+    [Fact]
+    public void AHalfFrameDrawsAMovingThingBetweenItsTicks()
+    {
+        int enemy = _run.Facts().Things.First(thing => thing.Kind == EntityKind.Banshee).Id;
+        for (int tick = 0; tick < TicksToGetMoving; tick++) Frame(new HeldStep(Advance: true));
+        float At(HeldStep step)
+        {
+            Frame(step with { Look = true });
+            var ground = _run.Drawn!.Characters.Single(character => character.Id == enemy).Ground;
+            return ground.X + ground.Z; // it may walk along either axis
+        }
+
+        float before = At(new HeldStep(Advance: true));
+        float between = At(new HeldStep(Alpha: 0.5f));
+        float after = At(new HeldStep(Alpha: 1f));
+
+        Assert.NotEqual(before, after);
+        Assert.Equal((before + after) / 2, between, Tolerance);
     }
 }

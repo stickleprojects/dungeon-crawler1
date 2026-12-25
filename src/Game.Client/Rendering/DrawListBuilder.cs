@@ -144,7 +144,7 @@ public sealed class DrawListBuilder<TSheet>
         var renderPos = _session.RenderPos(character, alpha);
         // Feet at the entity's height (some enemies float).
         var item = MakeItem(frame, renderPos, renderPos.X + renderPos.Z + StandingSortOffset, false);
-        _standingItems.Add(item with { IsCharacter = true, LookSlot = CharacterLooks.Of(character.Kind).ShaderSlot, Lift = character.Pos.Y });
+        _standingItems.Add(item with { IsCharacter = true, LookSlot = CharacterLooks.Of(character.Kind).ShaderSlot, Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos });
     }
 
     /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>
