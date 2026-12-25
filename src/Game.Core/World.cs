@@ -64,7 +64,7 @@ public sealed class World
         var feet = new Vec3(pos.X, TypeTables.EnemyOf(kind).FloatHeight, pos.Z);
         _entities.Add(new Entity(_entities.Count, kind, feet, TypeTables.Entity(kind).MaxHp)
         {
-            Brain = new EnemyBrain(),
+            Brain = new Brain(),
             Walker = new PathWalker(),
         });
     }
@@ -314,7 +314,7 @@ public sealed class World
     /// <summary>How far an approaching enemy still has to walk; one with no path yet is last. Attacking and idle ones are not walking.</summary>
     static float PathLeft(Entity e)
     {
-        if (BrainOf(e).State != EnemyState.Approach) return 0f;
+        if (BrainOf(e).State != BrainState.Approach) return 0f;
         if (!e.IsMoving) return float.MaxValue;
         return WalkerOf(e).LengthLeft(e.Pos);
     }
@@ -383,19 +383,19 @@ public sealed class World
         var hero = Hero;
         var brain = BrainOf(e);
         float d = e.Pos.GroundDistanceTo(hero.Pos);
-        if (!hero.IsAlive) { brain.Become(EnemyState.Idle); return; }
+        if (!hero.IsAlive) { brain.Become(BrainState.Idle); return; }
 
         switch (brain.State)
         {
-            case EnemyState.Idle:
-                if (d <= type.AggroRange) brain.Become(EnemyState.Approach);
+            case BrainState.Idle:
+                if (d <= type.AggroRange) brain.Become(BrainState.Approach);
                 break;
-            case EnemyState.Approach:
-                if (InReach(e.Pos, hero.Pos, type.AttackRange)) { brain.Become(EnemyState.Attack); break; }
+            case BrainState.Approach:
+                if (InReach(e.Pos, hero.Pos, type.AttackRange)) { brain.Become(BrainState.Attack); break; }
                 Approach(e, type, hero.Pos, ahead);
                 break;
-            case EnemyState.Attack:
-                if (!InReach(e.Pos, hero.Pos, type.LeashRange)) { brain.Become(EnemyState.Approach); break; }
+            case BrainState.Attack:
+                if (!InReach(e.Pos, hero.Pos, type.LeashRange)) { brain.Become(BrainState.Approach); break; }
                 e.Face(hero.Pos);
                 if (brain.Cooldown == 0)
                 {
@@ -418,7 +418,7 @@ public sealed class World
         e.MarkHit(TickCount);
         Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount);
         if (e.Hp > 0) return;
-        e.Brain?.Become(EnemyState.Dead);
+        e.Brain?.Become(BrainState.Dead);
         e.Walker?.Stop();
         Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
     }
@@ -489,7 +489,7 @@ public sealed class World
         }
     }
 
-    static EnemyBrain BrainOf(Entity e) => e.Brain ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) is not an enemy");
+    static Brain BrainOf(Entity e) => e.Brain ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) has no brain");
 
     static PathWalker WalkerOf(Entity e) => e.Walker ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) does not walk");
 
@@ -514,7 +514,7 @@ public sealed class World
             var control = e.Control;
             Mix((ulong)e.Id); Mix((ulong)e.Kind); Mix((ulong)e.Hp); Mix((ulong)e.Cooldown);
             MixF(e.Pos.X); MixF(e.Pos.Y); MixF(e.Pos.Z); MixF(e.Facing);
-            Mix((ulong)(e.Brain?.State ?? EnemyState.Idle));
+            Mix((ulong)(e.Brain?.State ?? BrainState.Idle));
             Mix((ulong)(control?.Order ?? CommandOrder.None));
             Mix((ulong)((control?.OrderTargetId ?? HeroControl.NoTarget) + 1));
             Mix((ulong)(control?.Weapon ?? default));

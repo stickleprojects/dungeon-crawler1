@@ -126,8 +126,8 @@ public class CommandTests
         var b = w.Entities.First(e => e.Kind == EntityKind.Banshee);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         Assert.True(w.Submit(new Attack(b.Id)).Accepted);
-        Run(w, 600, x => b.Brain!.State == EnemyState.Dead);
-        Assert.Equal(EnemyState.Dead, b.Brain!.State);
+        Run(w, 600, x => b.Brain!.State == BrainState.Dead);
+        Assert.Equal(BrainState.Dead, b.Brain!.State);
         Assert.Contains(w.DrainEvents(), e => e.Kind == EventKind.EntityDied && e.EntityId == b.Id);
     }
 
@@ -172,8 +172,8 @@ public class CommandTests
         Assert.Equal(0.5f, b.Pos.Y, 3); // she floats
 
         w.Submit(new Attack(b.Id));
-        Run(w, 600, x => b.Brain!.State == EnemyState.Dead);
-        Assert.Equal(EnemyState.Dead, b.Brain!.State);
+        Run(w, 600, x => b.Brain!.State == BrainState.Dead);
+        Assert.Equal(BrainState.Dead, b.Brain!.State);
         Assert.True(w.Hero.Hp > 0);
     }
 }

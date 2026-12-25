@@ -3,13 +3,13 @@ using Xunit;
 
 namespace Game.Core.Tests.Entities;
 
-public class EnemyBrainTests
+public class BrainTests
 {
     // Breaks if the cooldown goes negative: an enemy attacks only at exactly zero.
     [Fact]
     public void The_cooldown_counts_down_and_stops_at_zero()
     {
-        var brain = new EnemyBrain();
+        var brain = new Brain();
         brain.StartCooldown(1);
         brain.CoolDown();
         brain.CoolDown();

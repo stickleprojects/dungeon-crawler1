@@ -6,7 +6,7 @@ namespace Game.Core.Tests.Entities;
 
 public class EntityTests
 {
-    static Entity With(EnemyBrain? brain = null, Openable? openable = null, int maxHp = 1) =>
+    static Entity With(Brain? brain = null, Openable? openable = null, int maxHp = 1) =>
         new(AnyId(), AnyKind(), default, maxHp) { Brain = brain, Openable = openable };
 
     // Neither the id nor the kind matters here: what an entity does follows from its parts.
@@ -19,11 +19,19 @@ public class EntityTests
     [Fact]
     public void Something_with_a_brain_lives_until_the_brain_is_dead()
     {
-        var brain = new EnemyBrain();
+        var brain = new Brain();
         var enemy = With(brain, maxHp: 0);
         Assert.True(enemy.IsAlive);
-        brain.Become(EnemyState.Dead);
+        brain.Become(BrainState.Dead);
         Assert.False(enemy.IsAlive);
+    }
+
+    // Breaks if anything with a brain counts as an enemy, so that a companion could be attacked as one.
+    [Fact]
+    public void Having_a_brain_does_not_make_something_an_enemy()
+    {
+        var companion = new Entity(AnyId(), EntityKind.Hero, default, 1) { Brain = new Brain() };
+        Assert.False(companion.IsEnemy);
     }
 
     // Breaks if a chest, which is never hurt, is treated as dead for having no hit points.

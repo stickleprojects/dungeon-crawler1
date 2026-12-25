@@ -38,19 +38,20 @@ public sealed class Entity
 
     /// <summary>Orders, weapon and cooldown; only the hero has it.</summary>
     public HeroControl? Control { get; init; }
-    /// <summary>State and cooldown of an enemy; null for anything that is not one.</summary>
-    public EnemyBrain? Brain { get; init; }
+    /// <summary>State and cooldown of something that acts for itself; null for anything that does not.</summary>
+    public Brain? Brain { get; init; }
     /// <summary>Whether it has been opened; null for anything that cannot be.</summary>
     public Openable? Openable { get; init; }
     /// <summary>The path it walks; null for anything that does not move. Core's own: the client reads <see cref="IsMoving"/>.</summary>
     internal PathWalker? Walker { get; init; }
 
-    public bool IsEnemy => Brain != null;
+    /// <summary>Whose side it is on comes from its type, not from having a brain.</summary>
+    public bool IsEnemy => TypeTables.Entity(Kind).Enemy != null;
     public bool IsOpened => Openable != null && Openable.Opened;
     public bool IsMoving => Walker != null && Walker.IsMoving;
 
     /// <summary>An enemy lives until its brain is dead, something openable cannot die, and anything else lives while it has hit points.</summary>
-    public bool IsAlive => Brain != null ? Brain.State != EnemyState.Dead : Openable != null || Hp > 0;
+    public bool IsAlive => Brain != null ? Brain.State != BrainState.Dead : Openable != null || Hp > 0;
 
     /// <summary>Ticks until it can act again; 0 for anything that never acts.</summary>
     public int Cooldown => Control?.Cooldown ?? Brain?.Cooldown ?? 0;
