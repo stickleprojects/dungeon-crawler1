@@ -1,3 +1,4 @@
+using Game.Client.Rendering;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -71,8 +72,9 @@ public sealed class Tune
     /// <param name="factory">Start from the old neutral values instead of the tuned look (--tune-factory).</param>
     public Tune(bool factory = false)
     {
-        foreach (var character in new[] { TuneNames.Hero, TuneNames.Banshee })
+        foreach (var look in CharacterLooks.All)
         {
+            var character = look.Tune;
             Add(character.Gain, 1f, 0.05f, 0f, 4f);
             Add(character.Gamma, 1f, 0.05f, 0.2f, 3f);
             Add(character.Sat, 1f, 0.05f, 0f, 4f);
@@ -85,7 +87,8 @@ public sealed class Tune
             Add(character.RimSelf, 0f, 0.02f, 0f, 2f);
             Add(character.InnerDark, 0f, 0.05f, 0f, 1f);
         }
-        Add(TuneNames.BansheeTint, 0f, 0.05f, 0f, 1f); // 0 = as sampled, 1 = full cool blue-white tint on the (desaturated) colour
+        foreach (var look in CharacterLooks.All)
+            if (look.TintTuneName != null) Add(look.TintTuneName, 0f, 0.05f, 0f, 1f); // 0 = as sampled, 1 = full cool blue-white tint on the (desaturated) colour
         Add(TuneNames.RimHeightThreshold, 0.5f, 0.05f, 0f, 3f);
         Add(TuneNames.InnerHeightThreshold, 0.15f, 0.01f, 0f, 3f);
         Add(TuneNames.InnerNormalThreshold, 0.5f, 0.05f, -1f, 1f);

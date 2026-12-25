@@ -18,7 +18,7 @@ public sealed class AnimationDetector : IDetector
     static readonly Dictionary<string, EventKind[]> Causes = new()
     {
         ["attack"] = [EventKind.MeleeSwing],
-        ["cast"] = [EventKind.FireballLaunched, EventKind.BansheeAttack],
+        ["cast"] = [EventKind.FireballLaunched, EventKind.EnemyAttack],
         ["hit"] = [EventKind.EntityDamaged],
         ["die"] = [EventKind.EntityDied],
     };

@@ -1,3 +1,5 @@
+using System.Linq;
+using Game.Core.Entities;
 using System.Collections.Generic;
 using Game.Core.Maps;
 
@@ -17,5 +19,5 @@ internal static class TestWorlds
     }
 
     public static World World(TileMap map, Vec3 hero, ulong seed = 1, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null)
-        => new World(new WorldSetup(map, seed, hero, banshees ?? new List<Vec3>(), chests ?? new List<Vec3>()));
+        => new World(new WorldSetup(map, seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).ToList(), chests ?? new List<Vec3>()));
 }

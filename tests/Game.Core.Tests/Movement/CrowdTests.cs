@@ -106,7 +106,7 @@ public class CrowdTests
             "...........");
         var w = Crowd(map, new Vec3(5.5f, 0f, 6.5f), new[] { 3.5f, 4.5f, 5.5f, 6.5f, 7.5f }.Select(x => new Vec3(x, 0f, 1.5f)));
         var attackers = new HashSet<int>();
-        Run(w, SettleTicks, () => attackers.UnionWith(w.DrainEvents().Where(e => e.Kind == EventKind.BansheeAttack).Select(e => e.EntityId)));
+        Run(w, SettleTicks, () => attackers.UnionWith(w.DrainEvents().Where(e => e.Kind == EventKind.EnemyAttack).Select(e => e.EntityId)));
         Assert.All(Enemies(w), e => Assert.True(e.Pos.TileZ > WallRow, $"enemy {e.Id} is still behind the wall at {e.Pos}"));
         Assert.True(attackers.Count >= 3, $"{attackers.Count} attacked");
     }
@@ -138,7 +138,7 @@ public class CrowdTests
     /// <summary>No wall tile within the clearance (a circle), measured here independently of the code under test.</summary>
     static bool HasRoom(TileMap map, Vec3 p)
     {
-        float c = GameConfig.EnemyWallClearance - Still;
+        float c = GameConfig.BansheeWallClearance - Still;
         for (int x = -1; x <= map.Width; x++)
             for (int z = -1; z <= map.Depth; z++)
             {

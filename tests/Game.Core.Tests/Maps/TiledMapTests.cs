@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -241,12 +242,12 @@ public class TiledMapTests
     public void A_map_with_a_hero_start_makes_a_setup()
     {
         var setup = NewMap().Object(MapObjectTypes.HeroStart).Load().ToSetup(1);
-        Assert.Empty(setup.Banshees);
+        Assert.Empty(setup.Enemies);
         Assert.Empty(setup.Chests);
     }
 
     [Fact]
-    public void The_setup_takes_the_first_hero_start_and_every_chest_and_banshee()
+    public void The_setup_takes_the_first_hero_start_and_every_chest_and_enemy()
     {
         var first = new Vec3(0.5f, 0, 0.5f); var second = new Vec3(1.5f, 0, 1.5f);
         var loaded = new LoadedMap(TileMap.FromRows("..", ".."), new[]
@@ -259,6 +260,6 @@ public class TiledMapTests
         var setup = loaded.ToSetup(1);
         Assert.Equal(first, setup.HeroStart);
         Assert.Equal(new[] { first, second }, setup.Chests.ToArray());
-        Assert.Equal(new[] { first, second }, setup.Banshees.ToArray());
+        Assert.Equal(new[] { new EnemyPlacement(EntityKind.Banshee, first), new EnemyPlacement(EntityKind.Banshee, second) }, setup.Enemies.ToArray());
     }
 }

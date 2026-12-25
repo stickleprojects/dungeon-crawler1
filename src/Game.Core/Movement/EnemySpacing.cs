@@ -32,8 +32,9 @@ public readonly record struct EnemyRank(BrainState State, float PathLeft, int Id
 /// Keeps enemies from overlapping: a step towards a higher-ranked enemy that would come too close is turned into a slide round
 /// it (or a wait), and overlap that is left over is undone by moving the lower-ranked one. It holds no state and uses no randomness.
 /// The minimum between two enemies is the larger of their spacings.
+/// <paramref name="wallClearance"/> is the room the moved enemy keeps from walls (its type's).
 /// </summary>
-public sealed class EnemySpacing(TileMap map)
+public sealed class EnemySpacing(TileMap map, float wallClearance)
 {
     /// <summary>Below this a distance counts as zero, and a change of distance as none (units; float noise).</summary>
     const float Epsilon = 1e-5f;
@@ -114,10 +115,10 @@ public sealed class EnemySpacing(TileMap map)
         return HasRoom(alongZ) ? alongZ : from;
     }
 
-    /// <summary>On floor, with no wall within <see cref="GameConfig.EnemyWallClearance"/> (a circle, so a corner can be rounded).</summary>
+    /// <summary>On floor, with no wall within the clearance (a circle, so a corner can be rounded).</summary>
     bool HasRoom(Vec3 p)
     {
-        const float c = GameConfig.EnemyWallClearance;
+        float c = wallClearance;
         for (int x = (int)MathF.Floor(p.X - c); x <= (int)MathF.Floor(p.X + c); x++)
             for (int z = (int)MathF.Floor(p.Z - c); z <= (int)MathF.Floor(p.Z + c); z++)
             {

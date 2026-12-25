@@ -114,6 +114,21 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
         Assert.Equal(pictures[3].Centre, pictures[2].Centre);
     }
 
+    // Breaks if the shader reads a slot other than the one the mark in the normal picture names, including the slots no character uses yet.
+    [CaseData(0)]
+    [CaseData(1)]
+    [CaseData(2)]
+    [CaseData(3)]
+    [CaseData(4)]
+    public void A_mark_reads_the_settings_of_its_own_slot(int slot)
+    {
+        LitScene With(float gain) => Surface(CharacterLooks.MarkAlphaOf(slot), new TuneSetting(TuneNames.HeroGain, gain)) with { HeroLookSlot = slot };
+
+        var pictures = Draw(With(1.5f), With(1f));
+
+        Assert.True(Brightness(pictures[0].Centre) > Brightness(pictures[1].Centre));
+    }
+
     // Breaks if the banshee's cool tint is lost: less red and more blue.
     public void The_banshee_tint_turns_the_banshee_cooler()
     {

@@ -142,9 +142,9 @@ public sealed class DrawListBuilder<TSheet>
     {
         var frame = _sprites.Character(character, fractionalTick);
         var renderPos = _session.RenderPos(character, alpha);
-        // Feet at the entity's height (the banshee floats).
+        // Feet at the entity's height (some enemies float).
         var item = MakeItem(frame, renderPos, renderPos.X + renderPos.Z + StandingSortOffset, false);
-        _standingItems.Add(item with { IsCharacter = true, IsBanshee = character.Kind == EntityKind.Banshee, Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos });
+        _standingItems.Add(item with { IsCharacter = true, LookSlot = CharacterLooks.Of(character.Kind).ShaderSlot, Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos });
     }
 
     /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>
@@ -153,8 +153,9 @@ public sealed class DrawListBuilder<TSheet>
         float ppu = _camera.Ppu;
         var heroPos = _session.RenderPos(_session.World.Hero, alpha);
         var heroFeet = _camera.ProjI(heroPos.X, 0, heroPos.Z);
-        int bodyHeightPx = (int)SceneMetrics.BodyHeightPx(ppu);
-        var heroRect = new PxRect(heroFeet.X - (int)(SceneMetrics.BodyHalfWidthUnits * ppu), heroFeet.Y - bodyHeightPx - FadeBoxTopPaddingPx, (int)(SceneMetrics.BodyWidthUnits * ppu) + FadeBoxWidthPaddingPx, bodyHeightPx + FadeBoxHeightPaddingPx);
+        var heroLook = CharacterLooks.Of(_session.World.Hero.Kind);
+        int bodyHeightPx = (int)heroLook.BodyHeightPx(ppu);
+        var heroRect = new PxRect(heroFeet.X - (int)(heroLook.BodyHalfWidthUnits * ppu), heroFeet.Y - bodyHeightPx - FadeBoxTopPaddingPx, (int)(heroLook.BodyWidthUnits * ppu) + FadeBoxWidthPaddingPx, bodyHeightPx + FadeBoxHeightPaddingPx);
         float heroKey = heroPos.X + heroPos.Z + StandingSortOffset;
         for (int i = 0; i < _standingItems.Count; i++)
         {
@@ -163,7 +164,7 @@ public sealed class DrawListBuilder<TSheet>
             _standingItems[i] = item with
             {
                 IsFaded = true,
-                FadeCentre = (heroFeet.X, heroFeet.Y - SceneMetrics.BodyHalfHeightUnits * ppu * Camera.Cos30),
+                FadeCentre = (heroFeet.X, heroFeet.Y - heroLook.BodyHalfHeightUnits * ppu * Camera.Cos30),
                 FadeRadius = FadeRadiusBodyUnits * ppu * Camera.Cos30 + FadeRadiusPaddingPx,
             };
         }

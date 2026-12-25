@@ -40,6 +40,9 @@ public sealed class Sheet
     }
 }
 
+/// <summary>One character's sheets by animation name, and whether each animation loops.</summary>
+public sealed record CharacterSheets(IReadOnlyDictionary<string, Sheet> Animations, IReadOnlyDictionary<string, bool> Loops);
+
 /// <summary>Loads the sprite sheets. Sizes, anchors, frame counts, loops and the pixels-per-unit all come from the exporter's JSON files (copied to the content folder).</summary>
 public sealed class Sheets
 {
@@ -53,8 +56,6 @@ public sealed class Sheets
     const string ColourSuffix = "_colour";
     const string NormalSuffix = "_normal";
     const string HeightSuffix = "_height";
-    const string HeroName = "hero";
-    const string BansheeName = "banshee";
     const string ChestName = "chest";
     const string ChestClosedName = "chest_closed";
     const string ChestOpenName = "chest_open";
@@ -86,15 +87,11 @@ public sealed class Sheets
     const float DefaultFps = 12f;
     const string AnimationNameSeparator = "_";
 
-    readonly Dictionary<string, Sheet> _hero = new();
-    readonly Dictionary<string, Sheet> _banshee = new();
-    readonly Dictionary<string, bool> _loops = new();
+    readonly Dictionary<string, CharacterSheets> _characters = new();
     readonly Dictionary<int, Sheet> _walls = new();
 
-    public IReadOnlyDictionary<string, Sheet> Hero => _hero;
-    public IReadOnlyDictionary<string, Sheet> Banshee => _banshee;
-    /// <summary>Animation name to whether it loops. The hero and the banshee share names, so one table serves both.</summary>
-    public IReadOnlyDictionary<string, bool> Loops => _loops;
+    /// <summary>The animations of one character look.</summary>
+    public CharacterSheets Character(CharacterLook look) => _characters[look.Id];
     /// <summary>Frames per second of the animations (the exporter writes the same value into every animation).</summary>
     public float Fps { get; private set; } = DefaultFps;
     /// <summary>Pixels per world unit, from the sprite JSON (the exporter writes the same value into every file).</summary>
@@ -107,8 +104,7 @@ public sealed class Sheets
 
     public Sheets(ContentManager content)
     {
-        LoadCharacter(content, HeroName, _hero);
-        LoadCharacter(content, BansheeName, _banshee);
+        foreach (var look in CharacterLooks.All) _characters[look.Id] = LoadCharacter(content, look.Id);
         var chest = Json(ChestName);
         ChestClosed = Load(content, ChestClosedName, chest, SingleFrame);
         ChestOpen = Load(content, ChestOpenName, chest, SingleFrame);
@@ -130,16 +126,19 @@ public sealed class Sheets
         return document.RootElement.Clone();
     }
 
-    void LoadCharacter(ContentManager content, string name, Dictionary<string, Sheet> into)
+    CharacterSheets LoadCharacter(ContentManager content, string name)
     {
+        var sheets = new Dictionary<string, Sheet>();
+        var loops = new Dictionary<string, bool>();
         var json = Json(name);
         foreach (var animation in json.GetProperty(AnimationsKey).EnumerateObject())
         {
             int frames = animation.Value.GetProperty(FramesKey).GetInt32();
-            into[animation.Name] = Load(content, name + AnimationNameSeparator + animation.Name, json, frames);
-            _loops[animation.Name] = animation.Value.GetProperty(LoopKey).GetBoolean();
+            sheets[animation.Name] = Load(content, name + AnimationNameSeparator + animation.Name, json, frames);
+            loops[animation.Name] = animation.Value.GetProperty(LoopKey).GetBoolean();
             Fps = (float)animation.Value.GetProperty(FpsKey).GetDouble();
         }
+        return new CharacterSheets(sheets, loops);
     }
 
     Sheet Load(ContentManager content, string name, JsonElement json, int frames)
@@ -161,16 +160,15 @@ public sealed class Sheets
         };
     }
 
-    /// <summary>The name of a character's animation sheet; throws on a sheet that is not one.</summary>
-    public string AnimationOf(Sheet sheet)
+    /// <summary>Which of a character's animations a sheet is, and whether it loops; throws on a sheet that is not one.</summary>
+    public (string Name, bool Loops) AnimationOf(Sheet sheet)
     {
-        foreach (var (name, candidate) in _hero)
+        foreach (var character in _characters.Values)
         {
-            if (candidate == sheet) return name;
-        }
-        foreach (var (name, candidate) in _banshee)
-        {
-            if (candidate == sheet) return name;
+            foreach (var (name, candidate) in character.Animations)
+            {
+                if (candidate == sheet) return (name, character.Loops[name]);
+            }
         }
         throw new ArgumentException("not a character sheet", nameof(sheet));
     }

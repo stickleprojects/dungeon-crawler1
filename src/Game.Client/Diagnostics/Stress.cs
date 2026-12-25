@@ -43,6 +43,8 @@ public readonly record struct StressSpec(int Lights, int Enemies)
 public sealed class StressWorld
 {
     public const ulong Seed = 11;
+    /// <summary>The enemy type a stress run is loaded with.</summary>
+    const EntityKind Enemy = EntityKind.Banshee;
 
     // Enemy ring round the hero, in tiles. A ring that is too small for the count is widened by RingGrowthTiles after every FullRingAttempts tries.
     const float RingInnerTiles = 2.5f;
@@ -96,7 +98,7 @@ public sealed class StressWorld
     public World Create(StressSpec spec)
     {
         var setup = Level.Setup(Seed);
-        var world = new World(setup with { Banshees = Spawns(setup.Map, setup.HeroStart, setup.Chests, spec.Enemies, Seed) });
+        var world = new World(setup with { Enemies = Spawns(setup.Map, setup.HeroStart, setup.Chests, spec.Enemies, Seed).Select(pos => new EnemyPlacement(Enemy, pos)).ToList() });
         world.Immortal = true;
         return world;
     }
@@ -128,7 +130,7 @@ public sealed class StressBot
     {
         int tick = world.TickCount;
         int tickInCycle = tick % CycleTicks;
-        bool enemiesAlive = world.Entities.Any(e => e.Kind == EntityKind.Banshee && e.IsAlive);
+        bool enemiesAlive = world.Entities.Any(e => e.IsEnemy && e.IsAlive);
         if (!enemiesAlive || tickInCycle < FireballStartTick)
         {
             bool dueAgain = tick - _lastPatrolTick >= RepatrolTicks;
@@ -143,7 +145,7 @@ public sealed class StressBot
         if (tickInCycle == FireballStartTick || tickInCycle == MeleeStartTick)
         {
             yield return new SelectWeapon(tickInCycle == FireballStartTick ? WeaponKind.Fireball : WeaponKind.Melee);
-            var target = world.Entities.Where(e => e.Kind == EntityKind.Banshee && e.IsAlive)
+            var target = world.Entities.Where(e => e.IsEnemy && e.IsAlive)
                 .OrderBy(e => e.Pos.GroundDistanceTo(world.Hero.Pos)).ThenBy(e => e.Id).First();
             yield return new Attack(target.Id);
             _lastPatrolTick = tick;

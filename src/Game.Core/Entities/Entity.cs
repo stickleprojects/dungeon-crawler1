@@ -46,7 +46,7 @@ public sealed class Entity
     internal PathWalker? Walker { get; init; }
 
     /// <summary>Whose side it is on comes from its type, not from having a brain.</summary>
-    public bool IsEnemy => TypeTables.Entity(Kind).Enemy != null;
+    public bool IsEnemy => TypeTables.IsEnemy(Kind);
     public bool IsOpened => Openable != null && Openable.Opened;
     public bool IsMoving => Walker != null && Walker.IsMoving;
 

@@ -48,7 +48,7 @@ public sealed class ClicksLandGate(float density) : IGate
         if (HudLayout.TorchButtonRect(picture.Width, picture.Height, density, 0).Contains(x, y))
             return new Target("the torch button", (before, after) => after.TorchLit != before.TorchLit);
         // An enemy beats a chest, as it does in the game.
-        foreach (var thing in facts.Things.Where(thing => Visible(thing, x, y)).OrderByDescending(thing => thing.Kind == EntityKind.Banshee))
+        foreach (var thing in facts.Things.Where(thing => Visible(thing, x, y)).OrderByDescending(thing => TypeTables.IsEnemy(thing.Kind)))
         {
             return new Target($"{thing.Kind} {thing.Id}", (_, after) => Reached(thing, after));
         }
@@ -65,7 +65,7 @@ public sealed class ClicksLandGate(float density) : IGate
     /// <summary>The hero was ordered to it, or something already happened to it.</summary>
     static bool Reached(HeldThing thing, HeldFacts after)
     {
-        var order = thing.Kind == EntityKind.Banshee ? Game.Core.Entities.CommandOrder.Attack : Game.Core.Entities.CommandOrder.OpenChest;
+        var order = TypeTables.IsEnemy(thing.Kind) ? Game.Core.Entities.CommandOrder.Attack : Game.Core.Entities.CommandOrder.OpenChest;
         if (after.Order == order && after.OrderTargetId == thing.Id) return true;
         return after.Things.Any(now => now.Id == thing.Id && (now.Hp < thing.Hp || now.Opened));
     }

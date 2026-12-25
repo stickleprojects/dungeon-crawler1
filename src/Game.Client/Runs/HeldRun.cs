@@ -104,9 +104,9 @@ public sealed class HeldRun : RunMode
             if (!item.IsCharacter) continue;
             var sheet = item.Frame.Sheet;
             var entity = session.World.Entities.First(candidate => candidate.Id == item.EntityId);
-            string animation = _parts.Sheets.AnimationOf(sheet);
+            var (animation, loops) = _parts.Sheets.AnimationOf(sheet);
             characters.Add(new DrawnCharacter(entity.Id, entity.Kind, entity.IsAlive, animation, sheet.FrameAt(item.Frame.Source.X, item.Frame.Source.Y), sheet.Frames,
-                _parts.Sheets.Loops[animation], item.TopLeft.X + item.Frame.AnchorX, item.TopLeft.Y + item.Frame.AnchorY, item.Ground));
+                loops, item.TopLeft.X + item.Frame.AnchorX, item.TopLeft.Y + item.Frame.AnchorY, item.Ground));
         }
         IReadOnlyList<WorldEvent> events = step.Advance ? session.StepEvents.ToArray() : [];
         return new DrawnFrame(session.ShotClock, session.World.TickCount, step.Alpha, camera.EffOx - camera.Margin, camera.EffOy - camera.Margin,
@@ -121,12 +121,13 @@ public sealed class HeldRun : RunMode
         float pixelsPerUnit = camera.Ppu * camera.ViewOn(width, height).Scale;
         foreach (var entity in _parts.Session.World.Entities)
         {
-            if (entity.Kind is not (EntityKind.Banshee or EntityKind.Chest)) continue;
-            bool enemy = entity.Kind == EntityKind.Banshee;
+            if (!entity.IsEnemy && entity.Kind != EntityKind.Chest) continue;
+            bool enemy = entity.IsEnemy;
             var position = enemy ? _parts.Session.RenderPos(entity, 0f) : entity.Pos;
-            float centreHeight = enemy ? SceneMetrics.BodyHalfHeightUnits : PlayController.ChestCentreHeightUnits;
+            var look = enemy ? CharacterLooks.Of(entity.Kind) : null;
+            float centreHeight = look?.BodyHalfHeightUnits ?? PlayController.ChestCentreHeightUnits;
             var (x, y) = camera.WorldToScreen(position.X, position.Y + centreHeight, position.Z, width, height);
-            float radius = (enemy ? SceneMetrics.BodyHalfWidthUnits : PlayController.ChestHalfWidthUnits) * pixelsPerUnit;
+            float radius = (look?.BodyHalfWidthUnits ?? PlayController.ChestHalfWidthUnits) * pixelsPerUnit;
             things.Add(new HeldThing(entity.Id, entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius));
         }
         return things;

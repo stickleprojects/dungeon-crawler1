@@ -118,7 +118,7 @@ public class ImmortalTests
         Assert.Equal(GameConfig.HeroHp, w.Hero.Hp);
         Assert.True(w.Entities[1].IsAlive);
         var ev = w.DrainEvents();
-        Assert.Contains(ev, e => e.Kind == EventKind.BansheeAttack);
+        Assert.Contains(ev, e => e.Kind == EventKind.EnemyAttack);
         Assert.Contains(ev, e => e.Kind == EventKind.EntityDamaged);
         Assert.DoesNotContain(ev, e => e.Kind == EventKind.EntityDied);
     }

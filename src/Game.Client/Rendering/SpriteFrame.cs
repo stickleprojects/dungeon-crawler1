@@ -26,7 +26,7 @@ public interface ISpriteSource<TSheet>
 
     SpriteFrame<TSheet> Chest(bool opened);
 
-    /// <summary>The frame a hero or banshee shows at this tick.</summary>
+    /// <summary>The frame a character shows at this tick.</summary>
     SpriteFrame<TSheet> Character(Entity entity, float fractionalTick);
 }
 
@@ -43,7 +43,7 @@ public readonly record struct DrawItem<TSheet>(
     float Lift = 0f,
     bool IsFaded = false,
     bool IsCharacter = false,
-    bool IsBanshee = false,
+    int LookSlot = 0,
     (float X, float Y) FadeCentre = default,
     float FadeRadius = 0f,
     int EntityId = 0,

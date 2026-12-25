@@ -177,14 +177,15 @@ public sealed class PlayController
     {
         _hitBoxes.Clear();
         float ppu = _camera.Ppu;
-        float bodyHeight = SceneMetrics.BodyHeightPx(ppu);
         foreach (var entity in _session.World.Entities)
         {
-            if (entity.Kind == EntityKind.Banshee && entity.IsAlive)
+            if (entity.IsEnemy && entity.IsAlive)
             {
                 var renderPos = _session.RenderPos(entity, _alpha());
                 var feet = _camera.ProjI(renderPos.X, renderPos.Y, renderPos.Z);
-                _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - SceneMetrics.BodyHalfWidthUnits * ppu, feet.Y - bodyHeight, SceneMetrics.BodyWidthUnits * ppu, bodyHeight));
+                var look = CharacterLooks.Of(entity.Kind);
+                float bodyHeight = look.BodyHeightPx(ppu);
+                _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - look.BodyHalfWidthUnits * ppu, feet.Y - bodyHeight, look.BodyWidthUnits * ppu, bodyHeight));
             }
             else if (entity.Kind == EntityKind.Chest && !entity.IsOpened)
             {
@@ -320,7 +321,7 @@ public sealed class PlayController
         }
     }
 
-    /// <summary>Project a script target to physical screen pixels, the way a finger would touch it. Throws when the target cannot be found at this tick (no living banshee, no chest, or no earlier point to repeat).</summary>
+    /// <summary>Project a script target to physical screen pixels, the way a finger would touch it. Throws when the target cannot be found at this tick (no living enemy, no chest, or no earlier point to repeat).</summary>
     (int X, int Y) TargetToScreen(ScriptStep step, int stepIndex, int clock)
     {
         if (step.Target is ScriptTarget.Previous) return _scriptPointerPx ?? throw TargetNotFound(stepIndex, clock, "no earlier step has put the pointer anywhere to repeat");
@@ -354,7 +355,7 @@ public sealed class PlayController
         {
             var targetEntity = FindScriptTargetEntity(entityTarget.Kind) ?? throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} to point at");
             var renderPos = _session.RenderPos(targetEntity, _alpha());
-            float bodyCentreHeight = entityTarget.Kind == EntityKind.Banshee ? SceneMetrics.BodyHalfHeightUnits : ChestCentreHeightUnits;
+            float bodyCentreHeight = TypeTables.IsEnemy(entityTarget.Kind) ? CharacterLooks.Of(entityTarget.Kind).BodyHalfHeightUnits : ChestCentreHeightUnits;
             return (renderPos.X, renderPos.Y + bodyCentreHeight, renderPos.Z);
         }
         throw new InvalidOperationException($"unhandled script target {step.Target}");
@@ -363,7 +364,7 @@ public sealed class PlayController
     static InputFormatException TargetNotFound(int stepIndex, int clock, string reason) =>
         new(PlayScriptParser.TargetProperty(stepIndex), $"{reason} (at tick {clock})");
 
-    /// <summary>The first living banshee, or the first closed chest (the first chest when all are open), depending on the kind.</summary>
+    /// <summary>The first living enemy of that type, or the first closed chest (the first chest when all are open), depending on the kind.</summary>
     Entity? FindScriptTargetEntity(EntityKind kind)
     {
         Entity? openedChest = null;

@@ -46,7 +46,7 @@ public sealed class MotionDetector : IDetector
         LookAtCamera(frame, found);
         foreach (var character in drawn.Characters)
         {
-            float speed = character.Kind == EntityKind.Hero ? GameConfig.HeroSpeed : GameConfig.BansheeSpeed;
+            float speed = TypeTables.IsEnemy(character.Kind) ? TypeTables.EnemyOf(character.Kind).Speed : GameConfig.HeroSpeed;
             var track = _tracks.GetValueOrDefault(character.Id);
             if (track == null)
             {

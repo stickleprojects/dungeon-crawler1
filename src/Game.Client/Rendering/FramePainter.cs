@@ -53,11 +53,10 @@ sealed class FramePainter
     static readonly Vector3 _fireLightColour = new(4.0f, 1.7f, 0.5f);
 
     // Normal pass: the colour of a surface facing the viewer (0.5, 0.5, 1 in the 0..255 normal encoding), and the alpha that
-    // marks a character in it (the lit shader reads it). Hero 0.5, banshee 0.4 of full alpha. Lit.fx treats alpha below 0.75
-    // as a character and below 0.45 as a banshee, so the hero value must stay in [0.45, 0.75) and the banshee value below 0.45.
+    // marks a character in it with its look slot (CharacterLooks.MarkAlphaOf; the lit shader reads it).
     static readonly Color _flatNormalColour = new(128, 128, 255);
-    internal const int HeroNormalMarkAlpha = 128;
-    internal const int BansheeNormalMarkAlpha = 102;
+    internal const int HeroNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * CharacterLooks.HeroSlot;
+    internal const int BansheeNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * CharacterLooks.BansheeSlot;
     const byte FullAlpha = 255;
 
     const float TorchLightOutUnits = 0.35f; // how far the light sits out from the wall face, past the mount point
@@ -395,8 +394,8 @@ sealed class FramePainter
     {
         var texture = pass.SheetTexture(item.Frame.Sheet);
         var tint = Color.White;
-        // Character mark in the normal pass: alpha 0.5 for the hero, 0.4 for the banshee.
-        if (pass == RenderPass.Normal && item.IsCharacter) tint = new Color(FullAlpha, FullAlpha, FullAlpha, (byte)(item.IsBanshee ? BansheeNormalMarkAlpha : HeroNormalMarkAlpha));
+        // Character mark in the normal pass.
+        if (pass == RenderPass.Normal && item.IsCharacter) tint = new Color(FullAlpha, FullAlpha, FullAlpha, (byte)CharacterLooks.MarkAlphaOf(item.LookSlot));
         if (pass == RenderPass.Height) tint = HeightTint(item);
         _spriteBatch.Draw(texture, new Vector2(item.TopLeft.X, item.TopLeft.Y), new Rectangle(item.Frame.Source.X, item.Frame.Source.Y, item.Frame.Source.W, item.Frame.Source.H), tint);
     }

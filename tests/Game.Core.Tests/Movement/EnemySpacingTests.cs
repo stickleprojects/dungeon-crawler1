@@ -11,7 +11,7 @@ public class EnemySpacingTests
     const float StepLength = 0.1f;
     const float Exact = 4; // decimal places
 
-    static EnemySpacing Open() => new(TestWorlds.Map(TestWorlds.OpenRoom(10, 10)));
+    static EnemySpacing Open() => new(TestWorlds.Map(TestWorlds.OpenRoom(10, 10)), GameConfig.BansheeWallClearance);
     static Vec3 At(float x, float z) => new(x, 0f, z);
     static Neighbour[] One(Vec3 pos, float spacing = Spacing) => new[] { new Neighbour(pos, spacing) };
 
@@ -110,8 +110,8 @@ public class EnemySpacingTests
     [Fact]
     public void A_push_into_a_wall_keeps_the_part_that_runs_along_it()
     {
-        var spacing = new EnemySpacing(TestWorlds.Map("#####", ".....", "....."));
-        var at = At(2.5f, 1f + GameConfig.EnemyWallClearance);
+        var spacing = new EnemySpacing(TestWorlds.Map("#####", ".....", "....."), GameConfig.BansheeWallClearance);
+        var at = At(2.5f, 1f + GameConfig.BansheeWallClearance);
         var got = spacing.Push(1, at, Spacing, StepLength, One(At(2.2f, 1.65f))); // away is up (into the wall) and to the right
         Assert.Equal(at.Z, got.Z, (int)Exact);
         Assert.True(got.X > at.X);
@@ -121,8 +121,8 @@ public class EnemySpacingTests
     [Fact]
     public void A_push_straight_into_a_wall_stays()
     {
-        var spacing = new EnemySpacing(TestWorlds.Map("#####", ".....", "....."));
-        var at = At(2.5f, 1f + GameConfig.EnemyWallClearance);
+        var spacing = new EnemySpacing(TestWorlds.Map("#####", ".....", "....."), GameConfig.BansheeWallClearance);
+        var at = At(2.5f, 1f + GameConfig.BansheeWallClearance);
         Assert.Equal(at, spacing.Push(1, at, Spacing, StepLength, One(At(2.5f, 1.8f))));
     }
 
@@ -130,7 +130,7 @@ public class EnemySpacingTests
     [Fact]
     public void A_push_past_a_wall_corner_is_allowed_outside_the_clearance_circle()
     {
-        var spacing = new EnemySpacing(TestWorlds.Map("#....", ".....", "....."));
+        var spacing = new EnemySpacing(TestWorlds.Map("#....", ".....", "....."), GameConfig.BansheeWallClearance);
         var at = At(1.36f, 1.3f); // the corner (1,1) is 0.47 away, though both x and z are within 0.35 of it
         var got = spacing.Push(1, at, Spacing, StepLength, One(At(1.8f, 1.3f)));
         Assert.Equal(at.X - StepLength, got.X, (int)Exact);
@@ -140,8 +140,8 @@ public class EnemySpacingTests
     [Fact]
     public void A_slide_that_would_lead_back_is_not_taken()
     {
-        var spacing = new EnemySpacing(TestWorlds.Map("....#", "....#", "....#", "....#"));
-        var from = At(4f - GameConfig.EnemyWallClearance - 0.001f, 2f); // just clear of the wall on its right
+        var spacing = new EnemySpacing(TestWorlds.Map("....#", "....#", "....#", "....#"), GameConfig.BansheeWallClearance);
+        var from = At(4f - GameConfig.BansheeWallClearance - 0.001f, 2f); // just clear of the wall on its right
         var blocker = At(from.X + 0.6f, from.Z + 0.8f);
         // Round the blocker towards the aim is right and up; the wall takes the "right" away, and "up" alone leads away from the aim.
         var got = spacing.Step(1, from, At(from.X + 0.1f, from.Z + 0.05f), At(from.X + 2f, from.Z + 0.5f), Spacing, StepLength, One(blocker));

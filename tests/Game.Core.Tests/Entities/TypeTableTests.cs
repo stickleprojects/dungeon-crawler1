@@ -1,3 +1,4 @@
+using Game.Core.Maps;
 using System;
 using System.Linq;
 using Game.Core.Entities;
@@ -42,6 +43,19 @@ public class TypeTableTests
     {
         foreach (EntityKind kind in Enum.GetValues<EntityKind>())
             Assert.Equal(kind == EntityKind.Banshee, TypeTables.Entity(kind).Enemy != null);
+    }
+
+    // Breaks if an enemy type cannot be placed on a map by its name, or a name that is no enemy's passes for one.
+    [Fact]
+    public void Every_enemy_is_found_by_its_name_and_is_a_map_object_type()
+    {
+        foreach (var enemy in TypeTables.AllEnemies)
+        {
+            Assert.True(TypeTables.TryEnemyNamed(enemy.Name, out var found));
+            Assert.Equal(enemy.Kind, found);
+            Assert.Contains(enemy.Name, MapObjectTypes.All);
+        }
+        Assert.False(TypeTables.TryEnemyNamed(MapObjectTypes.Chest, out _));
     }
 
     // Breaks if asking for the enemy numbers of a thing that is no enemy stops naming the wrong kind.
