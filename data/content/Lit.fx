@@ -15,6 +15,9 @@
 
 #define LIGHTS 8
 #define CHARS 12
+#define LOOKS 5             // character look slots (CharacterLooks.ShaderSlots)
+#define MARKFIRST (128.0 / 255) // the normal picture's alpha for look slot 0, and the step down to each next slot (CharacterLooks)
+#define MARKSTEP (26.0 / 255)
 #define HEIGHTSCALE 4       // units in a full height texel (SceneMetrics.MaxWallHeightUnits); a mismatch misplaces every height and shadow
 #define COSA 0.8660254
 #define SINA 0.5
@@ -45,10 +48,10 @@ float Flicker;           // torch flicker multiplier, applied after the quantisa
 float Saturation;        // albedo saturation, 1 = as drawn
 float CharSaturation, CharContrast; // unused since the exporter grades characters (kept for the old call sites)
 float Knee;              // tone-map knee (default 0.8)
-// Live tuning, index 0 = hero, 1 = banshee (defaults reproduce the baseline look exactly)
-float4 CGrade[2];        // gain, gamma, saturation, contrast
-float4 CLight[2];        // wrap scale, wrap offset, minimum self-light, inner-line darken
-float4 CRim[2];          // rim on (0/1), rim gain, rim self-light, tint amount (cool blue-white)
+// Live tuning, one entry per character look slot (defaults reproduce the baseline look exactly)
+float4 CGrade[LOOKS];    // gain, gamma, saturation, contrast
+float4 CLight[LOOKS];    // wrap scale, wrap offset, minimum self-light, inner-line darken
+float4 CRim[LOOKS];      // rim on (0/1), rim gain, rim self-light, tint amount (cool blue-white)
 float4 CEdge;            // rim height threshold, inner height threshold, inner normal dot threshold, 0
 float Debug;             // 0 lit, 1 colour only, 2 height-rebuilt position
 
@@ -100,8 +103,18 @@ float4 LightPS(VSOut i) : COLOR0
 	float4 albedo = tex2D(ColourTex, i.UV);
 	float4 nt = tex2D(NormalTex, i.UV);
 	float3 n = normalize(nt.xyz * 2 - 1);
-	bool isChar = nt.a < 0.75; // the normal pass marks characters with alpha 0.5 (hero) or 0.4 (banshee)
-	int ci = nt.a < 0.45 ? 1 : 0;
+	bool isChar = nt.a < 0.75; // the normal pass marks characters with alpha 0.5 and below; how far below says which look
+	// This pixel's look, summed with weights of 0 or 1: no index worked out at run time and no comparison to mis-compile.
+	float slot = clamp(floor((MARKFIRST - nt.a) / MARKSTEP + 0.5), 0, LOOKS - 1);
+	float4 grade = 0, wrap = 0, edge = 0;
+	[unroll]
+	for (int l = 0; l < LOOKS; l++)
+	{
+		float mine = saturate(1 - abs(slot - l));
+		grade += CGrade[l] * mine;
+		wrap += CLight[l] * mine;
+		edge += CRim[l] * mine;
+	}
 	float h = tex2D(HeightTex, i.UV).r * HEIGHTSCALE;
 	float2 px = i.UV * Res;
 	float sx = (px.x - Origin.x) / Ppu;
@@ -122,7 +135,7 @@ float4 LightPS(VSOut i) : COLOR0
 		float dist = sqrt(dist2);
 		float3 dir = toL / max(dist, 0.001);
 		float lambert = max(0, dot(n, dir));
-		if (isChar) lambert = saturate(dot(n, dir) * CLight[ci].x + CLight[ci].y); // wrap lighting: sprites facing the camera still take some warm light from lights behind them, with a clear lit and dark side
+		if (isChar) lambert = saturate(dot(n, dir) * wrap.x + wrap.y); // wrap lighting: sprites facing the camera still take some warm light from lights behind them, with a clear lit and dark side
 		float3 contrib = LightCol[k] * lambert / (1 + Atten * dist2);
 		if (dot(contrib, float3(1, 1, 1)) < 0.01) continue;
 
@@ -165,21 +178,21 @@ float4 LightPS(VSOut i) : COLOR0
 			light *= lerp(1.0, lerp(0.45, 1.0, smoothstep(0.3, 1.0, r2)), strength);
 		}
 	}
-	if (isChar) light = max(light, CLight[ci].zzz); // minimum self-light (0 = off)
+	if (isChar) light = max(light, wrap.zzz); // minimum self-light (0 = off)
 	float lumTot = max(dot(light, float3(1, 1, 1)), 0.0001);
 	float tShare = round(saturate(dot(tl, float3(1, 1, 1)) / lumTot) * 3) / 3; // torch share in thirds: no band edge moves with the flicker
 	light = floor(light * Levels + 0.5) / Levels;
 	light *= 1 + (Flicker - 1) * tShare;
 	float luma = dot(albedo.rgb, float3(0.3, 0.59, 0.11));
-	float sat = isChar ? CGrade[ci].z : Saturation;
+	float sat = isChar ? grade.z : Saturation;
 	float3 col = lerp(float3(luma, luma, luma), albedo.rgb, sat);
 	float rim = 0, inner = 0;
 	if (isChar)
 	{
-		col = col * lerp(float3(1, 1, 1), float3(0.82, 0.93, 1.1), CRim[ci].w); // optional cool tint (0 = off)
-		col = saturate((col - 0.4) * CGrade[ci].w + 0.4);
-		col = col * CGrade[ci].x;
-		if (CGrade[ci].y != 1) col = pow(saturate(col), CGrade[ci].y);
+		col = col * lerp(float3(1, 1, 1), float3(0.82, 0.93, 1.1), edge.w); // optional cool tint (0 = off)
+		col = saturate((col - 0.4) * grade.w + 0.4);
+		col = col * grade.x;
+		if (grade.y != 1) col = pow(saturate(col), grade.y);
 		// neighbours (4): a non-character or much lower neighbour makes a rim pixel; a character neighbour at a different height or normal makes an inner line
 		float2 du[4] = { float2(1, 0), float2(-1, 0), float2(0, 1), float2(0, -1) };
 		for (int q = 0; q < 4; q++)
@@ -194,13 +207,13 @@ float4 LightPS(VSOut i) : COLOR0
 				if (abs(hn - h) > CEdge.y || dot(n, n2) < CEdge.z) inner = 1;
 			}
 		}
-		rim *= CRim[ci].x;
+		rim *= edge.x;
 		if (rim > 0.5) inner = 0;
-		col *= lerp(1, CRim[ci].y, rim);
-		col *= 1 - CLight[ci].w * inner;
+		col *= lerp(1, edge.y, rim);
+		col *= 1 - wrap.w * inner;
 	}
 	float3 c = col * light;
-	if (rim > 0.5) c += col * CRim[ci].z; // light-independent minimum at rim pixels, tinted by the albedo
+	if (rim > 0.5) c += col * edge.z; // light-independent minimum at rim pixels, tinted by the albedo
 	// Hue-preserving soft shoulder: below Knee nothing changes; above it the brightest channel rolls off towards 1
 	// and the other channels scale with it, so strongly lit areas stay orange instead of clipping to pale yellow.
 	float m = max(c.r, max(c.g, c.b));

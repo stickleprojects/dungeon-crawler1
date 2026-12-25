@@ -126,7 +126,7 @@ public class StressWorldTests
         {
             foreach (var c in bot.Next(w)) w.Submit(c);
             w.Tick();
-            foreach (var e in w.DrainEvents()) { swung |= e.Kind == EventKind.MeleeSwing; shot |= e.Kind == EventKind.FireballLaunched; hit |= e.Kind == EventKind.BansheeAttack; }
+            foreach (var e in w.DrainEvents()) { swung |= e.Kind == EventKind.MeleeSwing; shot |= e.Kind == EventKind.FireballLaunched; hit |= e.Kind == EventKind.EnemyAttack; }
         }
         Assert.True(swung && shot && hit, $"swing {swung} shot {shot} banshee hit {hit}");
     }

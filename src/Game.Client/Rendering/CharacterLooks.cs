@@ -1,0 +1,72 @@
+using System;
+using System.Numerics;
+using Game.Client.Tuning;
+using Game.Core.Entities;
+
+namespace Game.Client.Rendering;
+
+/// <summary>
+/// How one kind of character is shown: the client's row for a Core look id (<see cref="EntityType.Look"/>). A new enemy is a row here,
+/// its sprite files (named by <see cref="Id"/>) and its tune values.
+/// </summary>
+/// <param name="Id">The Core look id; also the name of the exporter's JSON file and sprite sheets.</param>
+/// <param name="HpName">What its health bar says.</param>
+/// <param name="RestingAnimation">Shown when it is doing nothing else.</param>
+/// <param name="MovingAnimation">Shown in place of the resting one while it walks.</param>
+/// <param name="BodyWidthUnits">Width of the box taps and script targets use (world units).</param>
+/// <param name="BodyHeightUnits">Its height.</param>
+/// <param name="ShadowRadius">Radii of the ellipsoid that casts its shadow (scene units; x and z horizontal, y up).</param>
+/// <param name="ShaderSlot">Its slot in the light shader's look arrays; unique, 0 to <see cref="CharacterLooks.ShaderSlots"/> - 1.</param>
+/// <param name="Tune">The names of its look settings.</param>
+/// <param name="TintTuneName">The name of its cool-tint setting; null for no tint.</param>
+public sealed record CharacterLook(
+    string Id, string HpName, string RestingAnimation, string MovingAnimation, float BodyWidthUnits, float BodyHeightUnits,
+    Vector3 ShadowRadius, int ShaderSlot, CharacterTuneNames Tune, string? TintTuneName = null)
+{
+    /// <summary>Kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2.</summary>
+    public float BodyHalfWidthUnits => BodyWidthUnits / 2f;
+    /// <summary>The body centre's height, for the fade centre and the script targets.</summary>
+    public float BodyHalfHeightUnits => BodyHeightUnits / 2f;
+    /// <summary>Height of the body box on screen in internal px (it stands on the floor plane, so Cos30 foreshortens it).</summary>
+    public float BodyHeightPx(float ppu) => BodyHeightUnits * ppu * Cameras.Camera.Cos30;
+}
+
+/// <summary>The table of character looks.</summary>
+public static class CharacterLooks
+{
+    /// <summary>Slots in the light shader's look arrays; the same number as LOOKS in Lit.fx.</summary>
+    public const int ShaderSlots = 5;
+
+    // The alpha in the normal picture that tells the light shader a pixel's look slot: FirstMarkAlpha for slot 0, MarkAlphaStep less for each
+    // next one (MARKFIRST and MARKSTEP in Lit.fx). All must stay below 0.75 of full alpha, which is what marks a character, and above 0.
+    public const int FirstMarkAlpha = 128;
+    public const int MarkAlphaStep = 26;
+
+    public const int HeroSlot = 0;
+    public const int BansheeSlot = 1;
+
+    static readonly Vector3 _humanShadow = new(0.35f, 0.9f, 0.35f);
+    const float HumanWidthUnits = 0.9f;
+    const float HumanHeightUnits = 1.8f;
+
+    static readonly CharacterLook[] _looks =
+    {
+        new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, HeroSlot, TuneNames.Hero),
+        new("banshee", "BANSHEE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, BansheeSlot,
+            TuneNames.Banshee, TuneNames.BansheeTint),
+    };
+
+    /// <summary>Every look, in the order the sheets load and the tune settings are listed.</summary>
+    public static ReadOnlySpan<CharacterLook> All => _looks;
+
+    public static int MarkAlphaOf(int shaderSlot) => FirstMarkAlpha - MarkAlphaStep * shaderSlot;
+
+    /// <summary>The look of this kind of character; throws, naming the look, for one that has none (a chest).</summary>
+    public static CharacterLook Of(EntityKind kind)
+    {
+        string id = TypeTables.Entity(kind).Look;
+        foreach (var look in _looks)
+            if (look.Id == id) return look;
+        throw new ArgumentOutOfRangeException(nameof(kind), kind, $"no character look '{id}'");
+    }
+}

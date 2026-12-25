@@ -1,3 +1,5 @@
+using System.Linq;
+using Game.Core.Entities;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Core.Maps;
@@ -17,6 +19,6 @@ static class TestWorlds
     {
         var rows = new string[RoomSize];
         for (int z = 0; z < RoomSize; z++) rows[z] = new string('.', RoomSize);
-        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, banshees ?? new List<Vec3>(), chests ?? new List<Vec3>()));
+        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).ToList(), chests ?? new List<Vec3>()));
     }
 }

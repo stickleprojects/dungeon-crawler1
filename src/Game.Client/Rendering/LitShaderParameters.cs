@@ -11,11 +11,6 @@ namespace Game.Client.Rendering;
 /// </summary>
 public sealed class LitShaderParameters
 {
-    // The array slots of the two character kinds in CGrade, CLight and CRim; a mismatch leaves the look swapped.
-    const int CharacterKinds = 2;
-    const int HeroIndex = 0;
-    const int BansheeIndex = 1;
-
     readonly EffectParameter _ppu, _resolution, _origin, _mapSize;
     readonly EffectParameter _lightPositions, _lightColours, _lightCount;
     readonly EffectParameter _casterPositions, _casterRadii, _casterCount;
@@ -23,9 +18,9 @@ public sealed class LitShaderParameters
     readonly EffectParameter _grade, _light, _rim, _edge, _knee;
     readonly EffectParameter _colourTexture, _normalTexture, _heightTexture, _tileTexture;
     readonly EffectParameter? _torchCount, _flicker, _characterSaturation, _characterContrast, _saturation;
-    readonly Vector4[] _gradeValues = new Vector4[CharacterKinds];
-    readonly Vector4[] _lightValues = new Vector4[CharacterKinds];
-    readonly Vector4[] _rimValues = new Vector4[CharacterKinds];
+    readonly Vector4[] _gradeValues = new Vector4[CharacterLooks.ShaderSlots];
+    readonly Vector4[] _lightValues = new Vector4[CharacterLooks.ShaderSlots];
+    readonly Vector4[] _rimValues = new Vector4[CharacterLooks.ShaderSlots];
 
     /// <param name="find">The effect's parameter of a name, or null when it has none.</param>
     public LitShaderParameters(Func<string, EffectParameter?> find)
@@ -97,13 +92,15 @@ public sealed class LitShaderParameters
     }
 
     /// <summary>The tunable look.</summary>
-    public void SetLook(Tune tune)
+    public void SetLook(Tune tune) => SetLook(tune, CharacterLooks.All);
+
+    /// <param name="looks">The characters whose looks go into their shader slots; the game's are <see cref="CharacterLooks.All"/>.</param>
+    public void SetLook(Tune tune, ReadOnlySpan<CharacterLook> looks)
     {
         _ambient.SetValue(new Vector3(tune[TuneNames.AmbientRed], tune[TuneNames.AmbientGreen], tune[TuneNames.AmbientBlue]));
         _attenuation.SetValue(tune[TuneNames.Attenuation]);
         _levels.SetValue(MathF.Round(tune[TuneNames.Levels]));
-        SetCharacterLook(tune, TuneNames.Hero, HeroIndex, 0f);
-        SetCharacterLook(tune, TuneNames.Banshee, BansheeIndex, tune[TuneNames.BansheeTint]);
+        foreach (var look in looks) SetCharacterLook(tune, look);
         _grade.SetValue(_gradeValues);
         _light.SetValue(_lightValues);
         _rim.SetValue(_rimValues);
@@ -111,8 +108,11 @@ public sealed class LitShaderParameters
         _knee.SetValue(tune[TuneNames.Knee]);
     }
 
-    void SetCharacterLook(Tune tune, CharacterTuneNames character, int index, float tint)
+    void SetCharacterLook(Tune tune, CharacterLook look)
     {
+        var character = look.Tune;
+        int index = look.ShaderSlot;
+        float tint = look.TintTuneName == null ? 0f : tune[look.TintTuneName];
         _gradeValues[index] = new Vector4(tune[character.Gain], tune[character.Gamma], tune[character.Sat], tune[character.Contrast]);
         _lightValues[index] = new Vector4(tune[character.WrapScale], tune[character.WrapOff], tune[character.MinSelf], tune[character.InnerDark]);
         _rimValues[index] = new Vector4(tune[character.RimOn], tune[character.RimGain], tune[character.RimSelf], tint);

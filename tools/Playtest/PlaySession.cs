@@ -103,7 +103,7 @@ public sealed class PlaySession
         }
     }
 
-    static int LivingEnemies(HeldFacts facts) => facts.Things.Count(thing => thing.Kind == EntityKind.Banshee && thing.Alive);
+    static int LivingEnemies(HeldFacts facts) => facts.Things.Count(thing => TypeTables.IsEnemy(thing.Kind) && thing.Alive);
 
     void Advance(HeldStep step, LogEntry? entry = null)
     {

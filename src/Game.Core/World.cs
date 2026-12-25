@@ -8,8 +8,11 @@ using Game.Core.Movement;
 
 namespace Game.Core;
 
-/// <summary>Everything needed to build a world. Entity ids: hero 0, then the chests in order (from 1), then the banshees.</summary>
-public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<Vec3> Banshees, IEnumerable<Vec3> Chests);
+/// <summary>Everything needed to build a world. Entity ids: hero 0, then the chests in order (from 1), then the enemies in order.</summary>
+public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<EnemyPlacement> Enemies, IEnumerable<Vec3> Chests);
+
+/// <summary>An enemy of one type at a place on the ground. The height it stands or floats at comes from its type.</summary>
+public readonly record struct EnemyPlacement(EntityKind Kind, Vec3 Pos);
 
 /// <summary>
 /// The whole simulation. Fixed timestep (one <see cref="Tick"/> is 1/30 s), seeded randomness, no clock.
@@ -23,7 +26,8 @@ public sealed class World
     readonly List<Fireball> _fireballs = new();
     readonly List<WorldEvent> _events = new();
 
-    readonly EnemySpacing _spacing;
+    /// <summary>One per enemy type in the world, since each keeps its own room from walls.</summary>
+    readonly Dictionary<EntityKind, EnemySpacing> _spacing = new();
 
     public TileMap Map { get; }
     public int TickCount { get; private set; }
@@ -38,11 +42,10 @@ public sealed class World
     public World(WorldSetup setup)
     {
         Map = setup.Map;
-        _spacing = new EnemySpacing(Map);
         _rng = new Rng(setup.Seed);
         AddHero(setup.HeroStart);
         foreach (var chest in setup.Chests) AddChest(chest);
-        foreach (var banshee in setup.Banshees) AddEnemy(EntityKind.Banshee, banshee);
+        foreach (var enemy in setup.Enemies) AddEnemy(enemy.Kind, enemy.Pos);
     }
 
     void AddHero(Vec3 start)
@@ -59,8 +62,11 @@ public sealed class World
     void AddChest(Vec3 pos) =>
         _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, TypeTables.Entity(EntityKind.Chest).MaxHp) { Openable = new Openable() });
 
+    EnemySpacing SpacingFor(EntityKind kind) => _spacing[kind];
+
     void AddEnemy(EntityKind kind, Vec3 pos)
     {
+        _spacing.TryAdd(kind, new EnemySpacing(Map, TypeTables.EnemyOf(kind).WallClearance));
         var feet = new Vec3(pos.X, TypeTables.EnemyOf(kind).FloatHeight, pos.Z);
         _entities.Add(new Entity(_entities.Count, kind, feet, TypeTables.Entity(kind).MaxHp)
         {
@@ -325,7 +331,7 @@ public sealed class World
         foreach (var b in ranked)
         {
             var type = TypeTables.EnemyOf(b.Kind);
-            MoveEnemy(b, _spacing.Push(b.Id, b.Pos, type.Spacing, type.Speed * GameConfig.TickSeconds, placed));
+            MoveEnemy(b, SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, type.Speed * GameConfig.TickSeconds, placed));
             placed.Add(NeighbourOf(b));
         }
     }
@@ -348,10 +354,10 @@ public sealed class World
         var from = b.Pos;
         int pathIndex = walker.Index;
         var waypoint = walker.IsMoving ? walker.Next : target;
-        var aim = BodyLineClear(from, target) ? target : waypoint;
+        var aim = BodyLineClear(from, target, type.WallClearance) ? target : waypoint;
         Follow(b, type.Speed);
         var to = b.Pos;
-        var kept = _spacing.Step(b.Id, from, to, aim, type.Spacing, type.Speed * GameConfig.TickSeconds, ahead);
+        var kept = SpacingFor(b.Kind).Step(b.Id, from, to, aim, type.Spacing, type.Speed * GameConfig.TickSeconds, ahead);
         if (kept == to) return;
         b.PlaceAt(from);
         walker.RewindTo(pathIndex);
@@ -359,12 +365,12 @@ public sealed class World
     }
 
     /// <summary>The straight line is free of walls on both sides of the body, not only at its centre.</summary>
-    bool BodyLineClear(Vec3 a, Vec3 b)
+    bool BodyLineClear(Vec3 a, Vec3 b, float clearance)
     {
         float dx = b.X - a.X, dz = b.Z - a.Z;
         float length = MathF.Sqrt(dx * dx + dz * dz);
         if (length <= 0f) return true;
-        float sideX = -dz / length * GameConfig.EnemyWallClearance, sideZ = dx / length * GameConfig.EnemyWallClearance;
+        float sideX = -dz / length * clearance, sideZ = dx / length * clearance;
         return Map.LineClear(a.X + sideX, a.Z + sideZ, b.X + sideX, b.Z + sideZ) && Map.LineClear(a.X - sideX, a.Z - sideZ, b.X - sideX, b.Z - sideZ);
     }
 
@@ -400,7 +406,7 @@ public sealed class World
                 if (brain.Cooldown == 0)
                 {
                     int dmg = type.DamageMin + _rng.NextInt(0, type.DamageSpread);
-                    Emit(type.AttackEvent, e.Id, hero.Id, hero.Pos, dmg);
+                    Emit(EventKind.EnemyAttack, e.Id, hero.Id, hero.Pos, dmg);
                     Damage(hero, dmg, e.Id);
                     brain.StartCooldown(type.AttackCooldown);
                 }

@@ -1,6 +1,6 @@
 namespace Game.Client.Tuning;
 
-/// <summary>The tune names of one character (hero or banshee): the same eleven settings under two prefixes.</summary>
+/// <summary>The tune names of one character (a <c>CharacterLook</c>): the same eleven settings under its own prefix.</summary>
 public sealed record CharacterTuneNames(
     string Gain,
     string Gamma,

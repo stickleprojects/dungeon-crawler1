@@ -26,7 +26,7 @@ public sealed class EnemyCountRule : IMapRule
 
     public IEnumerable<MapFinding> Check(LoadedMap map)
     {
-        var enemies = map.Objects.Where(o => o.Type == MapObjectTypes.Banshee).Select(o => o.Pos).ToList();
+        var enemies = map.Enemies.Select(o => o.Pos).ToList();
         if (enemies.Count > MapLimits.MaxMeasuredEnemies)
             yield return new MapFinding(Name, "objects",
                 $"{enemies.Count} enemies; more than {MapLimits.MaxMeasuredEnemies} has not been measured (a warning threshold, not a limit: {MapLimits.MaxMeasuredEnemies} enemies with {MapLimits.LightSlots} lights ran at 60 fps on the phone)",

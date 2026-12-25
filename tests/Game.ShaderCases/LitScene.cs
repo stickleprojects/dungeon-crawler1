@@ -33,6 +33,8 @@ sealed record LitScene
     public IReadOnlyList<Caster> Casters { get; init; } = [];
     public float SceneSaturation { get; init; } = 1f;
     public IReadOnlyList<TuneSetting> Look { get; init; } = [];
+    /// <summary>The shader slot the hero's look is put in; null leaves every look in its own.</summary>
+    public int? HeroLookSlot { get; init; }
     public Func<int, int, Color> Colour { get; init; } = (_, _) => Color.White;
     public Func<int, int, Color> Normal { get; init; } = (_, _) => NormalTexel(Up);
     public Func<int, int, float> HeightUnits { get; init; } = (_, _) => 0f;

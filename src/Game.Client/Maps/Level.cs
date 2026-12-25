@@ -40,6 +40,9 @@ public sealed class Level
     /// <summary>The placed objects of one of the <see cref="MapObjectTypes"/>, in file order.</summary>
     public IReadOnlyList<MapObject> ObjectsOfType(string type) => _map.Objects.Where(mapObject => mapObject.Type == type).ToList();
 
+    /// <summary>The enemies of any type placed on the map, in file order.</summary>
+    public IReadOnlyList<MapObject> Enemies => _map.Enemies.ToList();
+
     /// <summary>Where the first object of the type is; throws when the map has none.</summary>
     public Vec3 PositionOf(string type) => _map.Objects.FirstOrDefault(mapObject => mapObject.Type == type)?.Pos
         ?? throw new MapFormatException("objects", $"map '{FileName}' has no {type} object");
