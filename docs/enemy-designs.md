@@ -113,7 +113,7 @@ At the game's size the tell changes only a few pixels, as the strip shows, so it
 
 Checked by searching the code at `032c0b2`; Core paths and lines brought up to date after the namespace move (25 Dec 2026). Paths are under `src/` unless they start with `data/` or `tools/`.
 
-**Done 25 Dec 2026** (the table below is the record of what was fixed to the banshee): steps 1 to 3 of the suggested order are in one change. A new enemy now needs its numbers and row in `Game.Core/Entities/TypeTables.cs` (and a behaviour, if it fights a new way), an `EntityKind`, its object in the two Tiled tilesets, a row in `Game.Client/Rendering/CharacterLooks.cs`, its sprites and its tune values. Still to come with the enemy that needs them: a wind-up event, a bar for more than one enemy (`ROADMAP.md`), and the stress run, which still loads banshees.
+**Done 25 Dec 2026** (the table below is the record of what was fixed to the banshee): steps 1 to 3 of the suggested order are in one change. A new enemy now needs its numbers and row in `Game.Core/Entities/TypeTables.cs` (and a behaviour, if it fights a new way), an `EntityKind`, its object in the two Tiled tilesets, a row in `Game.Client/Rendering/CharacterLooks.cs`, its sprites (exporter job and `data/content/Content.mgcb`) and its tune values. An attack that is not the banshee's also needs per-look attack animations in `Anim`, which today plays `cast` for every enemy attack. Still to come with the enemy that needs them: a wind-up event, a bar for more than one enemy (`ROADMAP.md`), and the stress run, which still loads banshees.
 
 | What is fixed to the banshee | Where | Becomes |
 |---|---|---|
