@@ -9,7 +9,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 ## Layout
 
-- `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Also the type tables (`TypeTables.cs`) and the Tiled `.tmj` loader (`TiledMap.cs`).
+- `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, map checks), `Entities` (entities and the type tables, `TypeTables.cs`), `Combat` (weapons and fireballs) and `Movement` (pathfinding and enemy spacing); `World`, the commands, events and settings stay at the top.
 - `tests/Game.Core.Tests`: xUnit tests for Core.
 - `tests/Game.ShaderCases`, `tests/Game.Android.ShaderTests`: the shader cases, and the separate test app that runs them on Android.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin.
@@ -33,11 +33,11 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
 
 ### Enemy spacing
 
-Banshees keep at least 1 unit from each other (`EntityType.Spacing`, `src/Game.Core/EnemySpacing.cs`): a blocked one slides round or waits, and leftover overlap is pushed out. Sprites are wider than that on screen, so neighbours still overlap visually. Plan and limits: `docs/plan-enemy-separation.md`.
+Banshees keep at least 1 unit from each other (`EntityType.Spacing`, `src/Game.Core/Movement/EnemySpacing.cs`): a blocked one slides round or waits, and leftover overlap is pushed out. Sprites are wider than that on screen, so neighbours still overlap visually. Plan and limits: `docs/plan-enemy-separation.md`.
 
 ### Map checks
 
-Every map that loads is checked (`src/Game.Core/MapRules.cs`; the numbers are in `MapLimits.cs`), and each finding is printed as a `MAP_WARNING` line (on Android, `adb logcat -s mono-stdout`). The game then runs, unless strict maps are on (desktop `--strict-maps`, Android intent extra `--es strictmaps 1`): then the launch stops with an error that lists the findings. A map that cannot be loaded fails either way.
+Every map that loads is checked (`src/Game.Core/Maps/MapRules.cs`; the numbers are in `MapLimits.cs`), and each finding is printed as a `MAP_WARNING` line (on Android, `adb logcat -s mono-stdout`). The game then runs, unless strict maps are on (desktop `--strict-maps`, Android intent extra `--es strictmaps 1`): then the launch stops with an error that lists the findings. A map that cannot be loaded fails either way.
 
 | Rule | Finds |
 |---|---|

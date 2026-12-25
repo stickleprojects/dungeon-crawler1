@@ -106,26 +106,26 @@ At the game's size the tell changes only a few pixels, as the strip shows, so it
 - **It needs its own colour settings in the game.** The banshee is drawn with all colour removed (`banshee_sat` is 0, `src/Game.Client/Tuning/Tune.cs:49`), so with today's code this recolour would come out white.
 - The dying pose is the banshee's fall. Crumbling to ash would suit it better.
 
-**Code it needs beyond the shared work:** fireballs with an owner. Today every fireball belongs to the hero and hurts only banshees (`src/Game.Core/World.cs:261`). It also needs movement that keeps a distance. Each ball in flight takes one of the 8 light slots, so several Shades compete with the torches.
+**Code it needs beyond the shared work:** fireballs with an owner. Today every fireball belongs to the hero and hurts only banshees (`src/Game.Core/World.cs:268`). It also needs movement that keeps a distance. Each ball in flight takes one of the 8 light slots, so several Shades compete with the torches.
 
 ## What must become data first
 
-Checked by searching the code on this branch (`032c0b2`). Paths are under `src/` unless they start with `data/` or `tools/`.
+Checked by searching the code at `032c0b2`; Core paths and lines brought up to date after the namespace move (25 Dec 2026). Paths are under `src/` unless they start with `data/` or `tools/`.
 
 | What is fixed to the banshee | Where | Becomes |
 |---|---|---|
-| The list of kinds, and "not hero, not chest" meaning banshee | `Game.Core/Entities.cs:5`, `:47` | An "is an enemy" answer from the type table |
-| Speed, ranges, damage, cooldown, float and aim height | `Game.Core/GameConfig.cs:23-30` | Columns of an enemy row; only hit points are in `TypeTables.cs:26` today |
-| World setup takes a list of banshees | `Game.Core/World.cs:8`, `:38-44` | A list of enemies, each with kind and position |
-| Who can be attacked, splashed and killed | `Game.Core/World.cs:114`, `:261`, `:306` | "Is an enemy" |
-| Behaviour: one method, one set of states | `Game.Core/World.cs:162`, `:266-294` | A behaviour per type: melee, keep distance, ambush |
-| Path refresh while chasing | `Game.Core/World.cs:330` | "Is an enemy" |
-| Aim height of a fireball at an enemy | `Game.Core/World.cs:228`, `Game.Client/Rendering/OverlayPainter.cs:106` | A value on the type |
-| The attack event's name | `Game.Core/Entities.cs:54`, `Game.Core/World.cs:288`, `Game.Client/Rendering/Anim.cs:56` | "Enemy attack", plus one for the wind-up |
-| Map object type and map loading | `Game.Core/TiledMap.cs:39-42`, `:63-72`, `Game.Core/MapRules.cs:29`, `tools/tiled/tileset.json:15`, `data/levels/dungeon-objects.tsx:5` | One object type per enemy, looked up in the type table |
-| "Nearest enemy" for test drivers | `Game.Core/Driver.cs:41` | "Is an enemy" |
-| Sprite sheets: one set for the hero, one for the banshee | `Game.Client/Rendering/Sheets.cs:49`, `:82`, `:103`, `Anim.cs:78` | Sheets by `look` id, which the type table already has |
-| Every non-hero rests in "float" | `Game.Client/Rendering/Anim.cs:108` | Resting and walking animation per look |
+| The list of kinds, and "not hero, not chest" meaning banshee | `Game.Core/Entities/Entity.cs:6`, `:48` | An "is an enemy" answer from the type table |
+| Speed, ranges, damage, cooldown, float and aim height | `Game.Core/GameConfig.cs:23-34` | Columns of an enemy row; only hit points are in `Entities/TypeTables.cs:26` today |
+| World setup takes a list of banshees | `Game.Core/World.cs:12`, `:45-51` | A list of enemies, each with kind and position |
+| Who can be attacked, splashed and killed | `Game.Core/World.cs:121`, `:268`, `:397` | "Is an enemy" |
+| Behaviour: one method, one set of states | `Game.Core/World.cs:290`, `:358-385` | A behaviour per type: melee, keep distance, ambush |
+| Path refresh while chasing | `Game.Core/World.cs:427` | "Is an enemy" |
+| Aim height of a fireball at an enemy | `Game.Core/World.cs:235`, `Game.Client/Rendering/OverlayPainter.cs:108` | A value on the type |
+| The attack event's name | `Game.Core/WorldEvent.cs:6`, `Game.Core/World.cs:379`, `Game.Client/Rendering/Anim.cs:57` | "Enemy attack", plus one for the wind-up |
+| Map object type and map loading | `Game.Core/Maps/MapObjectTypes.cs:8-11`, `Game.Core/Maps/LoadedMap.cs:23`, `Game.Core/Maps/MapRules.cs:29`, `tools/tiled/tileset.json:15`, `data/levels/dungeon-objects.tsx:5` | One object type per enemy, looked up in the type table |
+| "Nearest enemy" for test drivers | `Game.Core/Driver.cs:43` | "Is an enemy" |
+| Sprite sheets: one set for the hero, one for the banshee | `Game.Client/Rendering/Sheets.cs:49`, `:82`, `:103`, `Anim.cs:79` | Sheets by `look` id, which the type table already has |
+| Every non-hero rests in "float" | `Game.Client/Rendering/Anim.cs:109` | Resting and walking animation per look |
 | Colour settings: two slots, hero and banshee | `Game.Client/Rendering/LitShaderParameters.cs:15-17`, `:106`, `FramePainter.cs:57-58`, `:389`, `DrawListBuilder.cs:146`, `data/content/Lit.fx:48-50`, `:102-103`, `Game.Client/Tuning/TuneNames.cs:35-47` | One slot per look. The slot is chosen by an alpha value in the normal picture, so this is a shader change: check it on Android |
 | Body size for taps and for script targets | `Game.Client/Rendering/SceneMetrics.cs:18-19`, `Game.Client/Input/PlayController.cs:178-182`, `:352` | Width and height on the look |
 | Shadow size: everything but a chest is the hero's size | `Game.Client/Rendering/ShadowCasters.cs:25`, `:31` | A value on the look |
