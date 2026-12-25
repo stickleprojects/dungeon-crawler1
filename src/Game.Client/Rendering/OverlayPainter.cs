@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using Game.Core;
+using Game.Core.Combat;
+using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Client.Cameras;

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using Game.Client.Cameras;
 using Game.Client.Rendering;
-using Game.Core;
+using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Xunit;
 using Xunit.Abstractions;

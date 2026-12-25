@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.Core;
+using Game.Core.Combat;
+using Game.Core.Entities;
 using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Cameras;

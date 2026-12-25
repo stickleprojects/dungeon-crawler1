@@ -6,6 +6,7 @@ using Game.Client.Rendering;
 using Game.Client.Cameras;
 using Game.Client.Launch;
 using Game.Core;
+using Game.Core.Maps;
 using Xunit;
 
 namespace Game.Client.Tests;

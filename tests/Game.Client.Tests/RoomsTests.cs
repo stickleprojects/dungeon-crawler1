@@ -3,7 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
-using Game.Core;
+using Game.Core.Maps;
 using Xunit;
 using Game.Client.Maps;
 

@@ -4,6 +4,8 @@ using System.IO;
 using Game.Core;
 using Game.Client.Cameras;
 using Game.Client.Rendering;
+using Game.Core.Combat;
+using Game.Core.Entities;
 
 namespace Game.Client.Input;
 

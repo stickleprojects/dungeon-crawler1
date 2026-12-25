@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
-using Game.Core;
+using Game.Core.Maps;
 using Xunit.Abstractions;
 
 namespace Game.Core.Tests;

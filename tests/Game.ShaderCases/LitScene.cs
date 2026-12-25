@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Game.Client.Cameras;
 using Game.Client.Rendering;
 using Game.Client.Tuning;
-using Game.Core;
+using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 
 namespace Game.ShaderCases;

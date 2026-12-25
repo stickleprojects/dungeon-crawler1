@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System;
 using Game.Client;
-using Game.Core;
+using Game.Core.Entities;
 using Xunit;
 using Game.Client.Rendering;
 

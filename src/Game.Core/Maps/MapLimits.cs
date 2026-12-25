@@ -1,4 +1,4 @@
-namespace Game.Core;
+namespace Game.Core.Maps;
 
 /// <summary>
 /// The numbers the map rules compare against. Core cannot see the client, so the light slots and the view are restated here; the client

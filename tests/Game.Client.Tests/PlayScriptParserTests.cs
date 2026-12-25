@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
-using Game.Core;
+using Game.Core.Combat;
+using Game.Core.Entities;
 using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Input;

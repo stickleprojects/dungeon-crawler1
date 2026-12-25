@@ -1,4 +1,5 @@
 using System.Linq;
+using Game.Core.Entities;
 using Xunit;
 
 namespace Game.Core.Tests;

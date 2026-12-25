@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using Game.Core;
+using Game.Core.Entities;
 using Xunit;
 
 namespace Game.Core.Tests;

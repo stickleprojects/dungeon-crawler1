@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO.Abstractions;
 using System.Linq;
 using Game.Core;
+using Game.Core.Combat;
+using Game.Core.Maps;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;

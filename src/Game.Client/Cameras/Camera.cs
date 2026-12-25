@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Client.Rendering;
+using Game.Core.Entities;
 
 namespace Game.Client.Cameras;
 

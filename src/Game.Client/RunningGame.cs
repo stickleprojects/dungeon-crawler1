@@ -1,5 +1,6 @@
 using System;
 using Game.Core;
+using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Client.Cameras;

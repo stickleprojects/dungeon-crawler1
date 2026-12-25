@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
 using Game.Core;
+using Game.Core.Entities;
+using Game.Core.Maps;
+using Game.Core.Movement;
 using Xunit;
 using System.IO.Abstractions.TestingHelpers;
 using Game.Client.Diagnostics;

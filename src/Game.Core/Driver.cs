@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using Game.Core.Combat;
+using Game.Core.Entities;
 
 namespace Game.Core;
 

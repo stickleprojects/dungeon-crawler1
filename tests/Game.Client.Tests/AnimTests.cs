@@ -1,6 +1,7 @@
 using System;
 using Game.Core;
 using Game.Client.Rendering;
+using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Xunit;
 using Xunit.Abstractions;

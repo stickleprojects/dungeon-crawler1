@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Core;
+using Game.Core.Maps;
 using Xunit;
 using Game.Client.Maps;
 

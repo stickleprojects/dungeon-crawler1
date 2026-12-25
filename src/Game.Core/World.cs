@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Combat;
+using Game.Core.Entities;
+using Game.Core.Maps;
+using Game.Core.Movement;
 
 namespace Game.Core;
 

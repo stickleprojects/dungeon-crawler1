@@ -1,6 +1,8 @@
 using System;
 using Game.Client.Rendering;
 using Game.Core;
+using Game.Core.Entities;
+using Game.Core.Maps;
 using Xunit;
 
 namespace Game.Client.Tests;

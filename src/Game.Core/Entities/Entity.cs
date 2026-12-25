@@ -1,6 +1,7 @@
 using System.Collections.Generic;
+using Game.Core.Combat;
 
-namespace Game.Core;
+namespace Game.Core.Entities;
 
 public enum EntityKind { Hero, Banshee, Chest }
 public enum EnemyState { Idle, Approach, Attack, Dead }
@@ -46,36 +47,4 @@ public sealed class Entity
 
     public bool IsAlive => Kind == EntityKind.Chest || (Kind == EntityKind.Hero ? Hp > 0 : State != EnemyState.Dead);
     public bool IsMoving => PathIndex < Path.Count;
-}
-
-public enum EventKind
-{
-    MeleeSwing, FireballLaunched, FireballHitWall, FireballLanded,
-    EntityDamaged, EntityDied, ChestOpened, BansheeAttack,
-}
-
-/// <summary>Something the client may want to show (a sound, a flash, an animation).</summary>
-public readonly record struct WorldEvent(int Tick, EventKind Kind, int EntityId, int OtherId, Vec3 Pos, int Amount);
-
-/// <summary>A fireball in flight. Its outcome is decided at launch; the client only draws it.</summary>
-public sealed class Fireball
-{
-    public Vec3 Start { get; init; }
-    public Vec3 Target { get; init; }
-    public float Apex { get; init; }
-    public FireballResult Result { get; init; }
-    public int Age { get; internal set; }
-    public int Duration { get; init; }
-
-    /// <summary>Where the ball is now (it stops at its impact point).</summary>
-    public Vec3 Position
-    {
-        get
-        {
-            float s = Duration <= 0 ? Result.S : Result.S * System.Math.Min(1f, (float)Age / Duration);
-            return new Vec3(Start.X + (Target.X - Start.X) * s,
-                FireballTrace.HeightAt(Start, Target, Apex, s),
-                Start.Z + (Target.Z - Start.Z) * s);
-        }
-    }
 }

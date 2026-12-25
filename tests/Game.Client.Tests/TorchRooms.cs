@@ -3,7 +3,7 @@ using System.Linq;
 using Game.Client.Launch;
 using Game.Client.Rendering;
 using Game.Client.Runs;
-using Game.Core;
+using Game.Core.Maps;
 using Microsoft.Xna.Framework;
 
 namespace Game.Client.Tests;

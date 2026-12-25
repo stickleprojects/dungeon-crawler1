@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Game.Core.Maps;
 
-namespace Game.Core;
+namespace Game.Core.Movement;
 
 public sealed record PathResult(bool Found, IReadOnlyList<Vec3> Waypoints)
 {

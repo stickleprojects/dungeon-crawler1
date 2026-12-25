@@ -1,4 +1,4 @@
-using Game.Core;
+using Game.Core.Entities;
 
 namespace Game.Client.Rendering;
 

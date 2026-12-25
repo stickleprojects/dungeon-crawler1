@@ -1,4 +1,6 @@
 using Game.Core;
+using Game.Core.Entities;
+using Game.Core.Maps;
 
 namespace Game.Client.Rendering;
 

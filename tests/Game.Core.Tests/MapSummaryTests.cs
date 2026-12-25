@@ -1,5 +1,5 @@
 using System.Linq;
-using Game.Core;
+using Game.Core.Maps;
 using Xunit;
 
 namespace Game.Core.Tests;

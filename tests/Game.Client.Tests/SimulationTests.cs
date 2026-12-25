@@ -4,6 +4,7 @@ using Game.Core;
 using Game.Client.Commands;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Core.Combat;
 using Xunit;
 using Xunit.Abstractions;
 

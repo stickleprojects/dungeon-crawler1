@@ -4,6 +4,7 @@ using System.IO.Abstractions;
 using System.Linq;
 using Game.Core;
 using Game.Client.Diagnostics;
+using Game.Core.Maps;
 using static Game.Client.Rendering.SceneMetrics;
 
 namespace Game.Client.Maps;

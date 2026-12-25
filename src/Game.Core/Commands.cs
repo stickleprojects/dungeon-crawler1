@@ -1,6 +1,6 @@
-namespace Game.Core;
+using Game.Core.Combat;
 
-public enum WeaponKind { Melee, Fireball }
+namespace Game.Core;
 
 /// <summary>What the client sends after working out what was tapped. Core validates and carries it out.</summary>
 public abstract record Command;

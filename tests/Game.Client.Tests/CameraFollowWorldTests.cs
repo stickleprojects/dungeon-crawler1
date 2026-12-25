@@ -1,4 +1,5 @@
 using Game.Core;
+using Game.Core.Entities;
 using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Cameras;

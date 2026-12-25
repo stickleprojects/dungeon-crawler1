@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
+using Game.Core.Combat;
+using Game.Core.Entities;
 
 namespace Game.Client.Commands;
 

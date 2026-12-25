@@ -1,4 +1,4 @@
-using Game.Core;
+using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 
 namespace Game.Client.Rendering;
