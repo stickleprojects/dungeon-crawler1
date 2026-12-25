@@ -6,9 +6,9 @@ namespace Game.Core;
 public enum EquipSlot { Weapon, Body, Head, Light }
 
 /// <summary>
-/// A kind of entity: ids, stats and a <see cref="Look"/> id only. Core never draws; the client maps a look id to its sprite layers.
+/// A kind of entity: ids, stats and a <see cref="Look"/> id only. <see cref="Spacing"/> is how far apart enemies of the kind keep (units; 0 for the others). Core never draws; the client maps a look id to its sprite layers.
 /// </summary>
-public sealed record EntityType(EntityKind Kind, string Name, string Look, int MaxHp);
+public sealed record EntityType(EntityKind Kind, string Name, string Look, int MaxHp, float Spacing);
 
 /// <summary>A kind of item. <see cref="Look"/> is the client's layer id; the stats are Core's.</summary>
 public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, int Damage);
@@ -22,9 +22,9 @@ public static class TypeTables
 
     static readonly EntityType[] Entities =
     {
-        new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp),
-        new(EntityKind.Banshee, "banshee", "banshee", GameConfig.BansheeHp),
-        new(EntityKind.Chest, "chest", "chest", 1),
+        new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp, 0f),
+        new(EntityKind.Banshee, "banshee", "banshee", GameConfig.BansheeHp, GameConfig.BansheeSpacing),
+        new(EntityKind.Chest, "chest", "chest", 1, 0f),
     };
 
     static readonly ItemType[] Items =

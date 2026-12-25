@@ -26,6 +26,10 @@ public static class GameConfig
     public const float BansheeSpeed = 2.2f;
     public const float BansheeAggroRange = 6f;
     public const float BansheeAttackRange = 1.2f;
+    /// <summary>The least distance between two banshees' centres (units; Kieron, 25 Dec 2026). Bigger and fewer fit round the hero; smaller and they look like one.</summary>
+    public const float BansheeSpacing = 1.0f;
+    /// <summary>The room a slide or push leaves between an enemy and a wall (units; the radius of the character shadow ellipsoid in the client's ShadowCasters). Smaller and sprites sink into walls.</summary>
+    public const float EnemyWallClearance = 0.35f;
     public const int BansheeDamageMin = 2, BansheeDamageSpread = 3;   // 2..4
     public const int BansheeAttackCooldown = 40;
     public const int RepathInterval = 10;
