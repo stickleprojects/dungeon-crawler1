@@ -7,9 +7,15 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 ## Now
 - v0.1.0 is released (25 Dec 2026), the APK signed with the release key; CI and the version stamp are in. Not yet tried: the three release downloads, and the Windows build on real Windows.
 - Look tuning is closed (Kieron, 23 Dec): the S24 FE build shows the tuned values from `Tune.cs` (hero from `tools/tune/tune-values.txt`, banshee ghost look).
-- Nothing in progress. Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
+- In progress (25 Dec 2026):
+  - Keeping enemies apart (Kieron): 1 unit between them; they go round or queue and overlap only briefly when stuck; the hero can be overlapped as before; about 6 attacking at once is accepted.
+  - Character sheets and designs for three new enemy types: Hollow Warden (empty armour), Gnashing Coffer (a chest that bites), Cinder Shade (a ghost that throws fire). Which to build is not decided.
+  - A separate Android test app that runs the shader pixel tests on the emulator.
+- Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
 
 ## Next
+- **New enemy types** (Kieron, 25 Dec 2026), after enemies are kept apart. First a change of its own with no change in behaviour: the banshee is hardcoded across Core, the maps, the sprites, the HUD and the light shader's character looks, and those must become data per enemy type. Then one change per enemy.
+- **Give a fight an ending** (proposed, not decided): a "room cleared, tap to restart" message, and later exits between rooms.
 - **Cache wall torches' wall shadows** (Kieron's idea, 25 Dec 2026; not decided): the light pass follows every light's ray for every pixel, every frame. A fixed torch and the walls do not move, so keep what each torch can see, in map space (a screen-space copy would be lost whenever the view moves); flicker, fades and character shadows stay live. Time the light pass under load first: the phone holds 60 fps today.
 - **Map rules still to come** (Kieron, 25 Dec 2026; how to add one: README, "Map checks"): "no exit", once the game has exits (there is no exit object yet). The enemy warning at 30 and the torch warning at 6 per screen move when a bigger load is measured or the light slots change.
 - **Wall shadows: done 25 Dec 2026** (Kieron asked for them once `two-rooms.tmj` showed light coming through a wall). Still open:
