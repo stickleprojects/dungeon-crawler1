@@ -24,14 +24,16 @@ internal static class RunningGameBuilder
     /// <param name="options">The launch options; each class made here is given only its own part.</param>
     /// <param name="safeArea">Read by the HUD, the overlays and the pointer at each use.</param>
     /// <param name="finish">Ends the run.</param>
+    /// <param name="stageDone">Told as the sprites and then the shaders have loaded.</param>
     public static RunningGame BuildAndStart(GraphicsDevice graphicsDevice, ContentManager content, DisplaySettings displaySettings, Camera camera, bool smooth, RunMode mode,
-        Level level, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish)
+        Level level, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish, Action<LoadStage> stageDone)
     {
         var time = TimeProvider.System;
         var cadence = new StepCadence(time);
         var profile = new DrawProfile(time);
         var spriteBatch = new SpriteBatch(graphicsDevice);
         var sheets = new Sheets(content);
+        stageDone(LoadStage.Sprites);
         // Before the painter is made: its glow sizes follow the pixels per unit.
         camera.Ppu = sheets.Ppu;
         var anim = new Anim(sheets);
@@ -45,6 +47,7 @@ internal static class RunningGameBuilder
         var tune = new Tune(options.Run.TuneFactory);
         var painter = new FramePainter(graphicsDevice, content, spriteBatch, camera, session, tune, litTorches, fileSystem, displaySettings.InternalHeightPx, smooth,
             stress?.Spec, options.Stress.Load, options.Stress.LoadAdditive, options.Render.NoFlicker, profile.Parts);
+        stageDone(LoadStage.Shaders);
 
         (int Width, int Height) ViewSize()
         {

@@ -117,6 +117,8 @@ A run stops when the screen is black, one colour or frozen, or three taps runnin
 
 A stress run (`--stress 8:30`) or a normal live run with `DC_LOG=1` prints one `STRESS_SUMMARY` line after the warm-up and the measured seconds: frame times, CPU time per part of `Draw`, draw and sprite counts, bytes allocated per frame, gen0 collections, commit, configuration, back buffer size and the map. `tools/perf-desktop.sh` runs the desktop comparison runs on the real GPU (it opens a window and takes the heavy lock); `tools/phone-stress.sh` does the phone's. Results: `docs/report-2026-12-24-measurement-baseline.md`.
 
+**Level shown.** When the first frame of a level has been presented, the game writes `LEVEL_SHOWN map=<file> sinceStartMs=<n> sinceLoadMs=<n> levelMs=<n> deviceMs=<n> spritesMs=<n> shadersMs=<n> setupMs=<n> firstFrameMs=<n>` (stdout on desktop; on Android `adb logcat -s DOTNET`): the time since the process started, since the load began, and in each stage of the load (the stages add up to `sinceLoadMs`; `LoadStage.cs` says what each covers). It is written once per load; restarting the level does not load it again. Scripts wait for this line (`tools/level-shown.sh`) rather than sleeping. `tools/emulator-smoke.sh [--apk FILE] [--map NAME]` installs the app on the virtual phone, launches it twice, prints both lines, saves a screenshot of each launch and fails with the app's log if the level does not appear.
+
 ### Coverage
 
 Test package versions (xunit, runner, Test SDK, coverlet) are set once in `tests/Directory.Build.props`. To measure coverage and enforce the 90% line threshold:
