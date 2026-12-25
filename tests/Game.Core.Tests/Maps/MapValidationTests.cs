@@ -4,7 +4,7 @@ using System.Linq;
 using Game.Core.Maps;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Maps;
 
 public sealed class MapValidationTests
 {

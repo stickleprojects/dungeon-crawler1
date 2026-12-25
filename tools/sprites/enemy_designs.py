@@ -1,5 +1,5 @@
 """
-Renders the poses for the enemy design sheets (and the hero's cast options) in docs/enemy-designs. Runs in Blender without a window:
+Renders the poses and close-ups for the character sheets in docs/enemy-designs. Runs in Blender without a window:
 
     blender -b --python tools/sprites/enemy_designs.py -- --out build/enemy-designs
     python3 tools/sprites/enemy_design_sheets.py --cells build/enemy-designs --out docs/enemy-designs
@@ -8,7 +8,8 @@ Design pictures only: the game does not read any of this. It uses the sprite exp
 outline (export_sprites.py), so the small pictures are the pixels an export would give. Each subject is written as one
 .npz file; the second script lights the cells and lays out the sheets.
 
-Every pose is rendered twice: at the game's pixel size, and LARGE times bigger to judge the shapes.
+Every pose is rendered twice: at the game's pixel size, and LARGE times bigger to judge the shapes. The few close-ups a
+sheet needs (portrait, weapon illustrations) are rendered once more, PORTRAIT times bigger.
 """
 import argparse, math, os, sys, tempfile
 import bpy
@@ -19,10 +20,12 @@ import export_sprites as ex
 import faces
 
 LARGE = 5               # the big pictures: this many times the game's pixels
-GAME_SS, LARGE_SS = 4, 2
+PORTRAIT = 18           # close-ups: this many times the game's pixels, so a sheet's portrait is never scaled up
+GAME_SS, LARGE_SS, PORTRAIT_SS = 4, 2, 2
 CHAR_ZOOM = ex.JOBS["hero"]["char_zoom"]      # characters are drawn this much bigger than the room
 THREE_QUARTER = 7       # the direction the key poses are shown in: turned 45 degrees to the screen's left, so the sword arm is in front
 FACINGS = range(8)
+SCENE_RIGHT, SCENE_LEFT = 2, 6      # side on, for the two ends of a range picture
 GLOW_PREFIX = "glow"    # materials with this name prefix also go into the glow pass
 GLOW_COVERAGE = 0.35    # a game pixel glows when this share of it does; higher loses the eyes at game size
 
@@ -98,10 +101,13 @@ def unlit():
 # ---- subjects: each builds a scene and poses it ----
 
 class Hero:
-    """The hero as he is in the game: the ruler for the others."""
+    """The hero as he is in the game, with his sword turned into his hand by the exporter; he casts with an empty hand."""
     size, anchor, height_scale, zoom = HERO["size"], HERO["anchor"], HERO["height_scale"], CHAR_ZOOM
-    poses = {"idle": ("Idle_A", 0.0)}
-    turns = {"idle": FACINGS}
+    poses = {"idle": ("Idle_A", 0.0), "walk": ("Walking_A", 0.25), "attack": ("Melee_1H_Attack_Slice_Diagonal", 0.45),
+             "cast": ("Ranged_Magic_Shoot", 0.35), "hurt": ("Hit_A", 0.35), "dead": ("Death_A", 1.0)}
+    turns = {"idle": FACINGS, "attack": (THREE_QUARTER, SCENE_RIGHT), "cast": (THREE_QUARTER, SCENE_RIGHT), "hurt": (THREE_QUARTER, SCENE_LEFT)}
+    closeups = (("idle", THREE_QUARTER),)
+    empty_handed = ("cast",)            # as the exporter does (hide_attached on the cast)
     source_height = HERO["target_height"]
     anim_files = HERO["anim_files"]
 
@@ -109,9 +115,9 @@ class Hero:
         self.arm, meshes = ex.import_model(HERO["source"])
         self.actions = ex.load_actions(self.anim_files)
         body = self.dress(meshes)
-        for path, bone in HERO["attach"]:
-            for weapon in ex.attach(self.arm, path, bone):
-                self.hold(weapon, self.arm.data.bones[bone])
+        self.weapons = [w for path, bone in HERO["attach"] for w in ex.attach(self.arm, path, bone)]
+        for weapon in self.weapons:
+            self.hold(weapon)
         unlit()
         self.arm.rotation_mode = "XYZ"
         self.arm.animation_data_create()
@@ -121,8 +127,8 @@ class Hero:
     def dress(self, meshes):
         return meshes
 
-    def hold(self, weapon, bone):
-        """The hero's sword stays as the exporter attaches it, because that is how he looks in the game."""
+    def hold(self, weapon):
+        """The hero's sword stays as the exporter attaches it."""
 
     def pose(self, name):
         action_name, t = self.poses[name]
@@ -130,49 +136,15 @@ class Hero:
         ex.set_action(self.arm, action)
         first, last = action.frame_range
         bpy.context.scene.frame_set(int(round(first + (last - first) * t)))
+        for weapon in self.weapons:
+            weapon.hide_render = name in self.empty_handed
 
     def turn(self, direction):
         self.arm.rotation_euler.z = math.radians(direction * 45)
 
     def recolour(self, colour, mask, height, name, direction, large):
         colour = ex.grade(colour, mask, HERO["grade"])
-        return colour if large else faces.paint_eyes(colour, mask, direction)
-
-
-def hold_level(weapon, bone):
-    """The importer turns a weapon's blade from +y to +z, so the exporter's plain attach leaves it a quarter turn off the hand
-    (and a bone length ahead, at the bone's tail). This turns it back; without it the blade never comes down in the attack."""
-    weapon.rotation_euler = (math.radians(-90), 0, 0)
-    weapon.location = (0, -bone.length, 0)
-
-
-# row: (action, how the sword is held)
-CAST_OPTIONS = {"Throw": ("Throw", "exported"), "Shoot": ("Ranged_Magic_Shoot", "exported"), "Raise": ("Ranged_Magic_Raise", "exported"),
-                "Spellcasting": ("Ranged_Magic_Spellcasting", "exported"), "Shoot, no sword": ("Ranged_Magic_Shoot", "hidden"),
-                "Shoot, sword turned": ("Ranged_Magic_Shoot", "turned")}
-CAST_MOMENTS = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)      # share of the action's length; the sheet script lists the same ones
-
-
-class HeroCast(Hero):
-    """The hero's cast: the action in the game today beside the other throwing and magic actions of the same CC0 pack."""
-    size, anchor = (96, 88), (48, 60)
-    anim_files = HERO["anim_files"] + [ex.A("reference", "KayKit_Character_Animations_1.1", "Animations", "gltf", "Rig_Medium", "Rig_Medium_CombatRanged.glb")]
-    poses = {"idle": ("Idle_A", 0.0), **{f"{row} {t:.1f}": (action, t) for row, (action, _) in CAST_OPTIONS.items() for t in CAST_MOMENTS}}
-    turns = {}
-
-    def hold(self, weapon, bone):
-        self.weapon, self.bone = weapon, bone
-
-    def pose(self, name):
-        super().pose(name)
-        _, held = CAST_OPTIONS.get(name.rsplit(" ", 1)[0], ("", "exported"))
-        self.weapon.hide_render = held == "hidden"
-        self.weapon.rotation_euler = self.weapon.location = (0, 0, 0)
-        if held == "turned":
-            hold_level(self.weapon, self.bone)
-
-    def recolour(self, colour, mask, height, name, direction, large):
-        return ex.grade(colour, mask, HERO["grade"])
+        return colour if large or name == "dead" else faces.paint_eyes(colour, mask, direction)
 
 
 class HollowWarden(Hero):
@@ -184,6 +156,9 @@ class HollowWarden(Hero):
     poses = {"idle": ("Melee_2H_Idle", 0.0), "walk 1": ("Walking_C", 0.0), "walk 2": ("Walking_C", 0.5),
              "wind-up": ("Melee_2H_Attack_Chop", 0.35), "strike": ("Melee_2H_Attack_Chop", 0.52),
              "hurt": ("Hit_A", 0.35), "falling": ("Death_A", 0.45), "dead": ("Death_A", 1.0)}
+    turns = {"idle": FACINGS, "strike": (THREE_QUARTER, SCENE_RIGHT)}
+    closeups = (("idle", 1), ("wind-up", THREE_QUARTER))       # from direction 1 the idle blade does not point at the viewer
+    empty_handed = ()
     grade = dict(HERO["grade"], sat=1.1, grey_tint=(1.0, 0.95, 0.74), gain=0.62)       # tarnished brass instead of the hero's blue steel
     verdigris = np.array([0.30, 0.62, 0.52])                # the hero's red cloth and straps, gone green
     red_from = 0.05                                         # a pixel is red cloth when red leads green by this much; lower also takes the leather
@@ -204,8 +179,7 @@ class HollowWarden(Hero):
             bind(eye, self.arm, "head")
         return kept
 
-    def hold(self, weapon, bone):
-        hold_level(weapon, bone)
+    def hold(self, weapon):
         weapon.scale = (self.weapon_scale,) * 3
 
     def pose(self, name):
@@ -222,8 +196,9 @@ class HollowWarden(Hero):
 class Banshee:
     """The banshee as exported for the game."""
     size, anchor, height_scale, zoom = BANSHEE["size"], BANSHEE["anchor"], BANSHEE["height_scale"], CHAR_ZOOM
-    poses = {"idle": ("float", 0.0)}
-    turns = {"idle": [THREE_QUARTER]}
+    poses = {"idle": ("float", 0.0), "drift": ("float", 0.3), "touch": ("cast", 0.65), "hurt": ("hit", 0.45), "dead": ("die", 1.0)}
+    turns = {"idle": FACINGS, "touch": (THREE_QUARTER, SCENE_RIGHT), "hurt": (THREE_QUARTER, SCENE_LEFT)}
+    closeups = (("idle", THREE_QUARTER), ("touch", THREE_QUARTER))
 
     def build(self):
         self.arm, self.meshes = ex.import_model(BANSHEE["source"])
@@ -243,7 +218,8 @@ class Banshee:
         self.arm.rotation_euler.z = self.rest_turn + math.radians(direction * 45)
 
     def recolour(self, colour, mask, height, name, direction, large):
-        return ex.grade(ex.lighten_dark(colour, mask, BANSHEE["lift"]), mask, BANSHEE["grade"])
+        colour = ex.grade(ex.lighten_dark(colour, mask, BANSHEE["lift"]), mask, BANSHEE["grade"])
+        return colour if large or name == "dead" else faces.paint_eyes(colour, mask, direction)
 
 
 class CinderShade(Banshee):
@@ -251,7 +227,8 @@ class CinderShade(Banshee):
     size, anchor = (64, 58), (32, 44)
     poses = {"idle": ("float", 0.0), "drift": ("float", 0.3), "gather": ("cast", 0.25), "throw": ("cast", 0.65),
              "hurt": ("hit", 0.45), "falling": ("die", 0.45), "dead": ("die", 1.0)}
-    turns = {"idle": FACINGS}
+    turns = {"idle": FACINGS, "throw": (THREE_QUARTER, SCENE_RIGHT)}
+    closeups = (("idle", THREE_QUARTER), ("gather", THREE_QUARTER))
     ball_radius = {"gather": 0.13, "throw": 0.21}       # units: the ball grows while it is held, which is the warning
     ramp_at = (0.0, 0.30, 0.55, 0.80, 1.0)
     ramp = np.array([(0.09, 0.05, 0.07), (0.36, 0.08, 0.05), (0.80, 0.24, 0.05), (1.0, 0.56, 0.14), (1.0, 0.76, 0.34)])
@@ -304,7 +281,8 @@ class GnashingCoffer:
     # name: (lid angle in degrees, hop height in units, tilt in degrees (positive = nose up), awake)
     poses = {"disguised": (0, 0.0, 0, False), "tell": (-16, 0.0, 0, False), "awake": (-48, 0.0, 0, True), "hop": (-20, 0.42, 14, True),
              "gape": (-78, 0.16, 20, True), "bite": (-6, 0.05, -14, True), "hurt": (-52, 0.0, 24, True), "dead": (-125, 0.0, 0, True)}
-    turns = {"disguised": FACINGS, "awake": FACINGS}
+    turns = {"disguised": FACINGS, "awake": FACINGS, "bite": (THREE_QUARTER, SCENE_RIGHT)}
+    closeups = (("awake", THREE_QUARTER), ("disguised", THREE_QUARTER), ("tell", THREE_QUARTER), ("gape", THREE_QUARTER), ("bite", THREE_QUARTER))
 
     def build(self):
         new = ex.import_static(ex.JOBS["chest"]["source"])
@@ -376,7 +354,39 @@ class GnashingCoffer:
         return colour
 
 
-SUBJECTS = {"hero": Hero, "hero-cast": HeroCast, "banshee": Banshee, "hollow-warden": HollowWarden, "gnashing-coffer": GnashingCoffer, "cinder-shade": CinderShade}
+class Blades:
+    """The hero's sword and the Warden's, each alone, at one scale, to show how much longer the Warden's is."""
+    size, anchor, height_scale, zoom = (64, 56), (20, 46), 2.4, CHAR_ZOOM
+    warden_length = 1.8                 # times the hero's (docs/enemy-designs.md: "about 1.8 times as long")
+    lean = math.radians(45)             # laid diagonally, so the picture is as wide as it is tall
+    poses = {"hero": (1.0, HERO["grade"]), "warden": (warden_length, HollowWarden.grade)}
+    turns = {}
+    closeups = (("hero", 0), ("warden", 0))
+    sizes = ("portrait",)
+
+    def build(self):
+        new = ex.import_static(HERO["attach"][0][0])
+        self.root = bpy.data.objects.new("blade", None)
+        bpy.context.collection.objects.link(self.root)
+        for o in new:
+            if o.parent is None:
+                o.parent = self.root
+        unlit()
+
+    def pose(self, name):
+        length, self.grade = self.poses[name]
+        self.root.scale = (length,) * 3
+        self.root.rotation_euler.y = self.lean
+
+    def turn(self, direction):
+        pass
+
+    def recolour(self, colour, mask, height, name, direction, large):
+        return ex.grade(colour, mask, self.grade)
+
+
+SUBJECTS = {"hero": Hero, "banshee": Banshee, "hollow-warden": HollowWarden, "gnashing-coffer": GnashingCoffer, "cinder-shade": CinderShade, "blades": Blades}
+ALL_SIZES = ("game", "large", "portrait")
 
 
 # ---- rendering ----
@@ -408,24 +418,26 @@ def render_subject(name, out_dir):
     tmp = os.path.join(tempfile.mkdtemp(), "pass.png")
     normal, height = ex.normal_material(), ex.height_material(subject.height_scale)
     cells = {}
-    for label, factor, ss in (("game", 1, GAME_SS), ("large", LARGE, LARGE_SS)):
+    for label, factor, ss in (("game", 1, GAME_SS), ("large", LARGE, LARGE_SS), ("portrait", PORTRAIT, PORTRAIT_SS)):
+        if label not in getattr(subject, "sizes", ALL_SIZES):
+            continue
         size = tuple(s * factor for s in subject.size)
         scene = ex.setup_render(size, ss)
         ex.add_camera(size, tuple(a * factor for a in subject.anchor), ex.PPU * subject.zoom * factor)
-        for pose in subject.poses:
-            for direction in subject.turns.get(pose, [THREE_QUARTER]):
-                subject.pose(pose)
-                subject.turn(direction)
-                bpy.context.view_layer.update()
-                colour, normals, heights, glow, mask = render_passes(scene, ss, tmp, normal, height)
-                large = factor > 1
-                colour = subject.recolour(colour, mask, heights, pose, direction, large)
-                if not large:
-                    colour, normals, heights, mask = ex.add_outline(colour, normals, heights, mask)
-                    glow = glow * (glow.max(axis=2, keepdims=True) >= GLOW_COVERAGE)
-                for part, data in (("colour", colour), ("normal", normals), ("height", heights[..., 0] * subject.height_scale), ("glow", glow), ("mask", mask)):
-                    cells[f"{label}/{pose}/{direction}/{part}"] = data.astype(np.float16)
-    np.savez_compressed(os.path.join(out_dir, name + ".npz"), anchor=np.array(subject.anchor), large=LARGE, ppu=ex.PPU * subject.zoom, **cells)
+        shots = subject.closeups if label == "portrait" else [(p, d) for p in subject.poses for d in subject.turns.get(p, (THREE_QUARTER,))]
+        for pose, direction in shots:
+            subject.pose(pose)
+            subject.turn(direction)
+            bpy.context.view_layer.update()
+            colour, normals, heights, glow, mask = render_passes(scene, ss, tmp, normal, height)
+            large = factor > 1
+            colour = subject.recolour(colour, mask, heights, pose, direction, large)
+            if not large:
+                colour, normals, heights, mask = ex.add_outline(colour, normals, heights, mask)
+                glow = glow * (glow.max(axis=2, keepdims=True) >= GLOW_COVERAGE)
+            for part, data in (("colour", colour), ("normal", normals), ("height", heights[..., 0] * subject.height_scale), ("glow", glow), ("mask", mask)):
+                cells[f"{label}/{pose}/{direction}/{part}"] = data.astype(np.float16)
+    np.savez_compressed(os.path.join(out_dir, name + ".npz"), anchor=np.array(subject.anchor), large=LARGE, portrait=PORTRAIT, ppu=ex.PPU * subject.zoom, **cells)
     print(f"rendered {name}: {len(cells) // 5} cells", flush=True)
 
 

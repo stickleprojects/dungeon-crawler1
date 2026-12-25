@@ -10,7 +10,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 ## Layout
 
 - `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, map checks), `Entities` (entities and the type tables, `TypeTables.cs`), `Combat` (weapons and fireballs) and `Movement` (pathfinding and enemy spacing); `World`, the commands, events and settings stay at the top.
-- `tests/Game.Core.Tests`: xUnit tests for Core.
+- `tests/Game.Core.Tests`: xUnit tests for Core, in folders and namespaces that match Core's (`Maps`, `Entities`, `Combat`, `Movement`); tests of the top-level types and the shared helpers stay at the top.
 - `tests/Game.ShaderCases`, `tests/Game.Android.ShaderTests`: the shader cases, and the separate test app that runs them on Android.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers. Each ships the levels (listed once in `src/Levels.props`) as plain files: Desktop copies them to `levels/` beside the executable, Android packs them as `levels/` assets.

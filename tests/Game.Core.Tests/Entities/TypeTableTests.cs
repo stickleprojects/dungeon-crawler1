@@ -3,7 +3,7 @@ using System.Linq;
 using Game.Core.Entities;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Entities;
 
 public class TypeTableTests
 {
