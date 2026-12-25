@@ -9,7 +9,6 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Look tuning is closed (Kieron, 23 Dec): the S24 FE build shows the tuned values from `Tune.cs` (hero from `tools/tune/tune-values.txt`, banshee ghost look).
 - In progress (25 Dec 2026):
   - Splitting `Entity` by plain composition (part 2 of the item under "Next").
-  - The AI playtester, step 1: the play session and run log (`docs/plan-playtest-ai.md`).
 - Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
 
 ## Next

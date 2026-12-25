@@ -122,6 +122,7 @@ Test package versions (xunit, runner, Test SDK, coverlet) are set once in `tests
 dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
 dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
 dotnet test tests/ShaderCheck.Tests -p:CollectCoverage=true
+dotnet test tests/Playtest.Tests -p:CollectCoverage=true
 ```
 
 A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Client.Tests` measures the whole `Game.Client` library, rendering included. The rendering code is reached by tests that run `GameShell` in process (screenshot, play-script, debug passes, tune auto shot, jitter trace and stress modes), on a private virtual display; test files are excluded.
