@@ -135,7 +135,7 @@ public sealed class DrawListBuilder<TSheet>
 
     void AddChestItem(Entity chest)
     {
-        _standingItems.Add(MakeItem(_sprites.Chest(chest.Opened), chest.Pos, chest.Pos.X + chest.Pos.Z + StandingSortOffset, false));
+        _standingItems.Add(MakeItem(_sprites.Chest(chest.IsOpened), chest.Pos, chest.Pos.X + chest.Pos.Z + StandingSortOffset, false));
     }
 
     void AddCharacterItem(Entity character, float fractionalTick, float alpha)

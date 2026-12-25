@@ -44,9 +44,9 @@ public class WallReachTests
         var w = TestWorlds.World(map, new Vec3(2.95f, 0f, 2.5f), chests: [new Vec3(4.05f, 0f, 2.5f)]);
         Assert.True(w.Submit(new OpenChest(1)).Accepted);
         w.Tick();
-        Assert.False(w.Entities[1].Opened);
-        for (int i = 0; i < 400 && !w.Entities[1].Opened; i++) w.Tick();
-        Assert.True(w.Entities[1].Opened);
+        Assert.False(w.Entities[1].IsOpened);
+        for (int i = 0; i < 400 && !w.Entities[1].IsOpened; i++) w.Tick();
+        Assert.True(w.Entities[1].IsOpened);
         Assert.True(w.Map.LineClear(w.Hero.Pos.X, w.Hero.Pos.Z, 4.05f, 2.5f));
     }
 }

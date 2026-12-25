@@ -228,7 +228,7 @@ public class PlayControllerTests
         for (int i = 0; i < MaxTicksToKill; i++)
         {
             rig.Tick();
-            if (!chest.Opened)
+            if (!chest.IsOpened)
             {
                 Assert.False(rig.Play.ChestBanner, "the banner showed before the chest opened");
                 continue;
@@ -468,8 +468,8 @@ public class PlayControllerTests
 
         Assert.Equal(1, rig.Restarts);
         Assert.NotSame(oldWorld, rig.Session.World);
-        Assert.Equal(CommandOrder.Move, rig.Session.World.Hero.Order);
-        Assert.Equal(CommandOrder.None, oldWorld.Hero.Order);
+        Assert.Equal(CommandOrder.Move, rig.Session.World.HeroControl.Order);
+        Assert.Equal(CommandOrder.None, oldWorld.HeroControl.Order);
     }
 
     [Fact]
@@ -505,7 +505,7 @@ public class PlayControllerTests
 
         rig.Tick();
 
-        Assert.Equal(banshee.Id, rig.Session.World.Hero.OrderTargetId);
+        Assert.Equal(banshee.Id, rig.Session.World.HeroControl.OrderTargetId);
     }
 
     [Fact]
@@ -517,9 +517,9 @@ public class PlayControllerTests
 
         var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
 
-        for (int i = 0; i < MaxTicksToKill && !chest.Opened; i++) rig.Tick();
+        for (int i = 0; i < MaxTicksToKill && !chest.IsOpened; i++) rig.Tick();
 
-        Assert.True(chest.Opened);
+        Assert.True(chest.IsOpened);
         Assert.Single(rig.Lines("CMD"), line => line.Contains(nameof(OpenChest), StringComparison.Ordinal));
     }
 
@@ -537,7 +537,7 @@ public class PlayControllerTests
 
     static void StepUntilOpen(Rig rig, Entity chest)
     {
-        for (int i = 0; i < MaxTicksToKill && !chest.Opened; i++) rig.Tick();
+        for (int i = 0; i < MaxTicksToKill && !chest.IsOpened; i++) rig.Tick();
     }
 
     [Fact]
@@ -552,7 +552,7 @@ public class PlayControllerTests
         Press(rig, (int)centre.X, (int)centre.Y);
         StepUntilOpen(rig, second);
 
-        Assert.Equal(new[] { second }, ChestsOf(rig).Where(chest => chest.Opened));
+        Assert.Equal(new[] { second }, ChestsOf(rig).Where(chest => chest.IsOpened));
     }
 
     [Fact]
@@ -567,7 +567,7 @@ public class PlayControllerTests
         Step(rig, SecondTapTick);
         StepUntilOpen(rig, ChestsOf(rig)[1]);
 
-        Assert.All(ChestsOf(rig), chest => Assert.True(chest.Opened));
+        Assert.All(ChestsOf(rig), chest => Assert.True(chest.IsOpened));
     }
 
     [Fact]
@@ -617,8 +617,8 @@ public class PlayControllerTests
         rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, (int)centre.X, (int)centre.Y);
         rig.Tick();
 
-        Assert.Equal(banshee.Id, rig.Session.World.Hero.OrderTargetId);
-        Assert.Equal(CommandOrder.Attack, rig.Session.World.Hero.Order);
+        Assert.Equal(banshee.Id, rig.Session.World.HeroControl.OrderTargetId);
+        Assert.Equal(CommandOrder.Attack, rig.Session.World.HeroControl.Order);
     }
 
     // ---- commands log ----
@@ -670,7 +670,7 @@ public class PlayControllerTests
         var rig = Make();
         var before = FireButton(rig);
         Press(rig, before.CenterX, before.CenterY);
-        Assert.Equal(WeaponKind.Fireball, rig.Session.World.Hero.Weapon);
+        Assert.Equal(WeaponKind.Fireball, rig.Session.World.HeroControl.Weapon);
         rig.Session.World.Submit(new SelectWeapon(WeaponKind.Melee));
         rig.SafeBottom = InsetShiftPx;
         var after = FireButton(rig);
@@ -678,7 +678,7 @@ public class PlayControllerTests
 
         Press(rig, after.CenterX, after.CenterY);
 
-        Assert.Equal(WeaponKind.Fireball, rig.Session.World.Hero.Weapon);
+        Assert.Equal(WeaponKind.Fireball, rig.Session.World.HeroControl.Weapon);
     }
 
     [Fact]
@@ -687,14 +687,14 @@ public class PlayControllerTests
         var rig = Make();
         var before = FireButton(rig);
         Press(rig, before.CenterX, before.CenterY);
-        Assert.Equal(WeaponKind.Fireball, rig.Session.World.Hero.Weapon);
+        Assert.Equal(WeaponKind.Fireball, rig.Session.World.HeroControl.Weapon);
         rig.Session.World.Submit(new SelectWeapon(WeaponKind.Melee));
         rig.SafeBottom = InsetShiftPx;
         Assert.False(FireButton(rig).Contains(before.CenterX, before.CenterY), "the test inset must move the button off its old centre");
 
         Press(rig, before.CenterX, before.CenterY);
 
-        Assert.NotEqual(WeaponKind.Fireball, rig.Session.World.Hero.Weapon);
+        Assert.NotEqual(WeaponKind.Fireball, rig.Session.World.HeroControl.Weapon);
     }
 
     [Fact]
@@ -722,7 +722,7 @@ public class PlayControllerTests
 
         Press(rig, button.CenterX, button.CenterY);
 
-        Assert.True(rig.Session.World.Hero.TorchLit);
+        Assert.True(rig.Session.World.Hero.Loadout.TorchLit);
     }
 
     // Breaks if the key does nothing, or goes on toggling every tick after one press.
@@ -734,7 +734,7 @@ public class PlayControllerTests
         rig.Play.PressTorchKey();
         Step(rig, 2);
 
-        Assert.True(rig.Session.World.Hero.TorchLit);
+        Assert.True(rig.Session.World.Hero.Loadout.TorchLit);
     }
 
     // Breaks if a key pressed just before a restart lights the torch of the new game.
@@ -748,7 +748,7 @@ public class PlayControllerTests
         rig.Play.ResetAfterRestart();
         rig.Tick();
 
-        Assert.False(rig.Session.World.Hero.TorchLit);
+        Assert.False(rig.Session.World.Hero.Loadout.TorchLit);
     }
 
     // Breaks if the script's torch target is not where the button is.
@@ -760,7 +760,7 @@ public class PlayControllerTests
 
         Step(rig, 2);
 
-        Assert.True(rig.Session.World.Hero.TorchLit);
+        Assert.True(rig.Session.World.Hero.Loadout.TorchLit);
     }
 
     static string Invariant(float value) => value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);

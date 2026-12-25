@@ -30,17 +30,17 @@ public sealed class Driver
     public DriverOutcome Select(WeaponKind weapon) => Issue(new SelectWeapon(weapon), _ => true);
 
     public DriverOutcome GoTo(Vec3 target) =>
-        Issue(new MoveTo(target), w => w.Hero.Order != CommandOrder.Move);
+        Issue(new MoveTo(target), w => w.HeroControl.Order != CommandOrder.Move);
 
     public DriverOutcome Attack(int enemyId) =>
-        Issue(new Attack(enemyId), w => w.Hero.Order != CommandOrder.Attack);
+        Issue(new Attack(enemyId), w => w.HeroControl.Order != CommandOrder.Attack);
 
     /// <summary>Attack the closest living enemy (by ground distance) and carry on until it is dead or the order ends.</summary>
     public DriverOutcome AttackNearest()
     {
         var hero = _world.Hero.Pos;
         var target = _world.Entities
-            .Where(e => e.Kind == EntityKind.Banshee && e.IsAlive)
+            .Where(e => e.IsEnemy && e.IsAlive)
             .OrderBy(e => e.Pos.GroundDistanceTo(hero)).ThenBy(e => e.Id)
             .FirstOrDefault();
         if (target is null) { LastReason = "no living enemy"; return DriverOutcome.Rejected; }
@@ -50,9 +50,9 @@ public sealed class Driver
     /// <summary>Open the first chest (in map order) that is still closed; call again for the next one.</summary>
     public DriverOutcome OpenChest()
     {
-        var chest = _world.Entities.FirstOrDefault(e => e.Kind == EntityKind.Chest && !e.Opened);
+        var chest = _world.Entities.FirstOrDefault(e => e.Openable != null && !e.IsOpened);
         if (chest is null) { LastReason = "no closed chest"; return DriverOutcome.Rejected; }
-        return Issue(new OpenChest(chest.Id), w => w.Hero.Order != CommandOrder.OpenChest);
+        return Issue(new OpenChest(chest.Id), w => w.HeroControl.Order != CommandOrder.OpenChest);
     }
 
     public DriverOutcome WaitTicks(int ticks)
