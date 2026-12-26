@@ -28,8 +28,8 @@ public sealed class AiPlayer
         was told to run: if one appears when you meant to tap an enemy, you missed it. The view moves with the knight, so find things again
         in the newest picture.
         The buttons at the bottom choose the sword or the fireball, and light or put away your torch.
-        Your health is at the top left. At the top right is the health of the enemy hurt last. Before you have hurt one, or after it dies,
-        it can name an enemy that is nowhere on the screen, so it does not tell you what is near you or what you are fighting.
+        Your health is at the top left. At the top right is the health of one enemy: one that is close to you with no wall between, or one you
+        hurt in the last few seconds. It is the one hurt last, else the nearest. With no such enemy there is no bar.
         The enemies:
         BANSHEE: a pale white floating ghost.
         HOLLOW WARDEN: an empty suit of dull green armour with a huge blade. It is slow, and lifts the blade before it strikes.
