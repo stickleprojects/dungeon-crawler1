@@ -25,7 +25,7 @@ public class DrawListBuilderTests
     const string FloorSheet = "floor";
     const string WallSheet = "wall";
     const string TorchSheet = "torch";
-    const string ChestOpenSheet = "chest-open";
+    const string ChestLiftedSheet = "chest-lifted", ChestOpenSheet = "chest-open";
     const string ChestClosedSheet = "chest-closed";
     const string CharacterSheet = "character";
     const int FloorW = 28, FloorH = 14;
@@ -64,7 +64,7 @@ public class DrawListBuilderTests
             return new(TorchSheet, new PxRect(0, direction * TorchH, TorchW, TorchH), TorchW / 2, TorchH - 1, 1f);
         }
 
-        public SpriteFrame<string> Chest(bool opened) => new(opened ? ChestOpenSheet : ChestClosedSheet, new PxRect(0, 0, ChestW, ChestH), ChestW / 2, ChestH - 1, 1f);
+        public SpriteFrame<string> Chest(ChestLid lid) => new(lid switch { ChestLid.Open => ChestOpenSheet, ChestLid.Lifted => ChestLiftedSheet, _ => ChestClosedSheet }, new PxRect(0, 0, ChestW, ChestH), ChestW / 2, ChestH - 1, 1f);
 
         public SpriteFrame<string> Character(Entity entity, float fractionalTick)
         {
@@ -82,12 +82,12 @@ public class DrawListBuilderTests
         public List<(float X, float Z)> DirectionArguments = new();
     }
 
-    Rig Make(string[] rows, Vec3 hero, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, IReadOnlyList<Torch>? torches = null, int torchOffset = 0, int directionResult = 0, bool smooth = false, FakeSprites? sprites = null)
+    Rig Make(string[] rows, Vec3 hero, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, IReadOnlyList<Torch>? torches = null, int torchOffset = 0, int directionResult = 0, bool smooth = false, FakeSprites? sprites = null, IEnumerable<EnemyPlacement>? enemies = null)
     {
         var rig = new Rig();
         if (sprites != null) rig.Sprites = sprites;
         ulong seed = _any.AnyWorldSeed();
-        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).ToList(), chests?.ToList() ?? new List<Vec3>())), smooth, _ => { }, null);
+        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).Concat(enemies ?? []).ToList(), chests?.ToList() ?? new List<Vec3>())), smooth, _ => { }, null);
         rig.Camera = new Camera();
         rig.Camera.Configure(TestPpu, ViewWidth, ViewHeight, ViewScale, ViewMargin);
         rig.Camera.Place(hero.X, hero.Z, false);
@@ -338,6 +338,21 @@ public class DrawListBuilderTests
 
         var hero = rig.Builder.StandingItems.Single(item => item.IsCharacter && item.LookSlot != CharacterLooks.BansheeSlot);
         Assert.Equal(rig.Session.World.Hero.Pos.Y, hero.Lift);
+    }
+
+    [Fact]
+    public void ADisguisedCofferIsDrawnAsAChestThatNowAndThenLiftsItsLid()
+    {
+        var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f),
+            enemies: [new EnemyPlacement(EntityKind.GnashingCoffer, new Vec3(7.5f, 0f, 4.5f))]);
+        var coffer = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.GnashingCoffer);
+        int liftedTick = Enumerable.Range(0, ChestTell.PeriodTicks).First(tick => ChestTell.IsLifted(coffer.Id, tick));
+
+        rig.Builder.Build(0f, Alpha0);
+        Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestClosedSheet);
+
+        rig.Builder.Build(liftedTick, Alpha0);
+        Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestLiftedSheet);
     }
 
     [Fact]

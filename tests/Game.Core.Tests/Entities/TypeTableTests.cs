@@ -42,7 +42,7 @@ public class TypeTableTests
     public void Only_the_enemies_have_enemy_numbers()
     {
         foreach (EntityKind kind in Enum.GetValues<EntityKind>())
-            Assert.Equal(kind is EntityKind.Banshee or EntityKind.HollowWarden or EntityKind.CinderShade, TypeTables.Entity(kind).Enemy != null);
+            Assert.Equal(kind is EntityKind.Banshee or EntityKind.HollowWarden or EntityKind.CinderShade or EntityKind.GnashingCoffer, TypeTables.Entity(kind).Enemy != null);
     }
 
     // Breaks if an enemy type cannot be placed on a map by its name, or a name that is no enemy's passes for one.

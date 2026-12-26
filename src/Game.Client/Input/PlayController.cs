@@ -187,7 +187,7 @@ public sealed class PlayController
                 float bodyHeight = look.BodyHeightPx(ppu);
                 _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - look.BodyHalfWidthUnits * ppu, feet.Y - bodyHeight, look.BodyWidthUnits * ppu, bodyHeight));
             }
-            else if (entity.Kind == EntityKind.Chest && !entity.IsOpened)
+            else if (entity.LooksLikeClosedChest)
             {
                 var chestFeet = _camera.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
                 float chestHeight = ChestHeightUnits * ppu * Camera.Cos30;
@@ -370,7 +370,8 @@ public sealed class PlayController
         Entity? openedChest = null;
         foreach (var entity in _session.World.Entities)
         {
-            if (entity.Kind != kind || !entity.IsAlive) continue;
+            bool matches = entity.Kind == kind || (kind == EntityKind.Chest && entity.LooksLikeChest);
+            if (!matches || !entity.IsAlive) continue;
             if (!entity.IsOpened) return entity;
             openedChest ??= entity;
         }

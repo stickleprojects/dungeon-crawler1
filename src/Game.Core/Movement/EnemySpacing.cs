@@ -21,7 +21,7 @@ public readonly record struct EnemyRank(BrainState State, float PathLeft, int Id
 
     static int Order(BrainState state) => state switch
     {
-        BrainState.Attack or BrainState.WindUp or BrainState.Recover => 0,
+        BrainState.Attack or BrainState.WindUp or BrainState.Recover or BrainState.Waking => 0,
         BrainState.Approach => 1,
         BrainState.Idle => 2,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "only living enemies are ranked"),

@@ -59,6 +59,7 @@ public sealed class Sheets
     const string ChestName = "chest";
     const string ChestClosedName = "chest_closed";
     const string ChestOpenName = "chest_open";
+    const string ChestLiftedName = "chest_tell";
     const string TorchName = "torch";
     const string TorchLitName = "torch_lit";
     const string FloorName = "floor";
@@ -98,6 +99,7 @@ public sealed class Sheets
     public float Ppu { get; private set; }
     public Sheet ChestClosed { get; }
     public Sheet ChestOpen { get; }
+    public Sheet ChestLifted { get; }
     public Sheet Torch { get; }
     public Sheet Floor { get; }
     public int FloorVariants { get; }
@@ -108,6 +110,7 @@ public sealed class Sheets
         var chest = Json(ChestName);
         ChestClosed = Load(content, ChestClosedName, chest, SingleFrame);
         ChestOpen = Load(content, ChestOpenName, chest, SingleFrame);
+        ChestLifted = Load(content, ChestLiftedName, chest, SingleFrame);
         Torch = Load(content, TorchLitName, Json(TorchName), SingleFrame);
         var floor = Json(FloorName);
         Floor = Load(content, FloorBlockName, floor, SingleFrame);

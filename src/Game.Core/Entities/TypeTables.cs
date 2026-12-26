@@ -25,6 +25,9 @@ public enum EnemyBehaviour
 
     /// <summary>Stays some way off the hero, warns for a while, then lobs a ball of fire at the spot where he stands.</summary>
     KeepDistance,
+
+    /// <summary>Passes for a chest until the hero comes near, tries to open it or hurts it; then hops after him and bites.</summary>
+    Ambush,
 }
 
 /// <summary>
@@ -45,6 +48,8 @@ public sealed record EnemyType(
     public float StrikeHalfAngle { get; init; }
     /// <summary>No other enemy moves closer to it than <see cref="Spacing"/>, and it moves no closer to them.</summary>
     public bool Solid { get; init; }
+    /// <summary>How it moves in hops (<see cref="EnemyBehaviour.Ambush"/> only). <see cref="Speed"/> is its speed in the air.</summary>
+    public HopGait? Hop { get; init; }
     /// <summary>Being hurt wakes it, however far off the hero is.</summary>
     public bool WakesWhenHurt { get; init; }
 }
@@ -55,6 +60,12 @@ public sealed record EnemyType(
 /// one farther than <see cref="KeepFar"/>.
 /// </summary>
 public sealed record ThrownBall(float LaunchHeight, float Speed, float Splash, float KeepNear, float KeepFar);
+
+/// <summary>
+/// A hop of <see cref="AirTicks"/> that reaches <see cref="Height"/> units, then <see cref="RestTicks"/> on the ground.
+/// It takes <see cref="WakeTicks"/> to wake before the first one.
+/// </summary>
+public sealed record HopGait(int AirTicks, int RestTicks, float Height, int WakeTicks);
 
 /// <summary>A kind of item. <see cref="Look"/> is the client's layer id; the stats are Core's.</summary>
 public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, int Damage);
@@ -95,6 +106,18 @@ public static class TypeTables
         WakesWhenHurt = true,
     };
 
+    static readonly EnemyType GnashingCoffer = new(
+        EnemyBehaviour.Ambush, GameConfig.CofferHopSpeed, 0f, GameConfig.CofferAimHeight,
+        GameConfig.CofferWakeRange, GameConfig.CofferBiteRange, GameConfig.CofferBiteRange,
+        GameConfig.CofferDamageMin, GameConfig.CofferDamageSpread, GameConfig.CofferAttackCooldown, GameConfig.CofferSpacing, GameConfig.CofferWallClearance)
+    {
+        WindUpTicks = GameConfig.CofferGapeTicks,
+        StrikeHalfAngle = MathF.PI, // it snaps at him wherever he has got to within reach
+        Hop = new HopGait(GameConfig.CofferHopTicks, GameConfig.CofferRestTicks, GameConfig.CofferHopHeight, GameConfig.CofferWakeTicks),
+        Solid = true,
+        WakesWhenHurt = true,
+    };
+
     static readonly EntityType[] Entities =
     {
         new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp),
@@ -102,6 +125,7 @@ public static class TypeTables
         new(EntityKind.Chest, "chest", "chest", 1),
         new(EntityKind.HollowWarden, MapObjectTypes.HollowWarden, "hollow_warden", GameConfig.WardenHp, HollowWarden),
         new(EntityKind.CinderShade, MapObjectTypes.CinderShade, "cinder_shade", GameConfig.ShadeHp, CinderShade),
+        new(EntityKind.GnashingCoffer, MapObjectTypes.GnashingCoffer, "gnashing_coffer", GameConfig.CofferHp, GnashingCoffer),
     };
 
     static readonly ItemType[] Items =

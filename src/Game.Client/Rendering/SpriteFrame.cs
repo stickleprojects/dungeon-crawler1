@@ -10,6 +10,9 @@ namespace Game.Client.Rendering;
 /// </summary>
 public readonly record struct SpriteFrame<TSheet>(TSheet Sheet, PxRect Source, int AnchorX, int AnchorY, float Scale);
 
+/// <summary>How a chest's lid is drawn. <see cref="Lifted"/> is a disguised enemy giving itself away; a real chest never does it.</summary>
+public enum ChestLid { Shut, Lifted, Open }
+
 /// <summary>Where the draw list gets its sprites; the game wraps its sheets, a test passes a fake.</summary>
 public interface ISpriteSource<TSheet>
 {
@@ -24,7 +27,7 @@ public interface ISpriteSource<TSheet>
     /// <summary>The torch sprite facing one of the eight directions.</summary>
     SpriteFrame<TSheet> TorchFacing(int direction);
 
-    SpriteFrame<TSheet> Chest(bool opened);
+    SpriteFrame<TSheet> Chest(ChestLid lid);
 
     /// <summary>The frame a character shows at this tick.</summary>
     SpriteFrame<TSheet> Character(Entity entity, float fractionalTick);

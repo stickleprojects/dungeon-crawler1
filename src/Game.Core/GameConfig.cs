@@ -74,6 +74,28 @@ public static class GameConfig
     /// <summary>As <see cref="BansheeWallClearance"/>; the same body shape.</summary>
     public const float ShadeWallClearance = 0.35f;
 
+    public const int CofferHp = 16;
+    /// <summary>Speed in the air (units a second). With the rest after each hop it covers 3 units a second, slower than the hero.</summary>
+    public const float CofferHopSpeed = 4f;
+    public const int CofferHopTicks = 9;
+    public const int CofferRestTicks = 3;
+    public const float CofferHopHeight = 0.4f;
+    public const float CofferAimHeight = 0.4f;        // the middle of a low box
+    /// <summary>It wakes when the hero is this near (units). At or below <see cref="ChestRange"/> it would wake only as he opens it.</summary>
+    public const float CofferWakeRange = 1.5f;
+    /// <summary>Ticks the lid flies up before it can move or bite.</summary>
+    public const int CofferWakeTicks = 15;
+    public const float CofferBiteRange = 1.1f;
+    public const int CofferDamageMin = 4, CofferDamageSpread = 3;     // 4..6
+    /// <summary>Ticks from one gape to the next; the gape is part of them.</summary>
+    public const int CofferAttackCooldown = 45;
+    /// <summary>Ticks it gapes before it snaps shut: the player's time to step away.</summary>
+    public const int CofferGapeTicks = 9;
+    /// <summary>Solid once awake: the least distance from its centre to any other enemy's (units).</summary>
+    public const float CofferSpacing = 1.1f;
+    /// <summary>As <see cref="BansheeWallClearance"/>; also the radius of its shadow ellipsoid. Over 0.5 it could not use a corridor one tile wide.</summary>
+    public const float CofferWallClearance = 0.42f;
+
     public const int RepathInterval = 10;
 
     /// <summary>How high above the straight line the lob rises: higher for longer shots.</summary>

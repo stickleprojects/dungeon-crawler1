@@ -38,9 +38,14 @@ sealed class SheetSprites : ISpriteSource<Sheet>
         return FrameOf(sheet, new Rectangle(0, direction * sheet.FrameH, sheet.FrameW, sheet.FrameH));
     }
 
-    public SpriteFrame<Sheet> Chest(bool opened)
+    public SpriteFrame<Sheet> Chest(ChestLid lid)
     {
-        var sheet = opened ? _sheets.ChestOpen : _sheets.ChestClosed;
+        var sheet = lid switch
+        {
+            ChestLid.Open => _sheets.ChestOpen,
+            ChestLid.Lifted => _sheets.ChestLifted,
+            _ => _sheets.ChestClosed,
+        };
         return FrameOf(sheet, new Rectangle(0, 0, sheet.FrameW, sheet.FrameH));
     }
 

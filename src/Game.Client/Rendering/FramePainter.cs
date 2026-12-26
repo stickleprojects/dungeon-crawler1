@@ -556,7 +556,7 @@ sealed class FramePainter
             if (!entity.IsAlive) continue;
             var renderPos = _session.RenderPos(entity, alpha);
             var screen = _camera.Proj(renderPos.X, renderPos.Y, renderPos.Z);
-            _shadowCasters.Add(new CasterCandidate(entity.Id, entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
+            _shadowCasters.Add(new CasterCandidate(entity.Id, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
         }
         return _shadowCasters.Select(_session.World.Hero.Id, RenderTargetWidth, RenderTargetHeight, ShadowReachUnits * _camera.Ppu);
     }

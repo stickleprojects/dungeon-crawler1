@@ -134,14 +134,17 @@ public sealed class DrawListBuilder<TSheet>
     {
         foreach (var entity in _session.World.Entities)
         {
-            if (entity.Kind == EntityKind.Chest) AddChestItem(entity);
+            if (entity.LooksLikeChest) AddChestItem(entity, fractionalTick);
             else AddCharacterItem(entity, fractionalTick, alpha);
         }
     }
 
-    void AddChestItem(Entity chest)
+    void AddChestItem(Entity chest, float fractionalTick)
     {
-        _standingItems.Add(MakeItem(_sprites.Chest(chest.IsOpened), chest.Pos, chest.Pos.X + chest.Pos.Z + StandingSortOffset, false));
+        var lid = chest.IsOpened ? ChestLid.Open
+            : chest.IsDisguised && ChestTell.IsLifted(chest.Id, fractionalTick) ? ChestLid.Lifted
+            : ChestLid.Shut;
+        _standingItems.Add(MakeItem(_sprites.Chest(lid), chest.Pos, chest.Pos.X + chest.Pos.Z + StandingSortOffset, false));
     }
 
     void AddCharacterItem(Entity character, float fractionalTick, float alpha)

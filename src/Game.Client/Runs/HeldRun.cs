@@ -130,14 +130,14 @@ public sealed class HeldRun : RunMode
         float pixelsPerUnit = camera.Ppu * camera.ViewOn(width, height).Scale;
         foreach (var entity in _parts.Session.World.Entities)
         {
-            if (!entity.IsEnemy && entity.Kind != EntityKind.Chest) continue;
+            if (!entity.IsEnemy && !entity.LooksLikeChest) continue;
             bool enemy = entity.IsEnemy;
             var position = enemy ? _parts.Session.RenderPos(entity, 0f) : entity.Pos;
             var look = enemy ? CharacterLooks.Of(entity.Kind) : null;
             float centreHeight = look?.BodyHalfHeightUnits ?? PlayController.ChestCentreHeightUnits;
             var (x, y) = camera.WorldToScreen(position.X, position.Y + centreHeight, position.Z, width, height);
             float radius = (look?.BodyHalfWidthUnits ?? PlayController.ChestHalfWidthUnits) * pixelsPerUnit;
-            things.Add(new HeldThing(entity.Id, entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius));
+            things.Add(new HeldThing(entity.Id, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius));
         }
         return things;
     }

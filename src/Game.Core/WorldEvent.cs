@@ -8,6 +8,8 @@ public enum EventKind
     EnemyAttack,
     /// <summary>An enemy starts to raise its weapon; the blow follows after its wind-up ticks.</summary>
     EnemyWindUp,
+    /// <summary>Something that passed for a chest shows what it is; it can act after its wake ticks.</summary>
+    EnemyWoke,
 }
 
 /// <summary>Something the client may want to show (a sound, a flash, an animation).</summary>

@@ -85,6 +85,13 @@ def marker(kind):
         d.ellipse((5, h - 30, w - 6, h - 12), fill=(60, 22, 20, 255), outline=(20, 8, 8, 255))
         d.rectangle((5, h - 21, w - 6, h - 6), fill=(230, 100, 30, 255), outline=(20, 8, 8, 255))
         d.point([(9, h - 23), (w - 10, h - 23)], fill=(255, 220, 110, 255))
+    elif kind == "gnashing_coffer":  # a chest with teeth and two yellow eyes in the gap
+        d.rectangle((4, h - 14, w - 5, h - 3), fill=(120, 80, 40, 255), outline=(30, 18, 8, 255))
+        d.rectangle((4, h - 26, w - 5, h - 19), fill=(120, 80, 40, 255), outline=(30, 18, 8, 255))
+        d.rectangle((5, h - 19, w - 6, h - 14), fill=(12, 4, 8, 255))
+        for x in range(6, w - 7, 4):
+            d.polygon([(x, h - 14), (x + 2, h - 18), (x + 3, h - 14)], fill=(240, 230, 190, 255))
+        d.point([(9, h - 18), (w - 10, h - 18)], fill=(255, 215, 60, 255))
     else:                         # a pale blue ghost
         d.ellipse((5, h - 30, w - 6, h - 12), fill=(150, 200, 245, 255), outline=(20, 40, 80, 255))
         d.rectangle((5, h - 21, w - 6, h - 6), fill=(150, 200, 245, 255), outline=(20, 40, 80, 255))

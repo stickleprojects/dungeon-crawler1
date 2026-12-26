@@ -2,7 +2,7 @@ using Game.Core.Movement;
 
 namespace Game.Core.Entities;
 
-public enum EntityKind { Hero, Banshee, Chest, HollowWarden, CinderShade }
+public enum EntityKind { Hero, Banshee, Chest, HollowWarden, CinderShade, GnashingCoffer }
 
 /// <summary>
 /// One thing in the world. It holds what everything has (identity, position, facing, health, what it wears); what only some things do
@@ -46,7 +46,13 @@ public sealed class Entity
     internal PathWalker? Walker { get; init; }
 
     /// <summary>Whose side it is on comes from its type, not from having a brain.</summary>
-    public bool IsEnemy => TypeTables.IsEnemy(Kind);
+    public bool IsEnemy => TypeTables.IsEnemy(Kind) && !IsDisguised;
+    /// <summary>An ambusher that has not woken: to the hero it is a chest, not an enemy.</summary>
+    public bool IsDisguised => Brain?.State == BrainState.Idle && TypeTables.Entity(Kind).Enemy?.Behaviour == EnemyBehaviour.Ambush;
+    /// <summary>A chest, open or shut, or something that passes for one.</summary>
+    public bool LooksLikeChest => Openable != null || IsDisguised;
+    /// <summary>Something the hero would try to open.</summary>
+    public bool LooksLikeClosedChest => LooksLikeChest && !IsOpened;
     public bool IsOpened => Openable != null && Openable.Opened;
     public bool IsMoving => Walker != null && Walker.IsMoving;
 

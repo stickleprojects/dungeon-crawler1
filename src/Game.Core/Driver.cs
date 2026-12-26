@@ -50,7 +50,7 @@ public sealed class Driver
     /// <summary>Open the first chest (in map order) that is still closed; call again for the next one.</summary>
     public DriverOutcome OpenChest()
     {
-        var chest = _world.Entities.FirstOrDefault(e => e.Openable != null && !e.IsOpened);
+        var chest = _world.Entities.FirstOrDefault(e => e.LooksLikeClosedChest);
         if (chest is null) { LastReason = "no closed chest"; return DriverOutcome.Rejected; }
         return Issue(new OpenChest(chest.Id), w => w.HeroControl.Order != CommandOrder.OpenChest);
     }

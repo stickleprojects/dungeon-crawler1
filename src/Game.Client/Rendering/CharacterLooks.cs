@@ -46,6 +46,7 @@ public static class CharacterLooks
     public const int BansheeSlot = 1;
     public const int WardenSlot = 2;
     public const int ShadeSlot = 3;
+    public const int CofferSlot = 4;
 
     static readonly Vector3 _humanShadow = new(0.35f, 0.9f, 0.35f);
     const float HumanWidthUnits = 0.9f;
@@ -56,6 +57,11 @@ public static class CharacterLooks
     const float WardenWidthUnits = 1.1f;
     const float WardenHeightUnits = 2.15f;
 
+    /// <summary>The coffer awake: a low, broad box; the radius is <see cref="Core.GameConfig.CofferWallClearance"/>.</summary>
+    static readonly Vector3 _cofferShadow = new(Core.GameConfig.CofferWallClearance, 0.45f, Core.GameConfig.CofferWallClearance);
+    const float CofferWidthUnits = 1.1f;
+    const float CofferHeightUnits = 1f;
+
     static readonly CharacterLook[] _looks =
     {
         new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, HeroSlot, TuneNames.Hero),
@@ -65,6 +71,8 @@ public static class CharacterLooks
             TuneNames.Warden),
         new("cinder_shade", "CINDER SHADE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, ShadeSlot,
             TuneNames.Shade),
+        new("gnashing_coffer", "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow, CofferSlot,
+            TuneNames.Coffer),
     };
 
     /// <summary>Every look, in the order the sheets load and the tune settings are listed.</summary>

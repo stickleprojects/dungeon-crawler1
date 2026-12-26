@@ -1,0 +1,60 @@
+{
+  "name": "gnashing_coffer",
+  "frame_size": [
+    44,
+    44
+  ],
+  "anchor": [
+    22,
+    30
+  ],
+  "ppu": 14.0,
+  "render_ppu": 17.78,
+  "elevation_deg": 30.0,
+  "height_scale": 3.048,
+  "directions": 8,
+  "animations": {
+    "idle": {
+      "file_prefix": "gnashing_coffer_idle",
+      "frames": 6,
+      "fps": 12,
+      "loop": true,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "walk": {
+      "file_prefix": "gnashing_coffer_walk",
+      "frames": 6,
+      "fps": 12,
+      "loop": true,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "wake": {
+      "file_prefix": "gnashing_coffer_wake",
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "attack": {
+      "file_prefix": "gnashing_coffer_attack",
+      "frames": 8,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "hit": {
+      "file_prefix": "gnashing_coffer_hit",
+      "frames": 4,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "die": {
+      "file_prefix": "gnashing_coffer_die",
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    }
+  }
+}
