@@ -1,6 +1,6 @@
 # Bestiary: monsters, room hazards and themed levels
 
-27 Dec 2026. A design to choose from; nothing here is built except where it says so. **Every number for a new monster is a starting proposal.** Names and designs are our own or common folklore. The four built monsters have full sheets with pictures in [enemy-designs.md](enemy-designs.md).
+27 Dec 2026. A design to choose from; nothing here is built except where it says so. **Every number for a new monster is a starting proposal.** Names and designs are our own or common folklore. **Each monster and boss has its own page** with a design picture, its look in the game and its full sheet: tap a name [at a glance](#at-a-glance) or under [Bosses](#3-bosses). Where the pictures come from: [bestiary/README.md](bestiary/README.md).
 
 **Contents:** [Can the game handle 30?](#1-can-the-game-handle-30) · [The monsters](#2-the-monsters) · [Bosses](#3-bosses) · [Room features and hazards](#4-room-features-and-hazards) · [Themed levels](#5-themed-levels) · [Generated monsters](#6-generated-monsters) · [Build order](#7-build-order) · [Decisions for Kieron](#8-decisions-for-kieron)
 
@@ -53,7 +53,7 @@ What gives way first above 30:
 
 **Your level rule solves most of this.** "A level limits which kinds are allowed" is also the list of what to load.
 
-**Art.** All in `assets/` is CC0 with its licence file: the KayKit knight, sword, dungeon pieces and about 60 animations, and our banshee. Anything humanoid can use those animations. For the rest I found these; none is in the repo yet:
+**Art.** In `assets/`, the KayKit knight, sword, dungeon pieces and about 60 animations are CC0, with their licence files. The banshee model is there too, but the repo has no note of its origin or licence: one should be added. Anything humanoid can use those animations. For the rest I found these; none is in the repo yet:
 
 | Pack | Useful for | Licence on its page |
 |---|---|---|
@@ -78,317 +78,41 @@ The contents of the Quaternius packs are from their tags and pictures; I did not
 
 | Monster | Makes the player... | Kind |
 |---|---|---|
-| 1 Banshee | trade blows or back off | Built |
-| 2 Hollow Warden | step out of the swing | Built |
-| 3 Cinder Shade | dodge, then close in | Built |
-| 4 Gnashing Coffer | doubt a chest | Built |
-| 5 Gloom Bat | time the swing | New, M |
-| 6 Harpy | sidestep a dive | New, M |
-| 7 Ember Wisp | choose where it bursts | New, S to M |
-| 8 Candle Moth | put the torch out | Variant of 5, S |
-| 9 Wick Snuffer | guard the torch | New, S |
-| 10 Cellar Rat | find a doorway | Variant of 1, S |
-| 11 Bone Soldier | finish what is down | New, M |
-| 12 Bone Archer | break the line of sight | New, S to M |
-| 13 Grave Shieldbearer | get behind it | New, M |
-| 14 Bone Caller | pick the target order | New, M |
-| 15 Sentry Skull | stay unseen | New, S to M |
-| 16 Ooze | choose the weapon | New, M |
-| 17 Acid Slug | fight it where it stands | New, M |
-| 18 Web Spinner | keep clear floor | New, M |
-| 19 Grave Worm | keep moving, then bait | New, M |
-| 20 Spore Cap | leave it or use it | New, S |
-| 21 Cave Troll | commit, and use fire | New, S |
-| 22 Goblin Sapper | give up a spot | Variant of 3, S |
-| 23 Ash Hound | mind his back | New, M |
-| 24 Slag Crawler | cut off its retreat | New, M |
-| 25 Drowned Clutcher | stay off the edge | New, M |
-| 26 Rime Wight | kill it from afar | New, S to M |
-| 27 Gargoyle | darken the room | New, M |
-| 28 Gloam Stalker | keep the light on | New, M |
-| 29 Echo Knight | swap weapons | New, M |
-| 30 Goblin Thief | chase or let go | Waits for loot |
+| 1 [Banshee](bestiary/banshee.md) | trade blows or back off | Built |
+| 2 [Hollow Warden](bestiary/hollow-warden.md) | step out of the swing | Built |
+| 3 [Cinder Shade](bestiary/cinder-shade.md) | dodge, then close in | Built |
+| 4 [Gnashing Coffer](bestiary/gnashing-coffer.md) | doubt a chest | Built |
+| 5 [Gloom Bat](bestiary/gloom-bat.md) | time the swing | New, M |
+| 6 [Harpy](bestiary/harpy.md) | sidestep a dive | New, M |
+| 7 [Ember Wisp](bestiary/ember-wisp.md) | choose where it bursts | New, S to M |
+| 8 [Candle Moth](bestiary/candle-moth.md) | put the torch out | Variant of 5, S |
+| 9 [Wick Snuffer](bestiary/wick-snuffer.md) | guard the torch | New, S |
+| 10 [Cellar Rat](bestiary/cellar-rat.md) | find a doorway | Variant of 1, S |
+| 11 [Bone Soldier](bestiary/bone-soldier.md) | finish what is down | New, M |
+| 12 [Bone Archer](bestiary/bone-archer.md) | break the line of sight | New, S to M |
+| 13 [Grave Shieldbearer](bestiary/grave-shieldbearer.md) | get behind it | New, M |
+| 14 [Bone Caller](bestiary/bone-caller.md) | pick the target order | New, M |
+| 15 [Sentry Skull](bestiary/sentry-skull.md) | stay unseen | New, S to M |
+| 16 [Ooze](bestiary/ooze.md) | choose the weapon | New, M |
+| 17 [Acid Slug](bestiary/acid-slug.md) | fight it where it stands | New, M |
+| 18 [Web Spinner](bestiary/web-spinner.md) | keep clear floor | New, M |
+| 19 [Grave Worm](bestiary/grave-worm.md) | keep moving, then bait | New, M |
+| 20 [Spore Cap](bestiary/spore-cap.md) | leave it or use it | New, S |
+| 21 [Cave Troll](bestiary/cave-troll.md) | commit, and use fire | New, S |
+| 22 [Goblin Sapper](bestiary/goblin-sapper.md) | give up a spot | Variant of 3, S |
+| 23 [Ash Hound](bestiary/ash-hound.md) | mind his back | New, M |
+| 24 [Slag Crawler](bestiary/slag-crawler.md) | cut off its retreat | New, M |
+| 25 [Drowned Clutcher](bestiary/drowned-clutcher.md) | stay off the edge | New, M |
+| 26 [Rime Wight](bestiary/rime-wight.md) | kill it from afar | New, S to M |
+| 27 [Gargoyle](bestiary/gargoyle.md) | darken the room | New, M |
+| 28 [Gloam Stalker](bestiary/gloam-stalker.md) | keep the light on | New, M |
+| 29 [Echo Knight](bestiary/echo-knight.md) | swap weapons | New, M |
+| 30 [Goblin Thief](bestiary/goblin-thief.md) | chase or let go | Waits for loot |
 
-### Built
+### Rules that several share
 
-#### 1. Banshee
-A pale ghost with trailing cloth. *Theme: any; the first monster a player meets.*
-- **Numbers:** 12 HP, speed 2.2, damage 2 to 4, reach 1.2, every 40, notices at 6.
-- **Decision:** trade blows, or keep moving. It is the plain opponent the others are measured against.
-- **Attack and tell:** strikes at once in reach, with no warning.
-- **Beat it:** three sword hits; do not stand still.
-- **Room:** open floor. **Needs:** nothing.
-
-#### 2. Hollow Warden
-Empty walking armour with a huge blade. *Theme: tombs, guarded doors.*
-- **Numbers:** 36 HP, speed 1.4, damage 7 to 10, reach 1.6, every 75 (warning 18), notices at 6.
-- **Decision:** step out now, or squeeze in one more hit?
-- **Attack and tell:** blade raised, then a blow where it faces.
-- **Beat it:** step back or round it, then strike while it recovers.
-- **Room:** corridors, which it blocks. **Needs:** nothing.
-
-#### 3. Cinder Shade
-A ghost of embers that lobs fire. *Theme: Cinder Halls.*
-- **Numbers:** 8 HP, speed 2.6, damage 3 to 5 (splash 0.8), throws from 7, every 75 (warning 20), notices at 7.
-- **Decision:** dodge the shot, then use the gap to close in.
-- **Attack and tell:** a ball grows in its hands, aimed at where the hero stands.
-- **Beat it:** keep moving; corner it. Two sword hits.
-- **Room:** **lava between it and the hero**: he can shoot across but not run it down. **Needs:** lava (section 4); immune to fire hazards.
-
-#### 4. Gnashing Coffer
-A chest with teeth. *Theme: vaults.*
-- **Numbers:** 16 HP, hops at 3.0 on average, damage 4 to 6, reach 1.1, every 45 (warning 9), wakes at 1.5.
-- **Decision:** is that chest safe?
-- **Attack and tell:** asleep, the lid twitches. Awake, it gapes and snaps.
-- **Beat it:** test chests with a fireball. Four sword hits.
-- **Room:** among real chests. **Needs:** nothing.
-
-### Flyers and light
-
-Flyers cross lava, water and pits, but not walls. Today "floating" only changes the drawing height, so they need their own path rule.
-
-#### 5. Gloom Bat
-A fist-sized bat, dark with pale ears, always in a flock. *Theme: the Roost.*
-- **Numbers:** 3 HP, speed 4.8, damage 1 to 2, reach 0.8, every 45, notices at 8.
-- **Decision:** swing now, or wait for it to come in? It is out of reach most of the time.
-- **Attack and tell:** circles at 3 units, squeaks and tucks its wings for 8 ticks, swoops, nips and flies out.
-- **Beat it:** one sword hit as it arrives, or one fireball into the flock.
-- **Room:** high open caves with pits. **Needs:** a **swoop** behaviour (M).
-- **Art:** CC0 pack, or a simple model of our own. A small sheet.
-
-#### 6. Harpy
-A ragged bird-woman of old legend, long wings, hooked feet. *Theme: the Roost.*
-- **Numbers:** 14 HP, speed 3.4 (dive 9), damage 5 to 7, every 90 (warning 18), notices at 8.
-- **Decision:** which way to sidestep, and is there floor there?
-- **Attack and tell:** hovers, wings high, fixed on a line; then dives 6 units along it.
-- **Beat it:** step off the line. She lands and is helpless for 30 ticks.
-- **Room:** ledges beside pits. **Needs:** a **charge** behaviour (M), shared with the Gate Bull.
-- **Art:** new model. The hardest here: wings must be animated.
-
-#### 7. Ember Wisp
-A drifting coal with a small flame. *Theme: Cinder Halls.*
-- **Numbers:** 1 HP, speed 1.8, bursts for 5 to 7 within 1.4 units, notices at 7.
-- **Decision:** where do I want this to go off?
-- **Attack and tell:** within 1 unit it swells and whitens for 15 ticks, then bursts. It also bursts when killed.
-- **Beat it:** shoot it from afar, or run through and let it burst behind you.
-- **Room:** rises out of lava. **Needs:** a **burst** on a fuse or on death (S to M). Whether it hurts other monsters is decision 4.
-- **Art:** almost none: the client already draws glowing balls.
-
-#### 8. Candle Moth *(variant)*
-A dusty moth as big as a hand. *Theme: Unlit Vault.*
-- **Numbers:** 2 HP, speed 4.4, damage 1, reach 0.8, every 30, notices a lit torch at 10.
-- **Decision:** put the torch out, and fight the rest in the dark?
-- **Attack and tell:** flutters to the hero's light. With his torch out it forgets him.
-- **Beat it:** douse the torch, or one fireball.
-- **Room:** dark rooms. **Needs:** the bat's swoop plus one rule about the torch (S). Not worth it alone; good beside 27 and 28.
-- **Art:** the bat's model with other wings.
-
-#### 9. Wick Snuffer
-A long-fingered grey imp with no eyes. *Theme: the Roost, Unlit Vault.*
-- **Numbers:** 6 HP, speed 3.6, no damage, reach 1.0, every 150, notices a lit torch at 9.
-- **Decision:** deal with the harmless one first?
-- **Attack and tell:** cups its hands for 12 ticks, swoops, and puts the torch out for 5 seconds.
-- **Beat it:** two sword hits, or step away from the cupped hands.
-- **Room:** next to Gloam Stalkers; alone it is only a nuisance. **Needs:** the bat's swoop, and a torch that cannot be relit for a while (S).
-- **Art:** new small model.
-
-### Bones and graves
-
-#### 10. Cellar Rat *(variant)*
-A dog-sized rat. *Theme: Old Cellars.*
-- **Numbers:** 4 HP, speed 3.8, damage 1 to 2, reach 0.9, every 30, notices at 7. Comes in fours or more.
-- **Decision:** where do I stand so that only two can reach me?
-- **Attack and tell:** runs in and bites. No warning, like the banshee.
-- **Beat it:** back into a doorway, or one fireball in the pack.
-- **Room:** many small rooms. **Needs:** data only (S): it is the banshee's behaviour with other numbers. The cheapest one here.
-- **Art:** CC0 pack.
-
-#### 11. Bone Soldier
-A skeleton with a chipped sword. *Theme: the Barrow.*
-- **Numbers:** 12 HP, speed 2.4, damage 3 to 5, reach 1.2, every 50 (warning 8), notices at 6.
-- **Decision:** finish the heap, or face the next one?
-- **Attack and tell:** a short overhead chop. Killed by the sword it falls to bones, which rattle for 90 ticks; then it stands up with half its health.
-- **Beat it:** hit the bones once, or kill it with fire.
-- **Room:** crypts with open coffins. **Needs:** a **rise again** state (M).
-- **Art:** KayKit skeleton (CC0) with animations we have. The cheapest new model.
-
-#### 12. Bone Archer
-A skeleton with a bow. *Theme: the Barrow.*
-- **Numbers:** 8 HP, speed 2.2, damage 4 to 5, shoots from 9, every 70 (warning 20), notices at 9.
-- **Decision:** where is the nearest cover?
-- **Attack and tell:** draws the bow, then a fast flat arrow (12 units a second) along that line.
-- **Beat it:** step behind a pillar or low wall; come at it from the side.
-- **Room:** long halls with pillars. **Needs:** the Shade's behaviour with a **flat shot** (S to M). The Shade lobs at a spot; this is stopped by any wall.
-- **Art:** KayKit skeleton; we have bow animations, but need a bow.
-
-#### 13. Grave Shieldbearer
-A broad skeleton behind a tower shield. *Theme: the Barrow.*
-- **Numbers:** 18 HP, speed 1.8, damage 4 to 6, reach 1.3, every 60 (warning 12), notices at 6.
-- **Decision:** go round, or make it lower the shield?
-- **Attack and tell:** blows from the front do nothing. It drops the shield to strike.
-- **Beat it:** it turns slowly, so walk round it; or land a fireball behind it.
-- **Room:** open enough to circle; nasty in a corridor. **Needs:** a **guard** from the front and a turning speed (M).
-- **Art:** KayKit skeleton with a shield; we have block animations.
-
-#### 14. Bone Caller
-A stooped, hooded skeleton with a staff. *Theme: the Barrow.*
-- **Numbers:** 10 HP, speed 2.4, no attack of its own, every 150 (warning 40), notices at 8.
-- **Decision:** cut through the crowd to reach it, or hold the crowd off?
-- **Attack and tell:** raises its staff, then the nearest dead monster in sight stands up again at half health, once each.
-- **Beat it:** hit it while the staff is up: that breaks the call.
-- **Room:** where earlier fights left bodies. **Needs:** a **raise the dead** action (M). The dead already stay in the world; once they fade (agreed change), it needs a time limit.
-- **Art:** KayKit skeleton mage, with summoning animations we have.
-
-#### 15. Sentry Skull
-A skull on a post with a cold light in its eyes. It never moves. *Theme: Barrow, Vault.*
-- **Numbers:** 6 HP, no damage, sees 8 units in front, warning 30.
-- **Decision:** slip past, or shoot it and lose the time?
-- **Attack and tell:** its eyes brighten while it sees the hero. After 30 ticks it screams and wakes everything within 12 units.
-- **Beat it:** a fireball from outside its view, or cross behind it. With the torch out it sees only 4 units.
-- **Room:** at a crossing. **Needs:** an **alarm** (S to M).
-- **Art:** a prop: simple, few frames.
-
-### Crawlers
-
-#### 16. Ooze
-A wobbling, half-clear heap. *Theme: the Mire.*
-- **Numbers:** 16 HP, speed 1.6, damage 2 to 4, reach 1.0, every 45 (warning 8), notices at 5.
-- **Decision:** sword or fire?
-- **Attack and tell:** draws itself up, then flops forward. Killed by the sword, it splits into two of 6 HP. Fire kills it whole.
-- **Beat it:** fireballs; or the sword, if you have room for two.
-- **Room:** narrow, damp passages. **Needs:** **split on death** (M): the first monster added during play, and it needs a cap on numbers.
-- **Art:** easy to make ourselves; also in a CC0 pack. The small ones need a second, smaller export.
-
-#### 17. Acid Slug
-A long slug with a steaming green trail. *Theme: the Mire.*
-- **Numbers:** 14 HP, speed 1.5, damage 3 to 4, reach 1.0, every 60 (warning 10), notices at 6.
-- **Decision:** fight it here, or lead it about and ruin the room?
-- **Attack and tell:** rears and spits at its feet. Its trail burns for 1 every 15 ticks, for 5 seconds.
-- **Beat it:** go to it at once.
-- **Room:** small rooms. **Needs:** **ground patches** (M), shared with 18 and 20.
-- **Art:** easy to make ourselves.
-
-#### 18. Web Spinner
-A spider as wide as a table. *Theme: the Mire, or a cave level.*
-- **Numbers:** 14 HP, speed 3.0, damage 3 to 5, reach 1.1, spits from 6, every 80 (warning 15), notices at 7.
-- **Decision:** which floor can I still use?
-- **Attack and tell:** lifts its body and spits a web, 1.5 units wide. Crossing it halves the hero's speed. Then it runs in.
-- **Beat it:** step aside, burn the web with a fireball, meet it on clear floor.
-- **Room:** corridors it can close. **Needs:** ground patches and a **slowed hero** (M).
-- **Art:** CC0 pack. Eight thin legs may blur at our size.
-
-#### 19. Grave Worm
-A pale worm, seen as a moving mound. *Theme: Labyrinth.*
-- **Numbers:** 20 HP, speed 3.2 underground, damage 6 to 8 within 1.0, every 110 (warning 20), notices at 8.
-- **Decision:** keep moving, or stop on purpose to make it come up?
-- **Attack and tell:** the mound stops and the ground shakes, then it bursts out. It stays up for 40 ticks and only then can be hurt.
-- **Beat it:** stand, step off, then hit it.
-- **Room:** dirt floor. **It cannot pass under flagstones, so paving is safe.** **Needs:** a **burrow** behaviour and two kinds of floor (M).
-- **Art:** easy to make ourselves: a tube and a mound.
-
-#### 20. Spore Cap
-A knee-high toadstool. It never moves. *Theme: the Mire.*
-- **Numbers:** 5 HP, a cloud of 1.5 units for 4 seconds, 1 damage every 15 ticks.
-- **Decision:** leave it, burst it from afar, or lead something into it?
-- **Attack and tell:** swells for 12 ticks when anything comes within 1.2 units, then puffs.
-- **Beat it:** any hit from a distance.
-- **Room:** at chokepoints. **Needs:** ground patches (S after 17). Really a hazard with hit points.
-- **Art:** easy to make ourselves; few frames.
-
-### Brutes, fire, water and cold
-
-#### 21. Cave Troll
-A big, mossy, long-armed troll. *Theme: Labyrinth.*
-- **Numbers:** 40 HP, speed 1.8, damage 6 to 9, reach 1.6, every 70 (warning 16), notices at 6. Heals 2 HP a second.
-- **Decision:** commit to the kill, or leave it alone?
-- **Attack and tell:** lifts both fists, then slams.
-- **Beat it:** fire stops the healing for 3 seconds. Alternate sword and fireball.
-- **Room:** no side doors to retreat through. **Needs:** the Warden's behaviour plus **healing** (S). Without the healing it would only be a Warden.
-- **Art:** new body, but it can use the animations we have.
-
-#### 22. Goblin Sapper *(variant)*
-A small goblin with a sack of clay bombs. *Theme: Labyrinth.*
-- **Numbers:** 7 HP, speed 3.0, damage 5 to 7 (splash 1.5), throws from 6, every 90 (warning 12), notices at 7.
-- **Decision:** which spot do I give up?
-- **Attack and tell:** the bomb lies fizzing for 45 ticks before it bursts.
-- **Beat it:** move off, or lure others over it if bombs hurt monsters (decision 4).
-- **Room:** near cracked pillars. **Needs:** the Shade's behaviour with a delay (S).
-- **Art:** new small body using the animations we have.
-
-#### 23. Ash Hound
-A lean, burnt dog with ember eyes. *Theme: Cinder Halls.*
-- **Numbers:** 9 HP, speed 4.4, damage 3 to 4, reach 1.0, every 50 (warning 6), notices at 8. Comes in twos and threes.
-- **Decision:** which one do I turn my back on?
-- **Attack and tell:** circles at 3 units and bites only when the hero faces away or has just swung.
-- **Beat it:** face it and it holds off. Use a wall to cover your back.
-- **Room:** open floor with a few walls. **Needs:** a **flank** behaviour (M).
-- **Art:** new four-legged model and its own animations.
-
-#### 24. Slag Crawler
-A low, wide beast of cooling rock with glowing cracks. *Theme: Cinder Halls.*
-- **Numbers:** 22 HP, speed 2.0 (3.0 in lava), damage 5 to 7, reach 1.2, every 60 (warning 14), notices at 7.
-- **Decision:** how do I keep it away from the lava?
-- **Attack and tell:** wades out, glows brighter, bites. Under half health it goes back and heals 3 HP a second.
-- **Beat it:** draw it out, get between it and the lava, finish it on stone.
-- **Room:** **lava pools; it lives in them.** **Needs:** lava, and a **home ground** behaviour (M).
-- **Art:** easy to make ourselves: a low shape like the Coffer, posed by script.
-
-#### 25. Drowned Clutcher
-A bloated drowned man; only eyes and hands show above the water. *Theme: the Mire.*
-- **Numbers:** 14 HP, speed 1.6 (2.6 in water), damage 2 a second while holding, reach 1.4, every 90 (warning 12), notices at 4.
-- **Decision:** take the short way along the edge?
-- **Attack and tell:** ripples, then an arm. It holds the hero for up to 2 seconds.
-- **Beat it:** any hit makes it let go. Keep 2 units from deep water.
-- **Room:** walkways through deep water. **Needs:** home ground and a **held hero** (M).
-- **Art:** new body with the animations we have; it is half under water.
-
-#### 26. Rime Wight
-A frozen corpse in torn mail, trailing mist. *Theme: a cold corner of the Barrow.*
-- **Numbers:** 16 HP, speed 2.0, damage 3 to 5, reach 1.3, every 55 (warning 10), notices at 6.
-- **Decision:** close in, or keep away and shoot?
-- **Attack and tell:** no trick to the blow, but within 2.5 units the hero moves at 60% speed. A frost ring on the floor shows how far.
-- **Beat it:** fireballs first. Never fight it beside anything else.
-- **Room:** ice floor. **Needs:** a slowing **aura** (S to M; shares the slowed hero with 18).
-- **Art:** KayKit skeleton or knight, recoloured, with a new head.
-
-### Things that depend on your torch
-
-These give the torch button a purpose in a fight. Core already knows whether the hero's torch is lit. It does **not** know about wall torches, so rooms for these should have few or none, or Core must learn about them.
-
-#### 27. Gargoyle
-A crouching winged figure of grey stone. *Theme: Roost, Unlit Vault.*
-- **Numbers:** 20 HP, speed 3.0, damage 5 to 8, reach 1.4, every 65 (warning 14), notices at 6.
-- **Decision:** douse the torch so that I can hurt it?
-- **Attack and tell:** within 5 units of the hero's lit torch it is stone: it cannot move or be hurt. In the dark it comes alive with a crack.
-- **Beat it:** light the torch to freeze it while you deal with the others; put it out to finish it.
-- **Room:** among plain statues. **Needs:** a **light rule** (M), shared with 28.
-- **Art:** new model; frozen poses are cheap.
-
-#### 28. Gloam Stalker
-A tall smear of dark with two thin eyes. *Theme: Unlit Vault.*
-- **Numbers:** 12 HP, speed 4.2, damage 6 to 9, reach 1.2, every 80 (warning 10), notices at 9.
-- **Decision:** the opposite of the Gargoyle: do I dare put the light out?
-- **Attack and tell:** with the torch lit it paces 5 units away. In the dark it rushes in; its eyes widen first.
-- **Beat it:** keep the torch lit and shoot it, or bait the rush with a wall at your back.
-- **Room:** with Gargoyles or Snuffers. **Needs:** the light rule (M). Together, 27 and 28 make a puzzle neither makes alone.
-- **Art:** the banshee's shape in near-black. Check that it can be seen at all.
-
-#### 29. Echo Knight
-Your own knight, in pale glass. *Theme: Unlit Vault.*
-- **Numbers:** 24 HP, speed 3.6, copies your weapon at two thirds damage (warning 10), notices at 7.
-- **Decision:** which weapon do I want it to have?
-- **Attack and tell:** it changes weapon half a second after you do.
-- **Beat it:** draw the sword to call it in, or the fireball to push it out behind cover.
-- **Room:** an empty, symmetrical hall. **Needs:** a **copy** behaviour from the Warden's and the Shade's (M).
-- **Art:** the hero's own sheets with other colour settings: no new art.
-
-#### 30. Goblin Thief *(waits for loot)*
-A quick goblin with a bulging sack. *Theme: Labyrinth.*
-- **Numbers:** 8 HP, speed 4.6, no damage, notices a closed chest at 12.
-- **Decision:** chase it and leave the fight, or let it go?
-- **Attack and tell:** empties a chest in 2 seconds, then runs.
-- **Beat it:** cut it off, or shoot it.
-- **Needs:** loot worth stealing and an exit to flee by. The game has neither, so not yet.
+- **Flyers** (5 to 9, and the Roost Queen) cross lava, water and pits, but not walls. Today "floating" only changes the drawing height, so they need their own path rule.
+- **Things that depend on your torch** (27 to 29) give the torch button a purpose in a fight. Core already knows whether the hero's torch is lit. It does **not** know about wall torches, so rooms for these should have few or none, or Core must learn about them.
 
 ### Cut or merged
 
@@ -405,47 +129,14 @@ A boss is one of a kind, so under your agreed rule it always appears, at every d
 
 **Size is limited.** A sheet is 12 frames wide and must stay under 2,048 pixels, so a frame can be at most 170 pixels wide; the Warden's is 104. At 1.5 times the Warden, a boss takes about 74 MiB uncropped, or about 13 cropped (estimates). So sheets must be cropped before the first boss.
 
-#### The Barrow King (the Barrow)
-A crowned Warden with a two-handed blade.
-- **Numbers:** 120 HP, speed 1.6, damage 8 to 11, reach 2.2.
-- **Fight:** a wide sweep, seen as a long draw back. At two thirds and one third health he kneels and raises four Bone Soldiers.
-- **Lesson:** target order: finish the bones or press the King?
-- **Build:** the easiest boss: the Warden's behaviour, model and animations, plus the Caller's action. A good first one.
-
-#### The Cinder Mother (Cinder Halls)
-A huge ember ghost, rooted in the middle of a lava lake.
-- **Numbers:** 90 HP, does not move, three balls at once (4 to 6 each).
-- **Fight:** she cannot be reached by sword until she tires and leans over the shore. In between, lava jets close parts of the floor.
-- **Lesson:** dodge, wait, strike.
-- **Build:** the Shade's shape and throw, plus lava jets.
-
-#### The Roost Queen (the Roost)
-A great old harpy.
-- **Numbers:** 80 HP, speed 3.8 (dive 10), damage 7 to 9.
-- **Fight:** three dives in a row on marked lines, then she lands. She calls six Gloom Bats, twice.
-- **Lesson:** sidestep without walking into a pit.
-- **Build:** Harpy and bat behaviours; the Harpy's model, larger.
-
-#### The Mire Heart (the Mire)
-An ooze that fills a room.
-- **Numbers:** 64 HP. Splits into 2 of 24, then 4 of 8.
-- **Fight:** fire hurts it without splitting it, but slowly. The sword is quick and fills the room.
-- **Lesson:** the player sets the difficulty.
-- **Build:** the Ooze's split, three sizes of art.
-
-#### The Gate Bull (the Labyrinth)
-The bull-headed man of old stories.
-- **Numbers:** 110 HP, speed 2.4 (charge 9), damage 9 to 12.
-- **Fight:** scrapes a hoof for 24 ticks, then charges until he hits something. A pillar stuns him for 60 ticks and breaks.
-- **Lesson:** use the room, and it runs out: there are only five pillars.
-- **Build:** the Harpy's charge on foot, and pillars that break.
-
-#### The Vault Maw (the Unlit Vault)
-A chest the size of a cart, in a room of eight chests.
-- **Numbers:** 100 HP, damage 6 to 9, reach 1.6.
-- **Fight:** bites, then hops off in the dark and sits down as a chest again. Three small Coffers hide too.
-- **Lesson:** watch the lids. Lighting the torch shows them, and wakes them.
-- **Build:** the Coffer's behaviour with "go back to sleep", which it does not have today.
+| Boss | Level | Its lesson |
+|---|---|---|
+| [The Barrow King](bestiary/barrow-king.md) | the Barrow | finish the bones or press the King? |
+| [The Cinder Mother](bestiary/cinder-mother.md) | Cinder Halls | dodge, wait, strike |
+| [The Roost Queen](bestiary/roost-queen.md) | the Roost | sidestep without walking into a pit |
+| [The Mire Heart](bestiary/mire-heart.md) | the Mire | the player sets the difficulty |
+| [The Gate Bull](bestiary/gate-bull.md) | the Labyrinth | use the room, and it runs out |
+| [The Vault Maw](bestiary/vault-maw.md) | the Unlit Vault | watch the lids |
 
 ## 4. Room features and hazards
 
@@ -619,7 +310,7 @@ About 2 to 6 hours of agent time (estimate), plus checks and your approvals. The
 
 ## What was not checked
 
-- No new monster was built, drawn or played: every number and every "forces a decision" is a judgement until you play it.
+- No new monster was built or played. The pictures of it in the game are **mock-ups**: one still pose of a rough model, never animated. Every number and every "forces a decision" is a judgement until you play it.
 - No art pack was downloaded or opened.
 - The memory, loading and time figures marked as estimates scale up what is measured.
 - Nothing new was run on a phone or emulator.
