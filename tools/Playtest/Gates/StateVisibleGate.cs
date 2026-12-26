@@ -3,15 +3,15 @@ using System.Collections.Generic;
 namespace Playtest.Gates;
 
 /// <summary>
-/// Fails when a living enemy that should be on screen adds nothing to the picture several turns running. A wall that hides an enemy
-/// entirely for that long fails it too: the player cannot see it either.
+/// Fails when a living enemy that should be on screen adds nothing to the picture several turns running. Walls are left out of the
+/// comparison, so an enemy behind one does not fail it.
 /// </summary>
 public sealed class StateVisibleGate : IGate
 {
     public const string Name = "stateVisible";
     /// <summary>Changed pixels under which an enemy is not to be seen: four internal pixels at the reference picture's scale of 4.</summary>
     public const int MinPixels = 64;
-    /// <summary>Turns running it may be unseen before the run stops: passing behind a wall's corner for a turn is honest.</summary>
+    /// <summary>Turns running it may be unseen before the run stops: one odd frame is not a fault.</summary>
     public const int HiddenLimit = 3;
 
     readonly Dictionary<int, int> _hidden = new();

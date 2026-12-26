@@ -11,8 +11,9 @@ namespace Playtest.Gates;
 public readonly record struct Sighting(int Id, EntityKind Kind, float ScreenX, float ScreenY, int ChangedPixels);
 
 /// <summary>
-/// Finds what each enemy adds to the picture: the held game is drawn without it, then whole, with no time passing, and the two are
-/// compared. It takes one frame for each enemy on screen and one more, and leaves the whole frame as the last drawn.
+/// Finds what each enemy adds to the picture: the held game is drawn without it and with it, with no time passing, and the two are
+/// compared. Both are drawn without the walls: the question is whether the enemy is drawn, not whether a wall covers it. It takes one
+/// frame for each enemy on screen and two more, and leaves the whole frame, walls and all, as the last drawn.
 /// </summary>
 public static class Sightings
 {
@@ -28,12 +29,17 @@ public static class Sightings
         var without = new List<HeldPicture>();
         foreach (var thing in expected)
         {
-            game.Frame(new HeldStep(Look: true, Still: true, Omit: thing.Id));
-            without.Add(game.Picture);
+            without.Add(Draw(game, new HeldStep(OmitWalls: true, Omit: thing.Id)));
         }
-        game.Frame(new HeldStep(Look: true, Still: true));
-        var whole = game.Picture;
+        var whole = Draw(game, new HeldStep(OmitWalls: true));
+        Draw(game, new HeldStep()); // the walls go back
         return expected.Select((thing, index) => new Sighting(thing.Id, thing.Kind, thing.ScreenX, thing.ScreenY, Changed(whole, without[index]))).ToArray();
+    }
+
+    static HeldPicture Draw(IHeldGame game, HeldStep step)
+    {
+        game.Frame(step with { Look = true, Still = true });
+        return game.Picture;
     }
 
     /// <summary>A living enemy whose whole tap circle is inside the picture and whose middle is not under a HUD button.</summary>

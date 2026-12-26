@@ -76,6 +76,7 @@ public sealed class HeldRun : RunMode
     internal override void SceneBuilt()
     {
         if (_step.Omit.HasValue) _parts.DrawList.Omit(_step.Omit.Value);
+        if (_step.OmitWalls) _parts.DrawList.OmitWalls();
     }
 
     internal override void Update(GameTime gameTime, bool isActive)

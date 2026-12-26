@@ -26,7 +26,7 @@ sealed class FakeGame : IHeldGame
     public IFileSystem? Pictures;
     public static readonly byte[] PictureFile = [1, 2, 3];
 
-    public bool BlackScreen, FrozenPicture, ClicksDoNothing, InvisibleEnemy;
+    public bool BlackScreen, FrozenPicture, ClicksDoNothing, InvisibleEnemy, EnemyBehindWall;
     /// <summary>The tick the enemy hits the hero on, and the tick it dies on; null = never.</summary>
     public int? HitAtTick, DiesAtTick;
     public readonly List<(int Tick, HeldStep Step)> Steps = [];
@@ -47,7 +47,7 @@ sealed class FakeGame : IHeldGame
             if (_tick == DiesAtTick) _enemyAlive = false;
             if (step.Pointer.HasValue && step.Pointer.Value.Phase == PointerPhase.Down && !ClicksDoNothing) _order = CommandOrder.Attack;
         }
-        if (step.PicturePath != null || step.Look) _picture = Draw(step.Omit);
+        if (step.PicturePath != null || step.Look) _picture = Draw(step);
         if (step.PicturePath != null) Pictures?.File.WriteAllBytes(step.PicturePath, PictureFile);
     }
 
@@ -65,7 +65,7 @@ sealed class FakeGame : IHeldGame
 
     public string RanOn => "map=fake.tmj lights=0 enemies=1";
 
-    HeldPicture Draw(int? omitted)
+    HeldPicture Draw(HeldStep step)
     {
         var pixels = new uint[Width * Height];
         if (!BlackScreen)
@@ -73,7 +73,7 @@ sealed class FakeGame : IHeldGame
             int shift = FrozenPicture ? 0 : _tick;
             for (int i = 0; i < pixels.Length; i++) pixels[i] = (uint)((i + shift) % 200) * 0x010101u;
         }
-        if (!BlackScreen && !InvisibleEnemy && _enemyAlive && omitted != EnemyId) DrawEnemy(pixels);
+        if (!BlackScreen && !InvisibleEnemy && _enemyAlive && step.Omit != EnemyId && (!EnemyBehindWall || step.OmitWalls)) DrawEnemy(pixels);
         return new HeldPicture(Width, Height, pixels);
     }
 
