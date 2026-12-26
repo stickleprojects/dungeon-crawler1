@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Client;
 using Playtest.Ai;
 using Playtest.Playback;
 using Playtest.Review;
@@ -119,20 +120,23 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         return match && result.Findings.Count == 0 ? Passed : Failed;
     }
 
-    /// <summary>A model looks at the strips of a played back run. It fails on any fault it sees, or a strip it did not judge.</summary>
+    /// <summary>A model looks at the strips of a played back run. It fails on any fault it sees, or a strip or finding it did not judge.</summary>
     int Review(ToolArguments arguments, TextWriter output)
     {
         string folder = arguments.Folder!;
         var record = RunRecord.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.LogName));
         var playback = PlaybackResult.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.PlaybackReportName));
+        // The strips of another game than the one played are not worth paying for.
+        if (playback.Replay.FirstDifferentTick != null) throw new InputFormatException(RunFolder.PlaybackReportName, $"the replay went another way at tick {playback.Replay.FirstDifferentTick}");
         var model = newModel(arguments.Model);
         using var owned = model as IDisposable;
         string path = fileSystem.Path.Combine(folder, RunFolder.ReviewName);
         var review = new Reviewer(model, arguments.Model, fileSystem, folder, arguments.MaxCostUsd).Review(playback);
         WriteReport(folder, record, playback, review);
         int faults = review.Verdicts.Count(verdict => verdict.Verdict == Verdict.Fault);
-        SessionProtocol.Write(output, new { type = "review", ended = review.Ended, strips = review.Verdicts.Count, faults, asks = review.Asks.Count, inputTokens = review.InputTokens(), outputTokens = review.OutputTokens(), costUsd = review.CostUsd(), report = path });
-        return review.Ended == Reviewer.DoneEnd && faults == 0 ? Passed : Failed;
+        int withoutStrip = playback.Findings.Count(found => found.Clip == null);
+        SessionProtocol.Write(output, new { type = "review", ended = review.Ended, strips = review.Verdicts.Count, faults, withoutStrip, asks = review.Asks.Count, inputTokens = review.InputTokens(), outputTokens = review.OutputTokens(), costUsd = review.CostUsd(), report = path });
+        return review.Ended == Reviewer.DoneEnd && faults == 0 && withoutStrip == 0 ? Passed : Failed;
     }
 
     /// <summary>Sends the console elsewhere until disposed, so the game's lines never mix with the protocol.</summary>
