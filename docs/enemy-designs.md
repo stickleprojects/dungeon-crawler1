@@ -18,7 +18,7 @@ How to read the pictures: the large figures are lit nearly white, to judge shape
 
 ## Numbers side by side
 
-30 ticks are one second. Distances are in units (1 = one floor tile). Ticks between attacks include the warning. The hero and banshee columns are today's values from `src/Game.Core/GameConfig.cs`.
+30 ticks are one second. Distances are in units (1 = one floor tile). Ticks between attacks include the warning. The hero and banshee columns are the values of 25 Dec 2026; the game's numbers are now in `data/levels/balance.cfg`.
 
 | | Hero | Banshee | Hollow Warden | Gnashing Coffer | Cinder Shade |
 |---|---|---|---|---|---|
@@ -154,4 +154,4 @@ blender -b --python tools/sprites/enemy_designs.py -- --out build/enemy-designs
 python3 tools/sprites/enemy_design_sheets.py --cells build/enemy-designs --out docs/enemy-designs
 ```
 
-The first script renders the poses and close-ups with the exporter's camera, passes, grade and outline (Blender 5.3; about five minutes). The second lights them and lays out the sheets and the line-up (Pillow and numpy; uses the DejaVu Sans fonts). Colours, sizes and poses are named values at the top of each subject's class in the first script; the proposed colour settings are in `tools/sprites/sheet_lighting.py`; the words and numbers on each sheet are in `tools/sprites/character_data.py`. The hero's and the banshee's numbers are read from `GameConfig.cs`; the new enemies' are copied from this file, so change both together.
+The first script renders the poses and close-ups with the exporter's camera, passes, grade and outline (Blender 5.3; about five minutes). The second lights them and lays out the sheets and the line-up (Pillow and numpy; uses the DejaVu Sans fonts). Colours, sizes and poses are named values at the top of each subject's class in the first script; the proposed colour settings are in `tools/sprites/sheet_lighting.py`; the words and numbers on each sheet are in `tools/sprites/character_data.py`. The hero's and the banshee's numbers are read from `data/levels/balance.cfg`; the new enemies' are copied from this file, so change both together.
