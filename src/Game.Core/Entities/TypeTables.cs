@@ -97,7 +97,10 @@ public static class TypeTables
     /// <summary>A chest cannot be hurt, so any hit points above none will do.</summary>
     public const int ChestHp = 1;
 
-    static readonly EnemyShape Banshee = new(EnemyBehaviour.Melee, GameConfig.BansheeFloatHeight, GameConfig.BansheeAimHeight, GameConfig.BansheeWallClearance);
+    static readonly EnemyShape Banshee = new(EnemyBehaviour.Melee, GameConfig.BansheeFloatHeight, GameConfig.BansheeAimHeight, GameConfig.BansheeWallClearance)
+    {
+        WakesWhenHurt = true,
+    };
 
     static readonly EnemyShape HollowWarden = new(EnemyBehaviour.WindUp, 0f, GameConfig.WardenAimHeight, GameConfig.WardenWallClearance)
     {

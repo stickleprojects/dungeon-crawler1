@@ -42,7 +42,11 @@ public class BalanceTests
         var balance = Of((Banshee.Hp, 13), (Banshee.Speed, 2f), (Banshee.AggroRange, 5f), (Banshee.AttackRange, 2f), (Banshee.LeashFactor, 1.5f),
             (Banshee.DamageMin, 2), (Banshee.DamageMax, 4), (Banshee.AttackCooldown, 20), (Banshee.Spacing, 0.5f));
         var shape = TypeTables.ShapeOf(EntityKind.Banshee);
-        var expected = new EnemyType(shape.Behaviour, 2f, shape.FloatHeight, shape.AimHeight, 5f, 2f, 3f, 2, 3, 20, 0.5f, shape.WallClearance);
+        var expected = new EnemyType(shape.Behaviour, 2f, shape.FloatHeight, shape.AimHeight, 5f, 2f, 3f, 2, 3, 20, 0.5f, shape.WallClearance)
+        {
+            Solid = shape.Solid,
+            WakesWhenHurt = shape.WakesWhenHurt,
+        };
         Assert.Equal(expected, balance.EnemyOf(EntityKind.Banshee));
         Assert.Equal(13, balance.MaxHpOf(EntityKind.Banshee));
     }

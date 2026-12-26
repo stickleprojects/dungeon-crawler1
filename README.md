@@ -35,7 +35,7 @@ The bar at the top left is the hero's health. The one at the top right names a m
 
 ### Enemies
 
-- **Banshee:** drifts to the hero and touches; no warning.
+- **Banshee:** drifts to the hero and touches; no warning. It wakes when you come within 6 units or hurt it from anywhere, as the Warden and the Shade do at their own ranges.
 - **Hollow Warden:** walks slowly to the hero, stops, raises its blade for 18 ticks and strikes where it was facing, so stepping out of reach or round it avoids the blow. It then stands still until 75 ticks after the wind-up began. It never overlaps another enemy. The live map has one. Numbers: `data/levels/balance.cfg`; design: `docs/enemy-designs.md`; how its sprites are made: `tools/sprites/hollow_warden.py`.
 - **Cinder Shade:** stays 4 to 6 units off and backs away from a nearer hero. A ball of fire grows in its hands for 20 ticks, then it lobs it at the spot where the hero stands; keep moving. Its fire hurts only the hero. Few hit points and slower than the hero: run it down. The live map has one. Sprites: `tools/sprites/cinder_shade.py`.
 - **Gnashing Coffer:** passes for a chest; watch for a lid that moves. It wakes when you come within 1.5 units, try to open it or hurt it (a fireball on the floor beside a chest tests it safely), then hops after you and bites; step away while it gapes. Killing it counts as opening a chest. The live map has one. Sprites: `tools/sprites/gnashing_coffer.py`.
