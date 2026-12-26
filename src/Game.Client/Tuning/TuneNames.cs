@@ -70,6 +70,18 @@ public static class TuneNames
     public const string ShadeRimSelf = "shade_rim_self";
     public const string ShadeInnerDark = "shade_inner_dark";
 
+    public const string CofferGain = "coffer_gain";
+    public const string CofferGamma = "coffer_gamma";
+    public const string CofferSat = "coffer_sat";
+    public const string CofferContrast = "coffer_contrast";
+    public const string CofferWrapScale = "coffer_wrap_scale";
+    public const string CofferWrapOff = "coffer_wrap_off";
+    public const string CofferMinSelf = "coffer_min_self";
+    public const string CofferRimOn = "coffer_rim_on";
+    public const string CofferRimGain = "coffer_rim_gain";
+    public const string CofferRimSelf = "coffer_rim_self";
+    public const string CofferInnerDark = "coffer_inner_dark";
+
     public const string RimHeightThreshold = "rim_hthr";
     public const string InnerHeightThreshold = "inner_hthr";
     public const string InnerNormalThreshold = "inner_nthr";
@@ -97,4 +109,8 @@ public static class TuneNames
     public static readonly CharacterTuneNames Shade = new(
         Gain: ShadeGain, Gamma: ShadeGamma, Sat: ShadeSat, Contrast: ShadeContrast, WrapScale: ShadeWrapScale, WrapOff: ShadeWrapOff,
         MinSelf: ShadeMinSelf, RimOn: ShadeRimOn, RimGain: ShadeRimGain, RimSelf: ShadeRimSelf, InnerDark: ShadeInnerDark);
+
+    public static readonly CharacterTuneNames Coffer = new(
+        Gain: CofferGain, Gamma: CofferGamma, Sat: CofferSat, Contrast: CofferContrast, WrapScale: CofferWrapScale, WrapOff: CofferWrapOff,
+        MinSelf: CofferMinSelf, RimOn: CofferRimOn, RimGain: CofferRimGain, RimSelf: CofferRimSelf, InnerDark: CofferInnerDark);
 }

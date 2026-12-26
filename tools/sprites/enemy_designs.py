@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import export_sprites as ex
 import cinder_shade
 import faces
+import gnashing_coffer
 import hollow_warden
 from hollow_warden import add_mesh, ball, bind
 
@@ -227,56 +228,20 @@ class GnashingCoffer:
         unlit()
         lo, hi = ex.mesh_bounds(meshes)
         self.scale = self.width / (hi.x - lo.x)
-        self.monster_parts = self.add_mouth()
-
-    def add_mouth(self):
-        ivory = flat_material("flat_teeth", (0.95, 0.90, 0.74))
-        dark = flat_material("flat_throat", (0.035, 0.008, 0.02))
-        light = flat_material("glow_coffer", (1.0, 0.85, 0.25))
-        parts, self.eyes = [], []
-
-        def tooth(parent, x, y, z, length, radius, inward):
-            """A four-sided spike at (x, y, z) in the parent's space; a negative length points down."""
-            base = [(x - radius, y, z), (x, y - radius, z), (x + radius, y, z), (x, y + radius, z)]
-            tip = (x + inward[0], y + inward[1], z + length)
-            polygons = [(i, (i + 1) % 4, 4) for i in range(4)]
-            spike = add_mesh("tooth", base + [tip], polygons, ivory)
-            spike.parent = parent
-            parts.append(spike)
-
-        for x in (-0.56, 0.0, 0.56):
-            tooth(self.chest, x, -0.52, 0.52, 0.46, 0.20, (0, 0.02))
-        for x in (-0.28, 0.28):
-            tooth(self.lid, x, -1.08, 0.04, -0.46, 0.20, (0, 0.02))
-        for side in (-1, 1):
-            for y in (-0.2, 0.12):
-                tooth(self.chest, side * 0.68, y, 0.52, 0.24, 0.10, (-side * 0.02, 0))
-        throat = add_mesh("throat", [(-0.68, -0.5, 0.50), (0.68, -0.5, 0.50), (0.68, 0.48, 0.50), (-0.68, 0.48, 0.50)], [(0, 1, 2, 3)], dark)
-        throat.parent = self.chest
-        parts.append(throat)
-        for side in (-1, 1):
-            eye = ball("eye", (side * 0.29, -0.16, 0.74), 0.20, light)
-            eye.parent = self.chest
-            self.eyes.append(eye)
-        return parts
+        self.monster_parts, self.eyes = gnashing_coffer.add_mouth(self.chest, self.lid, flat_material)
 
     def pose(self, name):
-        lid, hop, tilt, awake = self.poses[name]
-        k = self.scale if awake else self.scale / self.zoom
-        self.root.scale = (k, k, k)
-        self.root.location.z = hop
-        self.tilt = math.radians(-tilt)
-        self.lid.rotation_euler.x = math.radians(lid)
+        self.current = self.poses[name]
+        awake = self.current[3]
         for part in self.monster_parts:
             part.hide_render = not awake
         for eye in self.eyes:
             eye.hide_render = name in ("disguised", "dead")
 
     def turn(self, direction):
-        self.root.rotation_euler = (self.tilt, 0, math.radians(direction * 45))
-        bpy.context.view_layer.update()
-        lo, _ = ex.mesh_bounds([self.chest])
-        self.root.location.z += max(0.0, -lo.z)          # a tilted chest stands on its lower edge
+        lid, hop, tilt, awake = self.current
+        k = self.scale if awake else self.scale / self.zoom
+        gnashing_coffer.place(self.root, self.lid, self.chest, lid, tilt, direction, k, ex.mesh_bounds, bpy.context.view_layer.update, hop)
 
     def recolour(self, colour, mask, height, name, direction, large):
         return colour

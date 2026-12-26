@@ -165,7 +165,7 @@ public sealed class World
     {
         if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
         var c = Find(oc.ChestId);
-        if (c is null || c.Openable == null) return CommandResult.Reject("not a chest");
+        if (c is null || !c.LooksLikeChest) return CommandResult.Reject("not a chest");
         if (c.IsOpened) return CommandResult.Reject("already open");
         if (!InReach(Hero.Pos, c.Pos, GameConfig.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
         ClearOrder(Hero);
@@ -212,11 +212,15 @@ public sealed class World
             case CommandOrder.OpenChest:
             {
                 var c = Find(control.OrderTargetId);
-                if (c?.Openable == null || c.IsOpened) { ClearOrder(h); break; }
+                if (c == null || !c.LooksLikeClosedChest) { ClearOrder(h); break; }
                 if (InReach(h.Pos, c.Pos, GameConfig.ChestRange))
                 {
-                    c.Openable.Open();
-                    Emit(EventKind.ChestOpened, c.Id, h.Id, c.Pos, 0);
+                    if (c.IsDisguised) Wake(c);
+                    else
+                    {
+                        c.Openable!.Open();
+                        Emit(EventKind.ChestOpened, c.Id, h.Id, c.Pos, 0);
+                    }
                     ClearOrder(h);
                 }
                 else Chase(h, c.Pos);
@@ -302,18 +306,19 @@ public sealed class World
         }
     }
 
-    /// <summary>The hero's ball hurts the enemies round the impact; an enemy's hurts only the hero.</summary>
+    /// <summary>The hero's ball hurts the enemies round the impact, disguised ones too; an enemy's hurts only the hero.</summary>
     void Splash(Fireball f)
     {
         bool fromHero = f.OwnerId == Hero.Id;
         foreach (var e in _entities.ToArray())
-            if ((fromHero ? e.IsEnemy : e == Hero) && e.IsAlive && e.Pos.GroundDistanceTo(f.Result.Impact) <= f.Splash)
+            if ((fromHero ? TypeTables.IsEnemy(e.Kind) : e == Hero) && e.IsAlive && e.Pos.GroundDistanceTo(f.Result.Impact) <= f.Splash)
                 Damage(e, f.DamageMin + _rng.NextInt(0, f.DamageSpread), f.OwnerId);
     }
 
     /// <summary>Living enemies act in rank order (front first), each keeping its distance from those ahead; then leftover overlap is pushed out.</summary>
     void TickEnemies()
     {
+        WakeAmbushers();
         var ranked = RankedEnemies();
         var ahead = new List<Neighbour>(ranked.Count);
         foreach (var b in ranked)
@@ -323,6 +328,25 @@ public sealed class World
         }
         PushApart(ranked);
     }
+
+    /// <summary>A disguised one is no enemy yet, so it is neither ranked nor in anything's way; it only watches for the hero.</summary>
+    void WakeAmbushers()
+    {
+        if (!Hero.IsAlive) return;
+        foreach (var e in _entities)
+            if (e.IsDisguised && InReach(e.Pos, Hero.Pos, TypeTables.EnemyOf(e.Kind).AggroRange)) Wake(e);
+    }
+
+    void Wake(Entity e)
+    {
+        var brain = BrainOf(e);
+        brain.Become(BrainState.Waking);
+        brain.StartCooldown(HopOf(e, TypeTables.EnemyOf(e.Kind)).WakeTicks);
+        e.Face(Hero.Pos);
+        Emit(EventKind.EnemyWoke, e.Id, Hero.Id, e.Pos, 0);
+    }
+
+    static HopGait HopOf(Entity e, EnemyType type) => type.Hop ?? throw new InvalidOperationException($"enemy {e.Kind} has no hop");
 
     List<Entity> RankedEnemies()
     {
@@ -414,6 +438,7 @@ public sealed class World
             case EnemyBehaviour.Melee: TickMeleeEnemy(e, type, ahead); break;
             case EnemyBehaviour.WindUp: TickWindUpEnemy(e, type, ahead); break;
             case EnemyBehaviour.KeepDistance: TickThrowingEnemy(e, type, ahead); break;
+            case EnemyBehaviour.Ambush: TickAmbusher(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
         }
     }
@@ -559,12 +584,61 @@ public sealed class World
         if (!BlockedBySolid(e, from, kept)) MoveEnemy(e, kept);
     }
 
+    /// <summary>Awake, it never sleeps again. It gapes only with its feet on the ground, and goes on hopping after him between bites.</summary>
+    void TickAmbusher(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
+    {
+        var brain = BrainOf(e);
+        var gait = HopOf(e, type);
+        bool grounded = brain.HopTick == 0 || brain.HopTick >= gait.AirTicks;
+
+        switch (brain.State)
+        {
+            case BrainState.Waking:
+                if (brain.Cooldown == 0) brain.Become(BrainState.Approach);
+                break;
+            case BrainState.Approach:
+                if (grounded && (!Hero.IsAlive || InReach(e.Pos, Hero.Pos, type.AttackRange)))
+                {
+                    brain.SetHopTick(0);
+                    if (!Hero.IsAlive) { WalkerOf(e).Stop(); break; }
+                    e.Face(Hero.Pos);
+                    if (brain.Cooldown == 0) StartWindUp(e, type);
+                    else WalkerOf(e).Stop();
+                }
+                else Hop(e, type, gait, ahead);
+                break;
+            case BrainState.WindUp:
+                if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) { e.Face(Hero.Pos); break; }
+                Strike(e, type);
+                brain.Become(BrainState.Approach);
+                break;
+        }
+    }
+
+    /// <summary>One tick of a hop: forward and along its arc while in the air (only along the arc once in reach), then still.</summary>
+    void Hop(Entity e, EnemyType type, HopGait gait, IReadOnlyList<Neighbour> ahead)
+    {
+        var brain = BrainOf(e);
+        int tick = brain.HopTick;
+        float height = 0f;
+        if (tick < gait.AirTicks)
+        {
+            if (Hero.IsAlive && !InReach(e.Pos, Hero.Pos, type.AttackRange)) Approach(e, type, Hero.Pos, ahead);
+            height = gait.Height * MathF.Max(0f, MathF.Sin(MathF.PI * (tick + 1) / gait.AirTicks));
+        }
+        SetHeight(e, height);
+        brain.SetHopTick((tick + 1) % (gait.AirTicks + gait.RestTicks));
+    }
+
+    static void SetHeight(Entity e, float height) => e.PlaceAt(new Vec3(e.Pos.X, height, e.Pos.Z));
+
     // ---- damage ----
 
     void Damage(Entity e, int amount, int sourceId)
     {
         if (!e.IsAlive) return;
-        if (e.IsEnemy && e.Brain?.State == BrainState.Idle && TypeTables.EnemyOf(e.Kind).WakesWhenHurt) e.Brain.Become(BrainState.Approach);
+        if (e.IsDisguised) Wake(e);
+        else if (e.IsEnemy && e.Brain?.State == BrainState.Idle && TypeTables.EnemyOf(e.Kind).WakesWhenHurt) e.Brain.Become(BrainState.Approach);
         if (Immortal) { e.MarkHit(TickCount); Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
         e.LoseHp(amount);
         e.MarkHit(TickCount);
@@ -573,6 +647,14 @@ public sealed class World
         e.Brain?.Become(BrainState.Dead);
         e.Walker?.Stop();
         Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
+        if (e.IsEnemy && TypeTables.EnemyOf(e.Kind).Behaviour == EnemyBehaviour.Ambush) LeaveChest(e, sourceId);
+    }
+
+    /// <summary>A dead ambusher drops where it is and lies open: its reward is the one a chest gives.</summary>
+    void LeaveChest(Entity e, int sourceId)
+    {
+        SetHeight(e, 0f);
+        Emit(EventKind.ChestOpened, e.Id, sourceId, e.Pos, 0);
     }
 
     // ---- movement ----
@@ -666,7 +748,7 @@ public sealed class World
             var control = e.Control;
             Mix((ulong)e.Id); Mix((ulong)e.Kind); Mix((ulong)e.Hp); Mix((ulong)e.Cooldown);
             MixF(e.Pos.X); MixF(e.Pos.Y); MixF(e.Pos.Z); MixF(e.Facing);
-            Mix((ulong)(e.Brain?.State ?? BrainState.Idle));
+            Mix((ulong)(e.Brain?.State ?? BrainState.Idle)); Mix((ulong)(e.Brain?.HopTick ?? 0));
             Mix((ulong)(control?.Order ?? CommandOrder.None));
             Mix((ulong)((control?.OrderTargetId ?? HeroControl.NoTarget) + 1));
             Mix((ulong)(control?.Weapon ?? default));

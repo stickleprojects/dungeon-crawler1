@@ -24,6 +24,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import faces
 import cinder_shade
+import gnashing_coffer
 import hollow_warden
 from mathutils import Vector
 
@@ -37,6 +38,10 @@ FPS = 12
 # Blender's glTF importer turns a model's own +y (a weapon's blade) into +z; this turns an attached model back to the
 # hand's axes. Without it the sword sits a quarter turn off the hand and the blade never comes down in the attack.
 GLTF_AXES_UNDO = (math.radians(-90.0), 0.0, 0.0)     # radians, XYZ euler
+
+
+# Lid angles of a chest's states, in degrees from shut (negative opens). "closed" is the model as it is.
+LID_ANGLES = {"open": -105, "tell": -16}
 
 
 def A(*p):
@@ -84,7 +89,10 @@ JOBS["cinder_shade"] = dict(JOBS["banshee"], variant="cinder_shade", faces=False
            "cast": dict(pose="cast", loop=False, times=(0.45, 0.65, 0.70, 0.80, 0.90, 1.0)),
            "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False, dark_eyes=True)})
 JOBS["chest"] = dict(kind="prop", source=A("assets", "dungeon", "chest.gltf"), size=(24, 24), anchor=(12, 16),
-                     width=0.85, lift=0.0, directions=8, height_scale=1.0, states=["closed", "open"], lid="chest_lid")
+                     width=0.85, lift=0.0, directions=8, height_scale=1.0, states=["closed", "open", "tell"], lid="chest_lid")
+# Awake, the chest is drawn at the characters' size, so it swells. "tell" above is the lid lifting while it still passes for a chest.
+JOBS["gnashing_coffer"] = dict(kind="coffer", source=JOBS["chest"]["source"], lid=JOBS["chest"]["lid"], width=JOBS["chest"]["width"],
+                               size=(44, 44), anchor=(22, 30), directions=8, height_scale=2.4, char_zoom=JOBS["banshee"]["char_zoom"], outline=True)
 JOBS["torch"] = dict(kind="prop", source=A("assets", "dungeon", "torch_mounted.gltf"), size=(18, 34), anchor=(9, 27),
                      width=0.0, scale=0.9, lift=1.5, directions=8, height_scale=2.2, states=["lit"], lid=None)
 for _h in (0.5, 1.0, 2.0, 3.0):
@@ -676,6 +684,71 @@ def run_character(job, sc, ss, out_dir, name, only=None):
         json.dump(meta, fh, indent=2)
 
 
+def render_frame(sc, ss, tmp, nmat, hmat):
+    """The three passes of one frame and its coverage mask."""
+    bpy.context.view_layer.material_override = None
+    col, cov = reduce_pass(render_to_array(sc, os.path.join(tmp, "c.png"), "Standard"), ss, "colour")
+    bpy.context.view_layer.material_override = nmat
+    nor, _ = reduce_pass(render_to_array(sc, os.path.join(tmp, "n.png"), "Raw"), ss, "normal")
+    bpy.context.view_layer.material_override = hmat
+    hei, _ = reduce_pass(render_to_array(sc, os.path.join(tmp, "h.png"), "Raw"), ss, "height")
+    bpy.context.view_layer.material_override = None
+    return col, nor, hei, cov >= 0.5
+
+
+def run_coffer(job, sc, ss, out_dir, name):
+    new = import_static(job["source"])
+    meshes = [o for o in new if o.type == "MESH"]
+    root = bpy.data.objects.new("coffer_root", None)
+    bpy.context.collection.objects.link(root)
+    root.rotation_mode = "ZXY"
+    for o in new:
+        if o.parent is None:
+            o.parent = root
+    lid = next(o for o in meshes if o.name.startswith(job["lid"]))
+    chest = next(o for o in meshes if o != lid)
+    lid.rotation_mode = "XYZ"
+    for m in bpy.data.materials:
+        if m.users and m.name not in ("pass_normal", "pass_height"):
+            to_emission(m)
+    bpy.context.view_layer.update()
+    lo, hi = mesh_bounds(meshes)
+    scale = job["width"] / (hi.x - lo.x)
+    parts, eyes = gnashing_coffer.add_mouth(chest, lid, flat_material)
+    size = job["size"]
+    zoom = job["char_zoom"]
+    add_camera(size, job["anchor"], PPU * zoom)
+    nmat, hmat = normal_material(), height_material(job["height_scale"])
+    tmp = tempfile.mkdtemp()
+    meta = {"name": name, "frame_size": list(size), "anchor": list(job["anchor"]), "ppu": PPU, "render_ppu": PPU * zoom,
+            "elevation_deg": 30.0, "height_scale": job["height_scale"] * zoom, "directions": job["directions"], "animations": {}}
+    for anim, spec in gnashing_coffer.ANIMATIONS.items():
+        frames = []
+        n = len(spec["frames"])
+        for d in range(job["directions"]):
+            for fi, (lid_angle, tilt) in enumerate(spec["frames"]):
+                empty = anim == "die" and fi >= gnashing_coffer.EMPTY_FROM_FRAME
+                for part in parts:
+                    part.hide_render = empty
+                if anim == "die" and fi > 1:
+                    for eye in eyes:
+                        eye.hide_render = True           # the lights go out
+                gnashing_coffer.place(root, lid, chest, lid_angle, tilt, d * 8 / job["directions"], scale, mesh_bounds,
+                                      bpy.context.view_layer.update)
+                bpy.context.view_layer.update()
+                col, nor, hei, mask = render_frame(sc, ss, tmp, nmat, hmat)
+                col, nor, hei, mask = add_outline(col, nor, hei, mask)
+                if mask[0].any() or mask[-1].any() or mask[:, 0].any() or mask[:, -1].any():
+                    raise SystemExit(f"{name}/{anim} frame {fi} direction {d} touches the edge of its cell")
+                frames.append(dict(colour=col, normal=nor, height=hei, mask=mask, d=d, fi=fi))
+        write_sheets(out_dir, name, anim, frames, job["directions"], n, size)
+        meta["animations"][anim] = {"file_prefix": f"{name}_{anim}", "frames": n, "fps": FPS, "loop": spec["loop"],
+                                    "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"}
+        print(f"exported {name}/{anim}: {n} frames x {job['directions']} directions", flush=True)
+    with open(os.path.join(out_dir, f"{name}.json"), "w") as fh:
+        json.dump(meta, fh, indent=2)
+
+
 def run_prop(job, sc, ss, out_dir, name):
     new = import_static(job["source"])
     meshes = [o for o in new if o.type == "MESH"]
@@ -712,9 +785,9 @@ def run_prop(job, sc, ss, out_dir, name):
     for state in job["states"]:
         if lid:
             lid.rotation_euler = lid_rest.copy()
-            if state == "open":
+            if state in LID_ANGLES:
                 lid.rotation_mode = "XYZ"
-                lid.rotation_euler.x = lid_rest.x + math.radians(-105)
+                lid.rotation_euler.x = lid_rest.x + math.radians(LID_ANGLES[state])
         frames = []
         for d in range(job["directions"]):
             root.rotation_euler.z = math.radians(d * 360 / job["directions"])
@@ -985,6 +1058,8 @@ def main():
         run_character(job, sc, a.ss, a.out, a.job, a.only)
     elif job["kind"] == "prop":
         run_prop(job, sc, a.ss, a.out, a.job)
+    elif job["kind"] == "coffer":
+        run_coffer(job, sc, a.ss, a.out, a.job)
     elif job["kind"] == "block":
         run_block(job, sc, a.ss, a.out, a.job)
 

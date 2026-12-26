@@ -13,6 +13,7 @@ public sealed class Anim : IAnimationState
     // Animation names: the keys of the sprite JSON files written by the exporter (tools/sprites). A name missing there fails at load or at the first frame.
     const string AttackAnimation = "attack";
     const string CastAnimation = "cast";
+    const string WakeAnimation = "wake";
     const string HitAnimation = "hit";
     const string DieAnimation = "die";
     internal const string WalkAnimation = "walk";
@@ -60,6 +61,9 @@ public sealed class Anim : IAnimationState
             case EventKind.EnemyWindUp:
                 _lastAction[e.EntityId] = (AttackAnimation, e.Tick, true);
                 break;
+            case EventKind.EnemyWoke:
+                _lastAction[e.EntityId] = (WakeAnimation, e.Tick, false);
+                break;
             case EventKind.EntityDied:
                 _diedAtTick[e.EntityId] = e.Tick;
                 break;
@@ -83,7 +87,9 @@ public sealed class Anim : IAnimationState
         var sheets = _sheets.Character(look);
         (string name, float startTick) = ChooseAnimation(e, tickF, look, sheets.Animations);
         var sheet = sheets.Animations[name];
-        int frameIndex = (int)MathF.Floor((tickF - startTick) / TicksPerFrame);
+        int frameIndex = TypeTables.Entity(e.Kind).Enemy?.Hop is HopGait gait && name == look.MovingAnimation
+            ? HopFrame(e, gait, sheet.Frames)
+            : (int)MathF.Floor((tickF - startTick) / TicksPerFrame);
         if (sheets.Loops[name]) frameIndex = ((frameIndex % sheet.Frames) + sheet.Frames) % sheet.Frames;
         else frameIndex = Math.Clamp(frameIndex, 0, sheet.Frames - 1);
         return (sheet, sheet.Frame(direction, frameIndex));
@@ -105,7 +111,16 @@ public sealed class Anim : IAnimationState
         {
             return (action.Name, action.StartTick);
         }
-        return (e.IsMoving ? look.MovingAnimation : look.RestingAnimation, 0);
+        bool moving = e.IsMoving || e.Brain?.HopTick > 0;
+        return (moving ? look.MovingAnimation : look.RestingAnimation, 0);
+    }
+
+    /// <summary>A hopper's moving frames are one hop and the rest after it, so they stay with its height.</summary>
+    static int HopFrame(Entity e, HopGait gait, int frames)
+    {
+        int cycle = gait.AirTicks + gait.RestTicks;
+        int shown = ((e.Brain?.HopTick ?? 0) + cycle - 1) % cycle; // the tick count has already moved on to the next one
+        return shown * frames / cycle;
     }
 
     /// <summary>Its blow is still coming, or has just landed.</summary>

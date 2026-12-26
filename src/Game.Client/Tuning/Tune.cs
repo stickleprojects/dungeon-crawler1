@@ -90,6 +90,17 @@ public sealed class Tune
         [TuneNames.ShadeRimGain] = 1f,
         [TuneNames.ShadeRimSelf] = 0f,
         [TuneNames.ShadeInnerDark] = 0.15f,
+        [TuneNames.CofferGain] = 0.85f,
+        [TuneNames.CofferGamma] = 1.2f,
+        [TuneNames.CofferSat] = 1f,
+        [TuneNames.CofferContrast] = 1.1f,
+        [TuneNames.CofferWrapScale] = 0.65f,
+        [TuneNames.CofferWrapOff] = 0.28f,
+        [TuneNames.CofferMinSelf] = 0.25f,
+        [TuneNames.CofferRimOn] = 0f,
+        [TuneNames.CofferRimGain] = 1f,
+        [TuneNames.CofferRimSelf] = 0f,
+        [TuneNames.CofferInnerDark] = 0.15f,
     };
 
     /// <param name="factory">Start from the old neutral values instead of the tuned look (--tune-factory).</param>

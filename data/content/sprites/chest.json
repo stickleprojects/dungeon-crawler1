@@ -16,6 +16,7 @@
   "layout": "one sheet per state: columns = 1, rows = directions",
   "states": [
     "closed",
-    "open"
+    "open",
+    "tell"
   ]
 }
