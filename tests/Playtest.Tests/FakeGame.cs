@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO.Abstractions;
 using Game.Client.Input;
 using Game.Client.Runs;
 using Game.Core.Combat;
@@ -20,6 +21,10 @@ sealed class FakeGame : IHeldGame
     public const int EnemyPixels = 4 * EnemyHalf * EnemyHalf;
     /// <summary>Moves where the enemy is said to be, to put it off the screen.</summary>
     public int EnemyShift;
+
+    /// <summary>Where a picture asked for is written, as <see cref="PictureFile"/>; null = nowhere.</summary>
+    public IFileSystem? Pictures;
+    public static readonly byte[] PictureFile = [1, 2, 3];
 
     public bool BlackScreen, FrozenPicture, ClicksDoNothing, InvisibleEnemy;
     /// <summary>The tick the enemy hits the hero on, and the tick it dies on; null = never.</summary>
@@ -43,6 +48,7 @@ sealed class FakeGame : IHeldGame
             if (step.Pointer.HasValue && step.Pointer.Value.Phase == PointerPhase.Down && !ClicksDoNothing) _order = CommandOrder.Attack;
         }
         if (step.PicturePath != null || step.Look) _picture = Draw(step.Omit);
+        if (step.PicturePath != null) Pictures?.File.WriteAllBytes(step.PicturePath, PictureFile);
     }
 
     public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), true, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, false,

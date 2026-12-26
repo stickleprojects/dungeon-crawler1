@@ -1,5 +1,8 @@
+using System;
+using System.Globalization;
 using System.Linq;
 using System.Text;
+using Playtest.Ai;
 using Playtest.Playback;
 
 namespace Playtest;
@@ -11,7 +14,7 @@ namespace Playtest;
 public static class RunReport
 {
     /// <param name="playback">Null before the run has been played back.</param>
-    public static string Of(RunRecord record, PlaybackResult? playback)
+    public static string Of(RunRecord record, PlaybackResult? playback, AiRun? ai = null)
     {
         var identity = record.Header.Identity;
         var text = new StringBuilder();
@@ -31,6 +34,7 @@ public static class RunReport
         Line(record.Stopped == null
             ? "- no referee gate failed"
             : $"- **stopped by the {record.Stopped.Gate} gate** at tick {record.Stopped.Tick}: {record.Stopped.Detail}");
+        if (ai != null) AiSection(line => Line(line), ai);
         Line();
         Line("## Playback");
         Line();
@@ -54,6 +58,22 @@ public static class RunReport
             if (meant.Count > 0) Line($"- meant to happen: {string.Join("; ", meant)}");
         }
         return text.ToString();
+    }
+
+    static void AiSection(Action<string> line, AiRun ai)
+    {
+        line("");
+        line("## The AI player");
+        line("");
+        line($"- model: {ai.Model}; ended: {ai.Ended ?? "cut off"}");
+        line(string.Create(CultureInfo.InvariantCulture,
+            $"- {ai.Asks.Count} asks ({ai.Asks.Count(ask => ask.Refused != null)} refused), {ai.InputTokens()} tokens in, {ai.OutputTokens()} out, ${ai.CostUsd():0.0000} at list price"));
+        var notes = ai.Asks.Where(ask => ask.Note != null).ToList();
+        if (notes.Count == 0) return;
+        line("");
+        line("What it said (its own claims from the pictures, not checked):");
+        line("");
+        foreach (var ask in notes) line($"- turn {ask.Turn}: {ask.Note}");
     }
 
     static string Link(string clip) => $"[{clip}]({RunFolder.ClipsName}/{clip})";

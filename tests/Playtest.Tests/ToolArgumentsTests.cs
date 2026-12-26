@@ -21,6 +21,25 @@ public class ToolArgumentsTests
         Assert.Equal(new ToolArguments(ToolCommand.Scripted, "two-rooms.tmj", 0, 5, "/o", 3, null), arguments);
     }
 
+    /// <summary>Breaks if an AI run is left without a turn or cost limit, or takes the scripted player's longer one.</summary>
+    [Fact]
+    public void AnAiRunIsLimitedUnlessToldOtherwise()
+    {
+        var arguments = ToolArguments.Parse(["ai"]);
+
+        Assert.Equal((ToolCommand.Ai, ToolArguments.DefaultAiMaxTurns, ToolArguments.DefaultMaxCostUsd, ToolArguments.DefaultModel),
+            (arguments.Command, arguments.MaxTurns, arguments.MaxCostUsd, arguments.Model));
+    }
+
+    /// <summary>Breaks if the AI run's own options are lost.</summary>
+    [Fact]
+    public void AnAiRunTakesItsModelAndCostLimit()
+    {
+        var arguments = ToolArguments.Parse(["ai", "--model", "sonnet", "--max-cost-usd", "0.5"]);
+
+        Assert.Equal(("sonnet", 0.5), (arguments.Model, arguments.MaxCostUsd));
+    }
+
     /// <summary>Breaks if the run folder of a replay is lost.</summary>
     [Fact]
     public void AReplayNamesItsFolder()
@@ -47,6 +66,9 @@ public class ToolArgumentsTests
     [InlineData(new[] { "session", "--hash-interval", "0" }, "hash-interval")]
     [InlineData(new[] { "session", "--max-turns", "many" }, "max-turns")]
     [InlineData(new[] { "session", "--window", "1,1" }, "window")]
+    [InlineData(new[] { "session", "--model", "haiku" }, "model")]
+    [InlineData(new[] { "ai", "--max-cost-usd", "0" }, "max-cost-usd")]
+    [InlineData(new[] { "ai", "--max-cost-usd", "lots" }, "max-cost-usd")]
     public void ABadCommandLineThrowsNamingTheWrongValue(string[] args, string property)
     {
         Assert.Equal(property, Assert.Throws<InputFormatException>(() => ToolArguments.Parse(args)).Property);

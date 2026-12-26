@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using Playtest.Ai;
 using Playtest.Playback;
 using System.IO;
 using System.IO.Abstractions;
@@ -9,7 +10,7 @@ using Playtest.Gates;
 namespace Playtest;
 
 /// <summary>Runs what the command line asks for. The protocol and results go to <paramref name="output"/>; the game's own console lines go to the run's game.log.</summary>
-public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, Func<string?, IHeldGame> newGame)
+public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, Func<string?, IHeldGame> newGame, Func<string, IModel> newModel)
 {
     public const int Passed = 0, Failed = 1;
 
@@ -34,38 +35,51 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         using var console = new ConsoleTo(gameLog);
         var game = newGame(arguments.Map);
         using var owned = game as IDisposable;
-        string? gate = Play(arguments, folder, game, input, output);
+        var model = arguments.Command == ToolCommand.Ai ? newModel(arguments.Model) : null;
+        using var ownedModel = model as IDisposable;
+        var player = model == null ? null : new AiPlayer(model, arguments.Model, fileSystem, folder.AiPath, arguments.MaxCostUsd);
+        string? gate = Play(arguments, folder, game, player, input, output);
         WriteReport(folder.Path, RunRecord.Read(fileSystem, folder.LogPath), playback: null);
-        SessionProtocol.Write(output, new { type = "done", folder = folder.Path, stoppedBy = gate });
-        return gate == null ? Passed : Failed;
+        var ai = player?.Run;
+        if (ai == null) SessionProtocol.Write(output, new { type = "done", folder = folder.Path, stoppedBy = gate });
+        else SessionProtocol.Write(output, new { type = "done", folder = folder.Path, stoppedBy = gate, ended = ai.Ended, asks = ai.Asks.Count, inputTokens = ai.InputTokens(), outputTokens = ai.OutputTokens(), costUsd = ai.CostUsd() });
+        return gate == null && player?.Failed != true ? Passed : Failed;
     }
 
     /// <returns>The failed gate's name, or null. The log is closed on return.</returns>
-    string? Play(ToolArguments arguments, RunFolder folder, IHeldGame game, TextReader input, TextWriter output)
+    string? Play(ToolArguments arguments, RunFolder folder, IHeldGame game, AiPlayer? ai, TextReader input, TextWriter output)
     {
         using var log = new RunLog(fileSystem, folder.LogPath);
         var session = new PlaySession(game, log, Referee.Standard(game.Identity.Density), folder, arguments.DelayTicks, arguments.HashIntervalTicks);
-        string? gate = arguments.Command == ToolCommand.Session
-            ? SessionProtocol.Run(session, input, output)
-            : PlayScripted(session, new ScriptedPlayer(), arguments.MaxTurns);
-        return gate;
+        if (ai != null) return PlayAi(session, ai, arguments.MaxTurns);
+        if (arguments.Command == ToolCommand.Session) return SessionProtocol.Run(session, input, output);
+        var scripted = new ScriptedPlayer();
+        return PlayTurns(session, reply => scripted.Next(reply.Picture), arguments.MaxTurns).Failure?.Gate;
+    }
+
+    static string? PlayAi(PlaySession session, AiPlayer ai, int maxTurns)
+    {
+        var last = PlayTurns(session, ai.Next, maxTurns);
+        ai.End(last.Failure == null ? AiPlayer.TurnEnd : $"the {last.Failure.Gate} gate");
+        return last.Failure?.Gate;
     }
 
     void WriteReport(string folder, RunRecord record, PlaybackResult? playback) =>
-        fileSystem.File.WriteAllText(fileSystem.Path.Combine(folder, RunFolder.ReportName), RunReport.Of(record, playback));
+        fileSystem.File.WriteAllText(fileSystem.Path.Combine(folder, RunFolder.ReportName), RunReport.Of(record, playback, AiRun.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.AiName))));
 
-    /// <returns>The failed gate's name, or null.</returns>
-    static string? PlayScripted(PlaySession session, IPlayer player, int maxTurns)
+    /// <summary>Plays until the player stops, a gate fails or the turns run out.</summary>
+    /// <returns>The last turn's reply.</returns>
+    static TurnReply PlayTurns(PlaySession session, Func<TurnReply, PlayerInput?> player, int maxTurns)
     {
         var reply = session.Start();
         while (reply.Failure == null && reply.Turn < maxTurns)
         {
-            var next = player.Next(reply.Picture);
-            if (next is PlayerInput.Quit) break;
+            var next = player(reply);
+            if (next is null or PlayerInput.Quit) break;
             reply = session.Play(next);
         }
         session.End();
-        return reply.Failure?.Gate;
+        return reply;
     }
 
     int Replay(ToolArguments arguments, TextWriter output)
