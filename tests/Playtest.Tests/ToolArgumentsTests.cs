@@ -57,11 +57,32 @@ public class ToolArgumentsTests
     }
 
     /// <summary>Breaks if a bad command line runs, or the error names something else.</summary>
+    /// <summary>Breaks if a review is left without a cost limit, or is done by the model that plays.</summary>
+    [Fact]
+    public void AReviewNamesItsFolderAndUsesTheStrongerModel()
+    {
+        var arguments = ToolArguments.Parse(["review", "/runs/one"]);
+
+        Assert.Equal((ToolCommand.Review, "/runs/one", ToolArguments.DefaultReviewModel, ToolArguments.DefaultReviewMaxCostUsd),
+            (arguments.Command, arguments.Folder, arguments.Model, arguments.MaxCostUsd));
+        Assert.NotEqual(ToolArguments.DefaultModel, arguments.Model);
+    }
+
+    [Fact]
+    public void AReviewTakesItsModelAndCostLimit()
+    {
+        var arguments = ToolArguments.Parse(["review", "/runs/one", "--model", "opus", "--max-cost-usd", "2.5"]);
+
+        Assert.Equal(("opus", 2.5), (arguments.Model, arguments.MaxCostUsd));
+    }
+
     [Theory]
     [InlineData(new string[0], "command")]
     [InlineData(new[] { "play" }, "command")]
     [InlineData(new[] { "replay" }, "replay")]
     [InlineData(new[] { "playback" }, "playback")]
+    [InlineData(new[] { "review" }, "review")]
+    [InlineData(new[] { "review", "/run", "--max-turns", "3" }, "max-turns")]
     [InlineData(new[] { "session", "--delay-ticks", "-1" }, "delay-ticks")]
     [InlineData(new[] { "session", "--hash-interval", "0" }, "hash-interval")]
     [InlineData(new[] { "session", "--max-turns", "many" }, "max-turns")]

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The AI playtester on a private X display, so that no window ever opens on the desktop (docs/plan-playtest-ai.md).
 # Usage: tools/Playtest/run.sh session|scripted|ai [options]   or   tools/Playtest/run.sh replay|playback <run folder>
+#        tools/Playtest/run.sh review <run folder> [options]
 # Build first: dotnet build tools/Playtest
 set -euo pipefail
 dll=$(cd "$(dirname "$0")" && pwd)/bin/Debug/net10.0/Playtest.dll

@@ -7,14 +7,14 @@ namespace Playtest.Tests;
 
 public class RunReportTests
 {
-    const string Commit = "abc123", RanOn = "map=a.tmj lights=2 enemies=3", Clip = "finding-001-jump.png", Sample = "sample-1.png";
+    const string Commit = "abc123", RanOn = "map=a.tmj lights=2 enemies=3", Clip = "finding-001-jump.png", SampleClip = "sample-1.png";
 
     static RunRecord Record(LogEntry.Stopped? stopped = null) => new(
         new LogEntry.Header(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, Commit), 8, 30, RanOn),
         new Dictionary<int, HeldStep>(), new Dictionary<int, ulong>(), 50, stopped);
 
     static PlaybackResult Played(int? firstDifferentTick = null, params ReportedFinding[] findings) =>
-        new(new ReplayResult(firstDifferentTick, 2, 50), 100, findings, [Sample]);
+        new(new ReplayResult(firstDifferentTick, 2, 50), 100, findings, [new Sample(SampleClip, 30, 15, [])]);
 
     /// <summary>Breaks if a report does not say what it ran on: results could then be confused.</summary>
     [Fact]

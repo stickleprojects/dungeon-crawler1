@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO.Abstractions;
 using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using Game.Client;
 
 namespace Playtest.Ai;
@@ -20,8 +18,6 @@ public sealed class AiPlayer
     public const int MaxAsksPerTurn = 3;
     /// <summary>Turns the player is reminded of. More makes every ask dearer.</summary>
     public const int MemoryTurns = 8;
-    const int NoteChars = 200;
-    const string NoteField = "note";
 
     internal const string Rules = """
         You are playing a dungeon game, which you see only as pictures. Each message holds the screen as it is now.
@@ -131,34 +127,14 @@ public sealed class AiPlayer
     /// <summary>Takes the outermost braces of the answer, so words or a code fence around the JSON do not spoil it.</summary>
     static (PlayerInput? Input, string? Note, string? Problem) Understand(string answer, Game.Client.Runs.HeldPicture picture)
     {
-        int from = answer.IndexOf('{'), to = answer.LastIndexOf('}');
-        if (from < 0 || to < from) return (null, null, "no JSON in it");
-        JsonObject? line;
+        if (!ModelAnswer.TryRead(answer, out var line, out string? note, out string? problem)) return (null, null, problem);
         try
         {
-            line = JsonNode.Parse(answer[from..(to + 1)]) as JsonObject;
-            string? note = Note(line!);
-            line!.Remove(NoteField);
             return (PlayerInputParser.Parse(line.ToJsonString(), picture.Width, picture.Height), note, null);
-        }
-        catch (JsonException)
-        {
-            return (null, null, "not one JSON object");
-        }
-        catch (ArgumentException) // a name given twice, found when the object is first read
-        {
-            return (null, null, "a field is given twice");
         }
         catch (InputFormatException error)
         {
             return (null, null, $"{error.Property}: {error.Reason}");
         }
-    }
-
-    static string? Note(JsonObject line)
-    {
-        if (line[NoteField] is not JsonValue value || !value.TryGetValue(out string? text)) return null;
-        string flat = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-        return flat.Length <= NoteChars ? flat : flat[..NoteChars];
     }
 }
