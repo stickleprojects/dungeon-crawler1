@@ -6,7 +6,7 @@ using Game.Core.Maps;
 namespace Game.Core.Movement;
 
 /// <summary>An enemy that another one must keep its distance from: where it is and how far apart its type keeps.</summary>
-public readonly record struct Neighbour(Vec3 Pos, float Spacing);
+public readonly record struct Neighbour(Vec3 Pos, float Spacing, bool Solid = false);
 
 /// <summary>Who goes first. The lowest rank is the front one: it is never blocked or pushed by the others.</summary>
 public readonly record struct EnemyRank(BrainState State, float PathLeft, int Id) : IComparable<EnemyRank>
@@ -21,7 +21,7 @@ public readonly record struct EnemyRank(BrainState State, float PathLeft, int Id
 
     static int Order(BrainState state) => state switch
     {
-        BrainState.Attack => 0,
+        BrainState.Attack or BrainState.WindUp or BrainState.Recover => 0,
         BrainState.Approach => 1,
         BrainState.Idle => 2,
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "only living enemies are ranked"),
@@ -42,6 +42,17 @@ public sealed class EnemySpacing(TileMap map, float wallClearance)
     const float InLineSlack = 0.005f;
     /// <summary>Turns ids into well separated directions, for two enemies on the same point (radians).</summary>
     const float GoldenAngle = 2.39996323f;
+
+    /// <summary>
+    /// The solid rule: true if the move brings <paramref name="mover"/> within the two spacings' larger one of an enemy when either of
+    /// them is solid. Moving apart is always allowed, so two that start too close can still separate.
+    /// </summary>
+    public static bool BreaksSolidRule(Neighbour mover, Vec3 to, Neighbour other)
+    {
+        if (!mover.Solid && !other.Solid) return false;
+        float d = to.GroundDistanceTo(other.Pos);
+        return d < MathF.Max(mover.Spacing, other.Spacing) - Epsilon && d < mover.Pos.GroundDistanceTo(other.Pos) - Epsilon;
+    }
 
     /// <summary>
     /// Where an approaching enemy ends up when it wants to step from <paramref name="from"/> to <paramref name="to"/>:

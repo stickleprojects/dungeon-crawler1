@@ -18,6 +18,8 @@ from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import export_sprites as ex
 import faces
+import hollow_warden
+from hollow_warden import add_mesh, ball, bind
 
 LARGE = 5               # the big pictures: this many times the game's pixels
 PORTRAIT = 18           # close-ups: this many times the game's pixels, so a sheet's portrait is never scaled up
@@ -40,45 +42,6 @@ def flat_material(name, colour):
     def build(nt, em):
         em.inputs["Color"].default_value = (*colour, 1.0)
     return ex.data_material(name, build)
-
-
-def add_mesh(name, verts, polygons, material):
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(verts, [], polygons)
-    me.materials.append(material)
-    ob = bpy.data.objects.new(name, me)
-    bpy.context.collection.objects.link(ob)
-    return ob
-
-
-def ball(name, centre, radius, material, squash=1.0, segments=14, rings=8):
-    """A sphere with its vertices at `centre`, so its object stays at the origin."""
-    verts, polygons = [], []
-    for r in range(rings + 1):
-        polar = math.pi * r / rings
-        for s in range(segments):
-            turn = 2 * math.pi * s / segments
-            verts.append((centre[0] + radius * math.sin(polar) * math.cos(turn), centre[1] + radius * math.sin(polar) * math.sin(turn),
-                          centre[2] + radius * squash * math.cos(polar)))
-    for r in range(rings):
-        for s in range(segments):
-            n = (s + 1) % segments
-            polygons.append((r * segments + s, (r + 1) * segments + s, (r + 1) * segments + n, r * segments + n))
-    return add_mesh(name, verts, polygons, material)
-
-
-def bind(ob, arm, bone):
-    """Moves an object, modelled in the rest pose, rigidly with one bone."""
-    ob.parent = arm
-    group = ob.vertex_groups.new(name=bone)
-    group.add(range(len(ob.data.vertices)), 1.0, "REPLACE")
-    ob.modifiers.new("rig", "ARMATURE").object = arm
-
-
-def scale_mesh(ob, pivot, factor):
-    p = Vector(pivot)
-    for v in ob.data.vertices:
-        v.co = p + (v.co - p) * factor
 
 
 def fit_height(arm, body, height):
@@ -150,33 +113,18 @@ class Hero:
 class HollowWarden(Hero):
     """The Knight without head and cape: a black hollow with two lights in a smaller helmet, on a bigger body."""
     size, anchor, height_scale = (112, 104), (56, 62), 3.4
-    source_height = 2.15             # units; the hero is 1.8
-    weapon_scale = 1.35              # the hero's sword, as a two-handed blade
-    helmet_scale, neck = 0.80, (0.0, 0.0, 1.22)
+    source_height = hollow_warden.SOURCE_HEIGHT
+    weapon_scale = hollow_warden.WEAPON_SCALE
     poses = {"idle": ("Melee_2H_Idle", 0.0), "walk 1": ("Walking_C", 0.0), "walk 2": ("Walking_C", 0.5),
              "wind-up": ("Melee_2H_Attack_Chop", 0.35), "strike": ("Melee_2H_Attack_Chop", 0.52),
              "hurt": ("Hit_A", 0.35), "falling": ("Death_A", 0.45), "dead": ("Death_A", 1.0)}
     turns = {"idle": FACINGS, "strike": (THREE_QUARTER, SCENE_RIGHT)}
     closeups = (("idle", 1), ("wind-up", THREE_QUARTER))       # from direction 1 the idle blade does not point at the viewer
     empty_handed = ()
-    grade = dict(HERO["grade"], sat=1.1, grey_tint=(1.0, 0.95, 0.74), gain=0.62)       # tarnished brass instead of the hero's blue steel
-    verdigris = np.array([0.30, 0.62, 0.52])                # the hero's red cloth and straps, gone green
-    red_from = 0.05                                         # a pixel is red cloth when red leads green by this much; lower also takes the leather
+    grade = dict(HERO["grade"], **hollow_warden.GRADE_CHANGES)
 
     def dress(self, meshes):
-        removed = [m for m in meshes if m.name in ("Knight_Head", "Knight_Cape")]
-        kept = [m for m in meshes if m not in removed]
-        for m in removed:
-            bpy.data.objects.remove(m)
-        for m in kept:
-            if m.name.startswith("Knight_Helmet"):
-                scale_mesh(m, self.neck, self.helmet_scale)
-        hollow = flat_material("flat_hollow", (0.012, 0.010, 0.020))
-        light = flat_material("glow_warden", (0.25, 1.0, 0.72))
-        bind(ball("hollow", (0, 0.0, 1.60), 0.36, hollow), self.arm, "head")
-        self.eyes = [ball("eye", (side * 0.14, -0.33, 1.55), 0.075, light, squash=0.75) for side in (-1, 1)]
-        for eye in self.eyes:
-            bind(eye, self.arm, "head")
+        kept, _, self.eyes = hollow_warden.dress(self.arm, meshes, flat_material)
         return kept
 
     def hold(self, weapon):
@@ -188,9 +136,7 @@ class HollowWarden(Hero):
             eye.hide_render = name == "dead"                # the lights go out
 
     def recolour(self, colour, mask, height, name, direction, large):
-        red = np.clip((colour[..., 0] - colour[..., 1] - self.red_from) / 0.15, 0.0, 1.0)[..., None]
-        green = self.verdigris * (ex.luma(colour)[..., None] * 1.6)
-        return ex.grade(colour * (1 - red) + green * red, mask, self.grade)
+        return hollow_warden.recolour(colour, mask, HERO["grade"], ex.grade, ex.luma)
 
 
 class Banshee:

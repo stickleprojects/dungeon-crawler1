@@ -1,6 +1,6 @@
 # Three new enemies: designs to choose from
 
-25 Dec 2026. Design only: nothing here is in the game, and **every number for a new enemy is a starting proposal** for Kieron to change. Names and designs are our own. The models are ones already in this repo: KayKit Knight, sword and dungeon chest (CC0, licence files in `assets/`) and our banshee.
+25 Dec 2026. The Hollow Warden is in the game since 26 Dec 2026 (where it differs from the text below, `DECISIONS.md` says how); the other two are designs only, and **every number for a new enemy is a starting proposal** for Kieron to change. Names and designs are our own. The models are ones already in this repo: KayKit Knight, sword and dungeon chest (CC0, licence files in `assets/`) and our banshee.
 
 **Character sheets** (portrait, poses, weapons and powers, numbers, how to beat it): [Hollow Warden](enemy-designs/sheet-hollow-warden.png), [Gnashing Coffer](enemy-designs/sheet-gnashing-coffer.png), [Cinder Shade](enemy-designs/sheet-cinder-shade.png), and for comparison the [knight](enemy-designs/sheet-hero.png) and the [banshee](enemy-designs/sheet-banshee.png), both with today's numbers.
 

@@ -44,16 +44,24 @@ public static class CharacterLooks
 
     public const int HeroSlot = 0;
     public const int BansheeSlot = 1;
+    public const int WardenSlot = 2;
 
     static readonly Vector3 _humanShadow = new(0.35f, 0.9f, 0.35f);
     const float HumanWidthUnits = 0.9f;
     const float HumanHeightUnits = 1.8f;
+
+    /// <summary>The warden's body and shadow: taller and broader than a person; the radius is <see cref="Core.GameConfig.WardenWallClearance"/>.</summary>
+    static readonly Vector3 _wardenShadow = new(Core.GameConfig.WardenWallClearance, 1.07f, Core.GameConfig.WardenWallClearance);
+    const float WardenWidthUnits = 1.1f;
+    const float WardenHeightUnits = 2.15f;
 
     static readonly CharacterLook[] _looks =
     {
         new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, HeroSlot, TuneNames.Hero),
         new("banshee", "BANSHEE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, BansheeSlot,
             TuneNames.Banshee, TuneNames.BansheeTint),
+        new("hollow_warden", "HOLLOW WARDEN", Anim.IdleAnimation, Anim.WalkAnimation, WardenWidthUnits, WardenHeightUnits, _wardenShadow, WardenSlot,
+            TuneNames.Warden),
     };
 
     /// <summary>Every look, in the order the sheets load and the tune settings are listed.</summary>

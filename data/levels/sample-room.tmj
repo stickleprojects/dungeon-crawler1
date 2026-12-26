@@ -10,7 +10,7 @@
  "tilewidth": 20,
  "tileheight": 10,
  "nextlayerid": 4,
- "nextobjectid": 8,
+ "nextobjectid": 9,
  "properties": [
   {
    "name": "note",
@@ -480,6 +480,18 @@
        "value": "S"
       }
      ]
+    },
+    {
+     "id": 8,
+     "name": "hollow_warden",
+     "type": "hollow_warden",
+     "gid": 14,
+     "x": 115.0,
+     "y": 25.0,
+     "width": 24,
+     "height": 34,
+     "rotation": 0,
+     "visible": true
     }
    ]
   }
