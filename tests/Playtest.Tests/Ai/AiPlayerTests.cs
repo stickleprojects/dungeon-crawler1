@@ -1,7 +1,9 @@
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client.Input;
+using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Core.Entities;
 using Playtest.Ai;
 using Xunit;
 
@@ -23,6 +25,15 @@ public sealed class AiPlayerTests
     static TurnReply Turn(int turn = 0) => new(turn, turn * 9, Picture, new HeldPicture(FakeGame.Width, FakeGame.Height, []), null);
 
     static PlayerInput TheTap => new PlayerInput.Pointer(ScriptAction.Tap, 100, 50);
+
+    /// <summary>Breaks if an enemy is added to the game and the player is not told what it looks like.</summary>
+    [Fact]
+    public void TheRulesDescribeEveryEnemyByTheNameOnItsHealthBar()
+    {
+        var enemies = CharacterLooks.All.ToArray().Where(look => look.Id != CharacterLooks.Of(EntityKind.Hero).Id);
+
+        Assert.All(enemies, look => Assert.Contains($"{look.HpName}:", AiPlayer.Rules));
+    }
 
     /// <summary>Breaks if the model's answer is not what the game is given.</summary>
     [Theory]
