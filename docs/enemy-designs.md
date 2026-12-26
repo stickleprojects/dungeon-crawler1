@@ -145,7 +145,7 @@ Suggested order, one PR each: (1) Core data and "is an enemy", with no change in
 3. Coffer: wake when he comes near (1.5 units, suggested), or only when he opens it?
 4. Coffer: does it leave a reward when it dies? Suggested: yes, or chests only become less worth opening.
 5. Shade: do its fireballs hurt other enemies? Suggested: no, to begin with.
-6. Should being hurt wake an enemy? Today a banshee shot from beyond 6 units stays idle. These designs assume yes for the new ones.
+6. Should being hurt wake an enemy? Today a banshee shot from beyond 6 units stays idle. These designs assume yes for the new ones. **Answered 27 Dec 2026:** yes, the banshee too (`DECISIONS.md`).
 
 ## Making the pictures again
 
