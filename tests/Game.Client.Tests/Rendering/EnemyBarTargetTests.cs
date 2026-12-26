@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Game.Client.Rendering;
 using Game.Core;
 using Game.Core.Combat;
@@ -17,8 +18,10 @@ public class EnemyBarTargetTests
 
     static EnemyPlacement At(EntityKind kind, float distance) => new(kind, new Vec3(HeroX + distance, 0f, RowZ));
 
-    static World WorldOf(string row, params EnemyPlacement[] enemies) =>
-        new(new WorldSetup(TileMap.FromRows(new[] { row }), 1, new Vec3(HeroX, 0f, RowZ), enemies, Array.Empty<Vec3>()));
+    static World WorldOf(string row, params EnemyPlacement[] enemies) => RoomOf(new[] { row }, enemies);
+
+    static World RoomOf(string[] rows, params EnemyPlacement[] enemies) =>
+        new(new WorldSetup(TileMap.FromRows(rows), 1, new Vec3(HeroX, 0f, RowZ), enemies, Array.Empty<Vec3>()));
 
     // Breaks if a monster the hero stands next to goes unnamed before the first blow.
     [Fact]
@@ -89,16 +92,19 @@ public class EnemyBarTargetTests
     public void AnEnemyHurtFarOffIsDroppedWhenTheFightIsOver()
     {
         var world = HitFromFarOff();
+        Assert.True(world.Submit(new MoveTo(new Vec3(HeroX, 0f, _open.Length - 0.5f))).Accepted); // to the far corner; she follows, slower
 
         for (int i = 0; i <= EnemyBarTarget.FightTicks; i++) world.Tick();
 
+        Assert.True(world.Hero.Pos.GroundDistanceTo(world.Entities[1].Pos) > EnemyBarTarget.NearRange);
         Assert.Null(EnemyBarTarget.Pick(world));
     }
 
     /// <summary>One fireball at a banshee beyond both its notice range and the bar's near range.</summary>
     static World HitFromFarOff()
     {
-        var world = WorldOf(_open, At(EntityKind.Banshee, EnemyBarTarget.NearRange + 1f));
+        var room = Enumerable.Repeat(_open, _open.Length).ToArray(); // room to walk away from her
+        var world = RoomOf(room, At(EntityKind.Banshee, EnemyBarTarget.NearRange + 1f));
         var banshee = world.Entities[1];
         world.Submit(new SelectWeapon(WeaponKind.Fireball));
         world.Submit(new Attack(banshee.Id));

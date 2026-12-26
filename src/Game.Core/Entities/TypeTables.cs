@@ -83,7 +83,10 @@ public static class TypeTables
     static readonly EnemyType Banshee = new(
         EnemyBehaviour.Melee, GameConfig.BansheeSpeed, GameConfig.BansheeFloatHeight, GameConfig.BansheeAimHeight,
         GameConfig.BansheeAggroRange, GameConfig.BansheeAttackRange, GameConfig.BansheeAttackRange * LeashFactor,
-        GameConfig.BansheeDamageMin, GameConfig.BansheeDamageSpread, GameConfig.BansheeAttackCooldown, GameConfig.BansheeSpacing, GameConfig.BansheeWallClearance);
+        GameConfig.BansheeDamageMin, GameConfig.BansheeDamageSpread, GameConfig.BansheeAttackCooldown, GameConfig.BansheeSpacing, GameConfig.BansheeWallClearance)
+    {
+        WakesWhenHurt = true,
+    };
 
     static readonly EnemyType HollowWarden = new(
         EnemyBehaviour.WindUp, GameConfig.WardenSpeed, 0f, GameConfig.WardenAimHeight,
