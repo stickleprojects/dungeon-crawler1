@@ -8,7 +8,7 @@ namespace Playtest;
 public sealed class RunFolder
 {
     public const string LogName = "run.jsonl", GameLogName = "game.log", PicturesName = "pictures";
-    public const string ClipsName = "clips", PlaybackReportName = "playback.json", ReportName = "report.md";
+    public const string ClipsName = "clips", PlaybackReportName = "playback.json", ReportName = "report.md", AiName = "ai.json";
     const string NameFormat = "yyyyMMdd-HHmmss";
 
     readonly IFileSystem _fileSystem;
@@ -24,6 +24,8 @@ public sealed class RunFolder
     public string LogPath => _fileSystem.Path.Combine(Path, LogName);
 
     public string GameLogPath => _fileSystem.Path.Combine(Path, GameLogName);
+
+    public string AiPath => _fileSystem.Path.Combine(Path, AiName);
 
     public string PicturePath(int turn) => _fileSystem.Path.Combine(Path, PicturesName, $"turn-{turn:D4}.png");
 

@@ -95,17 +95,20 @@ Android installs an update only if it is signed with the same key as the install
 
 ### AI playtester
 
-`tools/Playtest` plays the game from pictures (`docs/plan-playtest-ai.md`, steps 1 to 3). Linux only; `run.sh` gives it a private display, so no window opens.
+`tools/Playtest` plays the game from pictures (`docs/plan-playtest-ai.md`, steps 1 to 4). Linux only; `run.sh` gives it a private display, so no window opens.
 
 ```
 dotnet build tools/Playtest
 tools/Playtest/run.sh session            # a player on stdin/stdout, one JSON line each way
 tools/Playtest/run.sh scripted           # the built-in crude player fights the live map
+tools/Playtest/run.sh ai                 # a model plays, through Claude Code (needs `claude` on PATH, logged in)
 tools/Playtest/run.sh replay <run folder>  # play the log again and compare the state hashes
 tools/Playtest/run.sh playback <run folder>  # draw every frame and look for faults
 ```
 
-Options for `session` and `scripted`: `--map <file>`, `--delay-ticks` (default 8), `--hash-interval` (30), `--out <folder>` (default `~/.local/share/dungeon-crawler1/playtests/`), `--max-turns` (scripted, 200).
+Options for `session` and `scripted`: `--map <file>`, `--delay-ticks` (default 8), `--hash-interval` (30), `--out <folder>` (default `~/.local/share/dungeon-crawler1/playtests/`), `--max-turns` (scripted 200, ai 40). For `ai` also `--model` (default `haiku`) and `--max-cost-usd` (default 0.10, at the list price Claude Code reports; checked before each ask, so a run goes over by one ask at most).
+
+The AI player is sent each picture and a short note of its last 8 turns, nothing else. Every ask is a new `claude -p` with no tools, no MCP servers and no customisations, in an empty folder, so it cannot read the run's log or report; the run is refused if the session says otherwise, or would bill an API key. What it was asked, answered and cost is in `ai.json` in the run folder. Measured on the sample room with haiku (26 Dec 2026): about 2,240 tokens in and $0.0006 a look; 40 looks took about 3 minutes and cost $0.024.
 
 Each run folder gets a `report.md` for people: what the run ran on, which gate stopped it (if one did) and, after `playback`, each finding with its strip of frames. A run stops when the screen is black or frozen, taps on visible things do nothing, or a living ghost that should be on screen changes no pixels for 3 turns running (the game is drawn with and without it, walls left out; this about doubles a session's run time).
 

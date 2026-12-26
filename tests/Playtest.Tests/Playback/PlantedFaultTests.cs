@@ -13,6 +13,8 @@ using Playtest.Gates;
 using Playtest.Playback;
 using Xunit;
 
+using Playtest.Tests.Ai;
+
 namespace Playtest.Tests.Playback;
 
 /// <summary>The real game on a private display, played back with faults planted in it: each detector must catch its own, and stay quiet on a sound run.</summary>
@@ -30,7 +32,7 @@ public sealed class PlantedFaultTests
     HeldGame NewGame(string? map, string? tuneSet = null) => new(map, _fileSystem, new EmbeddedLevelFiles(), tuneSet);
 
     int Command(Func<string?, IHeldGame> newGame, params string[] args) =>
-        new PlaytestCommand(_fileSystem, TimeProvider.System, newGame).Run(args, TextReader.Null, new StringWriter());
+        new PlaytestCommand(_fileSystem, TimeProvider.System, newGame, NoModel.Make).Run(args, TextReader.Null, new StringWriter());
 
     /// <summary>A run of the scripted player on <paramref name="map"/>; returns its folder.</summary>
     string Scripted(string map, int turns = 60)
