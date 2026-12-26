@@ -20,16 +20,31 @@ public sealed class AiPlayer
     public const int MemoryTurns = 8;
 
     internal const string Rules = """
-        You are playing a dungeon game, which you see only as pictures. Each message holds the screen as it is now.
+        You are playing a dungeon game, which you see only as pictures. Each message holds the screen as it is now,
+        and after your first look also, before it, the screen as you last saw it, so you can see what changed. Tap places in the newest.
         You are the knight. Tap the floor to run there. Tap an enemy to attack it, or a chest to open it.
+        One tap is enough: the knight goes to the enemy and keeps attacking until it dies, or goes and opens the chest. So after such a tap,
+        wait. A tap that misses lands on the floor, and the knight leaves his fight to run there. A pale ring shows for a moment where he
+        was told to run: if one appears when you meant to tap an enemy, you missed it. The view moves with the knight, so find things again
+        in the newest picture.
         The buttons at the bottom choose the sword or the fireball, and light or put away your torch.
-        Your health is at the top left; the enemy you are fighting is at the top right.
+        Your health is at the top left. At the top right is the health of the enemy hurt last. Before you have hurt one, or after it dies,
+        it can name an enemy that is nowhere on the screen, so it does not tell you what is near you or what you are fighting.
+        The enemies:
+        BANSHEE: a pale white floating ghost.
+        HOLLOW WARDEN: an empty suit of dull green armour with a huge blade. It is slow, and lifts the blade before it strikes.
+        CINDER SHADE: a ghost of embers, dark red with a fiery glow below. It keeps its distance and throws fire; a ball grows in its
+        hands first.
+        GNASHING COFFER: looks like a chest until it wakes, then shows teeth and eyes and hops after you. While it pretends, its lid
+        lifts a little now and then.
         Fight the enemies you can see, look for more, and open chests. Time stands still while you think.
+        When your health is low, back off: tap the floor away from the enemies. Against an enemy at a distance, choose the fireball button and
+        tap the enemy; it is slower than the sword, so choose the sword again for enemies beside you.
         Answer with one line of JSON and nothing else, one of:
         {"type":"tap","x":512,"y":352,"note":"..."}
         {"type":"wait","ticks":30,"note":"..."}
         {"type":"quit","note":"..."}
-        x and y are pixels from the picture's top left corner. 30 ticks are one second; a wait ends early if you are hit or an enemy dies.
+        x and y are pixels from the newest picture's top left corner. 30 ticks are one second; a wait ends early if you are hit or an enemy dies.
         The note is a few words on what you are doing and on anything that looks wrong to you.
         """;
 
@@ -38,6 +53,8 @@ public sealed class AiPlayer
     readonly string _runPath;
     readonly double _maxCostUsd;
     readonly Queue<string> _memory = new();
+    /// <summary>The screen at the turn before; null on the first turn.</summary>
+    byte[]? _lastPicture;
 
     /// <param name="runPath">Where ai.json is written, after every ask.</param>
     public AiPlayer(IModel model, string modelName, IFileSystem fileSystem, string runPath, double maxCostUsd)
@@ -58,6 +75,8 @@ public sealed class AiPlayer
     public PlayerInput? Next(TurnReply reply)
     {
         byte[] png = _fileSystem.File.ReadAllBytes(reply.PicturePath);
+        byte[][] pictures = _lastPicture == null ? [png] : [_lastPicture, png];
+        _lastPicture = png;
         string? refused = null;
         for (int ask = 0; ask < MaxAsksPerTurn; ask++)
         {
@@ -66,7 +85,7 @@ public sealed class AiPlayer
             ModelReply answer;
             try
             {
-                answer = _model.Ask(Rules, Question(reply, refused), png);
+                answer = _model.Ask(Rules, Question(reply, refused, pictures.Length), pictures);
             }
             catch (ModelException error)
             {
@@ -74,7 +93,7 @@ public sealed class AiPlayer
             }
             var (input, note, problem) = Understand(answer.Text, reply.Picture);
             refused = problem;
-            Keep(new AiAsk(reply.Turn, answer.Text, note, answer.InputTokens, answer.OutputTokens, answer.CostUsd, problem));
+            Keep(new AiAsk(reply.Turn, answer.Text, note, answer.InputTokens, answer.OutputTokens, answer.CostUsd, problem, answer.ModelId));
             if (input == null) continue;
             Remember(reply.Turn, input, note);
             if (input is PlayerInput.Quit) return Stop(QuitEnd);
@@ -102,9 +121,10 @@ public sealed class AiPlayer
         Run.Write(_fileSystem, _runPath);
     }
 
-    string Question(TurnReply reply, string? refused)
+    string Question(TurnReply reply, string? refused, int pictures)
     {
-        var lines = new List<string> { string.Create(CultureInfo.InvariantCulture, $"The picture is {reply.Picture.Width}x{reply.Picture.Height}.") };
+        string size = string.Create(CultureInfo.InvariantCulture, $"{reply.Picture.Width}x{reply.Picture.Height}");
+        var lines = new List<string> { pictures == 1 ? $"The picture is {size}." : $"Two pictures, each {size}: first the screen at your last look, then the screen now." };
         lines.Add(_memory.Count == 0 ? "This is your first look." : "What you did before, oldest first:");
         lines.AddRange(_memory);
         if (refused != null) lines.Add($"Your last answer could not be used ({refused}). Answer with one line of JSON as described.");

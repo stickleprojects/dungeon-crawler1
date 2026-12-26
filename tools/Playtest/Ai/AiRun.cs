@@ -8,13 +8,17 @@ namespace Playtest.Ai;
 /// <summary>One ask of the model: what it answered and what that cost.</summary>
 /// <param name="Note">The player's own words, taken from its answer: a claim, not a fact.</param>
 /// <param name="Refused">Why the answer was not an input; null when it was.</param>
-public sealed record AiAsk(int Turn, string Reply, string? Note, int InputTokens, int OutputTokens, double CostUsd, string? Refused);
+/// <param name="ModelId">The full ID of the model that answered; null in a run kept before it was recorded.</param>
+public sealed record AiAsk(int Turn, string Reply, string? Note, int InputTokens, int OutputTokens, double CostUsd, string? Refused, string? ModelId = null);
 
 /// <summary>What the AI player did in a run and what it cost, kept as ai.json in the run's folder.</summary>
 /// <param name="Ended">Why the player stopped; null while it is playing.</param>
 public sealed record AiRun(string Model, IReadOnlyList<AiAsk> Asks, string? Ended = null)
 {
     static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
+
+    /// <summary>The full IDs of the models that answered.</summary>
+    public IReadOnlyList<string> ModelIds() => Asks.Select(ask => ask.ModelId).OfType<string>().Distinct().ToList();
 
     public int InputTokens() => Asks.Sum(ask => ask.InputTokens);
 

@@ -36,8 +36,8 @@ public class ReviewerTests
 
         Review(model);
 
-        var (_, text, png) = model.Asks[0];
-        Assert.Equal(_fileSystem.File.ReadAllBytes(_fileSystem.Path.Combine(Folder, RunFolder.ClipsName, FindingClip)), png);
+        var (_, text, pictures) = model.Asks[0];
+        Assert.Equal(_fileSystem.File.ReadAllBytes(_fileSystem.Path.Combine(Folder, RunFolder.ClipsName, FindingClip)), Assert.Single(pictures));
         Assert.Contains(Meant, text);
         Assert.Contains($"Frame {ClipRecorder.FramesBefore + 1} of the picture is at tick 20", text);
         Assert.Contains($"flagged frame {ClipRecorder.FramesBefore + 1}: motion jump: moved too far", text);
