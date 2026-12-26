@@ -33,8 +33,8 @@ public class PlaybackRunTests
         var finding = Play(FaultFrame).Findings.Single();
 
         var strip = _clips[finding.Clip!];
-        Assert.Equal((ClipRecorder.FramesBefore + 1 + ClipRecorder.FramesAfter) * (FakeGame.Width / 2), strip.Width);
-        Assert.Equal(FakeGame.Height / 2, strip.Height);
+        // Six frames: two rows of three.
+        Assert.Equal((ClipRecorder.Columns * (FakeGame.Width / 2), 2 * (FakeGame.Height / 2)), (strip.Width, strip.Height));
     }
 
     /// <summary>Breaks if one long fault is listed once a frame.</summary>
@@ -60,7 +60,7 @@ public class PlaybackRunTests
         var result = Play();
 
         Assert.NotEmpty(result.Samples);
-        Assert.All(result.Samples, sample => Assert.Contains(sample, _clips.Keys));
+        Assert.All(result.Samples, sample => Assert.Contains(sample.Clip, _clips.Keys));
     }
 
     /// <summary>Reports a fault on the frames it is given.</summary>

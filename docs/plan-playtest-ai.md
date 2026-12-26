@@ -1,6 +1,6 @@
 # Plan: an AI that playtests the game
 
-25 Dec 2026. **Agreed; steps 1 to 4 are built** (`tools/Playtest`; how to run it is in `README.md`). Of the detector table, "clipped at its frame edge" is not built yet. "Missing drawing" is covered by the "state is visible" gate, for living enemies and once a turn.
+25 Dec 2026. **Agreed; steps 1 to 5 are built** (`tools/Playtest`; how to run it is in `README.md`). Of the detector table, "clipped at its frame edge" is not built yet. "Missing drawing" is covered by the "state is visible" gate, for living enemies and once a turn.
 
 ## Aim
 
@@ -60,7 +60,7 @@ The playback draws **60 frames per game second**, two per tick, so faults in the
 
 ### 5. Detectors, then the reviewer
 
-Code looks at every frame. The AI looks only at what the code flags, plus a few samples, as strips of frames side by side.
+Code looks at every frame. The AI looks only at what the code flags, plus a few samples, as strips of frames side by side (built as rows of three, so the frames are not shrunk when sent).
 
 | Fault | How code spots it |
 |---|---|
@@ -97,6 +97,8 @@ Code goes in a new desktop-only tool project under `tools/`; the game itself gai
 A picture of the game at its present size is about 1,000 input tokens (an estimate from 1024 x 704 pixels). Two minutes of game with a look every half second of game time is about 240 looks, so roughly a quarter of a million tokens for the pictures alone, if old pictures are dropped. Smaller or less frequent pictures cut this. Measure it in step 4 before long runs.
 
 Measured 26 Dec 2026 (sample room, haiku, one 40-turn run): about 2,240 tokens in a look (the picture, the rules and the memory), 300 out, $0.024 at list price for the run. The 240 looks above would be about half a million tokens in and $0.14.
+
+Review measured 26 Dec 2026 (sonnet, 3 strips): about 2,500 tokens in, 700 out, $0.017 a strip.
 
 ## Decided (Kieron, 25 Dec 2026)
 

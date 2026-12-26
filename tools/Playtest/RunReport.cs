@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Playtest.Ai;
 using Playtest.Playback;
+using Playtest.Review;
 
 namespace Playtest;
 
@@ -14,7 +15,7 @@ namespace Playtest;
 public static class RunReport
 {
     /// <param name="playback">Null before the run has been played back.</param>
-    public static string Of(RunRecord record, PlaybackResult? playback, AiRun? ai = null)
+    public static string Of(RunRecord record, PlaybackResult? playback, AiRun? ai = null, ReviewRun? review = null)
     {
         var identity = record.Header.Identity;
         var text = new StringBuilder();
@@ -47,7 +48,7 @@ public static class RunReport
             ? $"- {playback.Frames} frames; the replay matched"
             : $"- **the replay went another way at tick {playback.Replay.FirstDifferentTick}**: what follows does not describe the run");
         Line($"- findings: {playback.Findings.Count}");
-        if (playback.Samples.Count > 0) Line($"- samples: {string.Join(", ", playback.Samples.Select(Link))}");
+        if (playback.Samples.Count > 0) Line($"- samples: {string.Join(", ", playback.Samples.Select(sample => Link(sample.Clip)))}");
         foreach (var (finding, count, meant, clip) in playback.Findings)
         {
             Line();
@@ -57,6 +58,7 @@ public static class RunReport
             Line($"- seen in {count} frames; frames: {(clip == null ? "no strip (limit reached)" : Link(clip))}");
             if (meant.Count > 0) Line($"- meant to happen: {string.Join("; ", meant)}");
         }
+        if (review != null) ReviewSection(line => Line(line), review);
         return text.ToString();
     }
 
@@ -74,6 +76,21 @@ public static class RunReport
         line("What it said (its own claims from the pictures, not checked):");
         line("");
         foreach (var ask in notes) line($"- turn {ask.Turn}: {ask.Note}");
+    }
+
+    static void ReviewSection(Action<string> line, ReviewRun review)
+    {
+        line("");
+        line("## The reviewer");
+        line("");
+        line($"- model: {review.Model}; ended: {review.Ended ?? "cut off"}");
+        line(string.Create(CultureInfo.InvariantCulture,
+            $"- {review.Verdicts.Count} strips judged, {review.Asks.Count} asks, {review.InputTokens()} tokens in, {review.OutputTokens()} out, ${review.CostUsd():0.0000} at list price"));
+        if (review.Verdicts.Count == 0) return;
+        line("");
+        line("Its opinions from the strips, not checked:");
+        line("");
+        foreach (var verdict in review.Verdicts) line($"- **{verdict.Verdict.ToString().ToLowerInvariant()}** {Link(verdict.Clip)}: {verdict.Note}");
     }
 
     static string Link(string clip) => $"[{clip}]({RunFolder.ClipsName}/{clip})";

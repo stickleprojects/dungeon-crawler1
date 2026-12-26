@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
+using System.Linq;
 using Playtest.Ai;
 using Playtest.Playback;
+using Playtest.Review;
 using System.IO;
 using System.IO.Abstractions;
 using Playtest.Gates;
@@ -24,6 +25,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         {
             ToolCommand.Replay => Replay(arguments, output),
             ToolCommand.Playback => PlayBack(arguments, output),
+            ToolCommand.Review => Review(arguments, output),
             _ => Play(arguments, input, output),
         };
     }
@@ -64,8 +66,9 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         return last.Failure?.Gate;
     }
 
-    void WriteReport(string folder, RunRecord record, PlaybackResult? playback) =>
-        fileSystem.File.WriteAllText(fileSystem.Path.Combine(folder, RunFolder.ReportName), RunReport.Of(record, playback, AiRun.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.AiName))));
+    void WriteReport(string folder, RunRecord record, PlaybackResult? playback, ReviewRun? review = null) =>
+        fileSystem.File.WriteAllText(fileSystem.Path.Combine(folder, RunFolder.ReportName),
+            RunReport.Of(record, playback, AiRun.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.AiName)), review));
 
     /// <summary>Plays until the player stops, a gate fails or the turns run out.</summary>
     /// <returns>The last turn's reply.</returns>
@@ -106,16 +109,31 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         // Strips of an earlier playback would be taken for this one's.
         if (fileSystem.Directory.Exists(clips)) fileSystem.Directory.Delete(clips, recursive: true);
         fileSystem.Directory.CreateDirectory(clips);
+        fileSystem.File.Delete(fileSystem.Path.Combine(folder, RunFolder.ReviewName));
         var result = PlaybackRun.Play(game, record, Detectors(), (name, strip) => game.SavePicture(fileSystem.Path.Combine(clips, name), strip));
         string report = fileSystem.Path.Combine(folder, RunFolder.PlaybackReportName);
-        fileSystem.File.WriteAllText(report, JsonSerializer.Serialize(result, ReportJson));
+        result.Write(fileSystem, report);
         WriteReport(folder, record, result);
         bool match = result.Replay.FirstDifferentTick == null;
         SessionProtocol.Write(output, new { type = "playback", match, frames = result.Frames, findings = result.Findings.Count, report });
         return match && result.Findings.Count == 0 ? Passed : Failed;
     }
 
-    static readonly JsonSerializerOptions ReportJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
+    /// <summary>A model looks at the strips of a played back run. It fails on any fault it sees, or a strip it did not judge.</summary>
+    int Review(ToolArguments arguments, TextWriter output)
+    {
+        string folder = arguments.Folder!;
+        var record = RunRecord.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.LogName));
+        var playback = PlaybackResult.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.PlaybackReportName));
+        var model = newModel(arguments.Model);
+        using var owned = model as IDisposable;
+        string path = fileSystem.Path.Combine(folder, RunFolder.ReviewName);
+        var review = new Reviewer(model, arguments.Model, fileSystem, folder, arguments.MaxCostUsd).Review(playback);
+        WriteReport(folder, record, playback, review);
+        int faults = review.Verdicts.Count(verdict => verdict.Verdict == Verdict.Fault);
+        SessionProtocol.Write(output, new { type = "review", ended = review.Ended, strips = review.Verdicts.Count, faults, asks = review.Asks.Count, inputTokens = review.InputTokens(), outputTokens = review.OutputTokens(), costUsd = review.CostUsd(), report = path });
+        return review.Ended == Reviewer.DoneEnd && faults == 0 ? Passed : Failed;
+    }
 
     /// <summary>Sends the console elsewhere until disposed, so the game's lines never mix with the protocol.</summary>
     sealed class ConsoleTo : IDisposable

@@ -5,13 +5,15 @@ using Game.Client.Runs;
 namespace Playtest.Playback;
 
 /// <summary>
-/// Makes strips of frames side by side, at half size, around each finding and at a few points of the run, for a person or a
+/// Makes strips of frames, side by side in rows of <see cref="Columns"/> and at half size, around each finding and at a few points of the run, for a person or a
 /// reviewing AI. It holds only the last few pictures.
 /// </summary>
 /// <param name="save">Writes one strip; the file name is all it is given.</param>
 public sealed class ClipRecorder(Action<string, HeldPicture> save)
 {
     public const int FramesBefore = 3, FramesAfter = 2;
+    /// <summary>Frames in a row of a strip. All in one row, a reviewing model would be sent them shrunk to a third.</summary>
+    public const int Columns = 3;
     public const int ClipLimit = 30; // beyond this a run is broken enough that more pictures say nothing new
 
     readonly Queue<HeldPicture> _last = new();
@@ -50,18 +52,21 @@ public sealed class ClipRecorder(Action<string, HeldPicture> save)
         });
     }
 
-    /// <summary>The frames left to right, every second pixel.</summary>
+    /// <summary>The frames left to right and then top to bottom, every second pixel; cells past the last frame stay empty.</summary>
     public static HeldPicture Strip(IReadOnlyList<HeldPicture> frames)
     {
         int width = frames[0].Width / 2, height = frames[0].Height / 2;
-        var pixels = new uint[width * frames.Count * height];
+        int columns = Math.Min(Columns, frames.Count), rows = (frames.Count + Columns - 1) / Columns;
+        int stride = width * columns;
+        var pixels = new uint[stride * height * rows];
         for (int frame = 0; frame < frames.Count; frame++)
         {
+            int corner = frame / Columns * height * stride + frame % Columns * width;
             for (int y = 0; y < height; y++)
             {
-                for (int x = 0; x < width; x++) pixels[y * width * frames.Count + frame * width + x] = frames[frame].Pixels[y * 2 * frames[frame].Width + x * 2];
+                for (int x = 0; x < width; x++) pixels[corner + y * stride + x] = frames[frame].Pixels[y * 2 * frames[frame].Width + x * 2];
             }
         }
-        return new HeldPicture(width * frames.Count, height, pixels);
+        return new HeldPicture(stride, height * rows, pixels);
     }
 }

@@ -95,7 +95,7 @@ Android installs an update only if it is signed with the same key as the install
 
 ### AI playtester
 
-`tools/Playtest` plays the game from pictures (`docs/plan-playtest-ai.md`, steps 1 to 4). Linux only; `run.sh` gives it a private display, so no window opens.
+`tools/Playtest` plays the game from pictures (`docs/plan-playtest-ai.md`, steps 1 to 5). Linux only; `run.sh` gives it a private display, so no window opens.
 
 ```
 dotnet build tools/Playtest
@@ -104,6 +104,7 @@ tools/Playtest/run.sh scripted           # the built-in crude player fights the 
 tools/Playtest/run.sh ai                 # a model plays, through Claude Code (needs `claude` on PATH, logged in)
 tools/Playtest/run.sh replay <run folder>  # play the log again and compare the state hashes
 tools/Playtest/run.sh playback <run folder>  # draw every frame and look for faults
+tools/Playtest/run.sh review <run folder>    # after playback: a stronger model looks at the strips
 ```
 
 Options for `session` and `scripted`: `--map <file>`, `--delay-ticks` (default 8), `--hash-interval` (30), `--out <folder>` (default `~/.local/share/dungeon-crawler1/playtests/`), `--max-turns` (scripted 200, ai 40). For `ai` also `--model` (default `haiku`) and `--max-cost-usd` (default 0.10, at the list price Claude Code reports; checked before each ask, so a run goes over by one ask at most).
@@ -117,6 +118,8 @@ Input lines: `{"type":"tap","x":500,"y":300}` (also `down`, `move`, `up`, `cance
 A run stops when the screen is black, one colour or frozen, or three taps running on something visible do nothing. A run's folder holds `run.jsonl` (map, seed, settings, commit, inputs with ticks, state hashes), `game.log` and the pictures; keep it out of git. A replay needs the same commit, map and screen; uncommitted changes are not detected.
 
 `playback` replays the run drawing two frames a tick and looks at each one: a black or blown-out picture or a jump in its light; sprites or the camera jumping, shaking or stuttering; animations without their cause, cut off, restarted, or with frames skipped or stuck. It writes `playback.json` (each finding with the frame, the tick and what had happened just before) and, in `clips/`, strips of the frames around each finding plus three samples. It fails on any finding, or if the state hashes differ.
+
+`review` sends each strip of a playback to a model (`--model`, default `sonnet`; through Claude Code, shut in as the player is), with what was meant to happen and the frame the code flagged. It writes each verdict (fault, fine or unsure, with a few words) to `review.json` and `report.md`, and fails on any fault or if it could not judge every strip. `--max-cost-usd` (default 0.75) limits it. Measured 26 Dec 2026 with sonnet (3 strips of a scripted fight): about 2,500 tokens in, 700 out and $0.017 a strip, so a full 33 strips is about $0.56. A strip is 6 frames, a tenth of a second, so it cannot show what happens over longer.
 
 ### Measuring
 

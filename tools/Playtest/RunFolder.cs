@@ -8,7 +8,7 @@ namespace Playtest;
 public sealed class RunFolder
 {
     public const string LogName = "run.jsonl", GameLogName = "game.log", PicturesName = "pictures";
-    public const string ClipsName = "clips", PlaybackReportName = "playback.json", ReportName = "report.md", AiName = "ai.json";
+    public const string ClipsName = "clips", PlaybackReportName = "playback.json", ReportName = "report.md", AiName = "ai.json", ReviewName = "review.json";
     const string NameFormat = "yyyyMMdd-HHmmss";
 
     readonly IFileSystem _fileSystem;

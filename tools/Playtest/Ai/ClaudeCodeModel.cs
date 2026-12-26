@@ -99,10 +99,10 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
     {
         foreach (string list in new[] { "tools", "mcp_servers" })
         {
-            if (Field(init, list).GetArrayLength() > 0) throw new ModelException($"the player must have no {list}, but has {Field(init, list).GetRawText()}");
+            if (Field(init, list).GetArrayLength() > 0) throw new ModelException($"the model must have no {list}, but has {Field(init, list).GetRawText()}");
         }
         string? key = Text(init, "apiKeySource");
-        if (key != NoApiKey) throw new ModelException($"the player must run on the Claude Code login, but would bill the API key from {key}");
+        if (key != NoApiKey) throw new ModelException($"the model must run on the Claude Code login, but would bill the API key from {key}");
     }
 
     static JsonDocument Parse(string line)
