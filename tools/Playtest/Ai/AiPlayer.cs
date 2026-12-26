@@ -38,6 +38,8 @@ public sealed class AiPlayer
         GNASHING COFFER: looks like a chest until it wakes, then shows teeth and eyes and hops after you. While it pretends, its lid
         lifts a little now and then.
         Fight the enemies you can see, look for more, and open chests. Time stands still while you think.
+        When your health is low, back off: tap the floor away from the enemies. Against an enemy at a distance, choose the fireball button and
+        tap the enemy; it is slower than the sword, so choose the sword again for enemies beside you.
         Answer with one line of JSON and nothing else, one of:
         {"type":"tap","x":512,"y":352,"note":"..."}
         {"type":"wait","ticks":30,"note":"..."}
