@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.12.2" name="dungeon-objects" tilewidth="24" tileheight="34" tilecount="5" columns="5" objectalignment="bottom">
- <image source="dungeon-objects.png" width="120" height="34"/>
+<tileset version="1.10" tiledversion="1.12.2" name="dungeon-objects" tilewidth="24" tileheight="34" tilecount="6" columns="6" objectalignment="bottom">
+ <image source="dungeon-objects.png" width="144" height="34"/>
  <tile id="0" type="hero_start"/>
  <tile id="1" type="banshee"/>
  <tile id="2" type="chest"/>
@@ -10,4 +10,5 @@
   </properties>
  </tile>
  <tile id="4" type="hollow_warden"/>
+ <tile id="5" type="cinder_shade"/>
 </tileset>

@@ -50,6 +50,30 @@ public static class GameConfig
     /// <summary>As <see cref="BansheeWallClearance"/>; also the radius of its shadow ellipsoid. Over 0.5 it could not use a corridor one tile wide.</summary>
     public const float WardenWallClearance = 0.42f;
 
+    public const int ShadeHp = 8;
+    public const float ShadeSpeed = 2.6f;             // slower than the hero, so he can run it down
+    public const float ShadeAimHeight = 0.6f;         // the banshee's body shape, so the same aim height
+    public const float ShadeAggroRange = 7f;
+    /// <summary>The farthest it throws from (units).</summary>
+    public const float ShadeThrowRange = 7f;
+    /// <summary>It backs away when the hero is nearer than this (units). Lower and the hero reaches it before it moves.</summary>
+    public const float ShadeKeepNear = 4f;
+    /// <summary>It comes closer when the hero is farther than this (units). Above <see cref="ShadeThrowRange"/> it would stop out of reach of its own throw.</summary>
+    public const float ShadeKeepFar = 6f;
+    public const int ShadeDamageMin = 3, ShadeDamageSpread = 3;       // 3..5
+    /// <summary>Ticks from the start of one gather to the next.</summary>
+    public const int ShadeAttackCooldown = 75;
+    /// <summary>Ticks the ball grows in its hands before the throw: the player's warning.</summary>
+    public const int ShadeGatherTicks = 20;
+    public const float ShadeLaunchHeight = 1.4f;      // its hands: the float height and about a unit
+    public const float ShadeBallSpeed = 6f;           // units a second along the ground; the hero's ball flies at 9
+    /// <summary>The hero is hurt within this distance of where the ball lands (units). Bigger and it cannot be dodged by walking on.</summary>
+    public const float ShadeSplash = 0.8f;
+    /// <summary>The least distance between it and another enemy (units); soft, like the banshee's.</summary>
+    public const float ShadeSpacing = 1.0f;
+    /// <summary>As <see cref="BansheeWallClearance"/>; the same body shape.</summary>
+    public const float ShadeWallClearance = 0.35f;
+
     public const int RepathInterval = 10;
 
     /// <summary>How high above the straight line the lob rises: higher for longer shots.</summary>

@@ -10,7 +10,7 @@
  "tilewidth": 20,
  "tileheight": 10,
  "nextlayerid": 4,
- "nextobjectid": 9,
+ "nextobjectid": 10,
  "properties": [
   {
    "name": "note",
@@ -488,6 +488,18 @@
      "gid": 14,
      "x": 115.0,
      "y": 25.0,
+     "width": 24,
+     "height": 34,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 9,
+     "name": "cinder_shade",
+     "type": "cinder_shade",
+     "gid": 15,
+     "x": 115.0,
+     "y": 85.0,
      "width": 24,
      "height": 34,
      "rotation": 0,

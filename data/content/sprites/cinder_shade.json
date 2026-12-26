@@ -1,0 +1,66 @@
+{
+  "name": "cinder_shade",
+  "frame_size": [
+    46,
+    43
+  ],
+  "anchor": [
+    23,
+    33
+  ],
+  "ppu": 14.0,
+  "render_ppu": 17.78,
+  "elevation_deg": 30.0,
+  "height_scale": 2.7940000000000005,
+  "directions": 8,
+  "direction_angle_deg": [
+    0.0,
+    45.0,
+    90.0,
+    135.0,
+    180.0,
+    225.0,
+    270.0,
+    315.0
+  ],
+  "direction_note": "direction i faces scene angle i*45 deg: 0 faces the viewer (scene +z), 90 faces scene +x (screen right)",
+  "normal_encoding": "n * 0.5 + 0.5 in scene space (x right, y up, z towards the viewer)",
+  "height_encoding": "height above the ground in world units = value * height_scale",
+  "animations": {
+    "float": {
+      "file_prefix": "cinder_shade_float",
+      "frames": 12,
+      "fps": 12,
+      "loop": true,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "attack": {
+      "file_prefix": "cinder_shade_attack",
+      "frames": 8,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "cast": {
+      "file_prefix": "cinder_shade_cast",
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "hit": {
+      "file_prefix": "cinder_shade_hit",
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "die": {
+      "file_prefix": "cinder_shade_die",
+      "frames": 8,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    }
+  }
+}

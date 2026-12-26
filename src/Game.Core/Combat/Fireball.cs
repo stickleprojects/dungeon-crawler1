@@ -3,6 +3,12 @@ namespace Game.Core.Combat;
 /// <summary>A fireball in flight. Its outcome is decided at launch; the client only draws it.</summary>
 public sealed class Fireball
 {
+    /// <summary>The entity that threw it. The hero's hurts enemies; an enemy's hurts only the hero.</summary>
+    public required int OwnerId { get; init; }
+    /// <summary>Hurt is dealt within this ground distance of the impact (units).</summary>
+    public required float Splash { get; init; }
+    public required int DamageMin { get; init; }
+    public required int DamageSpread { get; init; }
     public Vec3 Start { get; init; }
     public Vec3 Target { get; init; }
     public float Apex { get; init; }

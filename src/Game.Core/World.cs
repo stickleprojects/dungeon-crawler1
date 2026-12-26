@@ -263,20 +263,25 @@ public sealed class World
             var target = control.OrderTargetId >= 0
                 ? new Vec3(aim.X, aim.Y + TypeTables.EnemyOf(Find(control.OrderTargetId)!.Kind).AimHeight, aim.Z)
                 : new Vec3(aim.X, 0f, aim.Z);
-            Launch(h, target);
+            Launch(h, GameConfig.FireballLaunchHeight, target, GameConfig.FireballSpeed, GameConfig.FireballSplash,
+                GameConfig.FireballDamageMin, GameConfig.FireballDamageSpread);
             control.StartCooldown(GameConfig.FireballCooldown);
             if (control.OrderTargetId < 0) ClearOrder(h); // a shot at the floor is one shot
         }
     }
 
-    void Launch(Entity h, Vec3 target)
+    void Launch(Entity thrower, float launchHeight, Vec3 target, float speed, float splash, int damageMin, int damageSpread)
     {
-        var from = new Vec3(h.Pos.X, GameConfig.FireballLaunchHeight, h.Pos.Z);
+        var from = new Vec3(thrower.Pos.X, launchHeight, thrower.Pos.Z);
         float apex = GameConfig.FireballApex(from.GroundDistanceTo(target));
         var result = FireballTrace.Trace(Map, from, target, apex);
-        int duration = Math.Max(1, (int)MathF.Ceiling(result.GroundLength * result.S / GameConfig.FireballSpeed * GameConfig.TickRate));
-        _fireballs.Add(new Fireball { Start = from, Target = target, Apex = apex, Result = result, Duration = duration });
-        Emit(EventKind.FireballLaunched, h.Id, -1, from, 0);
+        int duration = Math.Max(1, (int)MathF.Ceiling(result.GroundLength * result.S / speed * GameConfig.TickRate));
+        _fireballs.Add(new Fireball
+        {
+            OwnerId = thrower.Id, Splash = splash, DamageMin = damageMin, DamageSpread = damageSpread,
+            Start = from, Target = target, Apex = apex, Result = result, Duration = duration,
+        });
+        Emit(EventKind.FireballLaunched, thrower.Id, -1, from, 0);
     }
 
     void TickFireballs()
@@ -289,14 +294,21 @@ public sealed class World
             _fireballs.RemoveAt(i);
             if (f.Result.Outcome == FireballOutcome.HitWall)
             {
-                Emit(EventKind.FireballHitWall, 0, -1, f.Result.Impact, 0);
+                Emit(EventKind.FireballHitWall, f.OwnerId, -1, f.Result.Impact, 0);
                 continue;
             }
-            Emit(EventKind.FireballLanded, 0, -1, f.Result.Impact, 0);
-            foreach (var e in _entities.ToArray())
-                if (e.IsEnemy && e.IsAlive && e.Pos.GroundDistanceTo(f.Result.Impact) <= GameConfig.FireballSplash)
-                    Damage(e, GameConfig.FireballDamageMin + _rng.NextInt(0, GameConfig.FireballDamageSpread), 0);
+            Emit(EventKind.FireballLanded, f.OwnerId, -1, f.Result.Impact, 0);
+            Splash(f);
         }
+    }
+
+    /// <summary>The hero's ball hurts the enemies round the impact; an enemy's hurts only the hero.</summary>
+    void Splash(Fireball f)
+    {
+        bool fromHero = f.OwnerId == Hero.Id;
+        foreach (var e in _entities.ToArray())
+            if ((fromHero ? e.IsEnemy : e == Hero) && e.IsAlive && e.Pos.GroundDistanceTo(f.Result.Impact) <= f.Splash)
+                Damage(e, f.DamageMin + _rng.NextInt(0, f.DamageSpread), f.OwnerId);
     }
 
     /// <summary>Living enemies act in rank order (front first), each keeping its distance from those ahead; then leftover overlap is pushed out.</summary>
@@ -401,6 +413,7 @@ public sealed class World
         {
             case EnemyBehaviour.Melee: TickMeleeEnemy(e, type, ahead); break;
             case EnemyBehaviour.WindUp: TickWindUpEnemy(e, type, ahead); break;
+            case EnemyBehaviour.KeepDistance: TickThrowingEnemy(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
         }
     }
@@ -478,6 +491,72 @@ public sealed class World
         var hero = Hero;
         if (!InReach(e.Pos, hero.Pos, type.AttackRange) || !e.IsFacing(hero.Pos, type.StrikeHalfAngle)) return;
         Damage(hero, type.DamageMin + _rng.NextInt(0, type.DamageSpread), e.Id);
+    }
+
+    /// <summary>The attack cooldown runs from the start of the gather. It goes on moving while the cooldown runs.</summary>
+    void TickThrowingEnemy(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
+    {
+        var hero = Hero;
+        var brain = BrainOf(e);
+        var ball = type.Ball ?? throw new InvalidOperationException($"enemy {e.Kind} has nothing to throw");
+        if (!hero.IsAlive) { brain.Become(BrainState.Idle); return; }
+
+        switch (brain.State)
+        {
+            case BrainState.Idle:
+                if (e.Pos.GroundDistanceTo(hero.Pos) <= type.AggroRange) brain.Become(BrainState.Approach);
+                break;
+            case BrainState.Approach:
+                if (brain.Cooldown == 0 && HasShot(e, type, ball)) StartWindUp(e, type);
+                else KeepDistance(e, type, ball, ahead);
+                break;
+            case BrainState.WindUp:
+                e.Face(hero.Pos);
+                if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) break;
+                // At the spot where the hero stands now: the ball does not follow him.
+                Launch(e, ball.LaunchHeight, new Vec3(hero.Pos.X, 0f, hero.Pos.Z), ball.Speed, ball.Splash, type.DamageMin, type.DamageSpread);
+                brain.Become(BrainState.Approach);
+                break;
+        }
+    }
+
+    /// <summary>The hero is in range and no wall would stop a ball thrown at him now.</summary>
+    bool HasShot(Entity e, EnemyType type, ThrownBall ball)
+    {
+        float d = e.Pos.GroundDistanceTo(Hero.Pos);
+        if (d > type.AttackRange) return false;
+        var from = new Vec3(e.Pos.X, ball.LaunchHeight, e.Pos.Z);
+        var to = new Vec3(Hero.Pos.X, 0f, Hero.Pos.Z);
+        return FireballTrace.Trace(Map, from, to, GameConfig.FireballApex(d)).Outcome != FireballOutcome.HitWall;
+    }
+
+    /// <summary>Comes closer to a hero who is far off or behind a wall, backs away from a near one, and else stays.</summary>
+    void KeepDistance(Entity e, EnemyType type, ThrownBall ball, IReadOnlyList<Neighbour> ahead)
+    {
+        var hero = Hero.Pos;
+        bool inSight = Map.LineClear(e.Pos.X, e.Pos.Z, hero.X, hero.Z);
+        float d = e.Pos.GroundDistanceTo(hero);
+        if (!inSight || d > ball.KeepFar) Approach(e, type, hero, ahead);
+        else
+        {
+            WalkerOf(e).Stop();
+            if (d < ball.KeepNear) BackAway(e, type, hero, ahead);
+        }
+        if (inSight) e.Face(hero);
+    }
+
+    /// <summary>One step straight away from the threat, sliding along a wall; in a corner it stays.</summary>
+    void BackAway(Entity e, EnemyType type, Vec3 threat, IReadOnlyList<Neighbour> ahead)
+    {
+        var from = e.Pos;
+        float d = from.GroundDistanceTo(threat);
+        if (d <= 0f) return; // on the same point there is no way to call "away"
+        float awayX = (from.X - threat.X) / d, awayZ = (from.Z - threat.Z) / d;
+        float step = type.Speed * GameConfig.TickSeconds;
+        var spacing = SpacingFor(e.Kind);
+        var wanted = spacing.Clear(from, new Vec3(from.X + awayX * step, from.Y, from.Z + awayZ * step));
+        var kept = spacing.Step(e.Id, from, wanted, new Vec3(from.X + awayX, from.Y, from.Z + awayZ), type.Spacing, step, ahead);
+        if (!BlockedBySolid(e, from, kept)) MoveEnemy(e, kept);
     }
 
     // ---- damage ----
@@ -595,7 +674,7 @@ public sealed class World
             foreach (var item in e.Loadout.Items) Mix((ulong)item);
             Mix(e.IsOpened ? 1UL : 0UL); Mix((ulong)(e.Walker?.Index ?? 0)); Mix((ulong)(e.Walker?.Count ?? 0));
         }
-        foreach (var f in _fireballs) { Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
+        foreach (var f in _fireballs) { Mix((ulong)f.OwnerId); Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
         return h;
     }
 }

@@ -45,6 +45,7 @@ public static class CharacterLooks
     public const int HeroSlot = 0;
     public const int BansheeSlot = 1;
     public const int WardenSlot = 2;
+    public const int ShadeSlot = 3;
 
     static readonly Vector3 _humanShadow = new(0.35f, 0.9f, 0.35f);
     const float HumanWidthUnits = 0.9f;
@@ -62,6 +63,8 @@ public static class CharacterLooks
             TuneNames.Banshee, TuneNames.BansheeTint),
         new("hollow_warden", "HOLLOW WARDEN", Anim.IdleAnimation, Anim.WalkAnimation, WardenWidthUnits, WardenHeightUnits, _wardenShadow, WardenSlot,
             TuneNames.Warden),
+        new("cinder_shade", "CINDER SHADE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, ShadeSlot,
+            TuneNames.Shade),
     };
 
     /// <summary>Every look, in the order the sheets load and the tune settings are listed.</summary>
