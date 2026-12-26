@@ -34,14 +34,25 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         using var console = new ConsoleTo(gameLog);
         var game = newGame(arguments.Map);
         using var owned = game as IDisposable;
+        string? gate = Play(arguments, folder, game, input, output);
+        WriteReport(folder.Path, RunRecord.Read(fileSystem, folder.LogPath), playback: null);
+        SessionProtocol.Write(output, new { type = "done", folder = folder.Path, stoppedBy = gate });
+        return gate == null ? Passed : Failed;
+    }
+
+    /// <returns>The failed gate's name, or null. The log is closed on return.</returns>
+    string? Play(ToolArguments arguments, RunFolder folder, IHeldGame game, TextReader input, TextWriter output)
+    {
         using var log = new RunLog(fileSystem, folder.LogPath);
         var session = new PlaySession(game, log, Referee.Standard(game.Identity.Density), folder, arguments.DelayTicks, arguments.HashIntervalTicks);
         string? gate = arguments.Command == ToolCommand.Session
             ? SessionProtocol.Run(session, input, output)
             : PlayScripted(session, new ScriptedPlayer(), arguments.MaxTurns);
-        SessionProtocol.Write(output, new { type = "done", folder = folder.Path, stoppedBy = gate });
-        return gate == null ? Passed : Failed;
+        return gate;
     }
+
+    void WriteReport(string folder, RunRecord record, PlaybackResult? playback) =>
+        fileSystem.File.WriteAllText(fileSystem.Path.Combine(folder, RunFolder.ReportName), RunReport.Of(record, playback));
 
     /// <returns>The failed gate's name, or null.</returns>
     static string? PlayScripted(PlaySession session, IPlayer player, int maxTurns)
@@ -84,6 +95,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         var result = PlaybackRun.Play(game, record, Detectors(), (name, strip) => game.SavePicture(fileSystem.Path.Combine(clips, name), strip));
         string report = fileSystem.Path.Combine(folder, RunFolder.PlaybackReportName);
         fileSystem.File.WriteAllText(report, JsonSerializer.Serialize(result, ReportJson));
+        WriteReport(folder, record, result);
         bool match = result.Replay.FirstDifferentTick == null;
         SessionProtocol.Write(output, new { type = "playback", match, frames = result.Frames, findings = result.Findings.Count, report });
         return match && result.Findings.Count == 0 ? Passed : Failed;

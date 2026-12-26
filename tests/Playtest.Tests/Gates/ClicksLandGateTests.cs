@@ -25,7 +25,7 @@ public class ClicksLandGateTests
         ]);
 
     GateFailure? Tap(int x, int y, HeldFacts before, HeldFacts after) =>
-        _gate.Check(new Turn(new PlayerInput.Pointer(ScriptAction.Tap, x, y), before, after, _picture));
+        _gate.Check(new Turn(new PlayerInput.Pointer(ScriptAction.Tap, x, y), before, after, _picture, []));
 
     GateFailure? TapTimes(int times, int x, int y, HeldFacts before, HeldFacts after)
     {
@@ -99,7 +99,7 @@ public class ClicksLandGateTests
     [Fact]
     public void OnlyTapsAreJudged()
     {
-        var down = new Turn(new PlayerInput.Pointer(ScriptAction.Down, EnemyX, EnemyY), Facts(), Facts(), _picture);
+        var down = new Turn(new PlayerInput.Pointer(ScriptAction.Down, EnemyX, EnemyY), Facts(), Facts(), _picture, []);
 
         for (int turn = 0; turn < ClicksLandGate.MissLimit; turn++) Assert.Null(_gate.Check(down));
     }
