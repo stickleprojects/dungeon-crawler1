@@ -3,6 +3,7 @@ using System.Linq;
 using Game.Core;
 using Game.Core.Entities;
 using Microsoft.Xna.Framework;
+using Game.Client.Cameras;
 using Game.Client.Input;
 using Game.Client.Rendering;
 
@@ -137,7 +138,9 @@ public sealed class HeldRun : RunMode
             float centreHeight = look?.BodyHalfHeightUnits ?? PlayController.ChestCentreHeightUnits;
             var (x, y) = camera.WorldToScreen(position.X, position.Y + centreHeight, position.Z, width, height);
             float radius = (look?.BodyHalfWidthUnits ?? PlayController.ChestHalfWidthUnits) * pixelsPerUnit;
-            things.Add(new HeldThing(entity.Id, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius));
+            // Up is foreshortened by the camera's 30 degrees, as in the body the taps are picked against.
+            float halfHeight = centreHeight * Camera.Cos30 * pixelsPerUnit;
+            things.Add(new HeldThing(entity.Id, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius, halfHeight));
         }
         return things;
     }
