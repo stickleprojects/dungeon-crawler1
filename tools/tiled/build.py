@@ -81,6 +81,10 @@ def marker(kind):
         d.rectangle((9, h - 27, w - 11, h - 22), fill=(10, 8, 14, 255))
         d.point([(10, h - 25), (w - 12, h - 25)], fill=(80, 255, 190, 255))
         d.line((w - 4, h - 33, w - 4, h - 6), fill=(190, 200, 180, 255), width=2)
+    elif kind == "cinder_shade":   # an ember ghost, charcoal above
+        d.ellipse((5, h - 30, w - 6, h - 12), fill=(60, 22, 20, 255), outline=(20, 8, 8, 255))
+        d.rectangle((5, h - 21, w - 6, h - 6), fill=(230, 100, 30, 255), outline=(20, 8, 8, 255))
+        d.point([(9, h - 23), (w - 10, h - 23)], fill=(255, 220, 110, 255))
     else:                         # a pale blue ghost
         d.ellipse((5, h - 30, w - 6, h - 12), fill=(150, 200, 245, 255), outline=(20, 40, 80, 255))
         d.rectangle((5, h - 21, w - 6, h - 6), fill=(150, 200, 245, 255), outline=(20, 40, 80, 255))

@@ -117,7 +117,7 @@ public sealed class EnemySpacing(TileMap map, float wallClearance)
     }
 
     /// <summary><paramref name="to"/> if it has room beside the walls; else the move along x only, else along z only, else no move.</summary>
-    Vec3 Clear(Vec3 from, Vec3 to)
+    public Vec3 Clear(Vec3 from, Vec3 to)
     {
         if (HasRoom(to)) return to;
         var alongX = new Vec3(to.X, to.Y, from.Z);

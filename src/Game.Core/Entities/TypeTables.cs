@@ -22,20 +22,25 @@ public enum EnemyBehaviour
 
     /// <summary>Walks to the hero, stops, warns for a while, then strikes where it faces and stands still until it can attack again.</summary>
     WindUp,
+
+    /// <summary>Stays some way off the hero, warns for a while, then lobs a ball of fire at the spot where he stands.</summary>
+    KeepDistance,
 }
 
 /// <summary>
 /// The numbers of one enemy type. Distances are in units, times in ticks, speed in units a second. <see cref="Spacing"/> is how far
 /// apart enemies of the type keep; <see cref="LeashRange"/> is how far the hero can get before it stops striking and follows;
 /// <see cref="AimHeight"/> is how far above its position fireballs aim; <see cref="WallClearance"/> is the room a slide or push leaves between it
-/// and a wall (its radius; smaller and its sprite sinks into walls).
+/// and a wall (its radius; smaller and its sprite sinks into walls). <see cref="AttackRange"/> is the throw range of a thrower.
 /// </summary>
 public sealed record EnemyType(
     EnemyBehaviour Behaviour, float Speed, float FloatHeight, float AimHeight, float AggroRange, float AttackRange, float LeashRange,
     int DamageMin, int DamageSpread, int AttackCooldown, float Spacing, float WallClearance)
 {
-    /// <summary>Ticks of warning before the blow (<see cref="EnemyBehaviour.WindUp"/> only).</summary>
+    /// <summary>Ticks of warning before the blow or the throw (<see cref="EnemyBehaviour.WindUp"/> and <see cref="EnemyBehaviour.KeepDistance"/>).</summary>
     public int WindUpTicks { get; init; }
+    /// <summary>What it throws (<see cref="EnemyBehaviour.KeepDistance"/> only).</summary>
+    public ThrownBall? Ball { get; init; }
     /// <summary>How far either side of its facing the blow lands, in radians (<see cref="EnemyBehaviour.WindUp"/> only).</summary>
     public float StrikeHalfAngle { get; init; }
     /// <summary>No other enemy moves closer to it than <see cref="Spacing"/>, and it moves no closer to them.</summary>
@@ -43,6 +48,13 @@ public sealed record EnemyType(
     /// <summary>Being hurt wakes it, however far off the hero is.</summary>
     public bool WakesWhenHurt { get; init; }
 }
+
+/// <summary>
+/// The ball of a thrower: it leaves at <see cref="LaunchHeight"/>, flies at <see cref="Speed"/> units a second along the ground and hurts
+/// within <see cref="Splash"/> units of where it lands. The thrower backs away from a hero nearer than <see cref="KeepNear"/> and follows
+/// one farther than <see cref="KeepFar"/>.
+/// </summary>
+public sealed record ThrownBall(float LaunchHeight, float Speed, float Splash, float KeepNear, float KeepFar);
 
 /// <summary>A kind of item. <see cref="Look"/> is the client's layer id; the stats are Core's.</summary>
 public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, int Damage);
@@ -73,12 +85,23 @@ public static class TypeTables
         WakesWhenHurt = true,
     };
 
+    static readonly EnemyType CinderShade = new(
+        EnemyBehaviour.KeepDistance, GameConfig.ShadeSpeed, GameConfig.BansheeFloatHeight, GameConfig.ShadeAimHeight,
+        GameConfig.ShadeAggroRange, GameConfig.ShadeThrowRange, GameConfig.ShadeThrowRange,
+        GameConfig.ShadeDamageMin, GameConfig.ShadeDamageSpread, GameConfig.ShadeAttackCooldown, GameConfig.ShadeSpacing, GameConfig.ShadeWallClearance)
+    {
+        WindUpTicks = GameConfig.ShadeGatherTicks,
+        Ball = new ThrownBall(GameConfig.ShadeLaunchHeight, GameConfig.ShadeBallSpeed, GameConfig.ShadeSplash, GameConfig.ShadeKeepNear, GameConfig.ShadeKeepFar),
+        WakesWhenHurt = true,
+    };
+
     static readonly EntityType[] Entities =
     {
         new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp),
         new(EntityKind.Banshee, MapObjectTypes.Banshee, "banshee", GameConfig.BansheeHp, Banshee),
         new(EntityKind.Chest, "chest", "chest", 1),
         new(EntityKind.HollowWarden, MapObjectTypes.HollowWarden, "hollow_warden", GameConfig.WardenHp, HollowWarden),
+        new(EntityKind.CinderShade, MapObjectTypes.CinderShade, "cinder_shade", GameConfig.ShadeHp, CinderShade),
     };
 
     static readonly ItemType[] Items =

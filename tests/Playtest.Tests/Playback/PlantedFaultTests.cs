@@ -108,11 +108,14 @@ public sealed class PlantedFaultTests
         Assert.Empty(FaultsOf(Casting(), game => game));
     }
 
-    /// <summary>Breaks if a scene drawn black goes unnoticed.</summary>
+    /// <summary>
+    /// Breaks if a scene drawn black goes unnoticed. On the reference map: the tuning darkens ambient and torches only, so a map with an
+    /// enemy that throws fire is lit by it.
+    /// </summary>
     [Fact]
     public void ABlackSceneIsFound()
     {
-        string folder = Scripted(Rooms.LiveMap, turns: 4);
+        string folder = Scripted(Rooms.ScreenshotMap, turns: 4);
 
         Assert.Contains(PictureDetector.Blank, FaultsOf(folder, game => game, DarkTuning));
     }
@@ -121,7 +124,7 @@ public sealed class PlantedFaultTests
     [Fact]
     public void NoSmoothingBetweenTicksIsStutter()
     {
-        string folder = Scripted(Rooms.LiveMap);
+        string folder = Scripted(Rooms.ScreenshotMap);
 
         Assert.Contains(MotionDetector.Stutter, FaultsOf(folder, game => new Faulty(game, step => step with { Alpha = 0f })));
     }

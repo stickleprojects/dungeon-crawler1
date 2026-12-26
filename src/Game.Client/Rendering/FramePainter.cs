@@ -5,6 +5,7 @@ using System.IO.Abstractions;
 using System.Linq;
 using Game.Core;
 using Game.Core.Combat;
+using Game.Core.Entities;
 using Game.Core.Maps;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -432,6 +433,7 @@ sealed class FramePainter
             torchCount++;
         }
         AddFireballLights();
+        AddGatheringLights(alpha);
         AddImpactLights(alpha);
         _casterSlots.Fill(SelectShadowCasters(alpha));
         ShadowCasterCount = _casterSlots.Count;
@@ -454,7 +456,7 @@ sealed class FramePainter
     {
         if (TorchesAreOff) return 0;
         var (viewX, viewZ) = _camera.FloorAtViewCentre;
-        int otherLights = _lights.Count + carriedLights + _session.World.Fireballs.Count + GlowingImpactCount(alpha);
+        int otherLights = _lights.Count + carriedLights + _session.World.Fireballs.Count + GatheringCount(alpha) + GlowingImpactCount(alpha);
         _torchChoice.Update(viewX, viewZ, TorchLightSelector.Budget(_torches.Count, otherLights), fractionalTick);
         int torchCount = 0;
         for (int i = 0; i < _torches.Count; i++)
@@ -477,6 +479,30 @@ sealed class FramePainter
         {
             var fireballPos = fireball.Position;
             _lights.Add(ToScene(fireballPos.X, fireballPos.Y, fireballPos.Z), _fireLightColour);
+        }
+    }
+
+    bool TryGatheringBall(Entity e, float alpha, out Vec3 at, out float size) =>
+        GatheringBall.TryPlace(e, _session.RenderPos(e, alpha), alpha, out at, out size);
+
+    int GatheringCount(float alpha)
+    {
+        int count = 0;
+        var entities = _session.World.Entities;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            if (TryGatheringBall(entities[i], alpha, out _, out _)) count++;
+        }
+        return count;
+    }
+
+    /// <summary>A gathering ball lights the room as it grows.</summary>
+    void AddGatheringLights(float alpha)
+    {
+        var entities = _session.World.Entities;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            if (TryGatheringBall(entities[i], alpha, out var at, out float size)) _lights.Add(ToScene(at.X, at.Y, at.Z), _fireLightColour * size);
         }
     }
 
@@ -567,6 +593,7 @@ sealed class FramePainter
         DrawTorchFlames(fractionalTick);
         DrawCarriedFlame(fractionalTick, alpha);
         DrawFireballs(fractionalTick, alpha);
+        DrawGatheringBalls(fractionalTick, alpha);
         DrawImpactBursts(alpha);
         _spriteBatch.End();
     }
@@ -607,11 +634,25 @@ sealed class FramePainter
         {
             for (int ticksBack = EmberTrailTicks; ticksBack >= 1; ticksBack--) DrawEmberTrailPuff(fireball, ticksBack, alpha);
             var ballPos = FireballPositionAt(fireball, fireball.Age + alpha);
-            var ballScreen = _camera.ProjI(ballPos.X, ballPos.Y, ballPos.Z);
-            float flicker = Flicker(fractionalTick, FireballFlickerAmplitude, FireballFlickerRate, FireballFlickerSecondAmplitude, FireballFlickerSecondRate);
-            int ballSize = (int)MathF.Round(_fireball.Width * flicker);
-            _spriteBatch.Draw(_fireball, new Rectangle(ballScreen.X - ballSize / 2, ballScreen.Y - ballSize / 2, ballSize, ballSize), Color.White);
+            DrawBall(ballPos, fractionalTick, 1f);
         }
+    }
+
+    void DrawGatheringBalls(float fractionalTick, float alpha)
+    {
+        var entities = _session.World.Entities;
+        for (int i = 0; i < entities.Count; i++)
+        {
+            if (TryGatheringBall(entities[i], alpha, out var at, out float size)) DrawBall(at, fractionalTick, size);
+        }
+    }
+
+    void DrawBall(Vec3 at, float fractionalTick, float size)
+    {
+        var screen = _camera.ProjI(at.X, at.Y, at.Z);
+        float flicker = Flicker(fractionalTick, FireballFlickerAmplitude, FireballFlickerRate, FireballFlickerSecondAmplitude, FireballFlickerSecondRate);
+        int ballSize = (int)MathF.Round(_fireball.Width * size * flicker);
+        _spriteBatch.Draw(_fireball, new Rectangle(screen.X - ballSize / 2, screen.Y - ballSize / 2, ballSize, ballSize), Color.White);
     }
 
     void DrawEmberTrailPuff(Fireball fireball, int ticksBack, float alpha)

@@ -17,6 +17,7 @@ import numpy as np
 from mathutils import Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import export_sprites as ex
+import cinder_shade
 import faces
 import hollow_warden
 from hollow_warden import add_mesh, ball, bind
@@ -176,22 +177,9 @@ class CinderShade(Banshee):
     turns = {"idle": FACINGS, "throw": (THREE_QUARTER, SCENE_RIGHT)}
     closeups = (("idle", THREE_QUARTER), ("gather", THREE_QUARTER))
     ball_radius = {"gather": 0.13, "throw": 0.21}       # units: the ball grows while it is held, which is the warning
-    ramp_at = (0.0, 0.30, 0.55, 0.80, 1.0)
-    ramp = np.array([(0.09, 0.05, 0.07), (0.36, 0.08, 0.05), (0.80, 0.24, 0.05), (1.0, 0.56, 0.14), (1.0, 0.76, 0.34)])
-
     def build(self):
         super().build()
-        lo, hi = ex.mesh_bounds([m for m in self.meshes if m.name.endswith("Head")])
-        self.eyes = []
-        eye_light = flat_material("glow_eye", (1.0, 0.80, 0.30))
-        head = next(m for m in self.meshes if m.name.endswith("Head"))
-        points = [head.matrix_world @ v.co for v in head.data.vertices]
-        for side in (-1, 1):
-            x, z = (lo.x + hi.x) / 2 + side * 0.16 * (hi.x - lo.x), lo.z + 0.60 * (hi.z - lo.z)
-            front = min(p.y for p in points if abs(p.x - x) < 0.08 and abs(p.z - z) < 0.08)
-            eye = ball("eye", (x, front - 0.04, z), 0.085, eye_light)
-            bind(eye, self.arm, "head")
-            self.eyes.append(eye)
+        self.eyes = cinder_shade.add_eyes(self.arm, self.meshes, flat_material, ex.mesh_bounds)
         self.fire = ball("fire", (0, 0, 0), 1.0, flat_material("glow_fire", (1.0, 0.62, 0.18)))
 
     def pose(self, name):
@@ -210,13 +198,7 @@ class CinderShade(Banshee):
         self.fire.scale = (max(self.fire_radius, 1e-3),) * 3
 
     def recolour(self, colour, mask, height, name, direction, large):
-        brightness = ex.luma(colour)
-        low = 1.0 - np.clip(height[..., 0] * self.height_scale / 1.7, 0.0, 1.0)      # 1 at the ground, 0 at her head
-        heat = np.clip((0.35 + 0.35 * low) * brightness + 0.80 * low ** 1.6, 0.0, 1.0)
-        if name == "dead":
-            heat *= 0.45                                                             # burnt out
-        embers = np.stack([np.interp(heat, self.ramp_at, self.ramp[:, c]) for c in range(3)], axis=-1)
-        return np.where(mask[..., None], embers, colour)
+        return cinder_shade.recolour(colour, mask, height[..., 0] * self.height_scale, name == "dead", ex.luma)
 
 
 class GnashingCoffer:

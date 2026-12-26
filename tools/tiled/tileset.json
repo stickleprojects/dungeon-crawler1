@@ -17,6 +17,7 @@
       "model": "assets/dungeon/chest.gltf", "origin": "KayKit Dungeon Remastered, CC0", "license_file": "assets/dungeon/KayKit_Dungeon_License.txt",
       "render": { "size": [24, 24], "anchor": [12, 16], "width": 0.85, "lift": 0.0, "directions": 8, "height_scale": 1.0, "states": ["closed", "open"], "lid": "chest_lid" } },
     { "name": "hollow_warden", "id": 4, "kind": "object", "marker": "hollow_warden", "origin": "ours (drawn marker)" },
+    { "name": "cinder_shade", "id": 5, "kind": "object", "marker": "cinder_shade", "origin": "ours (drawn marker)" },
     { "name": "torch",      "id": 3, "kind": "object", "state": "lit", "properties": { "facing": "S" },
       "model": "assets/dungeon/torch_mounted.gltf", "origin": "KayKit Dungeon Remastered, CC0", "license_file": "assets/dungeon/KayKit_Dungeon_License.txt",
       "render": { "size": [18, 34], "anchor": [9, 27], "width": 0.0, "scale": 0.9, "lift": 1.5, "directions": 8, "height_scale": 2.2, "states": ["lit"], "lid": null } }

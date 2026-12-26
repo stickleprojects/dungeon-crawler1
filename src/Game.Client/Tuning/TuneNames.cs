@@ -58,6 +58,18 @@ public static class TuneNames
     public const string WardenRimSelf = "warden_rim_self";
     public const string WardenInnerDark = "warden_inner_dark";
 
+    public const string ShadeGain = "shade_gain";
+    public const string ShadeGamma = "shade_gamma";
+    public const string ShadeSat = "shade_sat";
+    public const string ShadeContrast = "shade_contrast";
+    public const string ShadeWrapScale = "shade_wrap_scale";
+    public const string ShadeWrapOff = "shade_wrap_off";
+    public const string ShadeMinSelf = "shade_min_self";
+    public const string ShadeRimOn = "shade_rim_on";
+    public const string ShadeRimGain = "shade_rim_gain";
+    public const string ShadeRimSelf = "shade_rim_self";
+    public const string ShadeInnerDark = "shade_inner_dark";
+
     public const string RimHeightThreshold = "rim_hthr";
     public const string InnerHeightThreshold = "inner_hthr";
     public const string InnerNormalThreshold = "inner_nthr";
@@ -81,4 +93,8 @@ public static class TuneNames
     public static readonly CharacterTuneNames Warden = new(
         Gain: WardenGain, Gamma: WardenGamma, Sat: WardenSat, Contrast: WardenContrast, WrapScale: WardenWrapScale, WrapOff: WardenWrapOff,
         MinSelf: WardenMinSelf, RimOn: WardenRimOn, RimGain: WardenRimGain, RimSelf: WardenRimSelf, InnerDark: WardenInnerDark);
+
+    public static readonly CharacterTuneNames Shade = new(
+        Gain: ShadeGain, Gamma: ShadeGamma, Sat: ShadeSat, Contrast: ShadeContrast, WrapScale: ShadeWrapScale, WrapOff: ShadeWrapOff,
+        MinSelf: ShadeMinSelf, RimOn: ShadeRimOn, RimGain: ShadeRimGain, RimSelf: ShadeRimSelf, InnerDark: ShadeInnerDark);
 }

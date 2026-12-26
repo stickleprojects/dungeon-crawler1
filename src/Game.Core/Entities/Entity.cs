@@ -2,7 +2,7 @@ using Game.Core.Movement;
 
 namespace Game.Core.Entities;
 
-public enum EntityKind { Hero, Banshee, Chest, HollowWarden }
+public enum EntityKind { Hero, Banshee, Chest, HollowWarden, CinderShade }
 
 /// <summary>
 /// One thing in the world. It holds what everything has (identity, position, facing, health, what it wears); what only some things do

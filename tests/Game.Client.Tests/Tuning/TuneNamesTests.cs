@@ -44,6 +44,16 @@ public class TuneNamesTests
     }
 
     [Fact]
+    public void EachShadeNameIsTheMatchingHeroNameWithTheOtherPrefix()
+    {
+        foreach (var property in typeof(CharacterTuneNames).GetProperties())
+        {
+            string hero = (string)property.GetValue(TuneNames.Hero)!;
+            Assert.Equal(hero.Replace("hero_", "shade_"), (string)property.GetValue(TuneNames.Shade)!);
+        }
+    }
+
+    [Fact]
     public void EachWardenNameIsTheMatchingHeroNameWithTheOtherPrefix()
     {
         foreach (var property in typeof(CharacterTuneNames).GetProperties())

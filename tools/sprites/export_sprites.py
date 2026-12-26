@@ -23,6 +23,7 @@ import bpy
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import faces
+import cinder_shade
 import hollow_warden
 from mathutils import Vector
 
@@ -75,6 +76,13 @@ JOBS["hollow_warden"] = dict(JOBS["hero"], size=(104, 72), anchor=(52, 50), heig
            # is the blow. `times` are places in the source animation, 0 to 1.
            "attack": dict(action="Melee_2H_Attack_Chop", loop=False, times=(0.0, 0.14, 0.24, 0.31, 0.35, 0.37, 0.39, 0.52, 0.60, 0.72, 0.86, 1.0)),
            "hit": dict(action="Hit_A", loop=False), "die": dict(action="Death_A", loop=False, dark_eyes=True)})
+# The banshee's model and poses with another colour. "attack" is the gather: the game plays it from the warning (GameConfig.ShadeGatherTicks,
+# 20 ticks = 8 frames at FPS), and "cast" from the throw, so the two share the banshee's cast. `times` are places in it, 0 to 1.
+JOBS["cinder_shade"] = dict(JOBS["banshee"], variant="cinder_shade", faces=False, lighten_dark=False, grade=None,
+    anims={"float": dict(frames=12, loop=True),
+           "attack": dict(pose="cast", loop=False, times=(0.0, 0.05, 0.10, 0.15, 0.19, 0.22, 0.24, 0.25)),
+           "cast": dict(pose="cast", loop=False, times=(0.45, 0.65, 0.70, 0.80, 0.90, 1.0)),
+           "hit": dict(frames=6, loop=False), "die": dict(frames=8, loop=False, dark_eyes=True)})
 JOBS["chest"] = dict(kind="prop", source=A("assets", "dungeon", "chest.gltf"), size=(24, 24), anchor=(12, 16),
                      width=0.85, lift=0.0, directions=8, height_scale=1.0, states=["closed", "open"], lid="chest_lid")
 JOBS["torch"] = dict(kind="prop", source=A("assets", "dungeon", "torch_mounted.gltf"), size=(18, 34), anchor=(9, 27),
@@ -579,6 +587,10 @@ def run_character(job, sc, ss, out_dir, name, only=None):
         banshee_pose(arm, "float", 0.0)
         fill_banshee_gap(arm)
         meshes = [o for o in bpy.data.objects if o.type == "MESH"]
+        if job.get("variant") == "cinder_shade":
+            bpy.context.view_layer.update()
+            eyes = cinder_shade.add_eyes(arm, meshes, flat_material, mesh_bounds, cinder_shade.EYE_MARK)
+            meshes += eyes
     arm.animation_data_create()
     # scale to a target height if asked (the hero: about 1.8 tiles); ground = the model's z = 0
     if "target_height" in job:
@@ -619,7 +631,7 @@ def run_character(job, sc, ss, out_dir, name, only=None):
             n = max(1, round(dur * FPS)) if spec["loop"] else max(2, round(dur * FPS) + 1)
             n = spec.get("frames", len(spec["times"]) if "times" in spec else n)
         else:
-            n = spec["frames"]
+            n = len(spec["times"]) if "times" in spec else spec["frames"]
         frames_passes = []
         for d in range(job["directions"]):
             arm.rotation_euler.z = base_rot + math.radians(d * 360 / job["directions"])
@@ -631,7 +643,7 @@ def run_character(job, sc, ss, out_dir, name, only=None):
                 if "action" in spec:
                     sc.frame_set(int(round(f0 + (f1 - f0) * t)))
                 else:
-                    banshee_pose(arm, anim, t)
+                    banshee_pose(arm, spec.get("pose", anim), t)
                 bpy.context.view_layer.update()
                 f = {}
                 bpy.context.view_layer.material_override = None
@@ -648,6 +660,8 @@ def run_character(job, sc, ss, out_dir, name, only=None):
                     col = hollow_warden.recolour(col, mask, job["grade"], grade, luma)
                 elif job.get("grade"):
                     col = grade(col, mask, job["grade"])
+                if job.get("variant") == "cinder_shade":
+                    col = cinder_shade.recolour(col, mask, hei[..., 0] * job["height_scale"], anim == "die", luma)
                 if job.get("faces") and anim != "die":
                     col = faces.paint_eyes(col, mask, d)
                 if job.get("outline"):
