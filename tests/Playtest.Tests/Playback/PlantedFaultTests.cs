@@ -124,7 +124,7 @@ public sealed class PlantedFaultTests
     [Fact]
     public void NoSmoothingBetweenTicksIsStutter()
     {
-        string folder = Scripted(Rooms.LiveMap);
+        string folder = Scripted(Rooms.ScreenshotMap);
 
         Assert.Contains(MotionDetector.Stutter, FaultsOf(folder, game => new Faulty(game, step => step with { Alpha = 0f })));
     }

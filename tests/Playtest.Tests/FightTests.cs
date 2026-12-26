@@ -34,11 +34,14 @@ public sealed class FightTests
 
     static string FolderOf(JsonElement done) => done.GetProperty("folder").GetString()!;
 
-    /// <summary>Breaks if a fight cannot be played through the session, or its replay goes another way.</summary>
+    /// <summary>
+    /// Breaks if a fight cannot be played through the session, or its replay goes another way. On the reference map: the fights here need
+    /// ghosts only, which the scripted player can see and finish; with others in the live map the run lasts to its turn limit.
+    /// </summary>
     [Fact]
     public void AScriptedFightReplaysWithTheSameStateHashes()
     {
-        var (exit, done) = Run(map => NewGame(map), "scripted", "--map", Rooms.LiveMap, "--out", Out);
+        var (exit, done) = Run(map => NewGame(map), "scripted", "--map", Rooms.ScreenshotMap, "--out", Out);
         string folder = FolderOf(done);
         string gameLog = _fileSystem.File.ReadAllText(_fileSystem.Path.Combine(folder, RunFolder.GameLogName));
 
@@ -55,7 +58,7 @@ public sealed class FightTests
     [Fact]
     public void AReplayWithoutOneOfItsInputsDoesNotMatch()
     {
-        var (_, done) = Run(map => NewGame(map), "scripted", "--map", Rooms.LiveMap, "--out", Out);
+        var (_, done) = Run(map => NewGame(map), "scripted", "--map", Rooms.ScreenshotMap, "--out", Out);
         string log = _fileSystem.Path.Combine(FolderOf(done), RunFolder.LogName);
         var lines = _fileSystem.File.ReadAllLines(log).ToList();
         lines.Remove(lines.First(line => line.Contains("\"pointer\"")));
