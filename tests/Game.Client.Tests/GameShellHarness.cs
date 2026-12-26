@@ -42,6 +42,7 @@ sealed class GameShellHarness : IDisposable
     public void RunToEnd(string? shotPrefix, bool debugPasses = false)
     {
         using var game = NewGame(shotPrefix, debugPasses);
+        using var release = new TextureRelease(game);
         for (int frame = 0; !game.IsFinished; frame++)
         {
             if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
@@ -53,6 +54,7 @@ sealed class GameShellHarness : IDisposable
     public Color[] RunToEndAndRead(string shotPrefix)
     {
         using var game = NewGame(shotPrefix);
+        using var release = new TextureRelease(game);
         for (int frame = 0; !game.IsFinished; frame++)
         {
             if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
@@ -69,6 +71,7 @@ sealed class GameShellHarness : IDisposable
     public LightBuffer RunToEndAndReadLights(string shotPrefix)
     {
         using var game = NewGame(shotPrefix);
+        using var release = new TextureRelease(game);
         for (int frame = 0; !game.IsFinished; frame++)
         {
             if (frame >= MaxFramesToEnd) throw new InvalidOperationException($"the run did not finish within {MaxFramesToEnd} frames");
@@ -81,6 +84,7 @@ sealed class GameShellHarness : IDisposable
     public T RunOneFrameThen<T>(Func<GameShell, T> read)
     {
         using var game = NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
         game.RunOneFrame();
         return read(game);
     }
@@ -89,6 +93,7 @@ sealed class GameShellHarness : IDisposable
     public void RunFrames(int frames, string? shotPrefix = null)
     {
         using var game = NewGame(shotPrefix);
+        using var release = new TextureRelease(game);
         game.RunOneFrame();
         for (int frame = 1; frame < frames; frame++) game.RunOneFrame();
     }
@@ -97,6 +102,7 @@ sealed class GameShellHarness : IDisposable
     public (bool Before, bool After) AtlasReleasedAroundDisposeAfterOneFrame()
     {
         using var game = NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
         game.RunOneFrame();
         bool before = game.Running.IsAtlasReleased;
         game.Running.Dispose();
@@ -107,6 +113,7 @@ sealed class GameShellHarness : IDisposable
     public bool ShowsVersionAfterOneFrame()
     {
         using var game = NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
         game.RunOneFrame();
         return game.Running.ShowsVersion;
     }
@@ -115,6 +122,7 @@ sealed class GameShellHarness : IDisposable
     public PresentationParameters PresentationAfterOneFrame()
     {
         using var game = NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
         game.RunOneFrame();
         return game.GraphicsDevice.PresentationParameters.Clone();
     }

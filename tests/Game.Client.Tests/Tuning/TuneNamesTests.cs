@@ -42,4 +42,14 @@ public class TuneNamesTests
             Assert.Equal(hero.Replace("hero_", "banshee_"), banshee);
         }
     }
+
+    [Fact]
+    public void EachWardenNameIsTheMatchingHeroNameWithTheOtherPrefix()
+    {
+        foreach (var property in typeof(CharacterTuneNames).GetProperties())
+        {
+            string hero = (string)property.GetValue(TuneNames.Hero)!;
+            Assert.Equal(hero.Replace("hero_", "warden_"), (string)property.GetValue(TuneNames.Warden)!);
+        }
+    }
 }

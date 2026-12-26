@@ -37,12 +37,12 @@ public class TypeTableTests
         foreach (var e in w.Entities) Assert.Equal(TypeTables.Entity(e.Kind).MaxHp, e.MaxHp);
     }
 
-    // Breaks if the banshee stops being an enemy, or something else starts to be one.
+    // Breaks if an enemy stops being one, or something else starts to be one.
     [Fact]
-    public void Only_the_banshee_has_enemy_numbers()
+    public void Only_the_banshee_and_the_warden_have_enemy_numbers()
     {
         foreach (EntityKind kind in Enum.GetValues<EntityKind>())
-            Assert.Equal(kind == EntityKind.Banshee, TypeTables.Entity(kind).Enemy != null);
+            Assert.Equal(kind is EntityKind.Banshee or EntityKind.HollowWarden, TypeTables.Entity(kind).Enemy != null);
     }
 
     // Breaks if an enemy type cannot be placed on a map by its name, or a name that is no enemy's passes for one.

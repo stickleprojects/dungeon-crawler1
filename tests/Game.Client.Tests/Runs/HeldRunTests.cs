@@ -34,7 +34,11 @@ public sealed class HeldRunTests : IDisposable
         _shell.RunOneFrame();
     }
 
-    public void Dispose() => _shell.Dispose();
+    public void Dispose()
+    {
+        using var game = _shell;
+        using var release = new TextureRelease(_shell);
+    }
 
     void Frame(HeldStep step)
     {

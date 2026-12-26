@@ -42,6 +42,7 @@ public sealed class AnimTests
     static void WithAnims(Action<Anim, Anim> test)
     {
         using var loader = new SheetsLoader();
+        using var release = new TextureRelease(loader);
         loader.RunOneFrame();
         var sheets = loader.Sheets ?? throw new InvalidOperationException("the sheets were not loaded");
         test(new Anim(sheets), new Anim(sheets));
@@ -76,6 +77,19 @@ public sealed class AnimTests
             Assert.NotEqual(untouched.Frame(dead, tick), anim.Frame(dead, tick));
             anim.Reset();
             Assert.Equal(untouched.Frame(dead, tick), anim.Frame(dead, tick));
+        });
+    }
+
+    // Breaks if the hurt pose replaces the raised blade: the hero swings faster than it wears off, so the warning would never show.
+    [Fact]
+    public void AHitDoesNotHideAWindUp()
+    {
+        var world = FoughtWorlds.HeroHits(EntityKind.HollowWarden);
+        var warden = world.Entities[1];
+        WithAnims((anim, unwarned) =>
+        {
+            anim.OnEvent(new WorldEvent(warden.LastHitTick, EventKind.EnemyWindUp, warden.Id, 0, warden.Pos, 0));
+            Assert.NotEqual(unwarned.Frame(warden, warden.LastHitTick), anim.Frame(warden, warden.LastHitTick));
         });
     }
 }

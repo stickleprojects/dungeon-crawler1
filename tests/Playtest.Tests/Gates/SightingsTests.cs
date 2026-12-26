@@ -65,4 +65,26 @@ public class SightingsTests
         Assert.Empty(_game.Steps);
         Assert.Equal(before.Pixels, _game.Picture.Pixels);
     }
+
+    /// <summary>Breaks if an enemy that only a wall covers is taken for one that is not drawn.</summary>
+    [Fact]
+    public void AnEnemyBehindAWallStillCounts()
+    {
+        _game.EnemyBehindWall = true;
+
+        Assert.Equal(FakeGame.EnemyPixels, Assert.Single(Take()).ChangedPixels);
+    }
+
+    /// <summary>Breaks if the frame left drawn has no walls.</summary>
+    [Fact]
+    public void TheLastFrameDrawnHasItsWalls()
+    {
+        _game.EnemyBehindWall = true;
+        _game.Frame(new HeldStep(Look: true));
+        var before = _game.Picture;
+
+        Sightings.Take(_game, Density);
+
+        Assert.Equal(before.Pixels, _game.Picture.Pixels);
+    }
 }

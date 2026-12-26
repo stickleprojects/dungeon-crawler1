@@ -236,6 +236,18 @@ public class DrawListBuilderTests
         Assert.Equal(before.Where(item => item != banshee), rig.Builder.StandingItems);
     }
 
+    [Fact]
+    public void OmittingTheWallsLeavesEverythingElse()
+    {
+        var rig = Make(RowsWithWalls(TestWorlds.RoomSize, (7, 7)), new Vec3(6.5f, 0f, 6.5f), banshees: new[] { new Vec3(4.5f, 0f, 4.5f) });
+        rig.Builder.Build(0f, Alpha0);
+        var before = rig.Builder.StandingItems.ToList();
+
+        rig.Builder.OmitWalls();
+
+        Assert.Equal(before.Where(item => !item.IsWall), rig.Builder.StandingItems);
+    }
+
     // ---- floor ----
 
     [Fact]

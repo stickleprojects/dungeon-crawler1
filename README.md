@@ -31,6 +31,11 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)
 
+### Enemies
+
+- **Banshee:** drifts to the hero and touches; no warning.
+- **Hollow Warden:** walks slowly to the hero, stops, raises its blade for 18 ticks and strikes where it was facing, so stepping out of reach or round it avoids the blow. It then stands still until 75 ticks after the wind-up began. It never overlaps another enemy. The live map has one. Numbers: `GameConfig.cs`; design: `docs/enemy-designs.md`; how its sprites are made: `tools/sprites/hollow_warden.py`.
+
 ### Enemy spacing
 
 Banshees keep at least 1 unit from each other (`EnemyType.Spacing`, `src/Game.Core/Movement/EnemySpacing.cs`): a blocked one slides round or waits, and leftover overlap is pushed out. Sprites are wider than that on screen, so neighbours still overlap visually. Plan and limits: `docs/plan-enemy-separation.md`.
@@ -111,7 +116,7 @@ Options for `session` and `scripted`: `--map <file>`, `--delay-ticks` (default 8
 
 The AI player is sent each picture and a short note of its last 8 turns, nothing else. Every ask is a new `claude -p` with no tools, no MCP servers and no customisations, in an empty folder, so it cannot read the run's log or report; the run is refused if the session says otherwise, or would bill an API key. What it was asked, answered and cost is in `ai.json` in the run folder. Measured on the sample room with haiku (26 Dec 2026): about 2,240 tokens in and $0.0006 a look; 40 looks took about 3 minutes and cost $0.024.
 
-Each run folder gets a `report.md` for people: what the run ran on, which gate stopped it (if one did) and, after `playback`, each finding with its strip of frames. A run stops when the screen is black or frozen, taps on visible things do nothing, or a living ghost that should be on screen changes no pixels for 3 turns running (the game is drawn with and without it; this about doubles a session's run time).
+Each run folder gets a `report.md` for people: what the run ran on, which gate stopped it (if one did) and, after `playback`, each finding with its strip of frames. A run stops when the screen is black or frozen, taps on visible things do nothing, or a living ghost that should be on screen changes no pixels for 3 turns running (the game is drawn with and without it, walls left out; this about doubles a session's run time).
 
 Input lines: `{"type":"tap","x":500,"y":300}` (also `down`, `move`, `up`, `cancel`), `{"type":"key","key":"torch"}` (or `restart`), `{"type":"wait","ticks":30}` (ends early when the hero is hit or an enemy dies), `{"type":"quit"}`. Each is answered with the next picture's path, size and tick, and nothing of the game's state. A bad line ends the run with an error naming the value.
 
