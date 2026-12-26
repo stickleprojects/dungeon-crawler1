@@ -7,6 +7,7 @@ using Game.Client.Maps;
 using Game.Client.Runs;
 using Game.Client.Tests;
 using Playtest.Gates;
+using Playtest.Tests.Ai;
 using Xunit;
 
 namespace Playtest.Tests;
@@ -27,7 +28,7 @@ public sealed class FightTests
     (int Exit, JsonElement Reply) Run(Func<string?, IHeldGame> newGame, params string[] args)
     {
         var output = new StringWriter();
-        int exit = new PlaytestCommand(_fileSystem, TimeProvider.System, newGame).Run(args, TextReader.Null, output);
+        int exit = new PlaytestCommand(_fileSystem, TimeProvider.System, newGame, NoModel.Make).Run(args, TextReader.Null, output);
         return (exit, JsonDocument.Parse(output.ToString().Trim().Split(Environment.NewLine)[^1]).RootElement);
     }
 

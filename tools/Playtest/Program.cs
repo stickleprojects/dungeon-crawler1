@@ -3,12 +3,14 @@ using System;
 using System.IO.Abstractions;
 using Game.Client;
 using Playtest;
+using Playtest.Ai;
 
 var fileSystem = new FileSystem();
 var output = Console.Out; // held before the command points the console at the run's game.log
 try
 {
-    return new PlaytestCommand(fileSystem, TimeProvider.System, map => new HeldGame(map, fileSystem)).Run(args, Console.In, output);
+    return new PlaytestCommand(fileSystem, TimeProvider.System, map => new HeldGame(map, fileSystem),
+        model => new ClaudeCodeModel(model, fileSystem, (start, input) => ClientProcess.Run(start, input, ClientProcess.AnswerWithin))).Run(args, Console.In, output);
 }
 catch (InputFormatException error)
 {
