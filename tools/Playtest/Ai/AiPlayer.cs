@@ -20,7 +20,8 @@ public sealed class AiPlayer
     public const int MemoryTurns = 8;
 
     internal const string Rules = """
-        You are playing a dungeon game, which you see only as pictures. Each message holds the screen as it is now.
+        You are playing a dungeon game, which you see only as pictures. Each message holds the screen as it is now,
+        and after your first look also, before it, the screen as you last saw it, so you can see what changed. Tap places in the newest.
         You are the knight. Tap the floor to run there. Tap an enemy to attack it, or a chest to open it.
         One tap is enough: the knight goes to the enemy and keeps attacking until it dies, or goes and opens the chest. So after such a tap,
         wait. A tap that misses lands on the floor, and the knight leaves his fight to run there. A pale ring shows for a moment where he
@@ -41,7 +42,7 @@ public sealed class AiPlayer
         {"type":"tap","x":512,"y":352,"note":"..."}
         {"type":"wait","ticks":30,"note":"..."}
         {"type":"quit","note":"..."}
-        x and y are pixels from the picture's top left corner. 30 ticks are one second; a wait ends early if you are hit or an enemy dies.
+        x and y are pixels from the newest picture's top left corner. 30 ticks are one second; a wait ends early if you are hit or an enemy dies.
         The note is a few words on what you are doing and on anything that looks wrong to you.
         """;
 
@@ -50,6 +51,8 @@ public sealed class AiPlayer
     readonly string _runPath;
     readonly double _maxCostUsd;
     readonly Queue<string> _memory = new();
+    /// <summary>The screen at the turn before; null on the first turn.</summary>
+    byte[]? _lastPicture;
 
     /// <param name="runPath">Where ai.json is written, after every ask.</param>
     public AiPlayer(IModel model, string modelName, IFileSystem fileSystem, string runPath, double maxCostUsd)
@@ -70,6 +73,8 @@ public sealed class AiPlayer
     public PlayerInput? Next(TurnReply reply)
     {
         byte[] png = _fileSystem.File.ReadAllBytes(reply.PicturePath);
+        byte[][] pictures = _lastPicture == null ? [png] : [_lastPicture, png];
+        _lastPicture = png;
         string? refused = null;
         for (int ask = 0; ask < MaxAsksPerTurn; ask++)
         {
@@ -78,7 +83,7 @@ public sealed class AiPlayer
             ModelReply answer;
             try
             {
-                answer = _model.Ask(Rules, Question(reply, refused), png);
+                answer = _model.Ask(Rules, Question(reply, refused, pictures.Length), pictures);
             }
             catch (ModelException error)
             {
@@ -86,7 +91,7 @@ public sealed class AiPlayer
             }
             var (input, note, problem) = Understand(answer.Text, reply.Picture);
             refused = problem;
-            Keep(new AiAsk(reply.Turn, answer.Text, note, answer.InputTokens, answer.OutputTokens, answer.CostUsd, problem));
+            Keep(new AiAsk(reply.Turn, answer.Text, note, answer.InputTokens, answer.OutputTokens, answer.CostUsd, problem, answer.ModelId));
             if (input == null) continue;
             Remember(reply.Turn, input, note);
             if (input is PlayerInput.Quit) return Stop(QuitEnd);
@@ -114,9 +119,10 @@ public sealed class AiPlayer
         Run.Write(_fileSystem, _runPath);
     }
 
-    string Question(TurnReply reply, string? refused)
+    string Question(TurnReply reply, string? refused, int pictures)
     {
-        var lines = new List<string> { string.Create(CultureInfo.InvariantCulture, $"The picture is {reply.Picture.Width}x{reply.Picture.Height}.") };
+        string size = string.Create(CultureInfo.InvariantCulture, $"{reply.Picture.Width}x{reply.Picture.Height}");
+        var lines = new List<string> { pictures == 1 ? $"The picture is {size}." : $"Two pictures, each {size}: first the screen at your last look, then the screen now." };
         lines.Add(_memory.Count == 0 ? "This is your first look." : "What you did before, oldest first:");
         lines.AddRange(_memory);
         if (refused != null) lines.Add($"Your last answer could not be used ({refused}). Answer with one line of JSON as described.");

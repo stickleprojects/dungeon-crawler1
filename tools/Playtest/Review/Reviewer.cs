@@ -78,7 +78,7 @@ public sealed class Reviewer
             ModelReply answer;
             try
             {
-                answer = _model.Ask(Rules, refused == null ? question : $"{question}\nYour last answer could not be used ({refused}).", png);
+                answer = _model.Ask(Rules, refused == null ? question : $"{question}\nYour last answer could not be used ({refused}).", [png]);
             }
             catch (ModelException error)
             {

@@ -67,7 +67,9 @@ public static class RunReport
         line("");
         line("## The AI player");
         line("");
-        line($"- model: {ai.Model}; ended: {ai.Ended ?? "cut off"}");
+        var ids = ai.ModelIds();
+        string answeredBy = ids.Count == 0 ? "" : $" ({string.Join(", ", ids)})";
+        line($"- model: {ai.Model}{answeredBy}; ended: {ai.Ended ?? "cut off"}");
         line(string.Create(CultureInfo.InvariantCulture,
             $"- {ai.Asks.Count} asks ({ai.Asks.Count(ask => ask.Refused != null)} refused), {ai.InputTokens()} tokens in, {ai.OutputTokens()} out, ${ai.CostUsd():0.0000} at list price"));
         var notes = ai.Asks.Where(ask => ask.Note != null).ToList();

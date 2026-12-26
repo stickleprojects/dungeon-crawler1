@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO.Abstractions;
+using System.Linq;
 using System.Text.Json;
 
 namespace Playtest.Ai;
@@ -33,7 +34,7 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
         _emptyFolder = fileSystem.Directory.CreateTempSubdirectory("playtest-player-").FullName;
     }
 
-    public ModelReply Ask(string system, string text, byte[] png) => Read(_run(Start(system), Message(text, png)));
+    public ModelReply Ask(string system, string text, IReadOnlyList<byte[]> pictures) => Read(_run(Start(system), Message(text, pictures)));
 
     ProcessStartInfo Start(string system)
     {
@@ -55,24 +56,22 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
         "--system-prompt", system, "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
     ];
 
-    internal static string Message(string text, byte[] png) => JsonSerializer.Serialize(new
+    internal static string Message(string text, IReadOnlyList<byte[]> pictures) => JsonSerializer.Serialize(new
     {
         type = "user",
         message = new
         {
             role = "user",
-            content = new object[]
-            {
-                new { type = "image", source = new { type = "base64", media_type = "image/png", data = Convert.ToBase64String(png) } },
-                new { type = "text", text },
-            },
+            content = pictures.Select(Picture).Append(new { type = "text", text }).ToArray(),
         },
     });
+
+    static object Picture(byte[] png) => new { type = "image", source = new { type = "base64", media_type = "image/png", data = Convert.ToBase64String(png) } };
 
     /// <summary>Reads the client's lines of JSON. It refuses an answer from a session that had tools, servers or an API key.</summary>
     internal static ModelReply Read(string output)
     {
-        bool checkedSession = false;
+        string? modelId = null;
         foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             using var document = Parse(line);
@@ -81,15 +80,15 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
             if (type == "system" && Text(root, "subtype") == "init")
             {
                 Refuse(root);
-                checkedSession = true;
+                modelId = Text(root, "model") ?? throw new ModelException("the client's answer has no 'model'");
             }
             else if (type == "result")
             {
-                if (!checkedSession) throw new ModelException("the client did not say what the model could use");
+                if (modelId == null) throw new ModelException("the client did not say what the model could use");
                 if (!root.TryGetProperty("is_error", out var failed) || failed.GetBoolean()) throw new ModelException($"the client failed: {Text(root, "result") ?? Text(root, "subtype")}");
                 var usage = Field(root, "usage");
                 int sent = Number(usage, "input_tokens") + Number(usage, "cache_creation_input_tokens") + Number(usage, "cache_read_input_tokens");
-                return new ModelReply(Text(root, "result") ?? "", sent, Number(usage, "output_tokens"), Field(root, "total_cost_usd").GetDouble());
+                return new ModelReply(Text(root, "result") ?? "", sent, Number(usage, "output_tokens"), Field(root, "total_cost_usd").GetDouble(), modelId);
             }
         }
         throw new ModelException("the client gave no result");
