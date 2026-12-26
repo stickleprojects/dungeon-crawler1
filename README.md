@@ -25,6 +25,8 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonogame` before building.
 
+The bar at the top left is the hero's health. The one at the top right names a monster you are fighting (hurt in the last 3 s) or are near (within 7 units, no wall between); otherwise there is none, and a disguised coffer is never named.
+
     dotnet build src/Game.Desktop
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll              # play (mouse = one finger; T or the torch button lights the carried torch; R restarts)
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --tune       # live look tuning (keys listed in docs/archive/DECISIONS-to-2026-12-23.md); add --tune-factory for the old neutral values
