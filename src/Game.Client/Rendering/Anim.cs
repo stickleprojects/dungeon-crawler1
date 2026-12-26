@@ -26,8 +26,8 @@ public sealed class Anim : IAnimationState
     const float DegreesPerDirection = FullTurnDegrees / DirectionCount;
 
     readonly Sheets _sheets;
-    /// <summary>Entity id to the action it last started (animation name and start tick).</summary>
-    readonly Dictionary<int, (string Name, int StartTick)> _lastAction = new();
+    /// <summary>Entity id to the action it last started. A warning is a wind-up: a hit does not hide it, or the player could not read it.</summary>
+    readonly Dictionary<int, (string Name, int StartTick, bool Warning)> _lastAction = new();
     /// <summary>Entity id to the tick it died.</summary>
     readonly Dictionary<int, int> _diedAtTick = new();
 
@@ -49,13 +49,16 @@ public sealed class Anim : IAnimationState
         switch (e.Kind)
         {
             case EventKind.MeleeSwing:
-                _lastAction[e.EntityId] = (AttackAnimation, e.Tick);
+                _lastAction[e.EntityId] = (AttackAnimation, e.Tick, false);
                 break;
             case EventKind.FireballLaunched:
-                _lastAction[e.EntityId] = (CastAnimation, e.Tick);
+                _lastAction[e.EntityId] = (CastAnimation, e.Tick, false);
                 break;
             case EventKind.EnemyAttack:
-                _lastAction[e.EntityId] = (CastAnimation, e.Tick);
+                _lastAction[e.EntityId] = (CastAnimation, e.Tick, false);
+                break;
+            case EventKind.EnemyWindUp:
+                _lastAction[e.EntityId] = (AttackAnimation, e.Tick, true);
                 break;
             case EventKind.EntityDied:
                 _diedAtTick[e.EntityId] = e.Tick;
@@ -95,7 +98,7 @@ public sealed class Anim : IAnimationState
             return (DieAnimation, startTick);
         }
         bool justHit = e.LastHitTick >= 0 && tickF - e.LastHitTick < sheetsOfKind[HitAnimation].Frames * TicksPerFrame;
-        if (justHit) return (HitAnimation, e.LastHitTick);
+        if (justHit && !IsWarning(e, tickF)) return (HitAnimation, e.LastHitTick);
         if (_lastAction.TryGetValue(e.Id, out var action)
             && sheetsOfKind.TryGetValue(action.Name, out var actionSheet)
             && tickF - action.StartTick < actionSheet.Frames * TicksPerFrame)
@@ -104,4 +107,9 @@ public sealed class Anim : IAnimationState
         }
         return (e.IsMoving ? look.MovingAnimation : look.RestingAnimation, 0);
     }
+
+    /// <summary>Its blow is still coming, or has just landed.</summary>
+    bool IsWarning(Entity e, float tickF) =>
+        _lastAction.TryGetValue(e.Id, out var action) && action.Warning
+        && tickF - action.StartTick < TypeTables.EnemyOf(e.Kind).WindUpTicks + TicksPerFrame;
 }

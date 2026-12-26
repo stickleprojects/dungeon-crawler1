@@ -75,6 +75,12 @@ def marker(kind):
     if kind == "hero_start":      # green up-pointing arrow on a ground ring
         d.ellipse((2, h - 12, w - 3, h - 2), outline=(80, 220, 110, 255), width=2)
         d.polygon([(w // 2, h - 28), (w // 2 - 7, h - 14), (w // 2 + 7, h - 14)], fill=(80, 220, 110, 255), outline=(10, 40, 20, 255))
+    elif kind == "hollow_warden":  # tarnished armour with two pale lights and a long blade
+        d.rectangle((6, h - 22, w - 8, h - 3), fill=(125, 140, 110, 255), outline=(25, 30, 20, 255))
+        d.ellipse((6, h - 32, w - 8, h - 19), fill=(125, 140, 110, 255), outline=(25, 30, 20, 255))
+        d.rectangle((9, h - 27, w - 11, h - 22), fill=(10, 8, 14, 255))
+        d.point([(10, h - 25), (w - 12, h - 25)], fill=(80, 255, 190, 255))
+        d.line((w - 4, h - 33, w - 4, h - 6), fill=(190, 200, 180, 255), width=2)
     else:                         # a pale blue ghost
         d.ellipse((5, h - 30, w - 6, h - 12), fill=(150, 200, 245, 255), outline=(20, 40, 80, 255))
         d.rectangle((5, h - 21, w - 6, h - 6), fill=(150, 200, 245, 255), outline=(20, 40, 80, 255))

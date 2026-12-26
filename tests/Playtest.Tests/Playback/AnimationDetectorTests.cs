@@ -37,6 +37,15 @@ public class AnimationDetectorTests
         Assert.Empty(_frames.Found);
     }
 
+    /// <summary>Breaks if the blade raised as a warning, which no sword swing causes, is reported.</summary>
+    [Fact]
+    public void AWindUpIsACauseForAnAttack()
+    {
+        Show("attack", 0, events: EventKind.EnemyWindUp);
+
+        Assert.Empty(_frames.Found);
+    }
+
     /// <summary>Breaks if the sword swung for a fireball, the old fault, goes unnoticed.</summary>
     [Fact]
     public void ASwingWhenAFireballWasCastHasNoCause()

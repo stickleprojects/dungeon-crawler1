@@ -151,6 +151,8 @@ public class EnemySpacingTests
     // Breaks if the rank order (state, then path left, then id) changes, so the wrong one gives way.
     [Theory]
     [InlineData(BrainState.Attack, 9f, 9, BrainState.Approach, 0f, 1)]
+    [InlineData(BrainState.WindUp, 9f, 9, BrainState.Approach, 0f, 1)]
+    [InlineData(BrainState.Recover, 9f, 9, BrainState.Approach, 0f, 1)]
     [InlineData(BrainState.Approach, 9f, 9, BrainState.Idle, 0f, 1)]
     [InlineData(BrainState.Approach, 1f, 9, BrainState.Approach, 2f, 1)]
     [InlineData(BrainState.Approach, 2f, 1, BrainState.Approach, 2f, 9)]

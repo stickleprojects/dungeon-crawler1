@@ -31,6 +31,11 @@ Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonoga
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)
 
+### Enemies
+
+- **Banshee:** drifts to the hero and touches; no warning.
+- **Hollow Warden:** walks slowly to the hero, stops, raises its blade for 18 ticks and strikes where it was facing, so stepping out of reach or round it avoids the blow. It then stands still until 75 ticks after the wind-up began. It never overlaps another enemy. The live map has one. Numbers: `GameConfig.cs`; design: `docs/enemy-designs.md`; how its sprites are made: `tools/sprites/hollow_warden.py`.
+
 ### Enemy spacing
 
 Banshees keep at least 1 unit from each other (`EnemyType.Spacing`, `src/Game.Core/Movement/EnemySpacing.cs`): a blocked one slides round or waits, and leftover overlap is pushed out. Sprites are wider than that on screen, so neighbours still overlap visually. Plan and limits: `docs/plan-enemy-separation.md`.

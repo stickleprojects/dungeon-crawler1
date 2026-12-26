@@ -19,6 +19,9 @@ public enum EnemyBehaviour
 {
     /// <summary>Waits until the hero is near, walks to him and strikes at close range.</summary>
     Melee,
+
+    /// <summary>Walks to the hero, stops, warns for a while, then strikes where it faces and stands still until it can attack again.</summary>
+    WindUp,
 }
 
 /// <summary>
@@ -29,7 +32,17 @@ public enum EnemyBehaviour
 /// </summary>
 public sealed record EnemyType(
     EnemyBehaviour Behaviour, float Speed, float FloatHeight, float AimHeight, float AggroRange, float AttackRange, float LeashRange,
-    int DamageMin, int DamageSpread, int AttackCooldown, float Spacing, float WallClearance);
+    int DamageMin, int DamageSpread, int AttackCooldown, float Spacing, float WallClearance)
+{
+    /// <summary>Ticks of warning before the blow (<see cref="EnemyBehaviour.WindUp"/> only).</summary>
+    public int WindUpTicks { get; init; }
+    /// <summary>How far either side of its facing the blow lands, in radians (<see cref="EnemyBehaviour.WindUp"/> only).</summary>
+    public float StrikeHalfAngle { get; init; }
+    /// <summary>No other enemy moves closer to it than <see cref="Spacing"/>, and it moves no closer to them.</summary>
+    public bool Solid { get; init; }
+    /// <summary>Being hurt wakes it, however far off the hero is.</summary>
+    public bool WakesWhenHurt { get; init; }
+}
 
 /// <summary>A kind of item. <see cref="Look"/> is the client's layer id; the stats are Core's.</summary>
 public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, int Damage);
@@ -49,11 +62,23 @@ public static class TypeTables
         GameConfig.BansheeAggroRange, GameConfig.BansheeAttackRange, GameConfig.BansheeAttackRange * LeashFactor,
         GameConfig.BansheeDamageMin, GameConfig.BansheeDamageSpread, GameConfig.BansheeAttackCooldown, GameConfig.BansheeSpacing, GameConfig.BansheeWallClearance);
 
+    static readonly EnemyType HollowWarden = new(
+        EnemyBehaviour.WindUp, GameConfig.WardenSpeed, 0f, GameConfig.WardenAimHeight,
+        GameConfig.WardenAggroRange, GameConfig.WardenAttackRange, GameConfig.WardenAttackRange,
+        GameConfig.WardenDamageMin, GameConfig.WardenDamageSpread, GameConfig.WardenAttackCooldown, GameConfig.WardenSpacing, GameConfig.WardenWallClearance)
+    {
+        WindUpTicks = GameConfig.WardenWindUp,
+        StrikeHalfAngle = GameConfig.WardenStrikeHalfAngle,
+        Solid = true,
+        WakesWhenHurt = true,
+    };
+
     static readonly EntityType[] Entities =
     {
         new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp),
         new(EntityKind.Banshee, MapObjectTypes.Banshee, "banshee", GameConfig.BansheeHp, Banshee),
         new(EntityKind.Chest, "chest", "chest", 1),
+        new(EntityKind.HollowWarden, MapObjectTypes.HollowWarden, "hollow_warden", GameConfig.WardenHp, HollowWarden),
     };
 
     static readonly ItemType[] Items =
