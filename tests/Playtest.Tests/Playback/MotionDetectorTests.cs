@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System.Linq;
 using Playtest.Playback;
 using Xunit;
@@ -10,7 +11,7 @@ public class MotionDetectorTests
     const float Leap = 1f, Shake = 3f;
     const int Run = 20;
 
-    readonly MotionDetector _detector = new();
+    readonly MotionDetector _detector = new(TestBalance.Shipped);
     readonly Frames _frames = new();
 
     string[] Faults => _frames.Found.Select(finding => finding.Fault).Distinct().ToArray();

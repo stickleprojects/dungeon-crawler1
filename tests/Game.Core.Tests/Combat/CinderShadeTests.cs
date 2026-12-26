@@ -12,11 +12,11 @@ public class CinderShadeTests
 {
     const int RoomSize = 24;
     static readonly Vec3 _hero = new(10.5f, 0f, 10.5f);
-    static EnemyType Type => TypeTables.EnemyOf(EntityKind.CinderShade);
+    static EnemyType Type => TestBalance.Shipped.EnemyOf(EntityKind.CinderShade);
     static ThrownBall Ball => Type.Ball!;
 
     static World WorldOf(string[] rows, Vec3 hero, params (EntityKind Kind, Vec3 Pos)[] enemies) =>
-        new(new WorldSetup(TestWorlds.Map(rows), 1, hero, enemies.Select(e => new EnemyPlacement(e.Kind, e.Pos)).ToList(), Array.Empty<Vec3>()));
+        new(new WorldSetup(TestWorlds.Map(rows), 1, hero, enemies.Select(e => new EnemyPlacement(e.Kind, e.Pos)).ToList(), Array.Empty<Vec3>(), TestBalance.Shipped));
 
     static World WorldWith(params (EntityKind Kind, Vec3 Pos)[] enemies) => WorldOf(TestWorlds.OpenRoom(RoomSize, RoomSize), _hero, enemies);
 

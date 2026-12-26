@@ -1,5 +1,6 @@
 using System;
 using Game.Core;
+using Game.Core.Balancing;
 using Game.Core.Entities;
 
 namespace Game.Client.Rendering;
@@ -16,12 +17,12 @@ public static class GatheringBall
     /// <param name="drawnAt">Where the entity is drawn this frame.</param>
     /// <param name="alpha">How far the frame is from the last tick towards the next, 0 to 1.</param>
     /// <param name="size">As a share of a ball in flight, growing to 1.</param>
-    public static bool TryPlace(Entity e, Vec3 drawnAt, float alpha, out Vec3 at, out float size)
+    public static bool TryPlace(Entity e, Balance balance, Vec3 drawnAt, float alpha, out Vec3 at, out float size)
     {
         at = default;
         size = 0f;
         if (e.Brain?.State != BrainState.WindUp) return false;
-        var type = TypeTables.EnemyOf(e.Kind);
+        var type = balance.EnemyOf(e.Kind);
         var ball = type.Ball;
         if (ball == null) return false;
         float gathered = type.AttackCooldown - e.Cooldown + alpha;

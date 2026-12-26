@@ -483,7 +483,7 @@ sealed class FramePainter
     }
 
     bool TryGatheringBall(Entity e, float alpha, out Vec3 at, out float size) =>
-        GatheringBall.TryPlace(e, _session.RenderPos(e, alpha), alpha, out at, out size);
+        GatheringBall.TryPlace(e, _session.World.Balance, _session.RenderPos(e, alpha), alpha, out at, out size);
 
     int GatheringCount(float alpha)
     {

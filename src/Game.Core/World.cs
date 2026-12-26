@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Balancing;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Maps;
@@ -9,7 +10,7 @@ using Game.Core.Movement;
 namespace Game.Core;
 
 /// <summary>Everything needed to build a world. Entity ids: hero 0, then the chests in order (from 1), then the enemies in order.</summary>
-public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<EnemyPlacement> Enemies, IEnumerable<Vec3> Chests);
+public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<EnemyPlacement> Enemies, IEnumerable<Vec3> Chests, Balance Balance);
 
 /// <summary>An enemy of one type at a place on the ground. The height it stands or floats at comes from its type.</summary>
 public readonly record struct EnemyPlacement(EntityKind Kind, Vec3 Pos);
@@ -33,6 +34,8 @@ public sealed class World
     readonly Dictionary<EntityKind, EnemySpacing> _spacing = new();
 
     public TileMap Map { get; }
+    /// <summary>The numbers this world is played with.</summary>
+    public Balance Balance { get; }
     public int TickCount { get; private set; }
     public Entity Hero => _entities[0];
     /// <summary>The hero's orders, weapon and cooldown.</summary>
@@ -45,6 +48,7 @@ public sealed class World
     public World(WorldSetup setup)
     {
         Map = setup.Map;
+        Balance = setup.Balance;
         _rng = new Rng(setup.Seed);
         AddHero(setup.HeroStart);
         foreach (var chest in setup.Chests) AddChest(chest);
@@ -53,7 +57,7 @@ public sealed class World
 
     void AddHero(Vec3 start)
     {
-        var hero = new Entity(_entities.Count, EntityKind.Hero, start, TypeTables.Entity(EntityKind.Hero).MaxHp)
+        var hero = new Entity(_entities.Count, EntityKind.Hero, start, Balance.MaxHpOf(EntityKind.Hero))
         {
             Control = new HeroControl(),
             Walker = new PathWalker(),
@@ -63,16 +67,16 @@ public sealed class World
     }
 
     void AddChest(Vec3 pos) =>
-        _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, TypeTables.Entity(EntityKind.Chest).MaxHp) { Openable = new Openable() });
+        _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, Balance.MaxHpOf(EntityKind.Chest)) { Openable = new Openable() });
 
     EnemySpacing SpacingFor(EntityKind kind) => _spacing[kind];
 
     void AddEnemy(EntityKind kind, Vec3 pos)
     {
-        _spacing.TryAdd(kind, new EnemySpacing(Map, TypeTables.EnemyOf(kind).WallClearance));
-        _hasSolid |= TypeTables.EnemyOf(kind).Solid;
-        var feet = new Vec3(pos.X, TypeTables.EnemyOf(kind).FloatHeight, pos.Z);
-        _entities.Add(new Entity(_entities.Count, kind, feet, TypeTables.Entity(kind).MaxHp)
+        _spacing.TryAdd(kind, new EnemySpacing(Map, Balance.EnemyOf(kind).WallClearance));
+        _hasSolid |= Balance.EnemyOf(kind).Solid;
+        var feet = new Vec3(pos.X, Balance.EnemyOf(kind).FloatHeight, pos.Z);
+        _entities.Add(new Entity(_entities.Count, kind, feet, Balance.MaxHpOf(kind))
         {
             Brain = new Brain(),
             Walker = new PathWalker(),
@@ -167,7 +171,7 @@ public sealed class World
         var c = Find(oc.ChestId);
         if (c is null || !c.LooksLikeChest) return CommandResult.Reject("not a chest");
         if (c.IsOpened) return CommandResult.Reject("already open");
-        if (!InReach(Hero.Pos, c.Pos, GameConfig.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
+        if (!InReach(Hero.Pos, c.Pos, Balance.Hero.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
         ClearOrder(Hero);
         HeroControl.OrderOpen(oc.ChestId);
         return CommandResult.Ok;
@@ -205,7 +209,7 @@ public sealed class World
         switch (control.Order)
         {
             case CommandOrder.Move:
-                Follow(h, GameConfig.HeroSpeed);
+                Follow(h, Balance.Hero.Speed);
                 if (!h.IsMoving) ClearOrder(h);
                 break;
 
@@ -213,7 +217,7 @@ public sealed class World
             {
                 var c = Find(control.OrderTargetId);
                 if (c == null || !c.LooksLikeClosedChest) { ClearOrder(h); break; }
-                if (InReach(h.Pos, c.Pos, GameConfig.ChestRange))
+                if (InReach(h.Pos, c.Pos, Balance.Hero.ChestRange))
                 {
                     if (c.IsDisguised) Wake(c);
                     else
@@ -259,17 +263,17 @@ public sealed class World
         {
             var t = Find(control.OrderTargetId)!;
             Emit(EventKind.MeleeSwing, h.Id, t.Id, t.Pos, 0);
-            Damage(t, GameConfig.MeleeDamageMin + _rng.NextInt(0, GameConfig.MeleeDamageSpread), h.Id);
-            control.StartCooldown(GameConfig.MeleeCooldown);
+            Damage(t, Balance.Sword.DamageMin + _rng.NextInt(0, Balance.Sword.DamageSpread), h.Id);
+            control.StartCooldown(Balance.Sword.CooldownTicks);
         }
         else
         {
             var target = control.OrderTargetId >= 0
-                ? new Vec3(aim.X, aim.Y + TypeTables.EnemyOf(Find(control.OrderTargetId)!.Kind).AimHeight, aim.Z)
+                ? new Vec3(aim.X, aim.Y + Balance.EnemyOf(Find(control.OrderTargetId)!.Kind).AimHeight, aim.Z)
                 : new Vec3(aim.X, 0f, aim.Z);
-            Launch(h, GameConfig.FireballLaunchHeight, target, GameConfig.FireballSpeed, GameConfig.FireballSplash,
-                GameConfig.FireballDamageMin, GameConfig.FireballDamageSpread);
-            control.StartCooldown(GameConfig.FireballCooldown);
+            var fireball = Balance.Fireball;
+            Launch(h, GameConfig.FireballLaunchHeight, target, fireball.Speed, fireball.Splash, fireball.DamageMin, fireball.DamageSpread);
+            control.StartCooldown(fireball.CooldownTicks);
             if (control.OrderTargetId < 0) ClearOrder(h); // a shot at the floor is one shot
         }
     }
@@ -334,14 +338,14 @@ public sealed class World
     {
         if (!Hero.IsAlive) return;
         foreach (var e in _entities)
-            if (e.IsDisguised && InReach(e.Pos, Hero.Pos, TypeTables.EnemyOf(e.Kind).AggroRange)) Wake(e);
+            if (e.IsDisguised && InReach(e.Pos, Hero.Pos, Balance.EnemyOf(e.Kind).AggroRange)) Wake(e);
     }
 
     void Wake(Entity e)
     {
         var brain = BrainOf(e);
         brain.Become(BrainState.Waking);
-        brain.StartCooldown(HopOf(e, TypeTables.EnemyOf(e.Kind)).WakeTicks);
+        brain.StartCooldown(HopOf(e, Balance.EnemyOf(e.Kind)).WakeTicks);
         e.Face(Hero.Pos);
         Emit(EventKind.EnemyWoke, e.Id, Hero.Id, e.Pos, 0);
     }
@@ -370,16 +374,16 @@ public sealed class World
         var placed = new List<Neighbour>(ranked.Count);
         foreach (var b in ranked)
         {
-            var type = TypeTables.EnemyOf(b.Kind);
+            var type = Balance.EnemyOf(b.Kind);
             var to = SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, type.Speed * GameConfig.TickSeconds, placed);
             if (!BlockedBySolid(b, b.Pos, to)) MoveEnemy(b, to);
             placed.Add(NeighbourOf(b));
         }
     }
 
-    static Neighbour NeighbourOf(Entity e)
+    Neighbour NeighbourOf(Entity e)
     {
-        var type = TypeTables.EnemyOf(e.Kind);
+        var type = Balance.EnemyOf(e.Kind);
         return new Neighbour(e.Pos, type.Spacing, type.Solid);
     }
 
@@ -432,7 +436,7 @@ public sealed class World
 
     void TickEnemy(Entity e, IReadOnlyList<Neighbour> ahead)
     {
-        var type = TypeTables.EnemyOf(e.Kind);
+        var type = Balance.EnemyOf(e.Kind);
         switch (type.Behaviour)
         {
             case EnemyBehaviour.Melee: TickMeleeEnemy(e, type, ahead); break;
@@ -638,7 +642,7 @@ public sealed class World
     {
         if (!e.IsAlive) return;
         if (e.IsDisguised) Wake(e);
-        else if (e.IsEnemy && e.Brain?.State == BrainState.Idle && TypeTables.EnemyOf(e.Kind).WakesWhenHurt) e.Brain.Become(BrainState.Approach);
+        else if (e.IsEnemy && e.Brain?.State == BrainState.Idle && Balance.EnemyOf(e.Kind).WakesWhenHurt) e.Brain.Become(BrainState.Approach);
         if (Immortal) { e.MarkHit(TickCount); Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
         e.LoseHp(amount);
         e.MarkHit(TickCount);
@@ -647,7 +651,7 @@ public sealed class World
         e.Brain?.Become(BrainState.Dead);
         e.Walker?.Stop();
         Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
-        if (e.IsEnemy && TypeTables.EnemyOf(e.Kind).Behaviour == EnemyBehaviour.Ambush) LeaveChest(e, sourceId);
+        if (e.IsEnemy && Balance.EnemyOf(e.Kind).Behaviour == EnemyBehaviour.Ambush) LeaveChest(e, sourceId);
     }
 
     /// <summary>A dead ambusher drops where it is and lies open: its reward is the one a chest gives.</summary>
@@ -660,8 +664,8 @@ public sealed class World
     // ---- movement ----
 
     bool InAttackRange(Vec3 p) => HeroControl.Weapon == WeaponKind.Melee
-        ? InReach(Hero.Pos, p, GameConfig.MeleeRange)
-        : Hero.Pos.GroundDistanceTo(p) <= GameConfig.FireballRange;
+        ? InReach(Hero.Pos, p, Balance.Sword.Range)
+        : Hero.Pos.GroundDistanceTo(p) <= Balance.Fireball.Range;
 
     /// <summary>Close enough for a touch-range action, and no wall in between.</summary>
     bool InReach(Vec3 a, Vec3 b, float range) =>
@@ -673,7 +677,7 @@ public sealed class World
     /// <summary>Walk towards a moving or fixed target.</summary>
     void Chase(Entity e, Vec3 target)
     {
-        if (Plan(e, target)) Follow(e, GameConfig.HeroSpeed);
+        if (Plan(e, target)) Follow(e, Balance.Hero.Speed);
     }
 
     /// <summary>Re-plans the path when due (the target's tile changed, or the interval passed). False if there is no path.</summary>
@@ -737,9 +741,9 @@ public sealed class World
     /// <summary>A hash of the whole state, for the determinism test and for spotting desyncs.</summary>
     public ulong StateHash()
     {
-        ulong h = 14695981039346656037UL;
-        void Mix(ulong v) { h ^= v; h *= 1099511628211UL; }
-        void MixF(float f) => Mix((ulong)BitConverter.SingleToInt32Bits(f) & 0xFFFFFFFFUL);
+        var hash = new Fnv1a();
+        void Mix(ulong v) => hash.Mix(v);
+        void MixF(float f) => hash.Mix(f);
 
         Mix((ulong)TickCount); Mix(_rng.State);
         // Every entity mixes the same fields in the same order; a part it lacks mixes that part's empty value.
@@ -757,6 +761,6 @@ public sealed class World
             Mix(e.IsOpened ? 1UL : 0UL); Mix((ulong)(e.Walker?.Index ?? 0)); Mix((ulong)(e.Walker?.Count ?? 0));
         }
         foreach (var f in _fireballs) { Mix((ulong)f.OwnerId); Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
-        return h;
+        return hash.Value;
     }
 }

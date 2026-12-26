@@ -1,0 +1,28 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Game.Core.Balancing;
+
+namespace Game.Core.Tests.Balancing;
+
+/// <summary>Builds the text of a balance file from the setting names, one a line, so a test states only the values it is about.</summary>
+static class BalanceText
+{
+    /// <summary>A value every setting accepts, on its own and beside the others (damage_max = damage_min, wind-up = cooldown and so on).</summary>
+    public const string Neutral = "1";
+
+    /// <summary>Every setting at <see cref="Neutral"/> but those given; a null value leaves the setting out.</summary>
+    public static string WithText(params (BalanceKey Key, string? Value)[] given)
+    {
+        var values = BalanceKeys.All.ToDictionary(key => key.Name, _ => (string?)Neutral);
+        foreach (var (key, value) in given) values[key.Name] = value;
+        return Lines(values.Where(pair => pair.Value != null).Select(pair => Line(pair.Key, pair.Value!)));
+    }
+
+    public static string With(params (BalanceKey Key, float Value)[] given) =>
+        WithText(given.Select(pair => (pair.Key, (string?)pair.Value.ToString(CultureInfo.InvariantCulture))).ToArray());
+
+    public static string Line(string name, string value) => $"{name} = {value}";
+
+    public static string Lines(IEnumerable<string> lines) => string.Join("\n", lines);
+}

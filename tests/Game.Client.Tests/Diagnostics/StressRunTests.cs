@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client.Diagnostics;
@@ -17,6 +18,6 @@ public sealed class StressRunTests(ITestOutputHelper output)
         var any = new AnyInput(output);
         var spec = new StressSpec(any.AnyCount(StressSpec.MaxLights), any.AnyCount(StressSpec.MaxEnemies));
         var run = new StressRun(spec, new StressWorld(Level.Load(Rooms.StressMap, new MockFileSystem(), new EmbeddedLevelFiles())));
-        Assert.Equal(spec.Enemies, run.NewWorld().Entities.Count(entity => entity.Kind == EntityKind.Banshee));
+        Assert.Equal(spec.Enemies, run.NewWorld(TestBalance.Shipped).Entities.Count(entity => entity.Kind == EntityKind.Banshee));
     }
 }

@@ -7,6 +7,7 @@ using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Core.Balancing;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Playtest;
@@ -63,7 +64,9 @@ public sealed class HeldGame : IHeldGame, IDisposable
     }
 
     public RunIdentity Identity => new(_run.MapName, _run.MapHash, Rooms.Seed, _run.ScreenSize.Width, _run.ScreenSize.Height, _internalHeight, _density,
-        BuildStamp.Of(typeof(GameShell).Assembly).Commit);
+        BuildStamp.Of(typeof(GameShell).Assembly).Commit, _run.Balance.Hash);
+
+    public Balance Balance => _run.Balance;
 
     public string RanOn => _run.RanOn;
 

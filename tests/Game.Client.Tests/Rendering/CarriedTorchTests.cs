@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System;
 using Game.Client.Rendering;
 using Game.Core;
@@ -11,7 +12,7 @@ public class CarriedTorchTests
 {
     static World LitWorld(TileMap map, Vec3 hero)
     {
-        var world = new World(new WorldSetup(map, 1, hero, [], []));
+        var world = new World(new WorldSetup(map, 1, hero, [], [], TestBalance.Shipped));
         world.Submit(new ToggleTorch());
         return world;
     }
@@ -28,7 +29,7 @@ public class CarriedTorchTests
     [Fact]
     public void A_torch_put_away_has_no_place()
     {
-        var world = new World(new WorldSetup(_room, 1, new Vec3(2.5f, 0f, 1.5f), [], []));
+        var world = new World(new WorldSetup(_room, 1, new Vec3(2.5f, 0f, 1.5f), [], [], TestBalance.Shipped));
 
         Assert.False(CarriedTorch.TryPlace(world.Hero, world.Hero.Pos, world.Map, out _));
     }

@@ -70,5 +70,5 @@ public sealed class MeasuredRunRecorder
     }
 
     string InfoText(int scale, int shadowCasters) =>
-        $"lights={_info.Spec.Lights} enemies={_info.Spec.Enemies} height={_info.InternalHeight} load={_info.Load} scale={scale} shadowCasters={shadowCasters}/{_session.World.Entities.Count(entity => entity.IsAlive)} {_info.MapKeys} warmup={_info.WarmupSeconds.ToString(CultureInfo.InvariantCulture)}";
+        $"lights={_info.Spec.Lights} enemies={_info.Spec.Enemies} height={_info.InternalHeight} load={_info.Load} scale={scale} shadowCasters={shadowCasters}/{_session.World.Entities.Count(entity => entity.IsAlive)} {_info.MapKeys} {StressInfo.BalanceKey(_info.BalanceHash)} warmup={_info.WarmupSeconds.ToString(CultureInfo.InvariantCulture)}";
 }

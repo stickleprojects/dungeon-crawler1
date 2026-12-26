@@ -32,6 +32,7 @@ expect "client_tests desktop android" pull_request src/Game.Desktop/Program.cs s
 expect "client_tests desktop android" pull_request src/Game.Client/GameShell.cs
 expect "client_tests desktop android" pull_request data/levels/sample-room.tmj
 expect "client_tests desktop android" pull_request data/levels/dungeon-tiles.tsx
+expect "$all" pull_request data/levels/balance.cfg
 expect "$all" pull_request src/Game.Core/World.cs
 # Breaks if build settings, CI itself or an unknown path is taken as harmless.
 for path in src/Levels.props src/Directory.Build.targets tests/Directory.Build.props .github/workflows/ci.yml tools/ci/package.sh DungeonCrawler.sln dotnet-tools.json new-folder/file.txt tools/new-tool.sh; do

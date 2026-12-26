@@ -20,6 +20,7 @@ public class MeasuredRunRecorderTests
     const int MaxDrawCalls = 100;
     const int StressLoad = 2;
     const int Height = 176;
+    const ulong BalanceHash = 0xABCDEF;
     const string MapKeysText = "map=test_room mapWidth=1 mapDepth=1";
     const string StartPrefix = "STRESS_START ";
     const string SummaryPrefix = "STRESS_SUMMARY ";
@@ -58,8 +59,17 @@ public class MeasuredRunRecorderTests
         _session = new WorldSession(() => TestWorlds.OpenRoom(hero, seed, banshees), smooth: true, _ => { }, eventLog: null);
     }
 
+    // Breaks if a result line no longer says which balance it was measured with.
+    [Fact]
+    public void TheStartLineRecordsTheBalance()
+    {
+        Frame(Make());
+
+        Assert.Contains(StressInfo.BalanceKey(BalanceHash), _log.ToString());
+    }
+
     MeasuredRunRecorder Make() => new(_clock, _log, _session,
-        new MeasuredRunInfo(new StressSpec(_lights, _enemies), Warmup, Measured, StressLoad, Height, MapKeysText, Build, IsStress: true),
+        new MeasuredRunInfo(new StressSpec(_lights, _enemies), Warmup, Measured, StressLoad, Height, MapKeysText, BalanceHash, Build, IsStress: true),
         _profile, () => _backBuffer);
 
     RunResult? Frame(MeasuredRunRecorder recorder, double stepMs = 0, double sceneMs = 0, int? casters = null)

@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -87,7 +88,7 @@ public class DrawListBuilderTests
         var rig = new Rig();
         if (sprites != null) rig.Sprites = sprites;
         ulong seed = _any.AnyWorldSeed();
-        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).Concat(enemies ?? []).ToList(), chests?.ToList() ?? new List<Vec3>())), smooth, _ => { }, null);
+        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).Concat(enemies ?? []).ToList(), chests?.ToList() ?? new List<Vec3>(), TestBalance.Shipped)), smooth, _ => { }, null);
         rig.Camera = new Camera();
         rig.Camera.Configure(TestPpu, ViewWidth, ViewHeight, ViewScale, ViewMargin);
         rig.Camera.Place(hero.X, hero.Z, false);

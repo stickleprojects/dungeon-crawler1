@@ -13,7 +13,7 @@ public class CrowdTests
 {
     /// <summary>How much closer than the minimum a settled or queued pair may be (units).</summary>
     const float Tolerance = 0.05f;
-    const float Least = GameConfig.BansheeSpacing - Tolerance;
+    static readonly float Least = TestBalance.Shipped.EnemyOf(EntityKind.Banshee).Spacing - Tolerance;
     /// <summary>Ticks for a crowd to arrive and settle (20 s).</summary>
     const int SettleTicks = 600;
     const float Still = 0.001f;
@@ -85,8 +85,8 @@ public class CrowdTests
         Run(w, SettleTicks);
         var sides = Enemies(w).Where(e => e.Brain!.State == BrainState.Attack).Select(e => e.Pos.Z - _middle.Z).ToList();
         Assert.True(sides.Count >= 3, $"{sides.Count} attack");
-        Assert.Contains(sides, z => z > GameConfig.BansheeSpacing / 2);
-        Assert.Contains(sides, z => z < -GameConfig.BansheeSpacing / 2);
+        Assert.Contains(sides, z => z > TestBalance.Shipped.EnemyOf(EntityKind.Banshee).Spacing / 2);
+        Assert.Contains(sides, z => z < -TestBalance.Shipped.EnemyOf(EntityKind.Banshee).Spacing / 2);
     }
 
     // Breaks if a one-tile gap jams: enemies waiting for each other in it or in front of it. The hero stands 3 units past the gap,

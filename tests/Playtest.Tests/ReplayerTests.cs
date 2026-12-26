@@ -48,6 +48,7 @@ public class ReplayerTests
     [InlineData("internalHeight")]
     [InlineData("density")]
     [InlineData("commit")]
+    [InlineData("balanceHash")]
     public void AnotherGameThrowsNamingWhatDiffers(string property)
     {
         var now = _game.Identity;
@@ -60,6 +61,7 @@ public class ReplayerTests
             "height" => now with { Height = now.Height + 1 },
             "internalHeight" => now with { InternalHeight = now.InternalHeight + 1 },
             "density" => now with { Density = now.Density + 1 },
+            "balanceHash" => now with { BalanceHash = now.BalanceHash + 1 },
             _ => now with { Commit = "other" },
         };
 

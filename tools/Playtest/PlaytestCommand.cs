@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Client;
+using Game.Core.Balancing;
 using Playtest.Ai;
 using Playtest.Playback;
 using Playtest.Review;
@@ -17,7 +18,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
     public const int Passed = 0, Failed = 1;
 
     /// <summary>New ones for each playback: they remember earlier frames.</summary>
-    static IReadOnlyList<IDetector> Detectors() => [new PictureDetector(), new MotionDetector(), new AnimationDetector()];
+    static IReadOnlyList<IDetector> Detectors(Balance balance) => [new PictureDetector(), new MotionDetector(balance), new AnimationDetector()];
 
     public int Run(string[] args, TextReader input, TextWriter output)
     {
@@ -111,7 +112,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         if (fileSystem.Directory.Exists(clips)) fileSystem.Directory.Delete(clips, recursive: true);
         fileSystem.Directory.CreateDirectory(clips);
         fileSystem.File.Delete(fileSystem.Path.Combine(folder, RunFolder.ReviewName));
-        var result = PlaybackRun.Play(game, record, Detectors(), (name, strip) => game.SavePicture(fileSystem.Path.Combine(clips, name), strip));
+        var result = PlaybackRun.Play(game, record, Detectors(game.Balance), (name, strip) => game.SavePicture(fileSystem.Path.Combine(clips, name), strip));
         string report = fileSystem.Path.Combine(folder, RunFolder.PlaybackReportName);
         result.Write(fileSystem, report);
         WriteReport(folder, record, result);

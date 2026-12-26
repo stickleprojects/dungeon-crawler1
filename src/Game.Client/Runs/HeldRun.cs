@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Game.Client.Diagnostics;
 using Game.Core;
+using Game.Core.Balancing;
 using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Game.Client.Input;
@@ -35,8 +37,11 @@ public sealed class HeldRun : RunMode
     /// <summary>A hash of the parsed map, so that a run is not replayed on a changed one.</summary>
     public ulong MapHash => _parts.Level.ContentHash();
 
-    /// <summary>What a result of this run is recorded as having run on: the map and its contents, and the lights and enemies.</summary>
-    public string RanOn => $"{_parts.Level.Keys()} lights={_parts.Level.Torches.Count} enemies={_parts.Level.Enemies.Count}";
+    /// <summary>The balance the run is played with.</summary>
+    public Balance Balance => _parts.Session.World.Balance;
+
+    /// <summary>What a result of this run is recorded as having run on: the map and its contents, the balance, and the lights and enemies.</summary>
+    public string RanOn => $"{_parts.Level.Keys()} {StressInfo.BalanceKey(Balance.Hash)} lights={_parts.Level.Torches.Count} enemies={_parts.Level.Enemies.Count}";
 
     /// <summary>The screen the pointer is on and the pictures are of, in pixels.</summary>
     public (int Width, int Height) ScreenSize => (_parts.Painter.InternalWidth * _parts.Painter.Scale, _parts.InternalHeightPx * _parts.Painter.Scale);

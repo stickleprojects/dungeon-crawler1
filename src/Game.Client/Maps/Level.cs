@@ -4,6 +4,7 @@ using System.IO.Abstractions;
 using System.Linq;
 using Game.Core;
 using Game.Client.Diagnostics;
+using Game.Core.Balancing;
 using Game.Core.Maps;
 using static Game.Client.Rendering.SceneMetrics;
 
@@ -48,7 +49,7 @@ public sealed class Level
         ?? throw new MapFormatException("objects", $"map '{FileName}' has no {type} object");
 
     /// <summary>What a new world starts from.</summary>
-    public WorldSetup Setup(ulong seed) => _map.ToSetup(seed);
+    public WorldSetup Setup(ulong seed, Balance balance) => _map.ToSetup(seed, balance);
 
     /// <summary>What the map rules find wrong with this level (see <see cref="MapValidator"/>).</summary>
     public IReadOnlyList<MapFinding> Findings() => MapValidator.Validate(_map);

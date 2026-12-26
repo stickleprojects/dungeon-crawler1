@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Game.Core.Balancing;
 using Game.Core.Entities;
 
 namespace Playtest.Playback;
@@ -34,6 +35,10 @@ public sealed class MotionDetector : IDetector
     int _shakes;
     int _lastWorldTick;
 
+    readonly Balance _balance;
+
+    public MotionDetector(Balance balance) => _balance = balance;
+
     public void Look(PlaybackFrame frame, ICollection<Finding> found)
     {
         var drawn = frame.Drawn;
@@ -46,7 +51,7 @@ public sealed class MotionDetector : IDetector
         LookAtCamera(frame, found);
         foreach (var character in drawn.Characters)
         {
-            float speed = TypeTables.IsEnemy(character.Kind) ? TypeTables.EnemyOf(character.Kind).Speed : GameConfig.HeroSpeed;
+            float speed = TypeTables.IsEnemy(character.Kind) ? _balance.EnemyOf(character.Kind).Speed : _balance.Hero.Speed;
             var track = _tracks.GetValueOrDefault(character.Id);
             if (track == null)
             {
@@ -79,7 +84,7 @@ public sealed class MotionDetector : IDetector
         var now = (X: drawn.CameraX, Y: drawn.CameraY);
         var before = _camera ?? now;
         var step = (X: now.X - before.X, Y: now.Y - before.Y);
-        float most = GameConfig.HeroSpeed / FramesPerSecond * SpeedSlack * drawn.Ppu + RoundingPx;
+        float most = _balance.Hero.Speed / FramesPerSecond * SpeedSlack * drawn.Ppu + RoundingPx;
         if (MathF.Abs(step.X) > most || MathF.Abs(step.Y) > most)
             found.Add(new Finding(Name, CameraJump, frame.Index, drawn.Tick, null, $"the camera moved {step.X:F2},{step.Y:F2} px in one frame; at most {most:F2}"));
         // A reversal is one step one way and the next the other; turning round once is honest, twice running is a shake.

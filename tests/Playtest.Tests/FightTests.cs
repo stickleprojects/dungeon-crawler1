@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using System;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
@@ -97,6 +98,7 @@ public sealed class FightTests
         public HeldPicture Picture => game.Picture;
         public RunIdentity Identity => game.Identity;
         public string RanOn => game.RanOn;
+        public Balance Balance => game.Balance;
         public DrawnFrame Drawn => game.Drawn;
         public void SavePicture(string path, HeldPicture picture) => game.SavePicture(path, picture);
         public void Dispose() => game.Dispose();

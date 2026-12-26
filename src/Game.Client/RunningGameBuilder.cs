@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO.Abstractions;
 using Game.Core;
+using Game.Core.Balancing;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input.Touch;
@@ -20,13 +21,14 @@ namespace Game.Client;
 internal static class RunningGameBuilder
 {
     /// <param name="smooth">Live play and the jitter trace: interpolated entity positions, a following camera and the torch flicker applied after the brightness quantisation.</param>
+    /// <param name="balance">The numbers every world of the run is played with.</param>
     /// <param name="stress">The stress run, else null.</param>
     /// <param name="options">The launch options; each class made here is given only its own part.</param>
     /// <param name="safeArea">Read by the HUD, the overlays and the pointer at each use.</param>
     /// <param name="finish">Ends the run.</param>
     /// <param name="stageDone">Told as the sprites and then the shaders have loaded.</param>
     public static RunningGame BuildAndStart(GraphicsDevice graphicsDevice, ContentManager content, DisplaySettings displaySettings, Camera camera, bool smooth, RunMode mode,
-        Level level, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish, Action<LoadStage> stageDone)
+        Level level, Balance balance, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish, Action<LoadStage> stageDone)
     {
         var time = TimeProvider.System;
         var cadence = new StepCadence(time);
@@ -36,8 +38,8 @@ internal static class RunningGameBuilder
         stageDone(LoadStage.Sprites);
         // Before the painter is made: its glow sizes follow the pixels per unit.
         camera.Ppu = sheets.Ppu;
-        var anim = new Anim(sheets);
-        var simulation = new Simulation(() => NewWorld(level, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null);
+        var anim = new Anim(sheets, balance);
+        var simulation = new Simulation(() => NewWorld(level, balance, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null);
         var session = simulation.Session;
         // A stress run plays in its own room, where this level's torches mean nothing.
         IReadOnlyList<Torch> litTorches = stress != null ? [] : level.Torches;
@@ -75,5 +77,5 @@ internal static class RunningGameBuilder
         return game;
     }
 
-    static World NewWorld(Level level, StressRun? stress) => stress == null ? new World(level.Setup(Rooms.Seed)) : stress.NewWorld();
+    static World NewWorld(Level level, Balance balance, StressRun? stress) => stress == null ? new World(level.Setup(Rooms.Seed, balance)) : stress.NewWorld(balance);
 }

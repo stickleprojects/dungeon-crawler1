@@ -1,3 +1,5 @@
+using Game.Core.Balancing;
+using Game.Core.Tests;
 using System;
 using System.Collections.Generic;
 using System.IO.Abstractions;
@@ -61,7 +63,9 @@ sealed class FakeGame : IHeldGame
 
     public void SavePicture(string path, HeldPicture picture) { }
 
-    public RunIdentity Identity => new("fake.tmj", 1, 7, Width, Height, 176, 1f, "abc");
+    public RunIdentity Identity => new("fake.tmj", 1, 7, Width, Height, 176, 1f, "abc", 3);
+
+    public Balance Balance => TestBalance.Shipped;
 
     public string RanOn => "map=fake.tmj lights=0 enemies=1";
 

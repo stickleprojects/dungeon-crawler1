@@ -9,10 +9,27 @@ namespace Game.Core.Entities;
 public enum EquipSlot { Weapon, Body, Head, Light }
 
 /// <summary>
-/// A kind of entity: ids, stats and a <see cref="Look"/> id. <see cref="Enemy"/> is the row of numbers for an enemy and null for
-/// anything else. <see cref="Name"/> is also an enemy's map object type and play-script word. Core never draws; the client maps a look id to its sprite layers.
+/// A kind of entity: ids and a <see cref="Look"/> id. <see cref="Enemy"/> is the fixed part of an enemy and null for anything else;
+/// its numbers come from the <see cref="Balancing.Balance"/>. <see cref="Name"/> is also an enemy's map object type, play-script word
+/// and the owner of its balance settings. Core never draws; the client maps a look id to its sprite layers.
 /// </summary>
-public sealed record EntityType(EntityKind Kind, string Name, string Look, int MaxHp, EnemyType? Enemy = null);
+public sealed record EntityType(EntityKind Kind, string Name, string Look, EnemyShape? Enemy = null);
+
+/// <summary>
+/// What is fixed about an enemy type: how it fights and its body, which the sprites are drawn to fit, so it is not for tuning.
+/// Heights and the clearance are in units.
+/// </summary>
+public sealed record EnemyShape(EnemyBehaviour Behaviour, float FloatHeight, float AimHeight, float WallClearance)
+{
+    /// <summary>No other enemy moves closer to it than its spacing, and it moves no closer to them.</summary>
+    public bool Solid { get; init; }
+    /// <summary>Being hurt wakes it, however far off the hero is.</summary>
+    public bool WakesWhenHurt { get; init; }
+    /// <summary>The height its ball leaves at (<see cref="EnemyBehaviour.KeepDistance"/> only).</summary>
+    public float LaunchHeight { get; init; }
+    /// <summary>How high it hops (<see cref="EnemyBehaviour.Ambush"/> only).</summary>
+    public float HopHeight { get; init; }
+}
 
 /// <summary>How an enemy acts. A new way of fighting is a new value here and a case in <see cref="World"/>.</summary>
 public enum EnemyBehaviour
@@ -31,7 +48,7 @@ public enum EnemyBehaviour
 }
 
 /// <summary>
-/// The numbers of one enemy type. Distances are in units, times in ticks, speed in units a second. <see cref="Spacing"/> is how far
+/// The numbers of one enemy type, made by <see cref="Balancing.Balance"/>. Distances are in units, times in ticks, speed in units a second. <see cref="Spacing"/> is how far
 /// apart enemies of the type keep; <see cref="LeashRange"/> is how far the hero can get before it stops striking and follows;
 /// <see cref="AimHeight"/> is how far above its position fireballs aim; <see cref="WallClearance"/> is the room a slide or push leaves between it
 /// and a wall (its radius; smaller and its sprite sinks into walls). <see cref="AttackRange"/> is the throw range of a thrower.
@@ -67,8 +84,8 @@ public sealed record ThrownBall(float LaunchHeight, float Speed, float Splash, f
 /// </summary>
 public sealed record HopGait(int AirTicks, int RestTicks, float Height, int WakeTicks);
 
-/// <summary>A kind of item. <see cref="Look"/> is the client's layer id; the stats are Core's.</summary>
-public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot, int Damage);
+/// <summary>A kind of item. <see cref="Look"/> is the client's layer id.</summary>
+public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot);
 
 /// <summary>The data tables. Item id 0 means "nothing equipped".</summary>
 public static class TypeTables
@@ -77,62 +94,45 @@ public static class TypeTables
     /// <summary>The torch the hero carries.</summary>
     public const int TorchItem = 3;
 
-    /// <summary>A melee enemy keeps striking until the hero is this many times its attack range away, so that it does not flicker between the two.</summary>
-    const float LeashFactor = 1.25f;
+    /// <summary>A chest cannot be hurt, so any hit points above none will do.</summary>
+    public const int ChestHp = 1;
 
-    static readonly EnemyType Banshee = new(
-        EnemyBehaviour.Melee, GameConfig.BansheeSpeed, GameConfig.BansheeFloatHeight, GameConfig.BansheeAimHeight,
-        GameConfig.BansheeAggroRange, GameConfig.BansheeAttackRange, GameConfig.BansheeAttackRange * LeashFactor,
-        GameConfig.BansheeDamageMin, GameConfig.BansheeDamageSpread, GameConfig.BansheeAttackCooldown, GameConfig.BansheeSpacing, GameConfig.BansheeWallClearance);
+    static readonly EnemyShape Banshee = new(EnemyBehaviour.Melee, GameConfig.BansheeFloatHeight, GameConfig.BansheeAimHeight, GameConfig.BansheeWallClearance);
 
-    static readonly EnemyType HollowWarden = new(
-        EnemyBehaviour.WindUp, GameConfig.WardenSpeed, 0f, GameConfig.WardenAimHeight,
-        GameConfig.WardenAggroRange, GameConfig.WardenAttackRange, GameConfig.WardenAttackRange,
-        GameConfig.WardenDamageMin, GameConfig.WardenDamageSpread, GameConfig.WardenAttackCooldown, GameConfig.WardenSpacing, GameConfig.WardenWallClearance)
+    static readonly EnemyShape HollowWarden = new(EnemyBehaviour.WindUp, 0f, GameConfig.WardenAimHeight, GameConfig.WardenWallClearance)
     {
-        WindUpTicks = GameConfig.WardenWindUp,
-        StrikeHalfAngle = GameConfig.WardenStrikeHalfAngle,
         Solid = true,
         WakesWhenHurt = true,
     };
 
-    static readonly EnemyType CinderShade = new(
-        EnemyBehaviour.KeepDistance, GameConfig.ShadeSpeed, GameConfig.BansheeFloatHeight, GameConfig.ShadeAimHeight,
-        GameConfig.ShadeAggroRange, GameConfig.ShadeThrowRange, GameConfig.ShadeThrowRange,
-        GameConfig.ShadeDamageMin, GameConfig.ShadeDamageSpread, GameConfig.ShadeAttackCooldown, GameConfig.ShadeSpacing, GameConfig.ShadeWallClearance)
+    static readonly EnemyShape CinderShade = new(EnemyBehaviour.KeepDistance, GameConfig.BansheeFloatHeight, GameConfig.ShadeAimHeight, GameConfig.ShadeWallClearance)
     {
-        WindUpTicks = GameConfig.ShadeGatherTicks,
-        Ball = new ThrownBall(GameConfig.ShadeLaunchHeight, GameConfig.ShadeBallSpeed, GameConfig.ShadeSplash, GameConfig.ShadeKeepNear, GameConfig.ShadeKeepFar),
+        LaunchHeight = GameConfig.ShadeLaunchHeight,
         WakesWhenHurt = true,
     };
 
-    static readonly EnemyType GnashingCoffer = new(
-        EnemyBehaviour.Ambush, GameConfig.CofferHopSpeed, 0f, GameConfig.CofferAimHeight,
-        GameConfig.CofferWakeRange, GameConfig.CofferBiteRange, GameConfig.CofferBiteRange,
-        GameConfig.CofferDamageMin, GameConfig.CofferDamageSpread, GameConfig.CofferAttackCooldown, GameConfig.CofferSpacing, GameConfig.CofferWallClearance)
+    static readonly EnemyShape GnashingCoffer = new(EnemyBehaviour.Ambush, 0f, GameConfig.CofferAimHeight, GameConfig.CofferWallClearance)
     {
-        WindUpTicks = GameConfig.CofferGapeTicks,
-        StrikeHalfAngle = MathF.PI, // it snaps at him wherever he has got to within reach
-        Hop = new HopGait(GameConfig.CofferHopTicks, GameConfig.CofferRestTicks, GameConfig.CofferHopHeight, GameConfig.CofferWakeTicks),
+        HopHeight = GameConfig.CofferHopHeight,
         Solid = true,
         WakesWhenHurt = true,
     };
 
     static readonly EntityType[] Entities =
     {
-        new(EntityKind.Hero, "hero", "hero", GameConfig.HeroHp),
-        new(EntityKind.Banshee, MapObjectTypes.Banshee, "banshee", GameConfig.BansheeHp, Banshee),
-        new(EntityKind.Chest, "chest", "chest", 1),
-        new(EntityKind.HollowWarden, MapObjectTypes.HollowWarden, "hollow_warden", GameConfig.WardenHp, HollowWarden),
-        new(EntityKind.CinderShade, MapObjectTypes.CinderShade, "cinder_shade", GameConfig.ShadeHp, CinderShade),
-        new(EntityKind.GnashingCoffer, MapObjectTypes.GnashingCoffer, "gnashing_coffer", GameConfig.CofferHp, GnashingCoffer),
+        new(EntityKind.Hero, "hero", "hero"),
+        new(EntityKind.Banshee, MapObjectTypes.Banshee, "banshee", Banshee),
+        new(EntityKind.Chest, "chest", "chest"),
+        new(EntityKind.HollowWarden, MapObjectTypes.HollowWarden, "hollow_warden", HollowWarden),
+        new(EntityKind.CinderShade, MapObjectTypes.CinderShade, "cinder_shade", CinderShade),
+        new(EntityKind.GnashingCoffer, MapObjectTypes.GnashingCoffer, "gnashing_coffer", GnashingCoffer),
     };
 
     static readonly ItemType[] Items =
     {
-        new(1, "sword", "sword", EquipSlot.Weapon, GameConfig.MeleeDamageMin),
-        new(2, "fire_staff", "fire_staff", EquipSlot.Weapon, GameConfig.FireballDamageMin),
-        new(TorchItem, "torch", "torch", EquipSlot.Light, 0),
+        new(1, "sword", "sword", EquipSlot.Weapon),
+        new(2, "fire_staff", "fire_staff", EquipSlot.Weapon),
+        new(TorchItem, "torch", "torch", EquipSlot.Light),
     };
 
     public static EntityType Entity(EntityKind kind) => Entities[(int)kind];
@@ -154,8 +154,8 @@ public static class TypeTables
         return false;
     }
 
-    /// <summary>The enemy numbers of this kind; throws, naming the kind, if it is not an enemy.</summary>
-    public static EnemyType EnemyOf(EntityKind kind) =>
+    /// <summary>The fixed part of this enemy kind; throws, naming the kind, if it is not an enemy.</summary>
+    public static EnemyShape ShapeOf(EntityKind kind) =>
         Entity(kind).Enemy ?? throw new ArgumentOutOfRangeException(nameof(kind), kind, "not an enemy type");
 
     /// <summary>The item with this id, or null for <see cref="NoItem"/> or an unknown id.</summary>

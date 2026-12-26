@@ -26,17 +26,6 @@ public class TypeTableTests
         }
     }
 
-    // These two check the wiring only: the table takes the hero's and the banshee's hit points from GameConfig, and a new world uses the table.
-    [Fact] public void The_heros_max_hp_comes_from_GameConfig() => Assert.Equal(GameConfig.HeroHp, TypeTables.Entity(EntityKind.Hero).MaxHp);
-    [Fact] public void The_banshees_max_hp_comes_from_GameConfig() => Assert.Equal(GameConfig.BansheeHp, TypeTables.Entity(EntityKind.Banshee).MaxHp);
-
-    [Fact]
-    public void A_new_world_gives_each_entity_its_types_max_hp()
-    {
-        var w = NewWorld();
-        foreach (var e in w.Entities) Assert.Equal(TypeTables.Entity(e.Kind).MaxHp, e.MaxHp);
-    }
-
     // Breaks if an enemy stops being one, or something else starts to be one.
     [Fact]
     public void Only_the_enemies_have_enemy_numbers()
@@ -58,11 +47,11 @@ public class TypeTableTests
         Assert.False(TypeTables.TryEnemyNamed(MapObjectTypes.Chest, out _));
     }
 
-    // Breaks if asking for the enemy numbers of a thing that is no enemy stops naming the wrong kind.
+    // Breaks if asking for the enemy shape of a thing that is no enemy stops naming the wrong kind.
     [Fact]
-    public void Asking_for_the_enemy_numbers_of_the_hero_throws_and_names_the_kind()
+    public void Asking_for_the_enemy_shape_of_the_hero_throws_and_names_the_kind()
     {
-        var error = Assert.Throws<ArgumentOutOfRangeException>(() => TypeTables.EnemyOf(EntityKind.Hero));
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => TypeTables.ShapeOf(EntityKind.Hero));
         Assert.Equal(EntityKind.Hero, error.ActualValue);
     }
 
@@ -71,7 +60,7 @@ public class TypeTableTests
     public void A_new_world_floats_an_enemy_at_its_types_height()
     {
         var enemy = NewWorld().Entities.Single(e => e.IsEnemy);
-        Assert.Equal(TypeTables.EnemyOf(enemy.Kind).FloatHeight, enemy.Pos.Y);
+        Assert.Equal(TypeTables.ShapeOf(enemy.Kind).FloatHeight, enemy.Pos.Y);
     }
 
     // ---- the item table ----
