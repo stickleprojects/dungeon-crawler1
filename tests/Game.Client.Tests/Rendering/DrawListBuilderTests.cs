@@ -221,6 +221,21 @@ public class DrawListBuilderTests
         Assert.True(banshee.Rect.Y >= ViewHeight + 2 * ViewMargin, "the banshee must be off the target for this test to mean anything");
     }
 
+    // ---- leaving one out ----
+
+    [Fact]
+    public void AnOmittedCharacterIsTheOnlyThingTakenOutOfTheFrame()
+    {
+        var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(6.5f, 0f, 6.5f), banshees: new[] { new Vec3(4.5f, 0f, 4.5f) }, chests: [new Vec3(5.5f, 0f, 5.5f)]);
+        rig.Builder.Build(0f, Alpha0);
+        var before = rig.Builder.StandingItems.ToList();
+        var banshee = before.Single(item => item.LookSlot == CharacterLooks.BansheeSlot);
+
+        rig.Builder.Omit(banshee.EntityId);
+
+        Assert.Equal(before.Where(item => item != banshee), rig.Builder.StandingItems);
+    }
+
     // ---- floor ----
 
     [Fact]

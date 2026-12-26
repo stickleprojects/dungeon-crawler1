@@ -35,4 +35,7 @@ public abstract class RunMode
 
     /// <summary>Called once per drawn frame, after the picture is on the back buffer.</summary>
     internal virtual void AfterPresent() { }
+
+    /// <summary>Called once per drawn frame, after the list of things to draw is made and before it is drawn.</summary>
+    internal virtual void SceneBuilt() { }
 }

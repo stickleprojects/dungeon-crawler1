@@ -20,6 +20,9 @@ public interface IHeldGame
     void SavePicture(string path, HeldPicture picture);
 
     RunIdentity Identity { get; }
+
+    /// <summary>The map, its contents, lights and enemies, as a report records them.</summary>
+    string RanOn { get; }
 }
 
 /// <summary>What must be the same for a run to replay: the game it ran on.</summary>

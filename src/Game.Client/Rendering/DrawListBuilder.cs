@@ -74,6 +74,9 @@ public sealed class DrawListBuilder<TSheet>
         FadeWallsOverHero(alpha);
     }
 
+    /// <summary>Takes a character out of the built frame, so that a frame with and without it can be compared. Its shadow stays.</summary>
+    public void Omit(int entityId) => _standingItems.RemoveAll(item => item.IsCharacter && item.EntityId == entityId);
+
     /// <summary>Sequence is the item's index in the standing list when it is made, so equal sort keys keep their creation order.</summary>
     DrawItem<TSheet> MakeItem(SpriteFrame<TSheet> frame, Vec3 ground, float key, bool isWall)
     {

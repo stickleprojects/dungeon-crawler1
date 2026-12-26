@@ -16,7 +16,8 @@ namespace Playtest;
 [JsonDerivedType(typeof(End), "end")]
 public abstract record LogEntry
 {
-    public sealed record Header(RunIdentity Identity, int DelayTicks, int HashIntervalTicks) : LogEntry;
+    /// <param name="RanOn">The map, its contents, lights and enemies.</param>
+    public sealed record Header(RunIdentity Identity, int DelayTicks, int HashIntervalTicks, string RanOn) : LogEntry;
 
     /// <summary>A pointer event applied in the step that left <paramref name="Tick"/>; <paramref name="Action"/> is a play-script word.</summary>
     public sealed record Pointer(int Tick, string Action, int X, int Y) : LogEntry;

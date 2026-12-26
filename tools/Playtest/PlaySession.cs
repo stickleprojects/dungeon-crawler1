@@ -22,6 +22,7 @@ public sealed class PlaySession
     readonly RunFolder _folder;
     readonly int _delayTicks;
     readonly int _hashIntervalTicks;
+    readonly float _density;
     int _turns;
     bool _ended;
 
@@ -34,12 +35,13 @@ public sealed class PlaySession
         _folder = folder;
         _delayTicks = delayTicks;
         _hashIntervalTicks = hashIntervalTicks;
+        _density = game.Identity.Density;
     }
 
     /// <summary>The first picture, of tick 0.</summary>
     public TurnReply Start()
     {
-        _log.Write(new LogEntry.Header(_game.Identity, _delayTicks, _hashIntervalTicks));
+        _log.Write(new LogEntry.Header(_game.Identity, _delayTicks, _hashIntervalTicks, _game.RanOn));
         LogHash(_game.Facts);
         return Picture(input: null, atPress: null);
     }
@@ -121,12 +123,13 @@ public sealed class PlaySession
         string path = _folder.PicturePath(turn);
         _game.Frame(new HeldStep(PicturePath: path));
         var facts = _game.Facts;
-        var failure = _referee.Check(new Turn(input, atPress, facts, _game.Picture));
+        var picture = _game.Picture; // taken now: looking for the enemies draws more frames
+        var failure = _referee.Check(new Turn(input, atPress, facts, picture, Sightings.Take(_game, _density)));
         if (failure != null)
         {
             _log.Write(new LogEntry.Stopped(facts.Tick, failure.Gate, failure.Detail));
             End();
         }
-        return new TurnReply(turn, facts.Tick, path, _game.Picture, failure);
+        return new TurnReply(turn, facts.Tick, path, picture, failure);
     }
 }

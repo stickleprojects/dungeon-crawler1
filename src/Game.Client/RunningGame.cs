@@ -96,6 +96,7 @@ internal sealed class RunningGame : IDisposable
         _drawList.Build(fractionalTick, _cadence.Alpha);
         _recorder.SceneBuilt(ElapsedMs(sceneStart, _time.GetTimestamp()));
         _commands.SceneBuilt();
+        _mode.SceneBuilt();
     }
 
     /// <summary>The lit scene in the low-res targets, then the aim overlay on top of it.</summary>

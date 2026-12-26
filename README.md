@@ -100,7 +100,7 @@ Android installs an update only if it is signed with the same key as the install
 
 ### AI playtester
 
-`tools/Playtest` plays the game from pictures (`docs/plan-playtest-ai.md`, steps 1 and 2). Linux only; `run.sh` gives it a private display, so no window opens.
+`tools/Playtest` plays the game from pictures (`docs/plan-playtest-ai.md`, steps 1 to 3). Linux only; `run.sh` gives it a private display, so no window opens.
 
 ```
 dotnet build tools/Playtest
@@ -111,6 +111,8 @@ tools/Playtest/run.sh playback <run folder>  # draw every frame and look for fau
 ```
 
 Options for `session` and `scripted`: `--map <file>`, `--delay-ticks` (default 8), `--hash-interval` (30), `--out <folder>` (default `~/.local/share/dungeon-crawler1/playtests/`), `--max-turns` (scripted, 200).
+
+Each run folder gets a `report.md` for people: what the run ran on, which gate stopped it (if one did) and, after `playback`, each finding with its strip of frames. A run stops when the screen is black or frozen, taps on visible things do nothing, or a living ghost that should be on screen changes no pixels for 3 turns running (the game is drawn with and without it; this about doubles a session's run time).
 
 Input lines: `{"type":"tap","x":500,"y":300}` (also `down`, `move`, `up`, `cancel`), `{"type":"key","key":"torch"}` (or `restart`), `{"type":"wait","ticks":30}` (ends early when the hero is hit or an enemy dies), `{"type":"quit"}`. Each is answered with the next picture's path, size and tick, and nothing of the game's state. A bad line ends the run with an error naming the value.
 

@@ -169,6 +169,41 @@ public sealed class PlantedFaultTests
         Assert.Contains(AnimationDetector.NoCause, faults);
     }
 
+    /// <summary>Breaks if a ghost that is alive but drawn nowhere goes unnoticed.</summary>
+    [Fact]
+    public void AnInvisibleGhostStopsTheRun()
+    {
+        Command(name =>
+        {
+            var game = NewGame(name);
+            // The ghost nearest the middle of the screen: the map has more than one, and this one is surely on it.
+            game.Frame(new HeldStep(Look: true));
+            var (middleX, middleY) = (game.Picture.Width / 2f, game.Picture.Height / 2f);
+            int ghost = game.Facts.Things.Where(thing => thing.Kind == EntityKind.Banshee)
+                .MinBy(thing => MathF.Abs(thing.ScreenX - middleX) + MathF.Abs(thing.ScreenY - middleY)).Id;
+            // Every frame that would draw the whole scene leaves the ghost out.
+            return new Faulty(game, step => step.Omit == null ? step with { Omit = ghost } : step);
+        }, "scripted", "--map", Rooms.LiveMap, "--out", Out);
+
+        string folder = _fileSystem.Directory.GetDirectories(Out).Single();
+        var record = RunRecord.Read(_fileSystem, _fileSystem.Path.Combine(folder, RunFolder.LogName));
+        Assert.Equal(StateVisibleGate.Name, record.Stopped?.Gate);
+        Assert.Contains(StateVisibleGate.Name, _fileSystem.File.ReadAllText(_fileSystem.Path.Combine(folder, RunFolder.ReportName)));
+    }
+
+    /// <summary>Breaks if a sound game's ghost is taken for unseen, or its report is not written.</summary>
+    [Fact]
+    public void ASoundRunPassesEveryGateAndIsReported()
+    {
+        string folder = Scripted(Rooms.LiveMap, turns: 20);
+
+        Assert.Null(RunRecord.Read(_fileSystem, _fileSystem.Path.Combine(folder, RunFolder.LogName)).Stopped);
+        FaultsOf(folder, game => game);
+        string report = _fileSystem.File.ReadAllText(_fileSystem.Path.Combine(folder, RunFolder.ReportName));
+        Assert.Contains("mapHash=", report);
+        Assert.Contains("the replay matched", report);
+    }
+
     /// <summary>The real game with a fault put into what it is told to draw, or into what it says it drew.</summary>
     sealed class Faulty(HeldGame game, Func<HeldStep, HeldStep>? step = null, Func<DrawnFrame, DrawnFrame>? drawn = null) : IHeldGame, IDisposable
     {
@@ -184,6 +219,7 @@ public sealed class PlantedFaultTests
         public HeldPicture Picture => game.Picture;
         public DrawnFrame Drawn => _drawn ?? throw new InvalidOperationException("no frame has been looked at yet");
         public RunIdentity Identity => game.Identity;
+        public string RanOn => game.RanOn;
         public void SavePicture(string path, HeldPicture picture) => game.SavePicture(path, picture);
         public void Dispose() => game.Dispose();
     }
