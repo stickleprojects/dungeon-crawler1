@@ -1,7 +1,9 @@
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client.Input;
+using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Core.Entities;
 using Playtest.Ai;
 using Xunit;
 
@@ -24,6 +26,15 @@ public sealed class AiPlayerTests
 
     static PlayerInput TheTap => new PlayerInput.Pointer(ScriptAction.Tap, 100, 50);
 
+    /// <summary>Breaks if an enemy is added to the game and the player is not told what it looks like.</summary>
+    [Fact]
+    public void TheRulesDescribeEveryEnemyByTheNameOnItsHealthBar()
+    {
+        var enemies = CharacterLooks.All.ToArray().Where(look => look.Id != CharacterLooks.Of(EntityKind.Hero).Id);
+
+        Assert.All(enemies, look => Assert.Contains($"{look.HpName}:", AiPlayer.Rules));
+    }
+
     /// <summary>Breaks if the model's answer is not what the game is given.</summary>
     [Theory]
     [InlineData(Tap)]
@@ -41,7 +52,42 @@ public sealed class AiPlayerTests
 
         Player(model).Next(Turn());
 
-        Assert.Equal(FakeGame.PictureFile, model.Asks.Single().Png);
+        Assert.Equal([FakeGame.PictureFile], model.Asks.Single().Pictures);
+    }
+
+    /// <summary>Breaks if the model is not sent the screen it saw before, then the screen now.</summary>
+    [Fact]
+    public void ALaterAskSendsTheLastPictureThenThePresentOne()
+    {
+        var model = new FakeModel(Tap);
+        var player = Player(model);
+        byte[] later = [4, 5, 6];
+
+        player.Next(Turn());
+        _fileSystem.AddFile(Picture, new MockFileData(later));
+        player.Next(Turn(1));
+
+        Assert.Equal([FakeGame.PictureFile, later], model.Asks[1].Pictures);
+    }
+
+    /// <summary>Breaks if asking again within a turn counts the present picture as the last one.</summary>
+    [Fact]
+    public void AskingAgainSendsTheSamePictures()
+    {
+        var model = new FakeModel("no idea", Tap);
+
+        Player(model).Next(Turn());
+
+        Assert.Equal(model.Asks[0].Pictures, model.Asks[1].Pictures);
+    }
+
+    /// <summary>Breaks if the run does not record which model answered, only the name it was asked for by.</summary>
+    [Fact]
+    public void TheIdOfTheModelThatAnsweredIsKeptInTheRunFile()
+    {
+        Player(new FakeModel(Tap)).Next(Turn());
+
+        Assert.Equal([FakeModel.ModelId], AiRun.Read(_fileSystem, RunPath)!.ModelIds());
     }
 
     /// <summary>Breaks if the player is told where the run is kept, and so where the game's state is logged.</summary>

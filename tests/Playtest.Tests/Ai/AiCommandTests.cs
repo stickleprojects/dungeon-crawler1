@@ -39,7 +39,7 @@ public sealed class AiCommandTests
         Assert.Equal((PlaytestCommand.Passed, AiPlayer.TurnEnd), (exit, done.GetProperty("ended").GetString()));
     }
 
-    /// <summary>Breaks if the report leaves out why the player stopped, what it cost or what it said.</summary>
+    /// <summary>Breaks if the report leaves out which model answered, why the player stopped, what it cost or what it said.</summary>
     [Fact]
     public void TheReportSaysWhatThePlayerDidAndCost()
     {
@@ -47,7 +47,7 @@ public sealed class AiCommandTests
 
         string report = Report(done);
 
-        Assert.Contains($"ended: {AiPlayer.TurnEnd}", report);
+        Assert.Contains($"({FakeModel.ModelId}); ended: {AiPlayer.TurnEnd}", report);
         Assert.Contains("$0.0010", report);
         Assert.Contains("turn 0: looking", report);
     }
