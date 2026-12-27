@@ -140,5 +140,5 @@ public sealed class EnemySpacing(TileMap map, float wallClearance)
         return true;
     }
 
-    static (float X, float Z) DirectionOf(int id) => (MathF.Cos(id * GoldenAngle), MathF.Sin(id * GoldenAngle));
+    static (float X, float Z) DirectionOf(int id) => (DeterministicMath.Cos(id * GoldenAngle), DeterministicMath.Sin(id * GoldenAngle));
 }

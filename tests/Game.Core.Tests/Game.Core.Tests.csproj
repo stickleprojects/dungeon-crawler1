@@ -4,6 +4,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- PlatformMathGuardTests reads the assemblies' metadata from memory. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Include>[Game.Core]*</Include>
   </PropertyGroup>
   <ItemGroup>
