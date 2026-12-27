@@ -14,6 +14,9 @@ public sealed record SwordBalance(float Range, int DamageMin, int DamageSpread, 
 /// <summary>The fireball's numbers: ranges and splash in units, speed in units a second along the ground.</summary>
 public sealed record FireballBalance(float Range, float Speed, float Splash, int DamageMin, int DamageSpread, int CooldownTicks);
 
+/// <summary>How long a dead enemy is seen: whole for <see cref="LingerTicks"/>, then fading for <see cref="FadeTicks"/>. Looks only.</summary>
+public sealed record CorpseBalance(int LingerTicks, int FadeTicks);
+
 /// <summary>
 /// The numbers a game is played with, made from a balance file. What a thing looks like and is shaped like stays in code
 /// (<see cref="TypeTables"/>); how strong, fast and far it is comes from here. Immutable.
@@ -33,6 +36,7 @@ public sealed class Balance
         var (ballMin, ballSpread) = Damage(settings, BalanceKeys.FireballDamageMin, BalanceKeys.FireballDamageMax);
         Fireball = new FireballBalance(settings.Number(BalanceKeys.FireballRange), settings.Number(BalanceKeys.FireballSpeed),
             settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown));
+        Corpse = new CorpseBalance(settings.Whole(BalanceKeys.CorpseLinger), settings.Whole(BalanceKeys.CorpseFade));
         _enemies = TypeTables.AllEnemies.ToDictionary(type => type.Kind, type => Enemy(settings, type, scale));
         Hash = settings.Hash();
     }
@@ -40,6 +44,7 @@ public sealed class Balance
     public HeroBalance Hero { get; }
     public SwordBalance Sword { get; }
     public FireballBalance Fireball { get; }
+    public CorpseBalance Corpse { get; }
 
     /// <summary>The difficulty these numbers are for.</summary>
     public Difficulty Difficulty { get; }

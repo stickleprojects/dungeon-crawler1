@@ -77,8 +77,8 @@ JOBS["hollow_warden"] = dict(JOBS["hero"], size=(104, 72), anchor=(52, 50), heig
     procedural="hollow_warden", weapon_scale=hollow_warden.WEAPON_SCALE, fit_action="Melee_2H_Idle",
     # Few idle and walk frames: the big cells make a sheet's size (and the game's and the tests' memory) grow with every row of 12.
     anims={"idle": dict(action="Melee_2H_Idle", loop=True, frames=4), "walk": dict(action="Walking_C", loop=True, frames=12),
-           # The game plays it from the start of the wind-up (hollow_warden.wind_up_ticks, 18 ticks = 7.2 frames at FPS), so frame 7
-           # is the blow. `times` are places in the source animation, 0 to 1.
+           # The game plays it from the start of the wind-up and spreads frames 0 to 6 over hollow_warden.wind_up_ticks, so frame 7
+           # is the blow (WardenStrikeFrame in CharacterLooks.cs). `times` are places in the source animation, 0 to 1.
            "attack": dict(action="Melee_2H_Attack_Chop", loop=False, times=(0.0, 0.14, 0.24, 0.31, 0.35, 0.37, 0.39, 0.52, 0.60, 0.72, 0.86, 1.0)),
            "hit": dict(action="Hit_A", loop=False), "die": dict(action="Death_A", loop=False, dark_eyes=True)})
 # The banshee's model and poses with another colour. "attack" is the gather: the game plays it from the warning (cinder_shade.wind_up_ticks,

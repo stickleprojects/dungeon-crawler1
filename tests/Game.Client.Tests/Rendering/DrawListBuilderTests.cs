@@ -39,6 +39,7 @@ public class DrawListBuilderTests
     const int OneDirectionToTheRight = 1;
     const float Alpha0 = 0f, Alpha1 = 1f;
     const int MaxTicksToOpen = 300; // an adjacent chest opens well inside this
+    const int MaxTicksToKill = 300; // an adjacent banshee dies well inside this
 
     readonly AnyInput _any;
 
@@ -247,6 +248,62 @@ public class DrawListBuilderTests
         rig.Builder.OmitWalls();
 
         Assert.Equal(before.Where(item => !item.IsWall), rig.Builder.StandingItems);
+    }
+
+    // ---- corpses ----
+
+    /// <summary>A room where the hero has just killed the banshee beside him with his sword.</summary>
+    Rig WithADeadBanshee()
+    {
+        var hero = new Vec3(6.5f, 0f, 6.5f);
+        var rig = Make(OpenRows(TestWorlds.RoomSize), hero, banshees: new[] { new Vec3(7.3f, 0f, 6.5f) });
+        var banshee = rig.Session.World.Entities.Single(entity => entity.IsEnemy);
+        rig.Session.World.Submit(new Attack(banshee.Id));
+        for (int tick = 0; tick < MaxTicksToKill && banshee.IsAlive; tick++) rig.Session.World.Tick();
+        Assert.False(banshee.IsAlive);
+        return rig;
+    }
+
+    static int DeathTick(Rig rig) => rig.Session.World.Entities.Single(entity => entity.IsEnemy).LastHitTick;
+
+    static DrawItem<string>[] BansheeItems(Rig rig) => rig.Builder.StandingItems.Where(item => item.LookSlot == CharacterLooks.BansheeSlot).ToArray();
+
+    // Breaks if a body fades as soon as it falls, or not at all.
+    [Fact]
+    public void ADeadEnemyLingersWholeThenFades()
+    {
+        var rig = WithADeadBanshee();
+        var corpse = TestBalance.Shipped.Corpse;
+        int death = DeathTick(rig);
+
+        rig.Builder.Build(death + corpse.LingerTicks, Alpha0);
+        Assert.Equal(CorpseFade.Whole, BansheeItems(rig).Single().Dissolved);
+
+        rig.Builder.Build(death + corpse.LingerTicks + corpse.FadeTicks / 2f, Alpha0);
+        Assert.InRange(BansheeItems(rig).Single().Dissolved, 0.4f, 0.6f);
+    }
+
+    // Breaks if a faded body stays in the list: it is still drawn, or still found by whatever asks what is on screen.
+    [Fact]
+    public void ADeadEnemyIsGoneOnceItsFadeIsOver()
+    {
+        var rig = WithADeadBanshee();
+        var corpse = TestBalance.Shipped.Corpse;
+
+        rig.Builder.Build(DeathTick(rig) + corpse.LingerTicks + corpse.FadeTicks, Alpha0);
+
+        Assert.Empty(BansheeItems(rig));
+    }
+
+    // Breaks if the fade takes chests or the living too: a chest has never been hit, so its "death" would be long ago.
+    [Fact]
+    public void ChestsAndTheLivingNeverFade()
+    {
+        var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(6.5f, 0f, 6.5f), banshees: new[] { new Vec3(2.5f, 0f, 2.5f) }, chests: [new Vec3(5.5f, 0f, 5.5f)]);
+
+        rig.Builder.Build(TestBalance.Shipped.Corpse.LingerTicks + 10 * TestBalance.Shipped.Corpse.FadeTicks, Alpha0);
+
+        Assert.Equal(3, rig.Builder.StandingItems.Count(item => item.Dissolved == CorpseFade.Whole));
     }
 
     // ---- floor ----

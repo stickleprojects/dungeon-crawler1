@@ -36,6 +36,16 @@ public class BalanceTests
             Of((BalanceKeys.FireballRange, 8), (BalanceKeys.FireballSpeed, 7), (BalanceKeys.FireballSplash, 2), (BalanceKeys.FireballDamageMin, 4),
                 (BalanceKeys.FireballDamageMax, 6), (BalanceKeys.FireballCooldown, 30)).Fireball);
 
+    // Breaks if the two corpse times are swapped or not read: bodies go at once, or never.
+    [Fact]
+    public void A_corpse_gets_how_long_it_lies_and_how_long_it_fades() =>
+        Assert.Equal(new CorpseBalance(40, 8), Of((BalanceKeys.CorpseLinger, 40), (BalanceKeys.CorpseFade, 8)).Corpse);
+
+    // Breaks if a fade of no length is accepted: the share gone is then divided by zero.
+    [Fact]
+    public void A_fade_of_no_length_is_named() =>
+        Assert.Equal(BalanceKeys.CorpseFade.Name, WrongProperty(With((BalanceKeys.CorpseFade, 0f))));
+
     [Fact]
     public void An_enemy_gets_its_numbers_and_the_shape_of_its_type()
     {
