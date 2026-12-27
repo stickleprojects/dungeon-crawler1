@@ -134,6 +134,8 @@ The low walls are on the near side of the higher room on the screen, so they do 
 
 Kieron's idea for the future, not part of level 1 (in [ROADMAP](../ROADMAP.md), "Later"): an intro that plays itself and pauses to explain each mechanic, and a practice room when you learn a new spell. My view of how these rooms could serve it:
 
+The tip pop-up (Kieron, 27 Dec; a design note) appears around the middle of the screen but offset to one side or above, so it does not cover the thing it refers to. While it shows, the game is frozen for some seconds; then the tip vanishes and the game resumes.
+
 - **Rooms 1, 2, 3 and 6** each show one new thing, so an intro could play them in that order: walk and open, sword, dodge and fireball, doubt a chest.
 - **Room 2 with the low wall** is a ready practice scene for the fireball: find the spot, hit the group next door.
 - **Room 4** gives the instant cast, so its practice room would open from there.
