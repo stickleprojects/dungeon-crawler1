@@ -1,4 +1,3 @@
-using System;
 using Game.Core.Balancing;
 using Game.Core.Entities;
 using Game.Core.State;
@@ -15,7 +14,7 @@ internal sealed class Awareness(WorldState state, EventLog events)
     {
         var brain = WorldState.BrainOf(e);
         brain.Become(BrainState.Waking);
-        brain.StartCooldown(HopOf(e, state.Balance.EnemyOf(e.Kind)).WakeTicks);
+        brain.StartCooldown(AmbushBehaviour.GaitOf(e, state.Balance.EnemyOf(e.Kind)).WakeTicks);
         e.Face(state.Hero.Pos);
         events.Emit(EventKind.EnemyWoke, e.Id, state.Hero.Id, e.Pos, 0);
     }
@@ -26,6 +25,4 @@ internal sealed class Awareness(WorldState state, EventLog events)
         if (e.IsDisguised) Wake(e);
         else if (e.IsEnemy && e.Brain?.State == BrainState.Idle && state.Balance.EnemyOf(e.Kind).WakesWhenHurt) e.Brain.Become(BrainState.Approach);
     }
-
-    public static HopGait HopOf(Entity e, EnemyType type) => type.Hop ?? throw new InvalidOperationException($"enemy {e.Kind} has no hop");
 }

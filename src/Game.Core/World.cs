@@ -32,6 +32,7 @@ public sealed class World
     readonly ChestRewards _rewards;
     readonly Damage _damage;
     readonly EventLog _events;
+    readonly AmbushBehaviour _ambush;
     readonly ThrowerBehaviour _thrower;
     readonly WindUpBehaviour _windUp;
     readonly Blows _blows;
@@ -72,6 +73,7 @@ public sealed class World
         _blows = new Blows(_state, _events, _damage);
         _windUp = new WindUpBehaviour(_state, _awareness, _crowd, _blows);
         _thrower = new ThrowerBehaviour(_state, _footing, _awareness, _crowd, _blows, _fireballs);
+        _ambush = new AmbushBehaviour(_state, _crowd, _blows);
     }
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
@@ -321,7 +323,7 @@ public sealed class World
             case EnemyBehaviour.Melee: _melee.Tick(e, type, ahead); break;
             case EnemyBehaviour.WindUp: _windUp.Tick(e, type, ahead); break;
             case EnemyBehaviour.KeepDistance: _thrower.Tick(e, type, ahead); break;
-            case EnemyBehaviour.Ambush: TickAmbusher(e, type, ahead); break;
+            case EnemyBehaviour.Ambush: _ambush.Tick(e, type, ahead); break;
             case EnemyBehaviour.Burst: TickBurster(e, type, ahead); break;
             case EnemyBehaviour.HomeGround: TickHomeDweller(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
@@ -430,52 +432,6 @@ public sealed class World
             if (claimed.HasValue && claimed.Value.GroundDistanceTo(spot) < room) return true;
         }
         return false;
-    }
-
-    /// <summary>Awake, it never sleeps again. It gapes only with its feet on the ground, and goes on hopping after him between bites.</summary>
-    void TickAmbusher(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
-    {
-        var brain = WorldState.BrainOf(e);
-        var gait = Awareness.HopOf(e, type);
-        bool grounded = brain.HopTick == 0 || brain.HopTick >= gait.AirTicks;
-
-        switch (brain.State)
-        {
-            case BrainState.Waking:
-                if (brain.Cooldown == 0) brain.Become(BrainState.Approach);
-                break;
-            case BrainState.Approach:
-                if (grounded && (!Hero.IsAlive || Map.InReach(e.Pos, Hero.Pos, type.AttackRange)))
-                {
-                    brain.SetHopTick(0);
-                    if (!Hero.IsAlive) { WorldState.WalkerOf(e).Stop(); break; }
-                    e.Face(Hero.Pos);
-                    if (brain.Cooldown == 0) _blows.StartWindUp(e, type);
-                    else WorldState.WalkerOf(e).Stop();
-                }
-                else Hop(e, type, gait, ahead);
-                break;
-            case BrainState.WindUp:
-                if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) { e.Face(Hero.Pos); break; }
-                _blows.Strike(e, type);
-                brain.Become(BrainState.Approach);
-                break;
-        }
-    }
-
-    /// <summary>One tick of a hop: forward and along its arc while in the air (only along the arc once in reach), then still.</summary>
-    void Hop(Entity e, EnemyType type, HopGait gait, IReadOnlyList<Neighbour> ahead)
-    {
-        var brain = WorldState.BrainOf(e);
-        int tick = brain.HopTick;
-        float height = 0f;
-        if (tick < gait.AirTicks)
-        {
-            if (Hero.IsAlive && !Map.InReach(e.Pos, Hero.Pos, type.AttackRange)) _crowd.Approach(e, type, Hero.Pos, ahead);
-            height = gait.Height * MathF.Max(0f, MathF.Sin(MathF.PI * (tick + 1) / gait.AirTicks));
-        }
-        e.SetHeight(height);
-        brain.SetHopTick((tick + 1) % (gait.AirTicks + gait.RestTicks));
     }
 
     /// <summary>Its fuse, once lit, runs out whatever the hero does; it stands still meanwhile, so he can leave it behind.</summary>
