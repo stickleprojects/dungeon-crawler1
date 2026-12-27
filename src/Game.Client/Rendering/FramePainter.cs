@@ -57,7 +57,7 @@ sealed class FramePainter
     // marks a character in it with its look slot (CharacterLooks.MarkAlphaOf; the lit shader reads it).
     static readonly Color _flatNormalColour = new(128, 128, 255);
     internal const int HeroNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * CharacterLooks.HeroSlot;
-    internal const int BansheeNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * CharacterLooks.BansheeSlot;
+    internal const int FirstMonsterNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * (CharacterLooks.HeroSlot + 1);
     const byte FullAlpha = 255;
 
     const float TorchLightOutUnits = 0.35f; // how far the light sits out from the wall face, past the mount point
@@ -112,6 +112,7 @@ sealed class FramePainter
     readonly WorldSession _session;
     readonly Tune _tune;
     readonly IReadOnlyList<Torch> _torches;
+    readonly LevelLooks _looks;
     readonly IFileSystem _fileSystem;
     readonly PartTimer _parts;
     readonly int _internalHeight;
@@ -151,10 +152,12 @@ sealed class FramePainter
     /// <param name="loadAdditive">Stress probe: draw the extra light passes additively.</param>
     /// <param name="noFlicker">Trial aid: no torch flicker.</param>
     /// <param name="parts">Gets a lap for each pass, the light pass and the glows.</param>
+    /// <param name="looks">The characters this level shows, with their slots in the light shader.</param>
     public FramePainter(GraphicsDevice graphicsDevice, ContentManager content, SpriteBatch spriteBatch, Camera camera, WorldSession session, Tune tune,
-        IReadOnlyList<Torch> torches, IFileSystem fileSystem, int internalHeight, bool smooth, StressSpec? stress, int stressLoad, bool loadAdditive, bool noFlicker, PartTimer parts)
+        IReadOnlyList<Torch> torches, IFileSystem fileSystem, int internalHeight, bool smooth, StressSpec? stress, int stressLoad, bool loadAdditive, bool noFlicker, PartTimer parts, LevelLooks looks)
     {
         _parts = parts;
+        _looks = looks;
         _graphicsDevice = graphicsDevice;
         _spriteBatch = spriteBatch;
         _camera = camera;
@@ -586,7 +589,7 @@ sealed class FramePainter
         _litParameters.SetCasters(_casterSlots);
         // The exporter already grades the characters, so they get neutral saturation and contrast here.
         _litParameters.SetQuality(NeutralCharacterGrade, SceneSaturation);
-        _litParameters.SetLook(_tune);
+        _litParameters.SetLook(_tune, _looks.All);
         _litParameters.SetSceneTextures(_colour, _normal, _height);
         _litParameters.SetWalls(_wallHeights);
     }

@@ -92,15 +92,13 @@ public sealed class LitShaderParameters
     }
 
     /// <summary>The tunable look.</summary>
-    public void SetLook(Tune tune) => SetLook(tune, CharacterLooks.All);
-
-    /// <param name="looks">The characters whose looks go into their shader slots; the game's are <see cref="CharacterLooks.All"/>.</param>
-    public void SetLook(Tune tune, ReadOnlySpan<CharacterLook> looks)
+    /// <param name="looks">The characters whose looks go into their shader slots; the game's are the level's (<see cref="LevelLooks"/>).</param>
+    public void SetLook(Tune tune, ReadOnlySpan<SlottedLook> looks)
     {
         _ambient.SetValue(new Vector3(tune[TuneNames.AmbientRed], tune[TuneNames.AmbientGreen], tune[TuneNames.AmbientBlue]));
         _attenuation.SetValue(tune[TuneNames.Attenuation]);
         _levels.SetValue(MathF.Round(tune[TuneNames.Levels]));
-        foreach (var look in looks) SetCharacterLook(tune, look);
+        foreach (var (look, slot) in looks) SetCharacterLook(tune, look, slot);
         _grade.SetValue(_gradeValues);
         _light.SetValue(_lightValues);
         _rim.SetValue(_rimValues);
@@ -108,10 +106,9 @@ public sealed class LitShaderParameters
         _knee.SetValue(tune[TuneNames.Knee]);
     }
 
-    void SetCharacterLook(Tune tune, CharacterLook look)
+    void SetCharacterLook(Tune tune, CharacterLook look, int index)
     {
         var character = look.Tune;
-        int index = look.ShaderSlot;
         float tint = look.TintTuneName == null ? 0f : tune[look.TintTuneName];
         _gradeValues[index] = new Vector4(tune[character.Gain], tune[character.Gamma], tune[character.Sat], tune[character.Contrast]);
         _lightValues[index] = new Vector4(tune[character.WrapScale], tune[character.WrapOff], tune[character.MinSelf], tune[character.InnerDark]);

@@ -28,6 +28,9 @@ public sealed class AnimTests
     /// <summary>A game that only loads the sprite sheets.</summary>
     sealed class SheetsLoader : Microsoft.Xna.Framework.Game
     {
+        /// <summary>The characters the tests animate: the hero and the warden.</summary>
+        static readonly LevelLooks _looks = LevelLooks.For([EntityKind.HollowWarden], nameof(AnimTests), nameof(AnimTests));
+
         public SheetsLoader()
         {
             _ = new GraphicsDeviceManager(this);
@@ -36,7 +39,7 @@ public sealed class AnimTests
 
         public Sheets? Sheets { get; private set; }
 
-        protected override void LoadContent() => Sheets = new Sheets(Content);
+        protected override void LoadContent() => Sheets = new Sheets(Content, _looks);
     }
 
     /// <summary>Two anims on the same sheets: one to feed, one that has never seen an event.</summary>

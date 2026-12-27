@@ -4,6 +4,7 @@ using System.IO.Abstractions;
 using System.Linq;
 using Game.Core;
 using Game.Client.Diagnostics;
+using Game.Client.Rendering;
 using Game.Core.Balancing;
 using Game.Core.Maps;
 using static Game.Client.Rendering.SceneMetrics;
@@ -23,6 +24,7 @@ public sealed class Level
         FileName = fileName;
         _map = map;
         Torches = ObjectsOfType(MapObjectTypes.Torch).Select(TorchOf).ToArray();
+        Looks = LevelLooks.For(map.MonsterKinds, map.AllowedMonsters == null ? TiledMap.ObjectsLayerName : TiledMap.AllowedMonstersPath, fileName);
     }
 
     /// <summary>Loads a level by name, or a map file by path (see <see cref="Rooms.Load(string, IFileSystem, ILevelFiles)"/>).</summary>
@@ -34,6 +36,9 @@ public sealed class Level
     public TileMap Map => _map.Map;
 
     public IReadOnlyList<Torch> Torches { get; }
+
+    /// <summary>The characters the level shows.</summary>
+    public LevelLooks Looks { get; }
 
     /// <summary>The centre of each torch's tile, on the floor plane.</summary>
     public (float X, float Z)[] TorchCentres => Torches.Select(torch => (torch.TileX + TileCentreUnits, torch.TileZ + TileCentreUnits)).ToArray();

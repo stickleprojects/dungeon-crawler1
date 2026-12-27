@@ -43,7 +43,7 @@ public sealed class Sheet
 /// <summary>One character's sheets by animation name, and whether each animation loops.</summary>
 public sealed record CharacterSheets(IReadOnlyDictionary<string, Sheet> Animations, IReadOnlyDictionary<string, bool> Loops);
 
-/// <summary>Loads the sprite sheets. Sizes, anchors, frame counts, loops and the pixels-per-unit all come from the exporter's JSON files (copied to the content folder).</summary>
+/// <summary>Loads the sprite sheets: the scenery, and the characters of one level. Sizes, anchors, frame counts, loops and the pixels-per-unit all come from the exporter's JSON files (copied to the content folder).</summary>
 public sealed class Sheets
 {
     /// <summary>Frames per row in a sheet. Must match the exporter (tools/sprites); a different value shifts every frame.</summary>
@@ -92,7 +92,8 @@ public sealed class Sheets
     readonly Dictionary<int, Sheet> _walls = new();
 
     /// <summary>The animations of one character look.</summary>
-    public CharacterSheets Character(CharacterLook look) => _characters[look.Id];
+    public CharacterSheets Character(CharacterLook look) => _characters.TryGetValue(look.Id, out var sheets) ? sheets
+        : throw new ArgumentException($"the sprite sheets of '{look.Id}' were not loaded for this level", nameof(look));
     /// <summary>Frames per second of the animations (the exporter writes the same value into every animation).</summary>
     public float Fps { get; private set; } = DefaultFps;
     /// <summary>Pixels per world unit, from the sprite JSON (the exporter writes the same value into every file).</summary>
@@ -104,9 +105,9 @@ public sealed class Sheets
     public Sheet Floor { get; }
     public int FloorVariants { get; }
 
-    public Sheets(ContentManager content)
+    public Sheets(ContentManager content, LevelLooks looks)
     {
-        foreach (var look in CharacterLooks.All) _characters[look.Id] = LoadCharacter(content, look.Id);
+        foreach (var (look, _) in looks.All) _characters[look.Id] = LoadCharacter(content, look.Id);
         var chest = Json(ChestName);
         ChestClosed = Load(content, ChestClosedName, chest, SingleFrame);
         ChestOpen = Load(content, ChestOpenName, chest, SingleFrame);

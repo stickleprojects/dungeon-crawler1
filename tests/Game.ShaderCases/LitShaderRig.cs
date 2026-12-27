@@ -60,8 +60,9 @@ sealed class LitShaderRig
         parameters.SetLights(scene.Lights, scene.TorchCount, scene.Flicker);
         parameters.SetCasters(casters);
         parameters.SetQuality(characterGrade: 1f, scene.SceneSaturation);
-        parameters.SetLook(tune);
-        if (scene.HeroLookSlot != null) parameters.SetLook(tune, [CharacterLooks.Of(EntityKind.Hero) with { ShaderSlot = scene.HeroLookSlot.Value }]);
+        // The hero in his slot and the banshee in the next, as on a level with banshees.
+        parameters.SetLook(tune, LevelLooks.For([EntityKind.Banshee], nameof(LitScene), nameof(LitScene)).All);
+        if (scene.HeroLookSlot != null) parameters.SetLook(tune, [new SlottedLook(CharacterLooks.Of(EntityKind.Hero), scene.HeroLookSlot.Value)]);
         parameters.SetSceneTextures(colour, normal, height);
         parameters.SetWalls(walls);
     }

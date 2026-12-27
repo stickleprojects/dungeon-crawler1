@@ -49,6 +49,17 @@ public class StressBotTests
 
 public class StressWorldTests
 {
+    // Breaks if a stress run loads only what its room's map places (nothing), so its enemies have no sprites.
+    [Fact]
+    public void A_stress_runs_characters_are_the_hero_and_the_enemy_it_spawns()
+    {
+        var spawned = RealStress.World.Create(new StressSpec(1, 1), TestBalance.Shipped).Entities.Where(entity => entity.IsEnemy).Select(entity => entity.Kind);
+
+        var looks = RealStress.World.Looks.All.ToArray().Select(slotted => slotted.Look.Id);
+
+        Assert.Equal(spawned.Prepend(EntityKind.Hero).Select(kind => TypeTables.Entity(kind).Look), looks);
+    }
+
     [Fact]
     public void Every_floor_tile_is_reachable_from_the_hero()
     {

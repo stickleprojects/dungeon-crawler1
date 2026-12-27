@@ -41,6 +41,10 @@ public class DrawListBuilderTests
     const int MaxTicksToOpen = 300; // an adjacent chest opens well inside this
     const int MaxTicksToKill = 300; // an adjacent banshee dies well inside this
 
+    // The rig's level allows these, so the builder knows their slots.
+    static readonly LevelLooks _looks = LevelLooks.For([EntityKind.Banshee, EntityKind.HollowWarden, EntityKind.CinderShade, EntityKind.GnashingCoffer], "test", "test");
+    static readonly int _bansheeSlot = _looks.SlotOf(EntityKind.Banshee);
+
     readonly AnyInput _any;
 
     public DrawListBuilderTests(ITestOutputHelper output) => _any = new AnyInput(output);
@@ -97,7 +101,7 @@ public class DrawListBuilderTests
         {
             rig.DirectionArguments.Add((x, z));
             return directionResult;
-        }, rig.Camera, rig.Session, torches ?? Array.Empty<Torch>(), torchOffset);
+        }, rig.Camera, rig.Session, torches ?? Array.Empty<Torch>(), torchOffset, _looks);
         return rig;
     }
 
@@ -135,7 +139,7 @@ public class DrawListBuilderTests
         rig.Builder.Build(0f, Alpha0);
 
         // The chest is created before the banshee (entity order), and both have the same key.
-        var sameKey = rig.Builder.StandingItems.Where(item => item.Frame.Sheet == ChestClosedSheet || item.LookSlot == CharacterLooks.BansheeSlot).ToList();
+        var sameKey = rig.Builder.StandingItems.Where(item => item.Frame.Sheet == ChestClosedSheet || item.LookSlot == _bansheeSlot).ToList();
         Assert.Equal(sameKey[0].Key, sameKey[1].Key);
         Assert.Equal(new[] { ChestClosedSheet, CharacterSheet }, sameKey.Select(item => item.Frame.Sheet));
         Assert.True(sameKey[0].Sequence < sameKey[1].Sequence);
@@ -150,7 +154,7 @@ public class DrawListBuilderTests
         rig.Builder.Build(0f, Alpha0);
 
         Assert.Equal(new[] { CharacterSheet, ChestClosedSheet, CharacterSheet }, rig.Builder.StandingItems.Select(item => item.Frame.Sheet));
-        Assert.Equal(CharacterLooks.BansheeSlot, rig.Builder.StandingItems[0].LookSlot);
+        Assert.Equal(_bansheeSlot, rig.Builder.StandingItems[0].LookSlot);
     }
 
     // ---- wall fade ----
@@ -195,7 +199,7 @@ public class DrawListBuilderTests
     }
 
     /// <summary>The hero's own sprite rectangle, which lies inside the fade box the builder uses.</summary>
-    static PxRect HeroRect(DrawListBuilder<string> builder) => builder.StandingItems.Single(item => item.IsCharacter && item.LookSlot != CharacterLooks.BansheeSlot).Rect;
+    static PxRect HeroRect(DrawListBuilder<string> builder) => builder.StandingItems.Single(item => item.IsCharacter && item.LookSlot != _bansheeSlot).Rect;
 
     // ---- culling ----
 
@@ -219,7 +223,7 @@ public class DrawListBuilderTests
 
         rig.Builder.Build(0f, Alpha0);
 
-        var banshee = rig.Builder.StandingItems.Single(item => item.LookSlot == CharacterLooks.BansheeSlot);
+        var banshee = rig.Builder.StandingItems.Single(item => item.LookSlot == _bansheeSlot);
         Assert.True(banshee.Rect.Y >= ViewHeight + 2 * ViewMargin, "the banshee must be off the target for this test to mean anything");
     }
 
@@ -231,7 +235,7 @@ public class DrawListBuilderTests
         var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(6.5f, 0f, 6.5f), banshees: new[] { new Vec3(4.5f, 0f, 4.5f) }, chests: [new Vec3(5.5f, 0f, 5.5f)]);
         rig.Builder.Build(0f, Alpha0);
         var before = rig.Builder.StandingItems.ToList();
-        var banshee = before.Single(item => item.LookSlot == CharacterLooks.BansheeSlot);
+        var banshee = before.Single(item => item.LookSlot == _bansheeSlot);
 
         rig.Builder.Omit(banshee.EntityId);
 
@@ -266,7 +270,7 @@ public class DrawListBuilderTests
 
     static int DeathTick(Rig rig) => rig.Session.World.Entities.Single(entity => entity.IsEnemy).LastHitTick;
 
-    static DrawItem<string>[] BansheeItems(Rig rig) => rig.Builder.StandingItems.Where(item => item.LookSlot == CharacterLooks.BansheeSlot).ToArray();
+    static DrawItem<string>[] BansheeItems(Rig rig) => rig.Builder.StandingItems.Where(item => item.LookSlot == _bansheeSlot).ToArray();
 
     // Breaks if a body fades as soon as it falls, or not at all.
     [Fact]
@@ -382,7 +386,7 @@ public class DrawListBuilderTests
 
         rig.Builder.Build(0f, Alpha0);
 
-        var banshee = rig.Builder.StandingItems.Single(item => item.LookSlot == CharacterLooks.BansheeSlot);
+        var banshee = rig.Builder.StandingItems.Single(item => item.LookSlot == _bansheeSlot);
         Assert.True(banshee.IsCharacter);
         Assert.Equal(rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Pos.Y, banshee.Lift);
     }
@@ -394,7 +398,7 @@ public class DrawListBuilderTests
 
         rig.Builder.Build(0f, Alpha0);
 
-        var hero = rig.Builder.StandingItems.Single(item => item.IsCharacter && item.LookSlot != CharacterLooks.BansheeSlot);
+        var hero = rig.Builder.StandingItems.Single(item => item.IsCharacter && item.LookSlot != _bansheeSlot);
         Assert.Equal(rig.Session.World.Hero.Pos.Y, hero.Lift);
     }
 

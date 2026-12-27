@@ -42,7 +42,7 @@ sealed class SpriteShaderCases(ShaderCanvas canvas)
 
     // Breaks if the normal pass changes the normal, or loses the tint's alpha that marks a character for the light shader.
     [CaseData(FramePainter.HeroNormalMarkAlpha)]
-    [CaseData(FramePainter.BansheeNormalMarkAlpha)]
+    [CaseData(FramePainter.FirstMonsterNormalMarkAlpha)]
     [CaseData(byte.MaxValue)]
     public void The_normal_pass_writes_the_normal_with_the_mark_from_the_tint(int markAlpha)
     {
