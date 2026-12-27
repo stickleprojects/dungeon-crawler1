@@ -4,12 +4,15 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Xml.Linq;
+using Game.Core.Entities;
 
 namespace Game.Core.Maps;
 
 /// <summary>
 /// Reads a Tiled `.tmj` (isometric). Layer `walls`: each tile's `height` property in tiles, an empty cell is floor.
 /// Layer `objects`: tile objects whose x and y are pixels; the world position is the pixel value divided by the map's `tileheight` (see <see cref="PixelsToTiles"/>).
+/// The map property <see cref="AllowedMonstersProperty"/> (text, names separated by commas) lists the monsters the level may place;
+/// a map without it allows whatever it places.
 /// Core has no file access: the caller passes the map text and a function that returns a tileset (.tsx) by its `source` path.
 /// Every rejection is a <see cref="MapFormatException"/> naming the property that is wrong.
 /// </summary>
@@ -17,6 +20,8 @@ public static class TiledMap
 {
     const uint GidMask = 0x1FFFFFFF;   // the top bits are flip flags
     const string WallsLayerName = "walls", ObjectsLayerName = "objects";
+    public const string AllowedMonstersProperty = "allowed_monsters";
+    const char MonsterSeparator = ',';
 
     sealed record TileInfo(float Height, string? Type, Facing Facing);
 
@@ -61,6 +66,7 @@ public static class TiledMap
             i++;
         }
 
+        var allowed = AllowedMonsters(root);
         var placed = new List<MapObject>();
         if (objectsLayer.HasValue)
         {
@@ -74,6 +80,8 @@ public static class TiledMap
                 string type = typeField.Length > 0 ? typeField : info?.Type ?? "";
                 if (type.Length == 0) throw new MapFormatException(at + ".type", "object has no type (no type field, and its tile has none)");
                 if (!MapObjectTypes.All.Contains(type)) throw new MapFormatException(at + ".type", $"unknown object type '{type}' (expected one of {string.Join(", ", MapObjectTypes.All)})");
+                if (allowed != null && TypeTables.TryEnemyNamed(type, out var monster) && !allowed.Contains(monster))
+                    throw new MapFormatException(at + ".type", $"'{type}' is not in the map's {AllowedMonstersProperty} list");
                 var facing = info?.Facing ?? Facing.South;   // the tile's default; an object's own property overrides it
                 if (o.TryGetProperty("properties", out var props))
                     foreach (var p in props.EnumerateArray())
@@ -85,6 +93,23 @@ public static class TiledMap
             }
         }
         return new LoadedMap(new TileMap(width, depth, heights), placed);
+    }
+
+    /// <summary>The kinds the map's property lists; null when the map has no such property.</summary>
+    static HashSet<EntityKind>? AllowedMonsters(JsonElement root)
+    {
+        const string path = "properties." + AllowedMonstersProperty;
+        if (!root.TryGetProperty("properties", out var properties)) return null;
+        foreach (var property in properties.EnumerateArray())
+        {
+            if (Str(property, "name", "properties") != AllowedMonstersProperty) continue;
+            var allowed = new HashSet<EntityKind>();
+            foreach (string name in Str(property, "value", path).Split(MonsterSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                allowed.Add(TypeTables.TryEnemyNamed(name, out var kind) ? kind
+                    : throw new MapFormatException(path, $"'{name}' is not a monster (expected one of {string.Join(", ", TypeTables.AllEnemies.Select(enemy => enemy.Name))})"));
+            return allowed;
+        }
+        return null;
     }
 
     static JsonElement? FindLayer(JsonElement root, string type, string name)

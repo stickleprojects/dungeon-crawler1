@@ -11,6 +11,9 @@ public enum BalanceRule
 
     /// <summary>A whole number, zero or more.</summary>
     WholeFromZero,
+
+    /// <summary>A whole number from 0 to 100.</summary>
+    Percent,
 }
 
 /// <summary>One setting of the balance file: the name it has there and what its value must be.</summary>

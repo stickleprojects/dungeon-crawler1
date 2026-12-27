@@ -1,0 +1,30 @@
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Game.Core;
+
+/// <summary>Which of a map's monsters are there when a level starts.</summary>
+public static class SpawnRoll
+{
+    /// <summary>Turns the world seed into the seed of a stream of its own, so the rolls here do not move the fight's. Changing it changes who turns up for every seed.</summary>
+    const ulong StreamSalt = 0x5350_4157_4E52_4F4CUL;
+    const int WholePercent = 100;
+
+    /// <summary>
+    /// Each placed monster turns up with a chance of <paramref name="percent"/> in 100, and a map's only monster of a kind always does.
+    /// The same arguments give the same monsters; with one seed, those of a lower chance are among those of a higher. None is ever added.
+    /// </summary>
+    public static IReadOnlyList<EnemyPlacement> Choose(IReadOnlyList<EnemyPlacement> placed, int percent, ulong seed)
+    {
+        var rng = new Rng(seed ^ StreamSalt);
+        var alone = placed.GroupBy(enemy => enemy.Kind).Where(kind => kind.Count() == 1).Select(kind => kind.Key).ToHashSet();
+        var present = new List<EnemyPlacement>();
+        foreach (var enemy in placed)
+        {
+            // Drawn for every monster, a lone one too, so that no monster's roll depends on what else the map holds before it.
+            int roll = rng.NextInt(0, WholePercent);
+            if (alone.Contains(enemy.Kind) || roll < percent) present.Add(enemy);
+        }
+        return present;
+    }
+}

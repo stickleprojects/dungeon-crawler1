@@ -11,12 +11,14 @@ static class BalanceText
     /// <summary>A value every setting accepts, on its own and beside the others (damage_max = damage_min, wind-up = cooldown and so on).</summary>
     public const string Neutral = "1";
 
-    /// <summary>Every setting at <see cref="Neutral"/> but those given; a null value leaves the setting out.</summary>
+    public static readonly string DifficultyLine = Line(BalanceKeys.DefaultDifficulty, Difficulty.Medium.Name());
+
+    /// <summary>Every number at <see cref="Neutral"/> but those given, and medium asked for; a null value leaves the setting out.</summary>
     public static string WithText(params (BalanceKey Key, string? Value)[] given)
     {
         var values = BalanceKeys.All.ToDictionary(key => key.Name, _ => (string?)Neutral);
         foreach (var (key, value) in given) values[key.Name] = value;
-        return Lines(values.Where(pair => pair.Value != null).Select(pair => Line(pair.Key, pair.Value!)));
+        return Lines(values.Where(pair => pair.Value != null).Select(pair => Line(pair.Key, pair.Value!)).Append(DifficultyLine));
     }
 
     public static string With(params (BalanceKey Key, float Value)[] given) =>
