@@ -333,7 +333,7 @@ public sealed class PlayController
         var picked = new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ);
         if (hit.Value.Kind != PickKind.Enemy) return picked;
         var pos = _session.World.Entities.First(entity => entity.Id == hit.Value.Id).Pos;
-        return picked with { Feet = new Vec3(pos.X, 0f, pos.Z) };
+        return picked with { Feet = new Vec3(pos.X, 0f, pos.Z), OverBarredGround = !_session.World.HeroCanEnter(pos) };
     }
 
     // ---------------- play script (desktop test aid) ----------------

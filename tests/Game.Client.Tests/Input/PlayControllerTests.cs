@@ -63,17 +63,18 @@ public class PlayControllerTests
     }
 
     Rig Make(bool banshee = false, IEnumerable<Vec3>? chests = null, bool logPointer = true, bool logCommands = true, Vec3? heroAt = null, int? goalChest = null,
-        bool swordOnly = false, int? staffChest = null, ChestContents gift = ChestContents.FireStaff)
+        bool swordOnly = false, int? staffChest = null, ChestContents gift = ChestContents.FireStaff, bool bansheeOnLava = false)
     {
         var rig = new Rig();
         var hero = heroAt ?? _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
         ulong seed = _any.AnyWorldSeed();
-        var banshees = banshee ? new[] { new Vec3(hero.X + BansheeBesideHeroUnits, 0f, hero.Z) } : null;
+        var beside = new Vec3(hero.X + BansheeBesideHeroUnits, 0f, hero.Z);
+        var banshees = banshee || bansheeOnLava ? new[] { beside } : null;
         rig.Camera = new Camera();
         rig.Camera.Configure(TestPpu, InternalWidth, InternalHeight, Scale, 0);
         rig.Session = new WorldSession(() =>
         {
-            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests, goalChest, swordOnly, staffChest, gift);
+            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests, goalChest, swordOnly, staffChest, gift, bansheeOnLava ? beside : null);
             rig.Worlds.Add(world);
             return world;
         }, smooth: false, worldEvent => rig.Play.OnWorldEvent(worldEvent), eventLog: null);
@@ -620,6 +621,21 @@ public class PlayControllerTests
     }
 
     // Breaks if a tap casts, or walks to the floor under the finger, which is behind her, instead of to where she stands.
+    // Breaks if the tap is turned into a walk to a tile he cannot enter, which Core refuses, so nothing happens.
+    [Fact]
+    public void WithTheFireballATapOnABansheeOverLavaThrowsAtHer()
+    {
+        var rig = Make(bansheeOnLava: true);
+        rig.Session.World.Immortal = true;
+        rig.Session.World.Submit(new SelectWeapon(WeaponKind.Fireball));
+        rig.Script.AddRange(PlayScriptParser.Parse("0,tap,banshee"));
+        rig.Play.BuildHitBoxes();
+
+        for (int i = 0; i < GameConfig.TickRate && rig.Session.World.Fireballs.Count == 0; i++) rig.Tick();
+
+        Assert.Single(rig.Session.World.Fireballs);
+    }
+
     [Fact]
     public void WithTheFireballATapOnABansheeWalksToHer()
     {
