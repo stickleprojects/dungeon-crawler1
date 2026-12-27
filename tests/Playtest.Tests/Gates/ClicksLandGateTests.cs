@@ -20,8 +20,8 @@ public class ClicksLandGateTests
         int enemyHp = 12, bool opened = false, bool heroAlive = true, bool enemyAlive = true) =>
         new(1, 1, heroAlive, 30, order, target, weapon, torch,
         [
-            new HeldThing(ChestId, EntityKind.Chest, 1, true, opened, ChestX, ChestY, Radius),
-            new HeldThing(EnemyId, EntityKind.Banshee, enemyHp, enemyAlive, false, EnemyX, EnemyY, Radius),
+            new HeldThing(ChestId, EntityKind.Chest, 1, true, opened, ChestX, ChestY, Radius, Radius),
+            new HeldThing(EnemyId, EntityKind.Banshee, enemyHp, enemyAlive, false, EnemyX, EnemyY, Radius, Radius),
         ]);
 
     GateFailure? Tap(int x, int y, HeldFacts before, HeldFacts after) =>
@@ -93,6 +93,60 @@ public class ClicksLandGateTests
         Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, Facts(enemyAlive: false), Facts()));
         Assert.Null(TapTimes(ClicksLandGate.MissLimit, ChestX, ChestY, Facts(opened: true), Facts()));
         Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, Facts(heroAlive: false), Facts()));
+    }
+
+    const int TallId = 3, FarTallId = 4;
+    /// <summary>A body twice as tall as it is wide.</summary>
+    const float TallHalfHeight = Radius * 2;
+
+    /// <summary>A tap inside the circle of <paramref name="under"/>, with a second thing whose body covers it from below, outside that thing's circle.</summary>
+    static (HeldFacts Before, int X, int Y) Overlap(EntityKind under, EntityKind tall)
+    {
+        var facts = new HeldFacts(1, 1, true, 30, CommandOrder.None, -1, WeaponKind.Melee, false,
+        [
+            new HeldThing(ChestId, under, 1, true, false, ChestX, ChestY, Radius, Radius),
+            new HeldThing(TallId, tall, 12, true, false, ChestX, ChestY + TallHalfHeight, Radius, TallHalfHeight),
+            new HeldThing(FarTallId, tall, 12, true, false, EnemyX, EnemyY, Radius, TallHalfHeight),
+        ]);
+        return (facts, ChestX, ChestY + (int)Radius / 2);
+    }
+
+    static HeldFacts Ordered(HeldFacts facts, CommandOrder order, int target) => facts with { Order = order, OrderTargetId = target };
+
+    /// <summary>Breaks if a tap on a chest that a tall enemy stands over, which the game gives to the enemy, counts as a miss.</summary>
+    [Fact]
+    public void AnEnemyWhoseBodyCoversATappedChestMayTakeTheTap()
+    {
+        var (before, x, y) = Overlap(EntityKind.Chest, EntityKind.HollowWarden);
+
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, x, y, before, Ordered(before, CommandOrder.Attack, TallId)));
+    }
+
+    /// <summary>Breaks if a tap where two enemies overlap, which the game gives to the nearer one, is judged against the other alone.</summary>
+    [Fact]
+    public void EitherOfTwoOverlappingEnemiesMayTakeTheTap()
+    {
+        var (before, x, y) = Overlap(EntityKind.GnashingCoffer, EntityKind.Banshee);
+
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, x, y, before, Ordered(before, CommandOrder.Attack, TallId)));
+    }
+
+    /// <summary>Breaks if an order for an enemy somewhere else, not under the tap, is taken for a tap that landed.</summary>
+    [Fact]
+    public void AnEnemyThatIsNotUnderTheTapMayNotTakeIt()
+    {
+        var (before, x, y) = Overlap(EntityKind.Chest, EntityKind.HollowWarden);
+
+        Assert.NotNull(TapTimes(ClicksLandGate.MissLimit, x, y, before, Ordered(before, CommandOrder.Attack, FarTallId)));
+    }
+
+    /// <summary>Breaks if a tap on an enemy that opens a chest beside it passes: the game gives an enemy the tap before a chest.</summary>
+    [Fact]
+    public void AChestMayNotTakeATapOnAnEnemy()
+    {
+        var (before, x, y) = Overlap(EntityKind.Banshee, EntityKind.Chest);
+
+        Assert.NotNull(TapTimes(ClicksLandGate.MissLimit, x, y, before, Ordered(before, CommandOrder.OpenChest, TallId)));
     }
 
     /// <summary>Breaks if a held finger, which may aim for as long as it likes, is judged.</summary>

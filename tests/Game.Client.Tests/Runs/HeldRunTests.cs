@@ -21,6 +21,7 @@ public sealed class HeldRunTests : IDisposable
     const string PicturePath = "/shots/held.png";
     const int IdleFrames = 5, TicksToGetMoving = 2;
     const float Tolerance = 0.0001f;
+    const float InsideTheEdgePx = 2f; // clear of the rounding to whole pixels
 
     readonly MockFileSystem _fileSystem = new();
     readonly HeldRun _run = new();
@@ -122,6 +123,19 @@ public sealed class HeldRunTests : IDisposable
         Frame(new HeldStep(Advance: true, Pointer: new HeldPointer(PointerPhase.Down, (int)enemy.ScreenX, (int)enemy.ScreenY)));
 
         Assert.Equal(CommandOrder.Attack, _run.Facts().Order);
+        Assert.Equal(enemy.Id, _run.Facts().OrderTargetId);
+    }
+
+    /// <summary>Breaks if the half height a referee is given is not the body's: an enemy is taken by a tap near its top, above its tap circle.</summary>
+    [Fact]
+    public void ATapNearTheTopOfAnEnemysBodyOrdersAnAttackOnIt()
+    {
+        var enemy = _run.Facts().Things.First(thing => thing.Kind == EntityKind.Banshee);
+        float top = enemy.ScreenY - enemy.HalfHeightPx + InsideTheEdgePx;
+
+        Frame(new HeldStep(Advance: true, Pointer: new HeldPointer(PointerPhase.Down, (int)enemy.ScreenX, (int)top)));
+
+        Assert.True(top < enemy.ScreenY - enemy.RadiusPx);
         Assert.Equal(enemy.Id, _run.Facts().OrderTargetId);
     }
 
