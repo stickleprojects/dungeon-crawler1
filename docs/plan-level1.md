@@ -290,7 +290,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ◐ | [#101](https://github.com/stickleprojects/dungeon-crawler1/pull/101) | – | M |
 | 5. Chests give what the map says: a potion or an item; the hero can start with the sword only. Healing itself is done (D5, [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92)) | ◐ | [#102](https://github.com/stickleprojects/dungeon-crawler1/pull/102) | – | M |
 | 6. The map, `level-1.tmj`, the live map; **Kieron has not yet seen or approved it** ([picture](../screenshots/level-1-map.png)) | ◐ | [#103](https://github.com/stickleprojects/dungeon-crawler1/pull/103) | 3, 4, 5 | M |
-| 7. The instant cast | ◐ | – | 2, 5 | M |
+| 7. The instant cast | ◐ | [#104](https://github.com/stickleprojects/dungeon-crawler1/pull/104) | 2, 5 | M |
 | **▶ Kieron plays level 1** | ▶ | – | 6, 7 | – |
 | 8. The bots, on `Game.Core` alone | ☐ | – | 2, 4 | L |
 | 9. The balance run: targets, limits, report | ☐ | – | 8 | M |
