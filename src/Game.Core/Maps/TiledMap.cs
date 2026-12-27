@@ -10,6 +10,8 @@ namespace Game.Core.Maps;
 
 /// <summary>
 /// Reads a Tiled `.tmj` (isometric). Layer `walls`: each tile's `height` property in tiles, an empty cell is floor.
+/// Layer `terrain` (optional): floor tiles with a `blocker` property (`fire`, `chasm` or `water`) and, for the client, a `style` naming
+/// their look; an empty cell is plain floor.
 /// Layer `objects`: tile objects whose x and y are pixels; the world position is the pixel value divided by the map's `tileheight` (see <see cref="PixelsToTiles"/>).
 /// The map property <see cref="AllowedMonstersProperty"/> (text, names separated by commas) lists the monsters the level may place;
 /// a map without it allows whatever it places.
@@ -20,13 +22,20 @@ public static class TiledMap
 {
     const uint GidMask = 0x1FFFFFFF;   // the top bits are flip flags
     const string WallsLayerName = "walls";
+    public const string TerrainLayerName = "terrain";
+    public const string BlockerProperty = "blocker";
+    public const string StyleProperty = "style";
+    public const string FireBlocker = "fire";
+    public const string ChasmBlocker = "chasm";
+    public const string WaterBlocker = "water";
     public const string ObjectsLayerName = "objects";
     public const string AllowedMonstersProperty = "allowed_monsters";
     /// <summary>What a <see cref="MapFormatException"/> about that property names.</summary>
     public const string AllowedMonstersPath = "properties." + AllowedMonstersProperty;
     const char MonsterSeparator = ',';
 
-    sealed record TileInfo(float Height, string? Type, Facing Facing);
+    /// <summary><see cref="Blocker"/> is <see cref="Blocker.None"/> for a tile that does not belong in the terrain layer.</summary>
+    sealed record TileInfo(float Height, string? Type, Facing Facing, Blocker Blocker, string? Style);
 
     /// <summary>The one place pixels become world units: Tiled stores an isometric object's position in pixels of the tile height.</summary>
     public static float PixelsToTiles(float pixels, float tileHeight) => pixels / tileHeight;
@@ -39,6 +48,7 @@ public static class TiledMap
 
         // Find the layers first and give up early on a map that cannot load.
         var wallsLayer = FindLayer(root, "tilelayer", WallsLayerName) ?? throw new MapFormatException("walls", "map has no walls layer");
+        var terrainLayer = FindLayer(root, "tilelayer", TerrainLayerName);   // optional
         var objectsLayer = FindLayer(root, "objectgroup", ObjectsLayerName);   // optional
 
         int width = Int(root, "width", "width"), depth = Int(root, "height", "height");
@@ -64,10 +74,18 @@ public static class TiledMap
         {
             int gid = (int)(cellEl.GetUInt32() & GidMask);
             if (gid != 0)
-                heights[i] = tiles.TryGetValue(gid, out var t) ? t.Height
-                    : throw new MapFormatException($"walls.data[{i}]", $"unknown tile {gid}");
+            {
+                var tile = tiles.TryGetValue(gid, out var t) ? t : throw new MapFormatException($"walls.data[{i}]", $"unknown tile {gid}");
+                if (tile.Blocker != Blocker.None) throw new MapFormatException($"walls.data[{i}]", $"tile {gid} belongs in the {TerrainLayerName} layer");
+                heights[i] = tile.Height;
+            }
             i++;
         }
+
+        var blockers = new Blocker[width * depth];
+        var styled = new List<StyledTile>();
+        if (terrainLayer.HasValue) ReadTerrain(terrainLayer.Value, tiles, heights, width, blockers, styled);
+        var map = new TileMap(width, depth, heights, blockers);
 
         var allowed = AllowedMonsters(root);
         var placed = new List<MapObject>();
@@ -92,10 +110,44 @@ public static class TiledMap
                             facing = FacingExtensions.TryParse(p.GetProperty("value").GetString(), out var f) ? f
                                 : throw new MapFormatException(at + ".properties.facing", "use N, E, S or W");
                 // x and y are always written by Tiled for an object (unlike the optional custom `properties`); a file without them is malformed.
-                placed.Add(new MapObject(type, new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight)), facing));
+                var position = new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight));
+                CheckNotBarred(type, position, map, at);
+                placed.Add(new MapObject(type, position, facing));
             }
         }
-        return new LoadedMap(new TileMap(width, depth, heights), placed) { AllowedMonsters = allowed?.Order().ToList() };
+        return new LoadedMap(map, placed) { AllowedMonsters = allowed?.Order().ToList(), StyledTiles = styled };
+    }
+
+    static void ReadTerrain(JsonElement layer, Dictionary<int, TileInfo> tiles, float[] heights, int width, Blocker[] blockers, List<StyledTile> styled)
+    {
+        string dataPath = TerrainLayerName + ".data";
+        var data = layer.TryGetProperty("data", out var d) ? d : default;
+        if (data.ValueKind != JsonValueKind.Array || data.GetArrayLength() != heights.Length)
+            throw new MapFormatException(dataPath, "must be a plain array of width * height cells");
+        int i = 0;
+        foreach (var cell in data.EnumerateArray())
+        {
+            int gid = (int)(cell.GetUInt32() & GidMask);
+            string at = $"{dataPath}[{i}]";
+            if (gid != 0)
+            {
+                if (!tiles.TryGetValue(gid, out var tile)) throw new MapFormatException(at, $"unknown tile {gid}");
+                if (tile.Blocker == Blocker.None) throw new MapFormatException(at, $"tile {gid} has no {BlockerProperty} property");
+                if (heights[i] > 0f) throw new MapFormatException(at, "a wall stands on this tile");
+                blockers[i] = tile.Blocker;
+                if (tile.Style != null) styled.Add(new StyledTile(i % width, i / width, tile.Style, at));
+            }
+            i++;
+        }
+    }
+
+    /// <summary>Nothing may be placed on a tile it cannot cross. Torches hang on walls, so they are not bodies.</summary>
+    static void CheckNotBarred(string type, Vec3 position, TileMap map, string at)
+    {
+        if (type == MapObjectTypes.Torch) return;
+        var crossed = TypeTables.TryEnemyNamed(type, out var kind) ? Crossing.CrossedBy(TypeTables.ShapeOf(kind).Traits) : Blocker.None;
+        var barrier = map.BlockerAt(position.TileX, position.TileZ) & ~crossed;
+        if (barrier != Blocker.None) throw new MapFormatException(at, $"a {type} cannot stand on a {barrier.ToString().ToLowerInvariant()} tile");
     }
 
     /// <summary>The kinds the map's property lists; null when the map has no such property.</summary>
@@ -137,15 +189,26 @@ public static class TiledMap
             int id = int.Parse(tile.Attribute("id")!.Value, CultureInfo.InvariantCulture);
             float height = 0f;
             var facing = Facing.South;
+            var blocker = Blocker.None;
+            string? style = null;
             foreach (var p in tile.Element("properties")?.Elements("property") ?? Array.Empty<XElement>())
             {
                 string? n = p.Attribute("name")?.Value, v = p.Attribute("value")?.Value;
                 if (n == "height" && v != null) height = float.Parse(v, CultureInfo.InvariantCulture);
                 else if (n == "facing" && !FacingExtensions.TryParse(v, out facing))
                     throw new MapFormatException($"{at}.tile[{id}].facing", "use N, E, S or W");
+                else if (n == BlockerProperty)
+                    blocker = v switch
+                    {
+                        FireBlocker => Blocker.Fire,
+                        ChasmBlocker => Blocker.Chasm,
+                        WaterBlocker => Blocker.Water,
+                        _ => throw new MapFormatException($"{at}.tile[{id}].{BlockerProperty}", $"'{v}' is not one of {FireBlocker}, {ChasmBlocker}, {WaterBlocker}"),
+                    };
+                else if (n == StyleProperty) style = v;
             }
             // Tilesets must not overlap: a second tile on the same global id would silently replace the first.
-            if (!tiles.TryAdd(firstGid + id, new TileInfo(height, tile.Attribute("type")?.Value, facing)))
+            if (!tiles.TryAdd(firstGid + id, new TileInfo(height, tile.Attribute("type")?.Value, facing, blocker, style)))
                 throw new MapFormatException($"{at}.tile[{id}]", $"global tile id {firstGid + id} is defined twice (overlapping tilesets)");
         }
     }

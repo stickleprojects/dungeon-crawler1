@@ -12,6 +12,9 @@ public sealed record MapObject(string Type, Vec3 Pos, Facing Facing);
 /// <summary>A loaded Tiled map: the wall grid and the objects placed in it.</summary>
 public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
 {
+    /// <summary>The terrain tiles that name a style, in map order.</summary>
+    public IReadOnlyList<StyledTile> StyledTiles { get; init; } = [];
+
     /// <summary>The monster kinds the map's property lists, in <see cref="EntityKind"/> order; null when it has no such property.</summary>
     public IReadOnlyList<EntityKind>? AllowedMonsters { get; init; }
 
@@ -75,6 +78,10 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
         void MixF(float f) => hash.Mix(f);
         Mix((ulong)Map.Width); Mix((ulong)Map.Depth);
         for (int z = 0; z < Map.Depth; z++) for (int x = 0; x < Map.Width; x++) MixF(Map.HeightAt(x, z));
+        // Only the blocked tiles, so a map without any hashes as it did before there were such tiles.
+        for (int z = 0; z < Map.Depth; z++)
+            for (int x = 0; x < Map.Width; x++)
+                if (Map.BlockerAt(x, z) != Blocker.None) { Mix((ulong)x); Mix((ulong)z); Mix((ulong)Map.BlockerAt(x, z)); }
         foreach (var o in Objects)
         {
             foreach (char c in o.Type) Mix(c);
