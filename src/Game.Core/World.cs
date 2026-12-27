@@ -366,8 +366,11 @@ public sealed class World
     {
         if (!Hero.IsAlive) return;
         foreach (var e in _entities)
-            if (e.IsDisguised && InReach(e.Pos, Hero.Pos, Balance.EnemyOf(e.Kind).AggroRange)) Wake(e);
+            if (e.IsDisguised && Notices(e, Balance.EnemyOf(e.Kind))) Wake(e);
     }
+
+    /// <summary>The hero is near enough and no wall, however low, hides him. Only for one not yet awake: a chase does not end out of sight.</summary>
+    bool Notices(Entity e, EnemyType type) => InReach(e.Pos, Hero.Pos, type.AggroRange);
 
     void Wake(Entity e)
     {
@@ -483,13 +486,12 @@ public sealed class World
     {
         var hero = Hero;
         var brain = BrainOf(e);
-        float d = e.Pos.GroundDistanceTo(hero.Pos);
         if (!hero.IsAlive) { brain.Become(BrainState.Idle); return; }
 
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (d <= type.AggroRange) brain.Become(BrainState.Approach);
+                if (Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
                 if (InReach(e.Pos, hero.Pos, type.AttackRange)) { brain.Become(BrainState.Attack); break; }
@@ -519,7 +521,7 @@ public sealed class World
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (e.Pos.GroundDistanceTo(hero.Pos) <= type.AggroRange) brain.Become(BrainState.Approach);
+                if (Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
                 CloseAndBite(e, type, ahead);
@@ -680,7 +682,7 @@ public sealed class World
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (e.Pos.GroundDistanceTo(hero.Pos) <= type.AggroRange) brain.Become(BrainState.Approach);
+                if (Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
                 if (brain.Cooldown == 0 && HasShot(e, type, ball)) StartWindUp(e, type);
@@ -792,7 +794,7 @@ public sealed class World
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (hero.IsAlive && e.Pos.GroundDistanceTo(hero.Pos) <= type.AggroRange) brain.Become(BrainState.Approach);
+                if (hero.IsAlive && Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
                 if (!hero.IsAlive) brain.Become(BrainState.Idle);

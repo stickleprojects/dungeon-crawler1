@@ -187,8 +187,10 @@ public class CinderShadeTests
     public void Behind_a_wall_it_does_not_throw_but_comes_round()
     {
         var rows = new[] { "#########", "#...#...#", "#...#...#", "#.......#", "#########" };
-        var w = WorldOf(rows, new Vec3(2.5f, 0f, 1.5f), (EntityKind.CinderShade, new Vec3(6.5f, 0f, 1.5f)));
+        var w = WorldOf(rows, new Vec3(5.5f, 0f, 1.5f), (EntityKind.CinderShade, new Vec3(6.5f, 0f, 1.5f)));
         w.Immortal = true;
+        Run(w, 1); // it has to see the hero to wake
+        w.Hero.PlaceAt(new Vec3(2.5f, 0f, 1.5f));
         var start = Shade(w).Pos;
         var events = Run(w, 5);
         Assert.DoesNotContain(events, e => e.Kind == EventKind.EnemyWindUp);

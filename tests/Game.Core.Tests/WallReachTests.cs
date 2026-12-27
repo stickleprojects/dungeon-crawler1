@@ -31,6 +31,10 @@ public class WallReachTests
     public void A_banshee_does_not_hit_through_a_wall()
     {
         var (w, _) = Setup();
+        var behindTheWall = w.Hero.Pos;
+        w.Hero.PlaceAt(new Vec3(4.5f, 0f, 2.5f)); // beside her: she has to see the hero to wake
+        w.Tick();
+        w.Hero.PlaceAt(behindTheWall);
         for (int i = 0; i < 400 && w.Hero.Hp == w.Hero.MaxHp; i++) w.Tick();
         Assert.True(w.Hero.Hp < w.Hero.MaxHp, "she should come round and hit the hero");
         var b = w.Entities.First(e => e.Kind == EntityKind.Banshee);
