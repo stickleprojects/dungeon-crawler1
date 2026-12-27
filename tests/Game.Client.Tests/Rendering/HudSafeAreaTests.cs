@@ -1,6 +1,7 @@
 using System;
 using Game.Client.Launch;
 using Game.Client.Rendering;
+using Game.Core.Combat;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Xunit;
@@ -28,13 +29,15 @@ public sealed class HudSafeAreaTests
     {
         readonly SafeArea _safeArea = new();
         readonly bool _showsOptionsButton;
+        readonly bool _swordOnly;
         readonly (int Left, int Top, int Right, int Bottom) _moved;
         public Color[] Before { get; } = new Color[CanvasWidth * CanvasHeight];
         public Color[] After { get; } = new Color[CanvasWidth * CanvasHeight];
 
-        public Canvas((int Left, int Top, int Right, int Bottom) moved, bool showsOptionsButton = false)
+        public Canvas((int Left, int Top, int Right, int Bottom) moved, bool showsOptionsButton = false, bool swordOnly = false)
         {
             _showsOptionsButton = showsOptionsButton;
+            _swordOnly = swordOnly;
             _moved = moved;
             _ = new GraphicsDeviceManager(this);
         }
@@ -46,7 +49,7 @@ public sealed class HudSafeAreaTests
             using var spriteBatch = new SpriteBatch(GraphicsDevice);
             var hud = new Hud(spriteBatch, atlas, Density, _safeArea, _showsOptionsButton);
             var world = TestWorlds.OpenRoom(new Game.Core.Vec3(TestWorlds.RoomMargin, 0, TestWorlds.RoomMargin), seed: 1,
-                banshees: [new Game.Core.Vec3(TestWorlds.RoomMargin, 0, TestWorlds.RoomMargin + 2)]);
+                banshees: [new Game.Core.Vec3(TestWorlds.RoomMargin, 0, TestWorlds.RoomMargin + 2)], swordOnly: _swordOnly);
             Render(target, hud, world, Before);
             _safeArea.Set(_moved.Left, _moved.Top, _moved.Right, _moved.Bottom);
             Render(target, hud, world, After);
@@ -56,7 +59,7 @@ public sealed class HudSafeAreaTests
         {
             GraphicsDevice.SetRenderTarget(target);
             GraphicsDevice.Clear(Color.Black);
-            hud.Draw(CanvasWidth, CanvasHeight, world, chestBanner: false);
+            hud.Draw(CanvasWidth, CanvasHeight, world, chestBanner: ChestBanner.None);
             GraphicsDevice.SetRenderTarget(null);
             target.GetData(pixels);
         }
@@ -129,5 +132,21 @@ public sealed class HudSafeAreaTests
         using var canvas = Draw(0, 0, 0, 0);
         var button = HudLayout.OptionsButtonRect(CanvasHeight, Density, 0, 0);
         Assert.Equal(Color.Black, At(canvas.Before, button.CenterX, button.CenterY));
+    }
+
+    // Breaks if a hero without the fire staff is still shown its button, or loses the sword's.
+    [Fact]
+    public void Without_the_fire_staff_only_the_sword_button_is_drawn()
+    {
+        using var canvas = new Canvas((0, 0, 0, 0), swordOnly: true);
+        canvas.RunOneFrame();
+
+        Color Centre(WeaponKind weapon)
+        {
+            var button = HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), CanvasWidth, CanvasHeight, Density, 0);
+            return At(canvas.Before, button.CenterX, button.CenterY);
+        }
+        Assert.Equal(Color.Black, Centre(WeaponKind.Fireball));
+        Assert.NotEqual(Color.Black, Centre(WeaponKind.Melee));
     }
 }

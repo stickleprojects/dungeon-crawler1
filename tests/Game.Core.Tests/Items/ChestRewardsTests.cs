@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Items;
 using Xunit;
@@ -121,6 +122,68 @@ public class ChestRewardsTests
         w.Tick();
 
         Assert.Empty(w.Pickups);
+    }
+
+    static World StaffChestRoom(bool swordOnly) => new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero,
+        Array.Empty<EnemyPlacement>(), new[] { _chest }, TestBalance.Shipped)
+    {
+        ChestGifts = new Dictionary<int, ChestContents> { [0] = ChestContents.FireStaff },
+        SwordOnly = swordOnly,
+    });
+
+    // Breaks if the staff chest drops something to fetch, gives nothing, or changes the weapon in his hand.
+    [Fact]
+    public void A_staff_chest_gives_the_fire_staff_at_once_and_leaves_the_sword_in_hand()
+    {
+        var w = StaffChestRoom(swordOnly: true);
+
+        var events = Open(w);
+
+        Assert.True(w.HeroControl.HasFireStaff);
+        Assert.Equal(WeaponKind.Melee, w.HeroControl.Weapon);
+        Assert.Empty(w.Pickups);
+        Assert.Equal(w.Hero.Id, Assert.Single(events, e => e.Kind == EventKind.FireStaffFound).OtherId);
+    }
+
+    // Breaks if the player is told he found what he already had.
+    [Fact]
+    public void A_staff_chest_tells_nothing_new_to_a_hero_who_has_the_staff()
+    {
+        var w = StaffChestRoom(swordOnly: false);
+
+        var events = Open(w);
+
+        Assert.DoesNotContain(events, e => e.Kind == EventKind.FireStaffFound);
+        Assert.Empty(w.Pickups);
+    }
+
+    // Breaks if opening a chest writes into the setup, so that a restart begins with the staff.
+    [Fact]
+    public void A_new_world_from_the_same_setup_starts_without_the_staff_again()
+    {
+        var setup = new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero, Array.Empty<EnemyPlacement>(), new[] { _chest }, TestBalance.Shipped)
+        {
+            ChestGifts = new Dictionary<int, ChestContents> { [0] = ChestContents.FireStaff },
+            SwordOnly = true,
+        };
+        var first = new World(setup);
+        Open(first);
+
+        Assert.False(new World(setup).HeroControl.HasFireStaff);
+    }
+
+    // Breaks if contents given for a chest that does not exist are silently dropped.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void Contents_for_a_chest_that_is_not_there_are_rejected(int place)
+    {
+        var setup = new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero, Array.Empty<EnemyPlacement>(), new[] { _chest }, TestBalance.Shipped)
+        {
+            ChestGifts = new Dictionary<int, ChestContents> { [place] = ChestContents.FireStaff },
+        };
+
+        Assert.Equal(place, Assert.Throws<ArgumentOutOfRangeException>(() => new World(setup)).ActualValue);
     }
 
     static World WithCoffer() => new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero,

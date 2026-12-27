@@ -14,12 +14,14 @@ public class ClicksLandGateTests
     const int Width = 1024, Height = 704, EnemyId = 2, ChestId = 1, EnemyX = 500, EnemyY = 300, ChestX = 200, ChestY = 300;
     const float Radius = 20f, Density = 1f;
 
+    static readonly WeaponKind[] _bothWeapons = [WeaponKind.Melee, WeaponKind.Fireball], _swordOnly = [WeaponKind.Melee];
+
     readonly ClicksLandGate _gate = new(Density);
     static readonly HeldPicture _picture = new(Width, Height, []);
 
     static HeldFacts Facts(CommandOrder order = CommandOrder.None, int target = -1, WeaponKind weapon = WeaponKind.Melee, bool torch = false,
         int enemyHp = 12, bool opened = false, WorldOutcome outcome = WorldOutcome.Playing, bool enemyAlive = true) =>
-        new(1, 1, outcome, 30, order, target, weapon, torch,
+        new(1, 1, outcome, 30, order, target, weapon, _bothWeapons, torch,
         [
             new HeldThing(ChestId, EntityKind.Chest, 1, true, opened, ChestX, ChestY, Radius, Radius),
             new HeldThing(EnemyId, EntityKind.Banshee, enemyHp, enemyAlive, false, EnemyX, EnemyY, Radius, Radius),
@@ -86,6 +88,31 @@ public class ClicksLandGateTests
         Assert.Null(Tap(rect.CenterX, rect.CenterY, stuck, Facts(weapon: button)));
     }
 
+    /// <summary>Breaks if the empty place of a weapon the hero has not found is still judged as its button: a tap there walks.</summary>
+    [Fact]
+    public void WithoutTheStaffATapWhereItsButtonWouldBeIsNotAButtonTap()
+    {
+        var rect = HudLayout.ButtonRect(HudLayout.ButtonOf(WeaponKind.Fireball), Width, Height, Density, 0);
+        var swordOnly = Facts() with { Carried = _swordOnly };
+
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, rect.CenterX, rect.CenterY, swordOnly, swordOnly with { Order = CommandOrder.Move }));
+    }
+
+    /// <summary>Breaks if the empty place swallows taps: an enemy seen there takes them, so one that does nothing is a miss.</summary>
+    [Fact]
+    public void WithoutTheStaffAnEnemyWhereItsButtonWouldBeIsStillJudged()
+    {
+        var rect = HudLayout.ButtonRect(HudLayout.ButtonOf(WeaponKind.Fireball), Width, Height, Density, 0);
+        var swordOnly = Facts() with
+        {
+            Carried = _swordOnly,
+            Things = [new HeldThing(EnemyId, EntityKind.Banshee, 12, true, false, rect.CenterX, rect.CenterY, Radius, Radius)],
+        };
+
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, rect.CenterX, rect.CenterY, swordOnly, Ordered(swordOnly, CommandOrder.Attack, EnemyId)));
+        Assert.NotNull(TapTimes(ClicksLandGate.MissLimit, rect.CenterX, rect.CenterY, swordOnly, swordOnly));
+    }
+
     /// <summary>Breaks if a torch button that does nothing passes, or one that works fails.</summary>
     [Fact]
     public void TheTorchButtonMustToggleTheTorch()
@@ -114,7 +141,7 @@ public class ClicksLandGateTests
     /// <summary>A tap inside the circle of <paramref name="under"/>, with a second thing whose body covers it from below, outside that thing's circle.</summary>
     static (HeldFacts Before, int X, int Y) Overlap(EntityKind under, EntityKind tall)
     {
-        var facts = new HeldFacts(1, 1, WorldOutcome.Playing, 30, CommandOrder.None, -1, WeaponKind.Melee, false,
+        var facts = new HeldFacts(1, 1, WorldOutcome.Playing, 30, CommandOrder.None, -1, WeaponKind.Melee, _bothWeapons, false,
         [
             new HeldThing(ChestId, under, 1, true, false, ChestX, ChestY, Radius, Radius),
             new HeldThing(TallId, tall, 12, true, false, ChestX, ChestY + TallHalfHeight, Radius, TallHalfHeight),

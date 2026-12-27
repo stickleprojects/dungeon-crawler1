@@ -1,3 +1,4 @@
+using Game.Core.Combat;
 using Game.Core.Entities;
 using Xunit;
 
@@ -28,5 +29,17 @@ public class HeroControlTests
         control.CoolDown();
         control.CoolDown();
         Assert.Equal(0, control.Cooldown);
+    }
+
+    // Breaks if a hero starts with less than the sword, or a found staff takes the sword's place in his hand.
+    [Fact]
+    public void Taking_the_staff_adds_the_fireball_and_keeps_the_weapon_in_hand()
+    {
+        var control = new HeroControl(hasFireStaff: false);
+        Assert.Equal((true, false), (control.Carries(WeaponKind.Melee), control.Carries(WeaponKind.Fireball)));
+
+        control.TakeFireStaff();
+
+        Assert.Equal((true, WeaponKind.Melee), (control.Carries(WeaponKind.Fireball), control.Weapon));
     }
 }

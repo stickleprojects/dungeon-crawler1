@@ -1,13 +1,14 @@
 using System.Linq;
 using System.Text.Json.Nodes;
 using Game.Core.Balancing;
+using Game.Core.Items;
 using Game.Core.Maps;
 using Xunit;
 using Xunit.Abstractions;
 
 namespace Game.Core.Tests.Maps;
 
-/// <summary>The object properties that mark the goal chest and a monster that is always there.</summary>
+/// <summary>The object properties: the goal chest, a monster that is always there, what a chest gives and a sword-only start.</summary>
 public class MapMarkTests(ITestOutputHelper output)
 {
     readonly MapBuilder _map = new MapBuilder(output).Object(MapObjectTypes.HeroStart);
@@ -88,6 +89,80 @@ public class MapMarkTests(ITestOutputHelper output)
         Marked(type, property, "true");
 
         Assert.Equal(PropertyAt(1, property), Rejected());
+    }
+
+    // Breaks if the chest named as giving the staff is another, or an unmarked one gives it too.
+    [Fact]
+    public void The_setup_names_what_the_staff_chest_gives()
+    {
+        _map.Object(MapObjectTypes.Chest);
+        Marked(MapObjectTypes.Chest, TiledMap.GivesProperty, ItemNames.HealingPotion);
+        Marked(MapObjectTypes.Chest, TiledMap.GivesProperty, ItemNames.FireStaff);
+
+        var setup = _map.Load().ToSetup(1, TestBalance.Shipped);
+
+        Assert.Equal((2, ChestContents.FireStaff), setup.ChestGifts.Select(gift => (gift.Key, gift.Value)).Single());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_hero_start_says_whether_he_starts_with_the_sword_only(bool swordOnly)
+    {
+        var map = new MapBuilder(output).RawObject(new JsonObject
+        {
+            ["type"] = MapObjectTypes.HeroStart, ["x"] = MapBuilder.TileHeight, ["y"] = MapBuilder.TileHeight,
+            ["properties"] = new JsonArray(new JsonObject { ["name"] = TiledMap.SwordOnlyProperty, ["value"] = swordOnly }),
+        });
+
+        Assert.Equal(swordOnly, map.Load().ToSetup(1, TestBalance.Shipped).SwordOnly);
+    }
+
+    // Breaks if maps made before the property existed start the hero without his staff.
+    [Fact]
+    public void A_hero_start_that_says_nothing_gives_both_weapons()
+    {
+        Assert.False(_map.Load().ToSetup(1, TestBalance.Shipped).SwordOnly);
+    }
+
+    [Fact]
+    public void An_unknown_thing_for_a_chest_to_give_is_rejected()
+    {
+        Marked(MapObjectTypes.Chest, TiledMap.GivesProperty, "frost_staff");
+
+        Assert.Equal(PropertyAt(1, TiledMap.GivesProperty), Rejected());
+    }
+
+    [Theory]
+    [InlineData(MapObjectTypes.Banshee, TiledMap.GivesProperty)]
+    [InlineData(MapObjectTypes.Chest, TiledMap.SwordOnlyProperty)]
+    public void A_gift_or_sword_only_on_the_wrong_object_is_rejected(string type, string property)
+    {
+        Marked(type, property, property == TiledMap.GivesProperty ? ItemNames.FireStaff : true);
+
+        Assert.Equal(PropertyAt(1, property), Rejected());
+    }
+
+    [Theory]
+    [InlineData(MapObjectTypes.Chest, TiledMap.GivesProperty)]
+    [InlineData(MapObjectTypes.HeroStart, TiledMap.SwordOnlyProperty)]
+    public void A_gift_or_sword_only_of_the_wrong_kind_of_value_is_rejected(string type, string property)
+    {
+        Marked(type, property, 1);
+
+        Assert.Equal(PropertyAt(1, property), Rejected());
+    }
+
+    // Breaks if two maps that give the hero different weapons are recorded as the same one.
+    [Theory]
+    [InlineData(MapObjectTypes.Chest, TiledMap.GivesProperty)]
+    [InlineData(MapObjectTypes.HeroStart, TiledMap.SwordOnlyProperty)]
+    public void A_gift_or_sword_only_changes_the_content_hash(string type, string property)
+    {
+        var marked = Marked(type, property, property == TiledMap.GivesProperty ? ItemNames.FireStaff : true).Load();
+        var plain = marked with { Objects = marked.Objects.Select(o => o with { Gives = ChestContents.HealingPotion, SwordOnly = false }).ToList() };
+
+        Assert.NotEqual(plain.ContentHash(), marked.ContentHash());
     }
 
     // Breaks if two maps that play differently are recorded as the same one.

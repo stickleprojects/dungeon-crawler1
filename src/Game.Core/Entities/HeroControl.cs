@@ -4,13 +4,15 @@ namespace Game.Core.Entities;
 
 public enum CommandOrder { None, Move, Attack, OpenChest }
 
-/// <summary>What the player has told the hero to do, the weapon in use and the time until the next blow or shot.</summary>
-public sealed class HeroControl
+/// <summary>What the player has told the hero to do, the weapons he carries and uses, and the time until the next blow or shot.</summary>
+public sealed class HeroControl(bool hasFireStaff = true)
 {
     /// <summary>The <see cref="OrderTargetId"/> of an order that is aimed at no entity.</summary>
     public const int NoTarget = -1;
 
     public WeaponKind Weapon { get; private set; }
+    /// <summary>He has the fire staff; without it the only weapon is the sword.</summary>
+    public bool HasFireStaff { get; private set; } = hasFireStaff;
     public CommandOrder Order { get; private set; }
     public int OrderTargetId { get; private set; } = NoTarget;
     public Vec3? OrderPoint { get; private set; }
@@ -22,6 +24,17 @@ public sealed class HeroControl
     public int CastTargetId { get; private set; } = NoTarget;
     public Vec3? CastPoint { get; private set; }
     public bool IsCasting => CastTicks > 0;
+
+    /// <summary>Whether he can take this weapon in hand.</summary>
+    public bool Carries(WeaponKind weapon) => weapon == WeaponKind.Melee || HasFireStaff;
+
+    /// <summary>He picks up the fire staff; the weapon in hand stays. False when he had it already.</summary>
+    internal bool TakeFireStaff()
+    {
+        if (HasFireStaff) return false;
+        HasFireStaff = true;
+        return true;
+    }
 
     /// <summary>A waiting attack was meant for the other weapon, so a change of weapon drops it. A cast already wound up goes on.
     /// True when an attack was dropped: the walk towards it is the caller's to stop.</summary>

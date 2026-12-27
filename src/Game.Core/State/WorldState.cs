@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core.Balancing;
 using Game.Core.Entities;
+using Game.Core.Items;
 using Game.Core.Maps;
 using Game.Core.Movement;
 
@@ -21,11 +22,18 @@ internal sealed class WorldState
         Balance = setup.Balance;
         Seed = setup.Seed;
         Rng = new Rng(setup.Seed);
-        AddHero(setup.HeroStart);
+        AddHero(setup.HeroStart, setup.SwordOnly);
         int chests = 0;
-        foreach (var chest in setup.Chests) AddChest(chest, chests++ == setup.GoalChest);
+        foreach (var chest in setup.Chests)
+        {
+            AddChest(chest, chests == setup.GoalChest, setup.ChestGifts.GetValueOrDefault(chests));
+            chests++;
+        }
         if (setup.GoalChest is int goal && (goal < 0 || goal >= chests))
             throw new ArgumentOutOfRangeException(nameof(setup), goal, $"{nameof(WorldSetup.GoalChest)} names no chest; there are {chests}");
+        foreach (int place in setup.ChestGifts.Keys)
+            if (place < 0 || place >= chests)
+                throw new ArgumentOutOfRangeException(nameof(setup), place, $"{nameof(WorldSetup.ChestGifts)} names no chest; there are {chests}");
         foreach (var enemy in setup.Enemies) AddEnemy(enemy.Kind, enemy.Pos);
     }
 
@@ -57,19 +65,19 @@ internal sealed class WorldState
 
     public static PathWalker WalkerOf(Entity e) => e.Walker ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) does not walk");
 
-    void AddHero(Vec3 start)
+    void AddHero(Vec3 start, bool swordOnly)
     {
         var hero = new Entity(_entities.Count, EntityKind.Hero, start, Balance.MaxHpOf(EntityKind.Hero))
         {
-            Control = new HeroControl(),
+            Control = new HeroControl(hasFireStaff: !swordOnly),
             Walker = new PathWalker(),
         };
         hero.Loadout.Put(EquipSlot.Light, TypeTables.TorchItem); // carried from the start, put away
         _entities.Add(hero);
     }
 
-    void AddChest(Vec3 pos, bool isGoal) =>
-        _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, Balance.MaxHpOf(EntityKind.Chest)) { Openable = new Openable(isGoal) });
+    void AddChest(Vec3 pos, bool isGoal, ChestContents contents) =>
+        _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, Balance.MaxHpOf(EntityKind.Chest)) { Openable = new Openable(isGoal, contents) });
 
     void AddEnemy(EntityKind kind, Vec3 pos)
     {

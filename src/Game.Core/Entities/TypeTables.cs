@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using Game.Core.Items;
 using Game.Core.Maps;
 
 namespace Game.Core.Entities;
@@ -169,7 +170,7 @@ public static class TypeTables
     static readonly ItemType[] Items =
     {
         new(1, "sword", "sword", EquipSlot.Weapon),
-        new(2, "fire_staff", "fire_staff", EquipSlot.Weapon),
+        new(2, ItemNames.FireStaff, "fire_staff", EquipSlot.Weapon),
         new(TorchItem, "torch", "torch", EquipSlot.Light),
     };
 

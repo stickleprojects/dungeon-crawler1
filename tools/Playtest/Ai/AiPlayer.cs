@@ -31,7 +31,8 @@ public sealed class AiPlayer
         wait. A tap that misses lands on the floor, and the knight leaves his fight to run there. A pale ring shows for a moment where he
         was told to run: if one appears when you meant to tap an enemy, you missed it. The view moves with the knight, so find things again
         in the newest picture.
-        The buttons at the bottom choose the sword or the fireball, and light or put away your torch.
+        The buttons at the bottom choose the sword or the fireball, and light or put away your torch. There is a fireball button only once
+        you have the fire staff, which you may have to find in a chest.
         Your health is at the top left. At the top right is the health of one enemy: one that is close to you with no wall between, or one you
         hurt in the last few seconds. It is the one hurt last, else the nearest. With no such enemy there is no bar.
         The enemies:

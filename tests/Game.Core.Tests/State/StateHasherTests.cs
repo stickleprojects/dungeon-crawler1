@@ -63,4 +63,14 @@ public class StateHasherTests
 
         Assert.NotEqual(away.StateHash(), lit.StateHash());
     }
+
+    // Breaks if two games that differ only in whether he has the staff hash the same.
+    [Fact]
+    public void The_state_hash_tells_a_hero_without_the_staff_from_one_with_it()
+    {
+        var map = TestWorlds.Map(TestWorlds.OpenRoom(12, 6));
+        var armed = new WorldSetup(map, 1, _hero, [], [], TestBalance.Shipped);
+
+        Assert.NotEqual(new World(armed).StateHash(), new World(armed with { SwordOnly = true }).StateHash());
+    }
 }

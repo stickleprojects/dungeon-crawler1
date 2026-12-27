@@ -24,6 +24,9 @@ sealed class FakeGame : IHeldGame
     public const int EnemyPixels = 4 * EnemyHalf * EnemyHalf;
     /// <summary>Moves where the enemy is said to be, to put it off the screen.</summary>
     public int EnemyShift;
+    /// <summary>Where the enemy is said to be, when a test puts it somewhere else; the picture does not move with it.</summary>
+    public (int X, int Y) EnemyAt = (EnemyX, EnemyY);
+    public WeaponKind[] Carried = [WeaponKind.Melee, WeaponKind.Fireball];
 
     /// <summary>Where a picture asked for is written, as <see cref="PictureFile"/>; null = nowhere.</summary>
     public IFileSystem? Pictures;
@@ -65,9 +68,9 @@ sealed class FakeGame : IHeldGame
         return step.Key == HeldKey.Restart || (pressed && _tick - ClearedAtTick.Value >= GameConfig.TickRate);
     }
 
-    public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), _tick >= ClearedAtTick ? WorldOutcome.LevelCleared : WorldOutcome.Playing, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, false,
+    public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), _tick >= ClearedAtTick ? WorldOutcome.LevelCleared : WorldOutcome.Playing, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, Carried, false,
         // The enemy sways, so the state always moves on.
-        [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyX + EnemyShift + _tick % 3, EnemyY, EnemyRadius, EnemyRadius)]);
+        [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyAt.X + EnemyShift + _tick % 3, EnemyAt.Y, EnemyRadius, EnemyRadius)]);
 
     public HeldPicture Picture => _picture ?? throw new InvalidOperationException("no picture was asked for");
 

@@ -23,7 +23,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 ## Controls and weapons
 
-- **Tap the floor** to walk there, a **chest** to open it. The buttons at the bottom choose the sword or the fire staff.
+- **Tap the floor** to walk there, a **chest** to open it. The buttons at the bottom choose the sword or the fire staff (where a map starts him with the sword only, the staff's button appears once he opens the chest that holds it).
 - **Sword:** tap an enemy to fight it until it dies; hold on the floor to run after your finger.
 - **Fire staff:** hold, aim and release. Each release throws one ball; a tap never casts, so a tap on an enemy walks to where it stands. The hero stands still for half a second (`fire_staff.wind_up_ticks`) before the ball leaves; moving cancels it, being hit does not. Casts are 1.5 s apart, counted from the start of the wind-up; a release before then is remembered and thrown when the wait is over. A ball aimed at an enemy goes where it stands when the ball leaves.
 
@@ -62,11 +62,13 @@ The bar at the top left is the hero's health. The one at the top right names a m
 
 ### Chests and potions
 
-Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer drops one when it dies, and nothing before. The potion lies there until the hero walks over it while hurt, and then gives back `healing_potion.heal` hit points (10 of his 30), never past full. At full health he leaves it where it is, so remember where it was. There is no inventory. Its picture is drawn by the game (`Rendering/PotionTexels.cs`).
+Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer drops one when it dies, and nothing before. The potion lies there until the hero walks over it while hurt, and then gives back `healing_potion.heal` hit points (10 of his 30), never past full. At full health he leaves it where it is, so remember where it was. A chest the map says gives the fire staff drops nothing: the staff is his at once. There is no inventory screen. The potion's picture is drawn by the game (`Rendering/PotionTexels.cs`).
 
 ### Winning
 
 A map may mark one chest as the goal (the object property `goal`; `tools/tiled/README.md`). Opening it wins at once, with monsters still alive: he takes no more orders, the monsters stop, "LEVEL CLEARED" shows, and a tap after a second starts the level again, as after dying. No shipped map has a goal chest yet; level 1 will.
+
+A map may also start the hero with the sword only (`sword_only` on the hero start) and say what a chest gives (`gives`: `healing_potion`, the default, or `fire_staff`; `tools/tiled/README.md`). No shipped map does yet.
 
 ### Balance
 **Terrain.** A map may have a tile layer `terrain` that makes a floor tile fire, chasm, water or mud, with a look for it (lava is the one drawn look, of fire). It stops walking, never sight or shots. Each creature, the hero too, is one element (earth, air, fire, water or spirit), and the balance file says how much each terrain hinders each element, from 0 (not at all) through a share of its speed to 1 (cannot enter); paths go round slow tiles when that is quicker. The table and the reasons are in [docs/bestiary.md](docs/bestiary.md#terrain-and-elements). A tap on a tile the hero cannot enter does nothing, like a tap on a wall.
