@@ -49,14 +49,16 @@ The bar at the top left is the hero's health. The one at the top right names a m
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)
 
-**The Proving Hall** (`data/levels/proving-hall.tmj`, 22 x 16 units) is the live map: open floor, pillars and short walls to run round, and no monster near enough to notice the hero where he starts.
+**Level 1** (`data/levels/level-1.tmj`, 40 x 31 units) is the live map: nine rooms, three by three. The hero starts with the sword only; the first room's chest holds the fire staff, and opening the last room's chest wins ([plan](docs/plan-level1.md), [top-down picture](screenshots/level-1-map.png)). Two walls are lower: a fireball can be thrown over them into the next room from the right spot.
+
+**The Proving Hall** (`data/levels/proving-hall.tmj`, 22 x 16 units, `--map proving-hall.tmj`) was the live map before it: open floor, pillars and short walls to run round, and no monster near enough to notice the hero where he starts.
 
 ### Enemies
 
 - **Banshee:** drifts to the hero and touches; no warning. It wakes when you come within 6 units with no wall between you, or when you hurt it from anywhere. Every monster wakes this way, at its own range: a wall of any height hides you from a sleeping one, but one already awake keeps coming.
-- **Hollow Warden:** walks slowly to the hero, stops, raises its blade for 13 ticks and strikes where it was facing, so stepping out of reach or round it avoids the blow. It then stands still until 75 ticks after the wind-up began. It never overlaps another enemy. The live map has one. Numbers: `data/levels/balance.cfg`; design: `docs/enemy-designs.md`; how its sprites are made: `tools/sprites/hollow_warden.py`.
-- **Cinder Shade:** stays 4 to 6 units off and backs away from a nearer hero. A ball of fire grows in its hands for 20 ticks, then it lobs it, at 8 units a second, at the spot where the hero stands; keep moving. Its fire hurts only the hero. Few hit points and slower than the hero: run it down. The live map has one. Sprites: `tools/sprites/cinder_shade.py`.
-- **Gnashing Coffer:** passes for a chest; watch for a lid that moves. It wakes when you come within 1.5 units, try to open it or hurt it (a fireball on the floor beside a chest tests it safely), then hops after you and bites; step away while it gapes. Killing it counts as opening a chest, potion and all. The live map has one. Sprites: `tools/sprites/gnashing_coffer.py`.
+- **Hollow Warden:** walks slowly to the hero, stops, raises its blade for 13 ticks and strikes where it was facing, so stepping out of reach or round it avoids the blow. It then stands still until 75 ticks after the wind-up began. It never overlaps another enemy. Level 1 and the Proving Hall have them. Numbers: `data/levels/balance.cfg`; design: `docs/enemy-designs.md`; how its sprites are made: `tools/sprites/hollow_warden.py`.
+- **Cinder Shade:** stays 4 to 6 units off and backs away from a nearer hero. A ball of fire grows in its hands for 20 ticks, then it lobs it, at 8 units a second, at the spot where the hero stands; keep moving. Its fire hurts only the hero. Few hit points and slower than the hero: run it down. Level 1 and the Proving Hall have them. Sprites: `tools/sprites/cinder_shade.py`.
+- **Gnashing Coffer:** passes for a chest; watch for a lid that moves. It wakes when you come within 1.5 units, try to open it or hurt it (a fireball on the floor beside a chest tests it safely), then hops after you and bites; step away while it gapes. Killing it counts as opening a chest, potion and all. Level 1 and the Proving Hall have them. Sprites: `tools/sprites/gnashing_coffer.py`.
 - **Ember Wisp:** a drifting coal that crosses lava. Within 1 unit of you it swells and whitens for 15 ticks, then bursts; it bursts too when killed. The burst takes 5 to 7 from everything within 1.4 units that no wall shields, you and other monsters alike, so shoot it from afar, leave it behind, or set it off among them. One burst sets off the next. It is not on the live map yet: try `--map lava-room.tmj`. Its pictures are drawn by the game (`Rendering/EmberWispTexels.cs`).
 - **Slag Crawler:** a low beast of cooling rock that lives in lava and is faster in it than out. It wades out, its cracks brighten for 14 ticks, then it bites. Under half health it goes back into the lava and heals 3 hit points a second until whole, so get between it and the lava and finish it on stone. Not on the live map yet: `--map slag-pools.tmj`. Sprites: `tools/sprites/slag_crawler.py`.
 
@@ -66,7 +68,7 @@ Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer
 
 ### Winning
 
-A map may mark one chest as the goal (the object property `goal`; `tools/tiled/README.md`). Opening it wins at once, with monsters still alive: he takes no more orders, the monsters stop, "LEVEL CLEARED" shows, and a tap after a second starts the level again, as after dying. No shipped map has a goal chest yet; level 1 will.
+A map may mark one chest as the goal (the object property `goal`; `tools/tiled/README.md`). Opening it wins at once, with monsters still alive: he takes no more orders, the monsters stop, "LEVEL CLEARED" shows, and a tap after a second starts the level again, as after dying. Level 1's last chest is one.
 
 A map may also start the hero with the sword only (`sword_only` on the hero start) and say what a chest gives (`gives`: `healing_potion`, the default, or `fire_staff`; `tools/tiled/README.md`). No shipped map does yet.
 
@@ -164,7 +166,7 @@ Android installs an update only if it is signed with the same key as the install
 ```
 dotnet build tools/Playtest
 tools/Playtest/run.sh session            # a player on stdin/stdout, one JSON line each way
-tools/Playtest/run.sh scripted           # the built-in crude player fights the live map
+tools/Playtest/run.sh scripted           # the built-in crude player fights the live map (it will not get through level 1; --map proving-hall.tmj is one room)
 tools/Playtest/run.sh ai                 # a model plays, through Claude Code (needs `claude` on PATH, logged in)
 tools/Playtest/run.sh replay <run folder>  # play the log again and compare the state hashes
 tools/Playtest/run.sh playback <run folder>  # draw every frame and look for faults
