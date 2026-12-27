@@ -2,7 +2,7 @@
 
 Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommendations and its build order that day. This page tracks the work; the designs and reasons stay in the bestiary.
 
-**Next:** merge B1 to B4 ([#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82)), then the start screen (B5) and the balance changes (C).
+**Next:** the start screen (B5) and the balance changes (C).
 
 **Keep it current:** each PR that does a step updates its row here.
 
@@ -31,10 +31,10 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| B1. Varying, recorded seed for live play | ◐ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | S |
-| B2. Allowed monster kinds for each level | ◐ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | ~S |
-| B3. Easy, medium, hard | ◐ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | A1 | ~M |
-| B4. Spawn chance | ◐ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | B1, B3 | ~S |
+| B1. Varying, recorded seed for live play | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | S |
+| B2. Allowed monster kinds for each level | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | ~S |
+| B3. Easy, medium, hard | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | A1 | ~M |
+| B4. Spawn chance | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | B1, B3 | ~S |
 | B5. Start screen with the difficulty choice | ☐ | – | B3 | ~M |
 
 - **B1:** the live seed is always 7 today, so the same monsters would appear every time. Log the seed, so a run can be repeated. Screenshots, stress runs and the playtester keep a fixed seed.

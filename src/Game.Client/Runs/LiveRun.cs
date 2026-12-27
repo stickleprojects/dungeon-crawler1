@@ -18,6 +18,8 @@ public sealed class LiveRun(bool logActive) : RunMode
 
     public override bool UsesFixedScene => false;
 
+    public override bool IsPlayed => true;
+
     public override bool RecordsFrames => true;
 
     public override bool ShowsVersion => true;

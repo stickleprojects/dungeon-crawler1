@@ -24,9 +24,11 @@ public sealed class FightTests
 
     public FightTests(HeadlessDisplay display) => ArgumentNullException.ThrowIfNull(display); // without it a window could open on the real screen
 
-    HeldGame NewGame(string? map, string? tuneSet = null) => new(map, _fileSystem, new EmbeddedLevelFiles(), tuneSet);
+    HeldGame NewGame(string? map, string? tuneSet = null) => NewGame(new GameRequest(map), tuneSet);
 
-    (int Exit, JsonElement Reply) Run(Func<string?, IHeldGame> newGame, params string[] args)
+    HeldGame NewGame(GameRequest request, string? tuneSet = null) => new(request, _fileSystem, new EmbeddedLevelFiles(), tuneSet);
+
+    (int Exit, JsonElement Reply) Run(Func<GameRequest, IHeldGame> newGame, params string[] args)
     {
         var output = new StringWriter();
         int exit = new PlaytestCommand(_fileSystem, TimeProvider.System, newGame, NoModel.Make).Run(args, TextReader.Null, output);
@@ -69,6 +71,15 @@ public sealed class FightTests
 
         Assert.Equal(PlaytestCommand.Failed, exit);
         Assert.False(replay.GetProperty("match").GetBoolean());
+    }
+
+    /// <summary>Breaks if the real game is not held on the seed and difficulty asked for, so a logged run could not be replayed.</summary>
+    [Fact]
+    public void TheRealGameIsHeldOnTheSeedAndDifficultyAskedFor()
+    {
+        using var game = NewGame(new GameRequest(null, Seed: 42, Difficulty.Hard));
+
+        Assert.Equal((42ul, Difficulty.Hard), (game.Identity.Seed, game.Identity.Difficulty));
     }
 
     /// <summary>Breaks if a scene drawn black, HUD and all, is driven on.</summary>

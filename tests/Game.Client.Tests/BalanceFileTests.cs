@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using Game.Core.Tests;
@@ -39,4 +40,9 @@ public class BalanceFileTests
 
         Assert.Contains(OtherPath, error.FileName);
     }
+
+    // Breaks if the difficulty asked for at launch is lost on the way to the numbers.
+    [Fact]
+    public void TheDifficultyAskedForIsPlayed() =>
+        Assert.Equal(Difficulty.Easy, BalanceFile.Load(null, new MockFileSystem(), _levels, Difficulty.Easy).Difficulty);
 }

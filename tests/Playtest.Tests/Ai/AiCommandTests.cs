@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Game.Core.Balancing;
 using System;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
@@ -59,5 +61,25 @@ public sealed class AiCommandTests
         var (exit, _) = Run(new FakeModel(Wait) { Failure = "no login" });
 
         Assert.Equal(PlaytestCommand.Failed, exit);
+    }
+
+    /// <summary>Breaks if a run is not played with the seed and difficulty asked for, or its replay not with those the log holds.</summary>
+    [Fact]
+    public void TheGameIsAskedForTheSeedAndDifficultyAndAReplayForTheLogged()
+    {
+        var requests = new List<GameRequest>();
+        var command = new PlaytestCommand(_fileSystem, TimeProvider.System, request =>
+        {
+            requests.Add(request);
+            return new FakeGame { Pictures = _fileSystem };
+        }, _ => new FakeModel(Wait));
+        var output = new StringWriter();
+        command.Run(["ai", "--out", Out, "--max-turns", "1", ToolArguments.SeedOption, "42", ToolArguments.DifficultyOption, "hard"], TextReader.Null, output);
+        string folder = JsonDocument.Parse(output.ToString().Trim()).RootElement.GetProperty("folder").GetString()!;
+        var identity = new FakeGame().Identity;
+
+        command.Run(["replay", folder], TextReader.Null, new StringWriter());
+
+        Assert.Equal([new GameRequest(null, 42, Difficulty.Hard), new GameRequest(identity.Map, identity.Seed, identity.Difficulty)], requests);
     }
 }

@@ -30,9 +30,11 @@ public sealed class PlantedFaultTests
 
     public PlantedFaultTests(HeadlessDisplay display) => ArgumentNullException.ThrowIfNull(display); // without it a window could open on the real screen
 
-    HeldGame NewGame(string? map, string? tuneSet = null) => new(map, _fileSystem, new EmbeddedLevelFiles(), tuneSet);
+    HeldGame NewGame(string? map, string? tuneSet = null) => NewGame(new GameRequest(map), tuneSet);
 
-    int Command(Func<string?, IHeldGame> newGame, params string[] args) =>
+    HeldGame NewGame(GameRequest request, string? tuneSet = null) => new(request, _fileSystem, new EmbeddedLevelFiles(), tuneSet);
+
+    int Command(Func<GameRequest, IHeldGame> newGame, params string[] args) =>
         new PlaytestCommand(_fileSystem, TimeProvider.System, newGame, NoModel.Make).Run(args, TextReader.Null, new StringWriter());
 
     /// <summary>A run of the scripted player on <paramref name="map"/>; returns its folder.</summary>

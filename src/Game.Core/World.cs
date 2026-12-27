@@ -34,6 +34,10 @@ public sealed class World
     readonly Dictionary<EntityKind, EnemySpacing> _spacing = new();
 
     public TileMap Map { get; }
+    /// <summary>The seed its randomness comes from; with the same setup it plays the same.</summary>
+    public ulong Seed { get; }
+    /// <summary>How many enemies it started with, disguised ones included.</summary>
+    public int EnemyCount => _entities.Count(e => TypeTables.IsEnemy(e.Kind));
     /// <summary>The numbers this world is played with.</summary>
     public Balance Balance { get; }
     public int TickCount { get; private set; }
@@ -49,6 +53,7 @@ public sealed class World
     {
         Map = setup.Map;
         Balance = setup.Balance;
+        Seed = setup.Seed;
         _rng = new Rng(setup.Seed);
         AddHero(setup.HeroStart);
         foreach (var chest in setup.Chests) AddChest(chest);

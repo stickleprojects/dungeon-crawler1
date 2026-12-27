@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using Game.Core.Entities;
 using System;
 using System.Linq;
@@ -257,9 +258,71 @@ public class TiledMapTests
             new MapObject(MapObjectTypes.Banshee, first, Facing.South), new MapObject(MapObjectTypes.Banshee, second, Facing.South),
             new MapObject(MapObjectTypes.Torch, second, Facing.South),
         });
-        var setup = loaded.ToSetup(1, TestBalance.Shipped);
+        var setup = loaded.ToSetup(1, Balance.Parse(TestBalance.Text, Difficulty.Hard));   // hard: every monster turns up
         Assert.Equal(first, setup.HeroStart);
         Assert.Equal(new[] { first, second }, setup.Chests.ToArray());
         Assert.Equal(new[] { new EnemyPlacement(EntityKind.Banshee, first), new EnemyPlacement(EntityKind.Banshee, second) }, setup.Enemies.ToArray());
+    }
+
+    // Breaks if a world is built with every placed monster whatever the difficulty's chance is.
+    [Fact]
+    public void The_setup_leaves_out_monsters_by_the_difficultys_chance()
+    {
+        var at = new Vec3(0.5f, 0, 0.5f);
+        var placed = Enumerable.Repeat(new MapObject(MapObjectTypes.Banshee, at, Facing.South), 50)
+            .Prepend(new MapObject(MapObjectTypes.HeroStart, at, Facing.South)).ToArray();
+        var loaded = new LoadedMap(TileMap.FromRows(".."), placed);
+        var easy = loaded.ToSetup(1, Balance.Parse(TestBalance.Text, Difficulty.Easy)).Enemies.Count();
+        var hard = loaded.ToSetup(1, Balance.Parse(TestBalance.Text, Difficulty.Hard)).Enemies.Count();
+        Assert.InRange(easy, 1, hard - 1);
+        Assert.Equal(50, hard);
+    }
+
+    // ---- the monsters a map allows ----
+
+    LoadedMap AllowingAndPlacing(string? allowed, params string[] placed)
+    {
+        var b = NewMap();
+        foreach (string type in placed) b.RawObject(new JsonObject { ["type"] = type, ["x"] = 0, ["y"] = 0 });
+        var map = b.Json();
+        if (allowed != null)
+            map["properties"] = new JsonArray(
+                new JsonObject { ["name"] = "note", ["type"] = "string", ["value"] = "another property" },
+                new JsonObject { ["name"] = TiledMap.AllowedMonstersProperty, ["type"] = "string", ["value"] = allowed });
+        return b.Parse(map);
+    }
+
+    [Fact]
+    public void A_placed_monster_the_map_allows_loads() =>
+        Assert.Equal(2, AllowingAndPlacing($" {MapObjectTypes.Banshee} , {MapObjectTypes.CinderShade}", MapObjectTypes.CinderShade, MapObjectTypes.Banshee).Objects.Count);
+
+    [Fact]
+    public void A_placed_monster_the_map_does_not_allow_is_named()
+    {
+        var error = Assert.Throws<MapFormatException>(() => AllowingAndPlacing(MapObjectTypes.Banshee, MapObjectTypes.Banshee, MapObjectTypes.HollowWarden));
+        Assert.Equal("objects[1].type", error.Property);
+        Assert.Contains($"'{MapObjectTypes.HollowWarden}'", error.Message);
+    }
+
+    // Breaks if the list is taken to speak of anything but monsters.
+    [Fact]
+    public void An_empty_list_allows_no_monster_but_every_other_object()
+    {
+        Assert.Single(AllowingAndPlacing("", MapObjectTypes.Chest).Objects);
+        Assert.Equal("objects[0].type", Assert.Throws<MapFormatException>(() => AllowingAndPlacing("", MapObjectTypes.Banshee)).Property);
+    }
+
+    [Fact]
+    public void A_map_with_no_list_allows_whatever_it_places() =>
+        Assert.Equal(2, AllowingAndPlacing(null, MapObjectTypes.Banshee, MapObjectTypes.HollowWarden).Objects.Count);
+
+    [Theory]
+    [InlineData("banshe")]
+    [InlineData("chest")]
+    public void A_list_naming_something_that_is_no_monster_names_it(string word)
+    {
+        var error = Assert.Throws<MapFormatException>(() => AllowingAndPlacing($"{MapObjectTypes.Banshee},{word}"));
+        Assert.Equal($"properties.{TiledMap.AllowedMonstersProperty}", error.Property);
+        Assert.Contains($"'{word}'", error.Message);
     }
 }

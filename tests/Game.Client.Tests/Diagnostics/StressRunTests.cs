@@ -18,6 +18,16 @@ public sealed class StressRunTests(ITestOutputHelper output)
         var any = new AnyInput(output);
         var spec = new StressSpec(any.AnyCount(StressSpec.MaxLights), any.AnyCount(StressSpec.MaxEnemies));
         var run = new StressRun(spec, new StressWorld(Level.Load(Rooms.StressMap, new MockFileSystem(), new EmbeddedLevelFiles())));
-        Assert.Equal(spec.Enemies, run.NewWorld(TestBalance.Shipped).Entities.Count(entity => entity.Kind == EntityKind.Banshee));
+        Assert.Equal(spec.Enemies, run.NewWorld(TestBalance.Shipped, StressWorld.Seed).Entities.Count(entity => entity.Kind == EntityKind.Banshee));
+    }
+
+    // Breaks if --seed is dropped by a stress run: the ring of enemies would not move.
+    [Fact]
+    public void A_new_world_is_made_from_the_seed_it_is_given()
+    {
+        var run = new StressRun(new StressSpec(1, 10), new StressWorld(Level.Load(Rooms.StressMap, new MockFileSystem(), new EmbeddedLevelFiles())));
+        var world = run.NewWorld(TestBalance.Shipped, StressWorld.Seed + 1);
+        Assert.Equal(StressWorld.Seed + 1, world.Seed);
+        Assert.NotEqual(run.NewWorld(TestBalance.Shipped, StressWorld.Seed).StateHash(), world.StateHash());
     }
 }

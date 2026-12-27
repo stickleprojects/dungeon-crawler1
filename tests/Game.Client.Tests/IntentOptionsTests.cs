@@ -122,4 +122,12 @@ public sealed class IntentOptionsTests(ITestOutputHelper output)
         int side = _any.AnyCount(MaxAnyScreenSidePx);
         Assert.Null(Read(1f, widthMissing ? 0 : side, widthMissing ? side : 0).Render.WindowSize);
     }
+
+    // Breaks if a run on the phone cannot be played again.
+    [Fact]
+    public void The_seed_extra_gives_the_seed_to_play_with() => Assert.Equal(1234ul, Read((IntentOptions.Seed, "1234")).Run.Seed);
+
+    [Fact]
+    public void A_seed_extra_that_is_not_a_seed_is_named() =>
+        Assert.Equal(IntentOptions.Seed, Assert.Throws<InputFormatException>(() => Read((IntentOptions.Seed, "lucky"))).Property);
 }

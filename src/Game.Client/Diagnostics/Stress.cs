@@ -96,10 +96,11 @@ public sealed class StressWorld
         return result;
     }
 
-    public World Create(StressSpec spec, Balance balance)
+    /// <summary>Every enemy of the spec, whatever the balance's spawn chance: the spec is the load that is measured.</summary>
+    public World Create(StressSpec spec, Balance balance, ulong seed = Seed)
     {
-        var setup = Level.Setup(Seed, balance);
-        var world = new World(setup with { Enemies = Spawns(setup.Map, setup.HeroStart, setup.Chests, spec.Enemies, Seed).Select(pos => new EnemyPlacement(Enemy, pos)).ToList() });
+        var setup = Level.Setup(seed, balance);
+        var world = new World(setup with { Enemies = Spawns(setup.Map, setup.HeroStart, setup.Chests, spec.Enemies, seed).Select(pos => new EnemyPlacement(Enemy, pos)).ToList() });
         world.Immortal = true;
         return world;
     }
@@ -204,6 +205,12 @@ public static class StressInfo
 
     /// <summary>`balanceHash=16 hex digits`: results with the same value were played with the same numbers.</summary>
     public static string BalanceKey(ulong balanceHash) => string.Format(CultureInfo.InvariantCulture, "balanceHash={0:x16}", balanceHash);
+
+    /// <summary>`balanceHash=... difficulty=medium seed=N`: what, beside the map, a run must share with another to be compared with it.</summary>
+    public static string RunKeys(World world) => RunKeys(world.Balance.Hash, world.Balance.Difficulty, world.Seed);
+
+    public static string RunKeys(ulong balanceHash, Difficulty difficulty, ulong seed) => string.Format(CultureInfo.InvariantCulture,
+        "{0} difficulty={1} seed={2}", BalanceKey(balanceHash), difficulty.Name(), seed);
 }
 
 public sealed record RunResult(int Frames, double AvgMs, double WorstMs, double P50Ms, double P95Ms, double P99Ms,

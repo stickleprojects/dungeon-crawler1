@@ -13,6 +13,11 @@
  "nextobjectid": 8,
  "properties": [
   {
+   "name": "allowed_monsters",
+   "type": "string",
+   "value": "banshee"
+  },
+  {
    "name": "note",
    "type": "string",
    "value": "Map x = world x, map y = world z, in tiles. Object x and y are in tiles times 10 (the isometric tile height). Layer walls: empty = floor. Layer floor is looks only. Reference room: the layout the screenshots and tuning use (one banshee, two torches)."

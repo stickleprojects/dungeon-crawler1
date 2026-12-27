@@ -5,7 +5,7 @@ namespace Game.Core.Balancing;
 
 /// <summary>
 /// Every setting a balance file holds, each name defined once. A name is <c>owner.stat</c>: the owner is an entity type's or an
-/// item's name. Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
+/// item's name, or a difficulty's (<c>easy.enemy_hp_factor</c>). Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
 /// </summary>
 public static class BalanceKeys
 {
@@ -28,6 +28,20 @@ public static class BalanceKeys
     public static readonly BalanceKey FireballDamageMax = FromZero(FireStaff, DamageMaxStat);
     public static readonly BalanceKey FireballCooldown = Whole(FireStaff, Cooldown);
 
+    /// <summary>The one setting whose value is a word: the difficulty played when none is asked for.</summary>
+    public const string DefaultDifficulty = "difficulty";
+
+    /// <summary>The chance, in percent, that each placed monster turns up at this difficulty.</summary>
+    public static BalanceKey SpawnPercent(Difficulty difficulty) => Key(difficulty.Name(), "spawn_percent", BalanceRule.Percent);
+
+    /// <summary>The factors on the baseline's enemy numbers. Medium is the baseline, so it has none.</summary>
+    public static FactorKeys Factors(Difficulty difficulty) => difficulty == Difficulty.Medium
+        ? throw new System.ArgumentOutOfRangeException(nameof(difficulty), difficulty, "the baseline has no factors")
+        : new FactorKeys(
+            Hp: Number(difficulty.Name(), "enemy_hp_factor"),
+            Damage: Number(difficulty.Name(), "enemy_damage_factor"),
+            Speed: Number(difficulty.Name(), "enemy_speed_factor"));
+
     /// <summary>The settings of one enemy type, by its name. Only those its behaviour uses are in <see cref="EnemyKeys.All"/>.</summary>
     public static EnemyKeys Enemy(string name) => new(
         Hp: Whole(name, Hp),
@@ -49,7 +63,7 @@ public static class BalanceKeys
         RestTicks: FromZero(name, "rest_ticks"),
         WakeTicks: FromZero(name, "wake_ticks"));
 
-    /// <summary>Every setting a balance file must give, and no other.</summary>
+    /// <summary>Every number a balance file must give. It holds these and <see cref="DefaultDifficulty"/>, and no other.</summary>
     public static IEnumerable<BalanceKey> All
     {
         get
@@ -67,6 +81,15 @@ public static class BalanceKeys
             yield return FireballDamageMin;
             yield return FireballDamageMax;
             yield return FireballCooldown;
+            foreach (var difficulty in System.Enum.GetValues<Difficulty>())
+            {
+                yield return SpawnPercent(difficulty);
+                if (difficulty == Difficulty.Medium) continue;
+                var factors = Factors(difficulty);
+                yield return factors.Hp;
+                yield return factors.Damage;
+                yield return factors.Speed;
+            }
             foreach (var type in TypeTables.AllEnemies)
                 foreach (var key in Enemy(type.Name).All(TypeTables.ShapeOf(type.Kind).Behaviour)) yield return key;
         }
@@ -80,6 +103,9 @@ public static class BalanceKeys
 
     static BalanceKey Key(string owner, string stat, BalanceRule rule) => new($"{owner}.{stat}", rule);
 }
+
+/// <summary>The factors of one difficulty on every enemy's numbers.</summary>
+public sealed record FactorKeys(BalanceKey Hp, BalanceKey Damage, BalanceKey Speed);
 
 /// <summary>The settings of one enemy type. See <see cref="EnemyType"/> for what each one does.</summary>
 public sealed record EnemyKeys(

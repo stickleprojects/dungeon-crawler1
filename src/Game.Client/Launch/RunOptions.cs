@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Client.Maps;
+using Game.Core.Balancing;
 
 namespace Game.Client.Launch;
 
@@ -13,6 +14,10 @@ public sealed record RunOptions
     public string? MapFile { get; init; }
     /// <summary>A balance file to play with instead of the shipped one; null = the shipped one.</summary>
     public string? BalanceFile { get; init; }
+    /// <summary>The difficulty to play at (--difficulty); null = what <see cref="RunChoice"/> picks for the kind of run.</summary>
+    public Difficulty? Difficulty { get; init; }
+    /// <summary>The seed to play with (--seed, intent extra "seed"), to play a run again; null = what <see cref="RunChoice"/> picks.</summary>
+    public ulong? Seed { get; init; }
     /// <summary>Reject a map with any finding instead of warning (--strict-maps, intent extra "strictmaps").</summary>
     public bool StrictMaps { get; init; }
     /// <summary>--play-script "tick,action,target;...": drives the pointer from a list in screenshot mode (see Game.Desktop's DesktopArguments).</summary>

@@ -11,6 +11,7 @@ public static class BalanceFile
     public const string ShippedName = "balance.cfg";
 
     /// <param name="path">A balance file to read instead of the shipped one; null = the shipped one. The working directory is never searched unasked.</param>
-    public static Balance Load(string? path, IFileSystem fileSystem, ILevelFiles levels) =>
-        Balance.Parse(path == null ? levels.ReadText(ShippedName) : fileSystem.File.ReadAllText(path));
+    /// <param name="difficulty">The difficulty to play at; null = the one the file asks for.</param>
+    public static Balance Load(string? path, IFileSystem fileSystem, ILevelFiles levels, Difficulty? difficulty = null) =>
+        Balance.Parse(path == null ? levels.ReadText(ShippedName) : fileSystem.File.ReadAllText(path), difficulty);
 }

@@ -13,6 +13,11 @@
  "nextobjectid": 24,
  "properties": [
   {
+   "name": "allowed_monsters",
+   "type": "string",
+   "value": "banshee"
+  },
+  {
    "name": "note",
    "type": "string",
    "value": "Made by tools/new-map.py dungeon-20 --size 20 --rooms 3 --monsters 11 --chests 5 --torches 6 --seed 1"

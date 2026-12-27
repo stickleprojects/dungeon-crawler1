@@ -63,7 +63,7 @@ sealed class FakeGame : IHeldGame
 
     public void SavePicture(string path, HeldPicture picture) { }
 
-    public RunIdentity Identity => new("fake.tmj", 1, 7, Width, Height, 176, 1f, "abc", 3);
+    public RunIdentity Identity => new("fake.tmj", 1, 7, Width, Height, 176, 1f, "abc", 3, Difficulty.Medium);
 
     public Balance Balance => TestBalance.Shipped;
 

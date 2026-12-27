@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using System.Collections.Generic;
 using Game.Client;
 using Game.Client.Runs;
@@ -49,6 +50,7 @@ public class ReplayerTests
     [InlineData("density")]
     [InlineData("commit")]
     [InlineData("balanceHash")]
+    [InlineData("difficulty")]
     public void AnotherGameThrowsNamingWhatDiffers(string property)
     {
         var now = _game.Identity;
@@ -62,6 +64,7 @@ public class ReplayerTests
             "internalHeight" => now with { InternalHeight = now.InternalHeight + 1 },
             "density" => now with { Density = now.Density + 1 },
             "balanceHash" => now with { BalanceHash = now.BalanceHash + 1 },
+            "difficulty" => now with { Difficulty = Difficulty.Hard },
             _ => now with { Commit = "other" },
         };
 

@@ -21,6 +21,8 @@ LEVELS = pathlib.Path(__file__).resolve().parent.parent / "data" / "levels"
 FLOOR_GIDS = (1, 2, 3, 4)
 WALL_FRONT, WALL_INNER, WALL_BACK = 6, 7, 8  # 1, 2 and 3 units high
 TYPE_GIDS = {"hero_start": 10, "banshee": 11, "chest": 12, "torch": 13}
+MONSTERS = ("banshee",)  # the monsters this generator places
+ALLOWED_MONSTERS = "allowed_monsters"  # the map property the game checks them against (TiledMap.AllowedMonstersProperty)
 TILE_PIXELS = 10  # the map's tileheight: object pixels per tile
 MIN_ROOM = 3      # floor tiles across the smallest room
 MAX_TORCHES = 7   # the shader takes 8 lights and drops the rest; one is left for a fireball
@@ -161,7 +163,8 @@ def to_tmj(walls, objects, note, padding=0):
         type="map", version="1.10", tiledversion="1.12.2", orientation="isometric", renderorder="right-down",
         infinite=False, width=size, height=size, tilewidth=2 * TILE_PIXELS, tileheight=TILE_PIXELS,
         nextlayerid=4, nextobjectid=len(placed) + 1,
-        properties=[dict(name="note", type="string", value=note)],
+        properties=[dict(name=ALLOWED_MONSTERS, type="string", value=",".join(sorted({kind for kind, *_ in objects if kind in MONSTERS}))),
+                    dict(name="note", type="string", value=note)],
         tilesets=[dict(firstgid=1, source="dungeon-tiles.tsx"), dict(firstgid=10, source="dungeon-objects.tsx")],
         layers=[layer(1, "floor", floor), layer(2, "walls", [g for row in rows for g in row]),
                 dict(id=3, name="objects", type="objectgroup", x=0, y=0, opacity=1, visible=True,

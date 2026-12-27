@@ -1,5 +1,6 @@
 using System.Globalization;
 using Game.Client;
+using Game.Core.Balancing;
 using Game.Desktop;
 
 namespace Playtest;
@@ -9,11 +10,12 @@ public enum ToolCommand { Session, Scripted, Replay, Playback, Ai, Review }
 /// <summary>What the command line asks of the playtester.</summary>
 /// <param name="Folder">The run folder to replay, play back or review; null for the other commands.</param>
 public sealed record ToolArguments(ToolCommand Command, string? Map, int DelayTicks, int HashIntervalTicks, string? Out, int MaxTurns, string? Folder,
-    double MaxCostUsd = ToolArguments.DefaultMaxCostUsd, string Model = ToolArguments.DefaultModel)
+    double MaxCostUsd = ToolArguments.DefaultMaxCostUsd, string Model = ToolArguments.DefaultModel, ulong? Seed = null, Difficulty? Difficulty = null)
 {
     public const string SessionWord = "session", ScriptedWord = "scripted", ReplayWord = "replay", PlaybackWord = "playback", AiWord = "ai", ReviewWord = "review";
     public const string MapOption = "--map", DelayOption = "--delay-ticks", HashOption = "--hash-interval", OutOption = "--out", TurnsOption = "--max-turns";
     public const string CostOption = "--max-cost-usd", ModelOption = "--model";
+    public const string SeedOption = "--seed", DifficultyOption = "--difficulty";
     public const int DefaultDelayTicks = 8, DefaultHashIntervalTicks = 30, DefaultMaxTurns = 200;
     /// <summary>The AI player's limits unless told otherwise: every turn costs money.</summary>
     public const int DefaultAiMaxTurns = 40;
@@ -52,10 +54,25 @@ public sealed record ToolArguments(ToolCommand Command, string? Map, int DelayTi
                 Cost(rest, DefaultReviewMaxCostUsd), rest.Value(ModelOption) ?? DefaultReviewModel);
         }
         bool ai = command == ToolCommand.Ai;
-        string[] options = [MapOption, DelayOption, HashOption, OutOption, TurnsOption];
+        string[] options = [MapOption, DelayOption, HashOption, OutOption, TurnsOption, SeedOption, DifficultyOption];
         var line = new ArgumentLine(args[1..], [], ai ? [.. options, CostOption, ModelOption] : options);
         return new ToolArguments(command, line.Value(MapOption), Number(line, DelayOption, DefaultDelayTicks, 0), Number(line, HashOption, DefaultHashIntervalTicks, 1),
-            line.Value(OutOption), Number(line, TurnsOption, ai ? DefaultAiMaxTurns : DefaultMaxTurns, 1), null, ai ? Cost(line, DefaultMaxCostUsd) : DefaultMaxCostUsd, (ai ? line.Value(ModelOption) : null) ?? DefaultModel);
+            line.Value(OutOption), Number(line, TurnsOption, ai ? DefaultAiMaxTurns : DefaultMaxTurns, 1), null, ai ? Cost(line, DefaultMaxCostUsd) : DefaultMaxCostUsd, (ai ? line.Value(ModelOption) : null) ?? DefaultModel,
+            WorldSeed(line), WorldDifficulty(line));
+    }
+
+    static ulong? WorldSeed(ArgumentLine line)
+    {
+        string? text = line.Value(SeedOption);
+        return text == null ? null : InputNumber.Convert(SeedOption.TrimStart('-'), text, value => ulong.Parse(value, CultureInfo.InvariantCulture));
+    }
+
+    static Difficulty? WorldDifficulty(ArgumentLine line)
+    {
+        string? text = line.Value(DifficultyOption);
+        if (text == null) return null;
+        return Difficulties.TryParse(text, out var difficulty) ? difficulty
+            : throw new InputFormatException(DifficultyOption.TrimStart('-'), $"'{text}' is not {Difficulties.Choices}");
     }
 
     static double Cost(ArgumentLine line, double fallback)

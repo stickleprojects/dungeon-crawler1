@@ -70,6 +70,58 @@ public class BalanceSettingsTests
     [Fact]
     public void A_count_that_may_be_zero_is_named_when_negative() => Assert.Equal(FromZero.Name, WrongProperty(WithText((FromZero, "-1"))));
 
+    static string AskingFor(string? difficulty) =>
+        With().Replace(DifficultyLine, difficulty == null ? "" : Line(BalanceKeys.DefaultDifficulty, difficulty));
+
+    // Breaks if the file's choice of difficulty is not read.
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Medium)]
+    [InlineData(Difficulty.Hard)]
+    public void The_difficulty_asked_for_is_read_by_its_name(Difficulty difficulty) =>
+        Assert.Equal(difficulty, BalanceSettings.Parse(AskingFor(difficulty.Name())).DefaultDifficulty);
+
+    [Theory]
+    [InlineData("nightmare")]
+    [InlineData("1")]
+    [InlineData("")]
+    public void A_word_that_is_no_difficulty_is_named_with_the_word(string word)
+    {
+        var error = Assert.Throws<BalanceFormatException>(() => BalanceSettings.Parse(AskingFor(word)));
+        Assert.Equal(BalanceKeys.DefaultDifficulty, error.Property);
+        Assert.Contains($"'{word}'", error.Message);
+    }
+
+    [Fact]
+    public void A_file_that_asks_for_no_difficulty_is_rejected() => Assert.Equal(BalanceKeys.DefaultDifficulty, WrongProperty(AskingFor(null)));
+
+    [Fact]
+    public void A_difficulty_given_twice_is_named() => Assert.Equal(BalanceKeys.DefaultDifficulty, WrongProperty(With() + "\n" + DifficultyLine));
+
+    [Theory]
+    [InlineData("101")]
+    [InlineData("-1")]
+    [InlineData("50.5")]
+    public void A_share_that_is_not_a_whole_percent_is_named(string value)
+    {
+        var key = BalanceKeys.SpawnPercent(Difficulty.Easy);
+        Assert.Equal(key.Name, WrongProperty(WithText((key, value))));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("100")]
+    public void Either_end_of_the_percent_range_is_accepted(string value)
+    {
+        var key = BalanceKeys.SpawnPercent(Difficulty.Easy);
+        Assert.Equal(int.Parse(value), BalanceSettings.Parse(WithText((key, value))).Whole(key));
+    }
+
+    // Breaks if picking another difficulty in the file looks like a change of the numbers.
+    [Fact]
+    public void The_difficulty_asked_for_does_not_change_the_hash() =>
+        Assert.Equal(BalanceSettings.Parse(With()).Hash(), BalanceSettings.Parse(AskingFor(Difficulty.Hard.Name())).Hash());
+
     // Breaks if a result cannot be told from one played with other numbers.
     [Fact]
     public void Another_value_gives_another_hash() =>
