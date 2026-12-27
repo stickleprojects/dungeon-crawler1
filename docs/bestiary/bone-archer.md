@@ -9,6 +9,7 @@
 
 A skeleton with a bow. *Theme: the Barrow.*
 - **Numbers:** 8 HP, speed 2.2, damage 4 to 5, shoots from 9, every 70 (warning 20), notices at 9.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** where is the nearest cover?
 - **Attack and tell:** draws the bow, then a fast flat arrow (12 units a second) along that line.
 - **Beat it:** step behind a pillar or low wall; come at it from the side.

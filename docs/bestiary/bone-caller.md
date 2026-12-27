@@ -9,6 +9,7 @@
 
 A stooped, hooded skeleton with a staff. *Theme: the Barrow.*
 - **Numbers:** 10 HP, speed 2.4, no attack of its own, every 150 (warning 40), notices at 8.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** cut through the crowd to reach it, or hold the crowd off?
 - **Attack and tell:** raises its staff, then the nearest dead monster in sight stands up again at half health, once each.
 - **Beat it:** hit it while the staff is up: that breaks the call.

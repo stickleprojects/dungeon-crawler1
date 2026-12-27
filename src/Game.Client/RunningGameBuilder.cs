@@ -58,7 +58,7 @@ internal static class RunningGameBuilder
         if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)}");
         // This level's torches mean nothing in the stress room.
         IReadOnlyList<Torch> litTorches = stress != null ? [] : level.Torches;
-        var drawList = new DrawListBuilder<Sheet>(new SheetSprites(sheets, anim), Anim.DirIndex, camera, session, litTorches, options.Render.TorchDirOffset, looks);
+        var drawList = new DrawListBuilder<Sheet>(new SheetSprites(sheets, anim), Anim.DirIndex, camera, session, litTorches, options.Render.TorchDirOffset, looks, (stress?.Room.Level ?? level).Terrain);
 
         // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
         var tune = new Tune(options.Run.TuneFactory);

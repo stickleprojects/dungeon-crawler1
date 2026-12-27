@@ -9,6 +9,7 @@
 
 A drifting coal with a small flame. *Theme: Cinder Halls.*
 - **Numbers:** 1 HP, speed 1.8, bursts for 5 to 7 within 1.4 units, notices at 7.
+- **Element:** fire; what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** where do I want this to go off?
 - **Attack and tell:** within 1 unit it swells and whitens for 15 ticks, then bursts. It also bursts when killed.
 - **Beat it:** shoot it from afar, or run through and let it burst behind you.

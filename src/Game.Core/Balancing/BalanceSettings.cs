@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Game.Core.Maps;
 
 namespace Game.Core.Balancing;
 
 /// <summary>
 /// The values of a balance file, checked: every setting of <see cref="BalanceKeys.All"/> and
 /// <see cref="BalanceKeys.DefaultDifficulty"/> once, and no other. The format is one
-/// <c>name = value</c> a line; <c>#</c> starts a comment and blank lines are ignored.
+/// <c>name = value</c> a line (a number, or a word for an element); <c>#</c> starts a comment and blank lines are ignored.
 /// </summary>
 public sealed class BalanceSettings
 {
@@ -78,10 +79,23 @@ public sealed class BalanceSettings
     static Difficulty DifficultyNamed(string text) => Difficulties.TryParse(text, out var difficulty) ? difficulty
         : throw new BalanceFormatException(BalanceKeys.DefaultDifficulty, $"'{text}' is not {Difficulties.Choices}");
 
+    /// <summary>The value of the enum whose name in lower case is the word.</summary>
+    static TEnum Named<TEnum>(BalanceKey key, string word) where TEnum : struct, Enum
+    {
+        var names = Enum.GetNames<TEnum>().Select(name => name.ToLowerInvariant()).ToArray();
+        int index = Array.IndexOf(names, word);
+        return index >= 0 ? Enum.GetValues<TEnum>()[index]
+            : throw new BalanceFormatException(key.Name, $"'{word}' is not one of {string.Join(", ", names)}");
+    }
+
     static float Value(BalanceKey key, string text)
     {
+        if (key.Rule == BalanceRule.Element) return (int)Named<Element>(key, text);
         if (!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) || !float.IsFinite(value))
             throw new BalanceFormatException(key.Name, $"'{text}' is not a number");
+        if (key.Rule == BalanceRule.Hindrance)
+            return value is >= 0f and <= Hindrances.Impassable ? value
+                : throw new BalanceFormatException(key.Name, $"'{text}' is not from 0 to {Hindrances.Impassable}");
         if (key.Rule != BalanceRule.PositiveNumber && value != MathF.Truncate(value))
             throw new BalanceFormatException(key.Name, $"'{text}' is not a whole number");
         bool fromZero = key.Rule is BalanceRule.WholeFromZero or BalanceRule.Percent;

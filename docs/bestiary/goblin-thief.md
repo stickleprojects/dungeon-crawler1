@@ -9,6 +9,7 @@
 
 A quick goblin with a bulging sack. *Theme: Labyrinth.*
 - **Numbers:** 8 HP, speed 4.6, no damage, notices a closed chest at 12.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** chase it and leave the fight, or let it go?
 - **Attack and tell:** empties a chest in 2 seconds, then runs.
 - **Beat it:** cut it off, or shoot it.

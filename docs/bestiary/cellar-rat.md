@@ -9,6 +9,7 @@
 
 A dog-sized rat. *Theme: Old Cellars.*
 - **Numbers:** 4 HP, speed 3.8, damage 1 to 2, reach 0.9, every 30, notices at 7. Comes in fours or more.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** where do I stand so that only two can reach me?
 - **Attack and tell:** runs in and bites. No warning, like the banshee.
 - **Beat it:** back into a doorway, or one fireball in the pack.

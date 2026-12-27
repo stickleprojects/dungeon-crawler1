@@ -14,6 +14,12 @@ public enum BalanceRule
 
     /// <summary>A whole number from 0 to 100.</summary>
     Percent,
+
+    /// <summary>A number from 0 to 1: how much a terrain hinders an element.</summary>
+    Hindrance,
+
+    /// <summary>A word naming one <see cref="Maps.Element"/>.</summary>
+    Element,
 }
 
 /// <summary>One setting of the balance file: the name it has there and what its value must be.</summary>

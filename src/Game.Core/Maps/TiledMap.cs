@@ -10,6 +10,8 @@ namespace Game.Core.Maps;
 
 /// <summary>
 /// Reads a Tiled `.tmj` (isometric). Layer `walls`: each tile's `height` property in tiles, an empty cell is floor.
+/// Layer `terrain` (optional): floor tiles with a `terrain` property (`fire`, `chasm`, `water` or `mud`) and, for the client, a `style` naming
+/// their look; an empty cell is plain floor.
 /// Layer `objects`: tile objects whose x and y are pixels; the world position is the pixel value divided by the map's `tileheight` (see <see cref="PixelsToTiles"/>).
 /// The map property <see cref="AllowedMonstersProperty"/> (text, names separated by commas) lists the monsters the level may place;
 /// a map without it allows whatever it places.
@@ -20,13 +22,17 @@ public static class TiledMap
 {
     const uint GidMask = 0x1FFFFFFF;   // the top bits are flip flags
     const string WallsLayerName = "walls";
+    public const string TerrainLayerName = "terrain";
+    public const string TerrainProperty = "terrain";
+    public const string StyleProperty = "style";
     public const string ObjectsLayerName = "objects";
     public const string AllowedMonstersProperty = "allowed_monsters";
     /// <summary>What a <see cref="MapFormatException"/> about that property names.</summary>
     public const string AllowedMonstersPath = "properties." + AllowedMonstersProperty;
     const char MonsterSeparator = ',';
 
-    sealed record TileInfo(float Height, string? Type, Facing Facing);
+    /// <summary><see cref="Terrain"/> is <see cref="TerrainType.Open"/> for a tile that does not belong in the terrain layer.</summary>
+    sealed record TileInfo(float Height, string? Type, Facing Facing, TerrainType Terrain, string? Style);
 
     /// <summary>The one place pixels become world units: Tiled stores an isometric object's position in pixels of the tile height.</summary>
     public static float PixelsToTiles(float pixels, float tileHeight) => pixels / tileHeight;
@@ -39,6 +45,7 @@ public static class TiledMap
 
         // Find the layers first and give up early on a map that cannot load.
         var wallsLayer = FindLayer(root, "tilelayer", WallsLayerName) ?? throw new MapFormatException("walls", "map has no walls layer");
+        var terrainLayer = FindLayer(root, "tilelayer", TerrainLayerName);   // optional
         var objectsLayer = FindLayer(root, "objectgroup", ObjectsLayerName);   // optional
 
         int width = Int(root, "width", "width"), depth = Int(root, "height", "height");
@@ -64,10 +71,18 @@ public static class TiledMap
         {
             int gid = (int)(cellEl.GetUInt32() & GidMask);
             if (gid != 0)
-                heights[i] = tiles.TryGetValue(gid, out var t) ? t.Height
-                    : throw new MapFormatException($"walls.data[{i}]", $"unknown tile {gid}");
+            {
+                var tile = tiles.TryGetValue(gid, out var t) ? t : throw new MapFormatException($"walls.data[{i}]", $"unknown tile {gid}");
+                if (tile.Terrain != TerrainType.Open) throw new MapFormatException($"walls.data[{i}]", $"tile {gid} belongs in the {TerrainLayerName} layer");
+                heights[i] = tile.Height;
+            }
             i++;
         }
+
+        var terrain = new TerrainType[width * depth];
+        var styled = new List<StyledTile>();
+        if (terrainLayer.HasValue) ReadTerrain(terrainLayer.Value, tiles, heights, width, terrain, styled);
+        var map = new TileMap(width, depth, heights, terrain);
 
         var allowed = AllowedMonsters(root);
         var placed = new List<MapObject>();
@@ -92,10 +107,34 @@ public static class TiledMap
                             facing = FacingExtensions.TryParse(p.GetProperty("value").GetString(), out var f) ? f
                                 : throw new MapFormatException(at + ".properties.facing", "use N, E, S or W");
                 // x and y are always written by Tiled for an object (unlike the optional custom `properties`); a file without them is malformed.
-                placed.Add(new MapObject(type, new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight)), facing));
+                var position = new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight));
+                placed.Add(new MapObject(type, position, facing));
             }
         }
-        return new LoadedMap(new TileMap(width, depth, heights), placed) { AllowedMonsters = allowed?.Order().ToList() };
+        return new LoadedMap(map, placed) { AllowedMonsters = allowed?.Order().ToList(), StyledTiles = styled };
+    }
+
+    static void ReadTerrain(JsonElement layer, Dictionary<int, TileInfo> tiles, float[] heights, int width, TerrainType[] terrain, List<StyledTile> styled)
+    {
+        string dataPath = TerrainLayerName + ".data";
+        var data = layer.TryGetProperty("data", out var d) ? d : default;
+        if (data.ValueKind != JsonValueKind.Array || data.GetArrayLength() != heights.Length)
+            throw new MapFormatException(dataPath, "must be a plain array of width * height cells");
+        int i = 0;
+        foreach (var cell in data.EnumerateArray())
+        {
+            int gid = (int)(cell.GetUInt32() & GidMask);
+            string at = $"{dataPath}[{i}]";
+            if (gid != 0)
+            {
+                if (!tiles.TryGetValue(gid, out var tile)) throw new MapFormatException(at, $"unknown tile {gid}");
+                if (tile.Terrain == TerrainType.Open) throw new MapFormatException(at, $"tile {gid} has no {TerrainProperty} property");
+                if (heights[i] > 0f) throw new MapFormatException(at, "a wall stands on this tile");
+                terrain[i] = tile.Terrain;
+                if (tile.Style != null) styled.Add(new StyledTile(i % width, i / width, tile.Style, at));
+            }
+            i++;
+        }
     }
 
     /// <summary>The kinds the map's property lists; null when the map has no such property.</summary>
@@ -129,6 +168,15 @@ public static class TiledMap
     static float Float(JsonElement e, string name, string path) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetSingle(out float n) ? n : throw new MapFormatException(path, "missing or not a number");
 
+    /// <summary>The terrain of that name in lower case; open floor is the lack of one, so it has no word.</summary>
+    static TerrainType TerrainNamed(string? word, string property)
+    {
+        var terrains = Enum.GetValues<TerrainType>().Where(terrain => terrain != TerrainType.Open).ToArray();
+        foreach (var terrain in terrains)
+            if (terrain.ToString().ToLowerInvariant() == word) return terrain;
+        throw new MapFormatException(property, $"'{word}' is not one of {string.Join(", ", terrains.Select(terrain => terrain.ToString().ToLowerInvariant()))}");
+    }
+
     static void ReadTileset(int firstGid, string tsx, Dictionary<int, TileInfo> tiles, string at)
     {
         var xml = XDocument.Parse(tsx);
@@ -137,15 +185,19 @@ public static class TiledMap
             int id = int.Parse(tile.Attribute("id")!.Value, CultureInfo.InvariantCulture);
             float height = 0f;
             var facing = Facing.South;
+            var terrain = TerrainType.Open;
+            string? style = null;
             foreach (var p in tile.Element("properties")?.Elements("property") ?? Array.Empty<XElement>())
             {
                 string? n = p.Attribute("name")?.Value, v = p.Attribute("value")?.Value;
                 if (n == "height" && v != null) height = float.Parse(v, CultureInfo.InvariantCulture);
                 else if (n == "facing" && !FacingExtensions.TryParse(v, out facing))
                     throw new MapFormatException($"{at}.tile[{id}].facing", "use N, E, S or W");
+                else if (n == TerrainProperty) terrain = TerrainNamed(v, $"{at}.tile[{id}].{TerrainProperty}");
+                else if (n == StyleProperty) style = v;
             }
             // Tilesets must not overlap: a second tile on the same global id would silently replace the first.
-            if (!tiles.TryAdd(firstGid + id, new TileInfo(height, tile.Attribute("type")?.Value, facing)))
+            if (!tiles.TryAdd(firstGid + id, new TileInfo(height, tile.Attribute("type")?.Value, facing, terrain, style)))
                 throw new MapFormatException($"{at}.tile[{id}]", $"global tile id {firstGid + id} is defined twice (overlapping tilesets)");
         }
     }

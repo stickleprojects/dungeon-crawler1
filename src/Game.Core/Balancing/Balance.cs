@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Entities;
+using Game.Core.Maps;
 
 namespace Game.Core.Balancing;
 
@@ -24,6 +25,7 @@ public sealed record CorpseBalance(int LingerTicks, int FadeTicks);
 public sealed class Balance
 {
     readonly IReadOnlyDictionary<EntityKind, (EnemyType Type, int Hp)> _enemies;
+    readonly IReadOnlyDictionary<EntityKind, Hindrances> _hindrances;
 
     Balance(BalanceSettings settings, Difficulty difficulty)
     {
@@ -38,6 +40,7 @@ public sealed class Balance
             settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown));
         Corpse = new CorpseBalance(settings.Whole(BalanceKeys.CorpseLinger), settings.Whole(BalanceKeys.CorpseFade));
         _enemies = TypeTables.AllEnemies.ToDictionary(type => type.Kind, type => Enemy(settings, type, scale));
+        _hindrances = TypeTables.AllEnemies.Append(TypeTables.Entity(EntityKind.Hero)).ToDictionary(type => type.Kind, type => Hindered(settings, type));
         Hash = settings.Hash();
     }
 
@@ -66,6 +69,17 @@ public sealed class Balance
     /// <summary>The enemy numbers of this kind; throws, naming the kind, if it is not an enemy.</summary>
     public EnemyType EnemyOf(EntityKind kind) =>
         _enemies.TryGetValue(kind, out var enemy) ? enemy.Type : throw new ArgumentOutOfRangeException(nameof(kind), kind, "not an enemy type");
+
+    /// <summary>How much each terrain hinders this kind, by its element; throws, naming the kind, if it is no creature.</summary>
+    public Hindrances HindrancesOf(EntityKind kind) => _hindrances.TryGetValue(kind, out var hindrances) ? hindrances
+        : throw new ArgumentOutOfRangeException(nameof(kind), kind, "not a creature");
+
+    static Hindrances Hindered(BalanceSettings settings, EntityType creature)
+    {
+        var element = (Element)settings.Whole(BalanceKeys.ElementOf(creature.Name));
+        float Of(TerrainType terrain) => settings.Number(BalanceKeys.Hindrance(element, terrain));
+        return new Hindrances(Fire: Of(TerrainType.Fire), Chasm: Of(TerrainType.Chasm), Water: Of(TerrainType.Water), Mud: Of(TerrainType.Mud));
+    }
 
     public int MaxHpOf(EntityKind kind) => kind switch
     {

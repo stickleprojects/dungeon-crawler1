@@ -11,6 +11,7 @@ More pictures: [full character sheet](../enemy-designs.md).
 
 A chest with teeth. *Theme: vaults.*
 - **Numbers:** 20 HP, hops at 3.6 on average, damage 4 to 6, reach 1.1, every 45 (warning 9), wakes at 1.5.
+- **Element:** earth; what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** is that chest safe?
 - **Attack and tell:** asleep, the lid twitches. Awake, it gapes and snaps.
 - **Beat it:** test chests with a fireball. Five sword hits on average.

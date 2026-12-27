@@ -52,6 +52,27 @@ sealed class LitShaderCases(ShaderCanvas canvas)
         Assert.Equal(pictures[1].Centre, pictures[0].Centre);
     }
 
+    static LitScene SelfLitFloor => new()
+    {
+        Colour = (_, _) => _glow,
+        Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, FramePainter.SelfLitNormalMarkAlpha),
+        Look = LitScene.Dark(),
+    };
+
+    static readonly Color _glow = new(240, 108, 16);
+
+    // Breaks if a self-lit pixel needs a light: with none, and no ambient, it must still show its own colour.
+    public void A_self_lit_pixel_shows_its_own_colour_in_the_dark() =>
+        Assert.Equal(_glow, canvas.DrawLit(SelfLitFloor)[0].Centre);
+
+    // Breaks if light is added on top of a self-lit pixel, which washes it out near a torch.
+    public void A_light_does_not_change_a_self_lit_pixel() =>
+        Assert.Equal(_glow, canvas.DrawLit(SelfLitFloor with { Lights = LitScene.LightsOf((_centre + Vector3.Up, _strong)) })[0].Centre);
+
+    // Breaks if the self-lit test matches ordinary scenery, and the whole floor glows.
+    public void An_unmarked_pixel_in_the_dark_stays_dark() =>
+        Assert.Equal(0, Brightness(canvas.DrawLit(SelfLitFloor with { Normal = (_, _) => LitScene.NormalTexel(LitScene.Up) })[0].Centre));
+
     // Breaks if light stops weakening with distance. Straight above, so only the distance differs, not the angle.
     public void A_farther_light_is_dimmer()
     {

@@ -9,6 +9,7 @@
 
 A frozen corpse in torn mail, trailing mist. *Theme: a cold corner of the Barrow.*
 - **Numbers:** 16 HP, speed 2.0, damage 3 to 5, reach 1.3, every 55 (warning 10), notices at 6.
+- **Element:** spirit (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** close in, or keep away and shoot?
 - **Attack and tell:** no trick to the blow, but within 2.5 units the hero moves at 60% speed. A frost ring on the floor shows how far.
 - **Beat it:** fireballs first. Never fight it beside anything else.

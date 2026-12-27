@@ -9,6 +9,7 @@
 
 A wobbling, half-clear heap. *Theme: the Mire.*
 - **Numbers:** 16 HP, speed 1.6, damage 2 to 4, reach 1.0, every 45 (warning 8), notices at 5.
+- **Element:** water (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** sword or fire?
 - **Attack and tell:** draws itself up, then flops forward. Killed by the sword, it splits into two of 6 HP. Fire kills it whole.
 - **Beat it:** fireballs; or the sword, if you have room for two.

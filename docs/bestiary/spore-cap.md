@@ -9,6 +9,7 @@
 
 A knee-high toadstool. It never moves. *Theme: the Mire.*
 - **Numbers:** 5 HP, a cloud of 1.5 units for 4 seconds, 1 damage every 15 ticks.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** leave it, burst it from afar, or lead something into it?
 - **Attack and tell:** swells for 12 ticks when anything comes within 1.2 units, then puffs.
 - **Beat it:** any hit from a distance.

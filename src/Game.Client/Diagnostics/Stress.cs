@@ -88,7 +88,7 @@ public sealed class StressWorld
             float z = hero.Z + MathF.Sin(angle) * distance;
             int tileX = (int)MathF.Floor(x);
             int tileZ = (int)MathF.Floor(z);
-            if (!map.IsFloor(tileX, tileZ) || !usedTiles.Add((tileX, tileZ))) continue;
+            if (!map.IsFloor(tileX, tileZ) || map.TerrainAt(tileX, tileZ) != TerrainType.Open || !usedTiles.Add((tileX, tileZ))) continue;
             var spawn = new Vec3(tileX + 0.5f, 0f, tileZ + 0.5f);
             if (spawn.GroundDistanceTo(hero) < MinSpawnDistanceToHeroTiles)
             {

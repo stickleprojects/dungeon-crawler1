@@ -9,6 +9,7 @@
 
 An ooze that fills a room.
 - **Numbers:** 64 HP. Splits into 2 of 24, then 4 of 8.
+- **Element:** water (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Fight:** fire hurts it without splitting it, but slowly. The sword is quick and fills the room.
 - **Lesson:** the player sets the difficulty.
 - **Build:** the Ooze's split, three sizes of art.

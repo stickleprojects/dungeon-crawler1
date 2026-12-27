@@ -90,6 +90,7 @@ public sealed class Sheets
 
     readonly Dictionary<string, CharacterSheets> _characters = new();
     readonly Dictionary<int, Sheet> _walls = new();
+    readonly Dictionary<TerrainStyle, Sheet> _terrain = new();
 
     /// <summary>The animations of one character look.</summary>
     public CharacterSheets Character(CharacterLook look) => _characters.TryGetValue(look.Id, out var sheets) ? sheets
@@ -121,6 +122,32 @@ public sealed class Sheets
             string wallName = string.Format(WallNameFormat, heightCentiunits);
             _walls[heightCentiunits] = Load(content, wallName + BlockSuffix, Json(wallName), SingleFrame);
         }
+    }
+
+    /// <summary>The floor sheet as a terrain style shows it: its own colours, the floor's shape, normals and heights. Made when first asked for.</summary>
+    public Sheet Terrain(TerrainStyle style)
+    {
+        if (!_terrain.TryGetValue(style, out var sheet)) _terrain[style] = sheet = MakeTerrain(style);
+        return sheet;
+    }
+
+    Sheet MakeTerrain(TerrainStyle style)
+    {
+        var floor = new Color[Floor.Colour.Width * Floor.Colour.Height];
+        Floor.Colour.GetData(floor);
+        var texels = style switch
+        {
+            TerrainStyle.Lava => LavaTexels.Of(floor, Floor.Colour.Width),
+            _ => throw new ArgumentOutOfRangeException(nameof(style), style, "no picture for this terrain style"),
+        };
+        var colour = new Texture2D(Floor.Colour.GraphicsDevice, Floor.Colour.Width, Floor.Colour.Height);
+        colour.SetData(texels);
+        return new Sheet
+        {
+            Colour = colour, Normal = Floor.Normal, Height = Floor.Height,
+            FrameW = Floor.FrameW, FrameH = Floor.FrameH, AnchorX = Floor.AnchorX, AnchorY = Floor.AnchorY,
+            Scale = Floor.Scale, Frames = Floor.Frames,
+        };
     }
 
     static JsonElement Json(string name)

@@ -33,6 +33,9 @@ public sealed class World
     /// <summary>One per enemy type in the world, since each keeps its own room from walls.</summary>
     readonly Dictionary<EntityKind, EnemySpacing> _spacing = new();
 
+    /// <summary>The map as the hero finds it: what he cannot enter is a wall to his feet, though not to his eyes or his shots.</summary>
+    readonly TileMap _heroGround;
+
     public TileMap Map { get; }
     /// <summary>The seed its randomness comes from; with the same setup it plays the same.</summary>
     public ulong Seed { get; }
@@ -53,6 +56,7 @@ public sealed class World
     {
         Map = setup.Map;
         Balance = setup.Balance;
+        _heroGround = GroundOf(EntityKind.Hero);
         Seed = setup.Seed;
         _rng = new Rng(setup.Seed);
         AddHero(setup.HeroStart);
@@ -78,7 +82,7 @@ public sealed class World
 
     void AddEnemy(EntityKind kind, Vec3 pos)
     {
-        _spacing.TryAdd(kind, new EnemySpacing(Map, Balance.EnemyOf(kind).WallClearance));
+        _spacing.TryAdd(kind, new EnemySpacing(GroundOf(kind), Balance.EnemyOf(kind).WallClearance));
         _hasSolid |= Balance.EnemyOf(kind).Solid;
         var feet = new Vec3(pos.X, Balance.EnemyOf(kind).FloatHeight, pos.Z);
         _entities.Add(new Entity(_entities.Count, kind, feet, Balance.MaxHpOf(kind))
@@ -87,6 +91,12 @@ public sealed class World
             Walker = new PathWalker(),
         });
     }
+
+    /// <summary>The map as this kind of entity finds it underfoot.</summary>
+    TileMap GroundOf(EntityKind kind) => Map.For(Balance.HindrancesOf(kind));
+
+    /// <summary>How far it gets in one tick at this speed from where it stands, slowed by the tile it is on.</summary>
+    float StepOf(Entity e, float speed) => speed * GameConfig.TickSeconds * (1f - GroundOf(e.Kind).HindranceAt(e.Pos.TileX, e.Pos.TileZ));
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
     public bool Equip(int entityId, EquipSlot slot, int itemId)
@@ -136,8 +146,8 @@ public sealed class World
     {
         if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
         int tx = mt.Target.TileX, tz = mt.Target.TileZ;
-        if (!Map.IsFloor(tx, tz)) return CommandResult.Reject("target is not floor");
-        var path = Pathfinder.FindPath(Map, (Hero.Pos.TileX, Hero.Pos.TileZ), (tx, tz));
+        if (!_heroGround.IsFloor(tx, tz)) return CommandResult.Reject("target is not floor");
+        var path = Pathfinder.FindPath(_heroGround, (Hero.Pos.TileX, Hero.Pos.TileZ), (tx, tz));
         if (!path.Found) return CommandResult.Reject("no path");
         ClearOrder(Hero);
         HeroControl.OrderMove();
@@ -156,7 +166,7 @@ public sealed class World
             var t = Find(at.TargetId.Value);
             if (t is null || !t.IsEnemy) return CommandResult.Reject("not an enemy");
             if (!t.IsAlive) return CommandResult.Reject("already dead");
-            if (!InAttackRange(t.Pos) && !CanReach(t.Pos)) return CommandResult.Reject("no path");
+            if (!InAttackRange(t.Pos) && !CanGetInRange(t.Pos)) return CommandResult.Reject("no path");
             ClearOrder(Hero);
             HeroControl.OrderAttack(at.TargetId.Value);
             return CommandResult.Ok;
@@ -164,7 +174,7 @@ public sealed class World
         var p = at.TargetPoint!.Value;
         if (HeroControl.Weapon != WeaponKind.Fireball) return CommandResult.Reject("melee needs a target");
         if (!Map.InBounds(p.TileX, p.TileZ)) return CommandResult.Reject("outside the map");
-        if (!InAttackRange(p) && !CanReach(p)) return CommandResult.Reject("no path");
+        if (!InAttackRange(p) && !CanGetInRange(p)) return CommandResult.Reject("no path");
         ClearOrder(Hero);
         HeroControl.OrderAttackAt(new Vec3(p.X, 0f, p.Z));
         return CommandResult.Ok;
@@ -258,7 +268,13 @@ public sealed class World
             aim = control.OrderPoint!.Value;
         }
 
-        if (!InAttackRange(aim)) { Chase(h, aim); return; }
+        if (!InAttackRange(aim))
+        {
+            var spot = SpotToAttackFrom(aim);
+            if (spot.HasValue) Chase(h, spot.Value);
+            else ClearOrder(h);
+            return;
+        }
 
         WalkerOf(h).Stop(); // stand and act
         h.Face(aim);
@@ -380,7 +396,7 @@ public sealed class World
         foreach (var b in ranked)
         {
             var type = Balance.EnemyOf(b.Kind);
-            var to = SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, type.Speed * GameConfig.TickSeconds, placed);
+            var to = SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, StepOf(b, type.Speed), placed);
             if (!BlockedBySolid(b, b.Pos, to)) MoveEnemy(b, to);
             placed.Add(NeighbourOf(b));
         }
@@ -416,12 +432,13 @@ public sealed class World
         if (!Plan(b, target)) return;
         var walker = WalkerOf(b);
         var from = b.Pos;
+        float step = StepOf(b, type.Speed);
         int pathIndex = walker.Index;
         var waypoint = walker.IsMoving ? walker.Next : target;
-        var aim = BodyLineClear(from, target, type.WallClearance) ? target : waypoint;
+        var aim = BodyLineClear(GroundOf(b.Kind), from, target, type.WallClearance) ? target : waypoint;
         Follow(b, type.Speed);
         var to = b.Pos;
-        var kept = SpacingFor(b.Kind).Step(b.Id, from, to, aim, type.Spacing, type.Speed * GameConfig.TickSeconds, ahead);
+        var kept = SpacingFor(b.Kind).Step(b.Id, from, to, aim, type.Spacing, step, ahead);
         if (BlockedBySolid(b, from, kept)) kept = from;
         if (kept == to) return;
         b.PlaceAt(from);
@@ -429,14 +446,14 @@ public sealed class World
         MoveEnemy(b, kept);
     }
 
-    /// <summary>The straight line is free of walls on both sides of the body, not only at its centre.</summary>
-    bool BodyLineClear(Vec3 a, Vec3 b, float clearance)
+    /// <summary>The straight line is free of walls (to this body) on both sides of it, not only at its centre.</summary>
+    static bool BodyLineClear(TileMap ground, Vec3 a, Vec3 b, float clearance)
     {
         float dx = b.X - a.X, dz = b.Z - a.Z;
         float length = MathF.Sqrt(dx * dx + dz * dz);
         if (length <= 0f) return true;
         float sideX = -dz / length * clearance, sideZ = dx / length * clearance;
-        return Map.LineClear(a.X + sideX, a.Z + sideZ, b.X + sideX, b.Z + sideZ) && Map.LineClear(a.X - sideX, a.Z - sideZ, b.X - sideX, b.Z - sideZ);
+        return ground.LineClear(a.X + sideX, a.Z + sideZ, b.X + sideX, b.Z + sideZ) && ground.LineClear(a.X - sideX, a.Z - sideZ, b.X - sideX, b.Z - sideZ);
     }
 
     void TickEnemy(Entity e, IReadOnlyList<Neighbour> ahead)
@@ -586,7 +603,7 @@ public sealed class World
         float d = from.GroundDistanceTo(threat);
         if (d <= 0f) return; // on the same point there is no way to call "away"
         float awayX = (from.X - threat.X) / d, awayZ = (from.Z - threat.Z) / d;
-        float step = type.Speed * GameConfig.TickSeconds;
+        float step = StepOf(e, type.Speed);
         var spacing = SpacingFor(e.Kind);
         var wanted = spacing.Clear(from, new Vec3(from.X + awayX * step, from.Y, from.Z + awayZ * step));
         var kept = spacing.Step(e.Id, from, wanted, new Vec3(from.X + awayX, from.Y, from.Z + awayZ), type.Spacing, step, ahead);
@@ -676,8 +693,19 @@ public sealed class World
     bool InReach(Vec3 a, Vec3 b, float range) =>
         a.GroundDistanceTo(b) <= range && Map.LineClear(a.X, a.Z, b.X, b.Z);
 
+    /// <summary>Where the hero walks to for a blow or a shot at the target; null when nowhere he can walk to is in range.</summary>
+    Vec3? SpotToAttackFrom(Vec3 target) => _heroGround == Map
+        ? target // no tile is blocked, so there is nothing to stand beside
+        : StandingSpot.Toward(Map, _heroGround, Hero.Pos, target, HeroControl.Weapon == WeaponKind.Melee ? Balance.Sword.Range : Balance.Fireball.Range);
+
+    bool CanGetInRange(Vec3 target)
+    {
+        var spot = SpotToAttackFrom(target);
+        return spot.HasValue && CanReach(spot.Value);
+    }
+
     bool CanReach(Vec3 p) =>
-        Map.IsFloor(p.TileX, p.TileZ) && Pathfinder.FindPath(Map, (Hero.Pos.TileX, Hero.Pos.TileZ), (p.TileX, p.TileZ)).Found;
+        _heroGround.IsFloor(p.TileX, p.TileZ) && Pathfinder.FindPath(_heroGround, (Hero.Pos.TileX, Hero.Pos.TileZ), (p.TileX, p.TileZ)).Found;
 
     /// <summary>Walk towards a moving or fixed target.</summary>
     void Chase(Entity e, Vec3 target)
@@ -691,7 +719,7 @@ public sealed class World
         int gx = target.TileX, gz = target.TileZ;
         var walker = WalkerOf(e);
         if (!walker.IsPlanDue(gx, gz, whileMoving: e.IsEnemy)) return true;
-        var p = Pathfinder.FindPath(Map, (e.Pos.TileX, e.Pos.TileZ), (gx, gz));
+        var p = Pathfinder.FindPath(GroundOf(e.Kind), (e.Pos.TileX, e.Pos.TileZ), (gx, gz));
         walker.WaitToReplan(GameConfig.RepathInterval);
         if (!p.Found)
         {
@@ -712,7 +740,7 @@ public sealed class World
     void Follow(Entity e, float speed)
     {
         var walker = WalkerOf(e);
-        float step = speed * GameConfig.TickSeconds;
+        float step = StepOf(e, speed);
         while (walker.IsMoving && step > 0f)
         {
             var wp = walker.Next;

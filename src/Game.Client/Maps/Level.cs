@@ -24,6 +24,7 @@ public sealed class Level
         FileName = fileName;
         _map = map;
         Torches = ObjectsOfType(MapObjectTypes.Torch).Select(TorchOf).ToArray();
+        Terrain = new LevelTerrain(map.Map, map.StyledTiles);
         Looks = LevelLooks.For(map.MonsterKinds, map.AllowedMonsters == null ? TiledMap.ObjectsLayerName : TiledMap.AllowedMonstersPath, fileName);
     }
 
@@ -36,6 +37,9 @@ public sealed class Level
     public TileMap Map => _map.Map;
 
     public IReadOnlyList<Torch> Torches { get; }
+
+    /// <summary>What the terrain tiles look like.</summary>
+    public LevelTerrain Terrain { get; }
 
     /// <summary>The characters the level shows.</summary>
     public LevelLooks Looks { get; }

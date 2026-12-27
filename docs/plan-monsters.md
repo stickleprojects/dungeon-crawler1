@@ -60,7 +60,7 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
 | D1. Look slots by level; load only its kinds | ◐ | [#87](https://github.com/stickleprojects/dungeon-crawler1/pull/87) | B2 | M |
-| D2. Ground kinds, and lava that glows | ☐ | – | – | M to L |
+| D2. Terrain and elements, and lava that glows | ◐ | [#90](https://github.com/stickleprojects/dungeon-crawler1/pull/90) | – | M to L |
 | D3. Ember Wisp | ☐ | – | D1, D2 | S to M |
 | D4. Slag Crawler | ☐ | – | D1, D2 | M |
 | D5. Chests heal | ☐ | – | A1 | ~S |
@@ -68,7 +68,7 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | **P2. Kieron plays: is lava fun?** | ▶ | – | D6 | – |
 | D7. Lava jets, the first hazard that hurts | ☐ | – | P2 | ~S to M |
 
-- **D2:** the hero cannot enter lava but can shoot across it. Fire kinds and flyers cross; others go round. Check the glow on Android.
+- **D2:** the hero cannot enter lava but can shoot across it. Each creature has an element, and a table in `balance.cfg` says how much each terrain (fire, chasm, water, mud) hinders each element, from 0 to 1 (Kieron, 27 Dec; [the table](bestiary.md#terrain-and-elements)). Lava is a look of fire terrain. Check the glow on Android.
 - **D3:** its burst also hurts other monsters.
 - **D5:** the amount healed goes in the config file.
 - **D6:** Cinder Shades across the lava.

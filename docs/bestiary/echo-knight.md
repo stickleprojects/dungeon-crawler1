@@ -9,6 +9,7 @@
 
 Your own knight, in pale glass. *Theme: Unlit Vault.*
 - **Numbers:** 24 HP, speed 3.6, copies your weapon at two thirds damage (warning 10), notices at 7.
+- **Element:** spirit (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** which weapon do I want it to have?
 - **Attack and tell:** it changes weapon half a second after you do.
 - **Beat it:** draw the sword to call it in, or the fireball to push it out behind cover.

@@ -9,6 +9,7 @@
 
 A spider as wide as a table. *Theme: the Mire, or a cave level.*
 - **Numbers:** 14 HP, speed 3.0, damage 3 to 5, reach 1.1, spits from 6, every 80 (warning 15), notices at 7.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** which floor can I still use?
 - **Attack and tell:** lifts its body and spits a web, 1.5 units wide. Crossing it halves the hero's speed. Then it runs in.
 - **Beat it:** step aside, burn the web with a fireball, meet it on clear floor.

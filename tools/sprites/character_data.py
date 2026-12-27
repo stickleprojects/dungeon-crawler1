@@ -13,7 +13,9 @@ GAME_CONFIG = os.path.join(ROOT, "src", "Game.Core", "GameConfig.cs")
 BALANCE = os.path.join(ROOT, "data", "levels", "balance.cfg")
 
 
-WORD_SETTING = "difficulty"  # the balance file's one setting that is not a number (BalanceKeys.DefaultDifficulty)
+# The balance file's settings that are words, not numbers: the difficulty (BalanceKeys.DefaultDifficulty) and each creature's
+# element (BalanceKeys.ElementOf). No sheet shows them.
+WORD_SETTING, WORD_SUFFIX = "difficulty", ".element"
 
 
 class GameValues:
@@ -23,7 +25,7 @@ class GameValues:
         self._values = {}
         for line in balance.splitlines():
             name, separator, value = line.split("#")[0].partition("=")
-            if separator and name.strip() != WORD_SETTING:
+            if separator and name.strip() != WORD_SETTING and not name.strip().endswith(WORD_SUFFIX):
                 self._values[name.strip()] = float(value)
         for declaration in re.findall(r"const\s+(?:int|float)\s+([^;]+);", source):
             for name, value in re.findall(r"(\w+)\s*=\s*(-?[\d.]+)f?\s*(?:,|$)", declaration):

@@ -9,6 +9,7 @@
 
 The bull-headed man of old stories.
 - **Numbers:** 110 HP, speed 2.4 (charge 9), damage 9 to 12.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Fight:** scrapes a hoof for 24 ticks, then charges until he hits something. A pillar stuns him for 60 ticks and breaks.
 - **Lesson:** use the room, and it runs out: there are only five pillars.
 - **Build:** the Harpy's charge on foot, and pillars that break.

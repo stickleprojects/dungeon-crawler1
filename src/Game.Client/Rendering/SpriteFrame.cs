@@ -21,6 +21,9 @@ public interface ISpriteSource<TSheet>
 
     SpriteFrame<TSheet> Floor(int variant);
 
+    /// <summary>A floor tile of a terrain style, with the floor's variants.</summary>
+    SpriteFrame<TSheet> Terrain(TerrainStyle style, int variant);
+
     /// <summary>The wall sprite for a wall of this height in world units.</summary>
     SpriteFrame<TSheet> Wall(float heightUnits);
 
@@ -34,7 +37,7 @@ public interface ISpriteSource<TSheet>
 }
 
 /// <summary>
-/// One sprite in the draw list. <c>Dissolved</c> is the share of its pixels left out (a fading corpse). Immutable: the fade fields are set by copying with <c>with</c>. Positions are plain ints and floats (the painter
+/// One sprite in the draw list. <c>SelfLit</c> marks one that shows its own colour (<see cref="TerrainLook.SelfLit"/>). <c>Dissolved</c> is the share of its pixels left out (a fading corpse). Immutable: the fade fields are set by copying with <c>with</c>. Positions are plain ints and floats (the painter
 /// makes its own rectangle, point and vector from them).
 /// </summary>
 public readonly record struct DrawItem<TSheet>(
@@ -51,7 +54,8 @@ public readonly record struct DrawItem<TSheet>(
     float FadeRadius = 0f,
     int EntityId = 0,
     Vec3 Ground = default,
-    float Dissolved = 0f)
+    float Dissolved = 0f,
+    bool SelfLit = false)
 {
     /// <summary>Where the sprite lands in the target, in px.</summary>
     public PxRect Rect => new(TopLeft.X, TopLeft.Y, Frame.Source.W, Frame.Source.H);

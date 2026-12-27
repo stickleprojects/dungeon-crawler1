@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using Game.Core.Entities;
+using Game.Core.Maps;
 
 namespace Game.Core.Balancing;
 
 /// <summary>
 /// Every setting a balance file holds, each name defined once. A name is <c>owner.stat</c>: the owner is an entity type's or an
-/// item's name, <c>corpse</c>, or a difficulty's (<c>easy.enemy_hp_factor</c>). Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
+/// item's name, an element's, <c>corpse</c>, or a difficulty's (<c>easy.enemy_hp_factor</c>). Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
 /// </summary>
 public static class BalanceKeys
 {
@@ -31,7 +32,15 @@ public static class BalanceKeys
     public static readonly BalanceKey CorpseLinger = FromZero(Corpse, "linger_ticks");
     public static readonly BalanceKey CorpseFade = Whole(Corpse, "fade_ticks");
 
-    /// <summary>The one setting whose value is a word: the difficulty played when none is asked for.</summary>
+    /// <summary>How much a terrain hinders a creature of this element.</summary>
+    public static BalanceKey Hindrance(Element element, TerrainType terrain) => terrain == TerrainType.Open
+        ? throw new System.ArgumentOutOfRangeException(nameof(terrain), terrain, "open floor hinders nothing")
+        : Key(element.ToString().ToLowerInvariant(), terrain.ToString().ToLowerInvariant() + "_hindrance", BalanceRule.Hindrance);
+
+    /// <summary>The element of the creature of this name (the hero or an enemy).</summary>
+    public static BalanceKey ElementOf(string creatureName) => Key(creatureName, "element", BalanceRule.Element);
+
+    /// <summary>The one setting whose value is a single word: the difficulty played when none is asked for.</summary>
     public const string DefaultDifficulty = "difficulty";
 
     /// <summary>The chance, in percent, that each placed monster turns up at this difficulty.</summary>
@@ -66,7 +75,7 @@ public static class BalanceKeys
         RestTicks: FromZero(name, "rest_ticks"),
         WakeTicks: FromZero(name, "wake_ticks"));
 
-    /// <summary>Every number a balance file must give. It holds these and <see cref="DefaultDifficulty"/>, and no other.</summary>
+    /// <summary>Every setting a balance file must give. It holds these and <see cref="DefaultDifficulty"/>, and no other.</summary>
     public static IEnumerable<BalanceKey> All
     {
         get
@@ -95,6 +104,11 @@ public static class BalanceKeys
                 yield return factors.Damage;
                 yield return factors.Speed;
             }
+            foreach (var element in System.Enum.GetValues<Element>())
+                foreach (var terrain in System.Enum.GetValues<TerrainType>())
+                    if (terrain != TerrainType.Open) yield return Hindrance(element, terrain);
+            yield return ElementOf(Hero);
+            foreach (var type in TypeTables.AllEnemies) yield return ElementOf(type.Name);
             foreach (var type in TypeTables.AllEnemies)
                 foreach (var key in Enemy(type.Name).All(TypeTables.ShapeOf(type.Kind).Behaviour)) yield return key;
         }

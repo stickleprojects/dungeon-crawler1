@@ -9,6 +9,7 @@
 
 A low, wide beast of cooling rock with glowing cracks. *Theme: Cinder Halls.*
 - **Numbers:** 22 HP, speed 2.0 (3.0 in lava), damage 5 to 7, reach 1.2, every 60 (warning 14), notices at 7.
+- **Element:** fire (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** how do I keep it away from the lava?
 - **Attack and tell:** wades out, glows brighter, bites. Under half health it goes back and heals 3 HP a second.
 - **Beat it:** draw it out, get between it and the lava, finish it on stone.

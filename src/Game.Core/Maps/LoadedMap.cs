@@ -12,6 +12,9 @@ public sealed record MapObject(string Type, Vec3 Pos, Facing Facing);
 /// <summary>A loaded Tiled map: the wall grid and the objects placed in it.</summary>
 public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
 {
+    /// <summary>The terrain tiles that name a style, in map order.</summary>
+    public IReadOnlyList<StyledTile> StyledTiles { get; init; } = [];
+
     /// <summary>The monster kinds the map's property lists, in <see cref="EntityKind"/> order; null when it has no such property.</summary>
     public IReadOnlyList<EntityKind>? AllowedMonsters { get; init; }
 
@@ -25,6 +28,7 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
     /// </summary>
     public WorldSetup ToSetup(ulong seed, Balance balance)
     {
+        CheckNotBarred(balance);
         Vec3? hero = null;
         var chests = new List<Vec3>();
         var enemies = new List<EnemyPlacement>();
@@ -39,6 +43,23 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
             }
         if (hero is null) throw new MapFormatException("objects", $"map has no {MapObjectTypes.HeroStart} object");
         return new WorldSetup(Map, seed, hero.Value, SpawnRoll.Choose(enemies, balance.SpawnPercent, seed), chests, balance);
+    }
+
+    /// <summary>
+    /// Nothing may be placed on a tile it cannot enter, spawned or not; a chest or a patrol point, on one the hero cannot enter. It is
+    /// checked here, not at load, because what hinders whom is the balance's. Torches hang on walls, so they are not bodies.
+    /// </summary>
+    void CheckNotBarred(Balance balance)
+    {
+        for (int i = 0; i < Objects.Count; i++)
+        {
+            var o = Objects[i];
+            if (o.Type == MapObjectTypes.Torch) continue;
+            var creature = TypeTables.TryEnemyNamed(o.Type, out var kind) ? kind : EntityKind.Hero;
+            var terrain = Map.TerrainAt(o.Pos.TileX, o.Pos.TileZ);
+            if (balance.HindrancesOf(creature).Bars(terrain))
+                throw new MapFormatException($"objects[{i}]", $"a {o.Type} cannot stand on a {terrain.ToString().ToLowerInvariant()} tile");
+        }
     }
 
     /// <summary>The placed objects that are enemies of any type, in file order.</summary>
@@ -75,6 +96,10 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
         void MixF(float f) => hash.Mix(f);
         Mix((ulong)Map.Width); Mix((ulong)Map.Depth);
         for (int z = 0; z < Map.Depth; z++) for (int x = 0; x < Map.Width; x++) MixF(Map.HeightAt(x, z));
+        // Only the tiles with terrain, so a map without any hashes as it did before there were such tiles.
+        for (int z = 0; z < Map.Depth; z++)
+            for (int x = 0; x < Map.Width; x++)
+                if (Map.TerrainAt(x, z) != TerrainType.Open) { Mix((ulong)x); Mix((ulong)z); Mix((ulong)Map.TerrainAt(x, z)); }
         foreach (var o in Objects)
         {
             foreach (char c in o.Type) Mix(c);

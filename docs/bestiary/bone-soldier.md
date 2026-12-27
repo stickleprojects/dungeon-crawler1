@@ -9,6 +9,7 @@
 
 A skeleton with a chipped sword. *Theme: the Barrow.*
 - **Numbers:** 12 HP, speed 2.4, damage 3 to 5, reach 1.2, every 50 (warning 8), notices at 6.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** finish the heap, or face the next one?
 - **Attack and tell:** a short overhead chop. Killed by the sword it falls to bones, which rattle for 90 ticks; then it stands up with half its health.
 - **Beat it:** hit the bones once, or kill it with fire.

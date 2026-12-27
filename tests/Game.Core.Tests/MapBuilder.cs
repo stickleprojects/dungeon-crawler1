@@ -21,6 +21,8 @@ internal sealed class MapBuilder
     public const int TileHeight = 10;
     public const float WallHeight = 2.5f;
     public const string WallTile = "wall";
+    public const string FireTile = "fire_tile", ChasmTile = "chasm_tile", WaterTile = "water_tile", MudTile = "mud_tile", StyledFireTile = "styled_fire_tile";
+    public const string AnyStyle = "any_style";
     public int Seed { get; }
     /// <summary>The gid of the first tile: any valid value will do for these tests.</summary>
     int FirstGid { get; }
@@ -28,12 +30,13 @@ internal sealed class MapBuilder
     public uint UnknownGid => (uint)(FirstGid + Tiles.Count);
 
     /// <summary>One tile of the test tileset. <see cref="Facing"/> is the raw letter, so a test can put a bad one in.</summary>
-    public sealed record TileDef(string Name, float? Height = null, string? Facing = null);
+    public sealed record TileDef(string Name, float? Height = null, string? Facing = null, string? Terrain = null, string? Style = null);
 
     public List<TileDef> Tiles { get; }
 
     public const int Width = 3, Depth = 3;
     readonly List<uint> _walls = new();
+    readonly Dictionary<(int X, int Z), uint> _terrain = new();
     readonly List<JsonObject> _objects = new();
     readonly List<JsonObject> _extraTilesets = new();
 
@@ -50,6 +53,11 @@ internal sealed class MapBuilder
             new(WallTile, Height: WallHeight),
             new(MapObjectTypes.Torch, Facing: "W"),
             new(MapObjectTypes.Chest),
+            new(FireTile, Terrain: "fire"),
+            new(ChasmTile, Terrain: "chasm"),
+            new(WaterTile, Terrain: "water"),
+            new(MudTile, Terrain: "mud"),
+            new(StyledFireTile, Terrain: "fire", Style: AnyStyle),
         }.OrderBy(_ => rng.Next()).ToList();   // any order: nothing may depend on a tile's place in the tileset
         _walls.AddRange(Enumerable.Repeat(0u, Width * Depth));
     }
@@ -59,6 +67,13 @@ internal sealed class MapBuilder
     /// <summary>Puts a wall tile (or any gid, for flip-flag tests) in a cell.</summary>
     public MapBuilder Cell(int x, int z, uint gid) { _walls[z * Width + x] = gid; return this; }
     public MapBuilder Wall(int x, int z) => Cell(x, z, Gid(WallTile));
+
+    /// <summary>Puts a tile in the terrain layer; the layer is only written when a tile was put in it.</summary>
+    public MapBuilder Terrain(int x, int z, string tileName) { _terrain[(x, z)] = Gid(tileName); return this; }
+
+    /// <summary>Adds an object by type name alone, for a type the test tileset has no tile of (an enemy).</summary>
+    public MapBuilder Placed(string type, int tileX, int tileZ) =>
+        RawObject(new JsonObject { ["type"] = type, ["x"] = tileX * TileHeight, ["y"] = tileZ * TileHeight });
 
     /// <summary>Adds an object of this type (a tile name) at a tile position. <paramref name="facing"/> is written as the object's own `facing` property.</summary>
     public MapBuilder Object(string type, int tileX = 1, int tileZ = 1, string? facing = null, bool writeTypeField = true)
@@ -91,6 +106,8 @@ internal sealed class MapBuilder
             var props = new List<XElement>();
             if (t.Height.HasValue) props.Add(new XElement("property", new XAttribute("name", "height"), new XAttribute("type", "float"), new XAttribute("value", t.Height.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))));
             if (t.Facing != null) props.Add(new XElement("property", new XAttribute("name", "facing"), new XAttribute("type", "string"), new XAttribute("value", t.Facing)));
+            if (t.Terrain != null) props.Add(new XElement("property", new XAttribute("name", TiledMap.TerrainProperty), new XAttribute("type", "string"), new XAttribute("value", t.Terrain)));
+            if (t.Style != null) props.Add(new XElement("property", new XAttribute("name", TiledMap.StyleProperty), new XAttribute("type", "string"), new XAttribute("value", t.Style)));
             if (props.Count > 0) tile.Add(new XElement("properties", props));
             set.Add(tile);
         }
@@ -102,7 +119,7 @@ internal sealed class MapBuilder
     {
         var tilesets = new JsonArray(new JsonObject { ["firstgid"] = FirstGid, ["source"] = "tiles.tsx" });
         foreach (var t in _extraTilesets) tilesets.Add(t.DeepClone());
-        return new JsonObject
+        var map = new JsonObject
         {
             ["orientation"] = "isometric", ["width"] = Width, ["height"] = Depth, ["tilewidth"] = 2 * TileHeight, ["tileheight"] = TileHeight,
             ["tilesets"] = tilesets,
@@ -110,6 +127,12 @@ internal sealed class MapBuilder
                 new JsonObject { ["name"] = "walls", ["type"] = "tilelayer", ["data"] = new JsonArray(_walls.Select(w => (JsonNode)JsonValue.Create(w)).ToArray()) },
                 new JsonObject { ["name"] = "objects", ["type"] = "objectgroup", ["objects"] = new JsonArray(_objects.Select(o => (JsonNode)o.DeepClone()).ToArray()) }),
         };
+        if (_terrain.Count > 0)
+        {
+            var cells = Enumerable.Range(0, Width * Depth).Select(i => (JsonNode)JsonValue.Create(_terrain.GetValueOrDefault((i % Width, i / Width))));
+            ((JsonArray)map["layers"]!).Add(new JsonObject { ["name"] = TiledMap.TerrainLayerName, ["type"] = "tilelayer", ["data"] = new JsonArray(cells.ToArray()) });
+        }
+        return map;
     }
 
     public LoadedMap Load() => Parse(Json());

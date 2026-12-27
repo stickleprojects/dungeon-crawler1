@@ -9,6 +9,7 @@
 
 A ragged bird-woman of old legend, long wings, hooked feet. *Theme: the Roost.*
 - **Numbers:** 14 HP, speed 3.4 (dive 9), damage 5 to 7, every 90 (warning 18), notices at 8.
+- **Element:** air; what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** which way to sidestep, and is there floor there?
 - **Attack and tell:** hovers, wings high, fixed on a line; then dives 6 units along it.
 - **Beat it:** step off the line. She lands and is helpless for 30 ticks.

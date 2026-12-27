@@ -62,6 +62,8 @@ public class DrawListBuilderTests
             return new(FloorSheet, new PxRect(variant * FloorW, 0, FloorW, FloorH), FloorW / 2, FloorH / 2, 1f);
         }
 
+        public SpriteFrame<string> Terrain(TerrainStyle style, int variant) => new(style.ToString(), new PxRect(variant * FloorW, 0, FloorW, FloorH), FloorW / 2, FloorH / 2, 1f);
+
         public SpriteFrame<string> Wall(float heightUnits) => new(WallSheet, new PxRect(0, 0, WallW, WallH), WallW / 2, WallH - 1, heightUnits);
 
         public SpriteFrame<string> TorchFacing(int direction)
@@ -113,6 +115,24 @@ public class DrawListBuilderTests
         var rows = OpenRows(size).Select(row => row.ToCharArray()).ToArray();
         foreach (var (x, z) in walls) rows[z][x] = 'm';
         return rows.Select(row => new string(row)).ToArray();
+    }
+
+    // ---- terrain ----
+
+    // Breaks if a blocked tile is drawn as plain floor, or plain floor is marked to glow.
+    [Fact]
+    public void A_styled_tile_is_drawn_with_its_style_and_marked_self_lit_and_the_others_are_not()
+    {
+        var hero = new Vec3(1.5f, 0f, 1.5f);
+        var rig = Make(["....", ".~..", "...."], hero);
+        var terrain = new LevelTerrain(rig.Session.World.Map, [new StyledTile(1, 1, "lava", "terrain.data[5]")]);
+        var builder = new DrawListBuilder<string>(rig.Sprites, (_, _) => 0, rig.Camera, rig.Session, Array.Empty<Torch>(), 0, _looks, terrain);
+
+        builder.Build(0f, Alpha0);
+
+        var glowing = Assert.Single(builder.FloorItems, item => item.SelfLit);
+        Assert.Equal(TerrainStyle.Lava.ToString(), glowing.Frame.Sheet);
+        Assert.All(builder.FloorItems.Where(item => !item.SelfLit), item => Assert.Equal(FloorSheet, item.Frame.Sheet));
     }
 
     // ---- order ----

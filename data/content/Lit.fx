@@ -1,6 +1,6 @@
 // Milestone 3 light pass. Reads the colour, normal and height targets, and lights each pixel: ambient + point
 // lights with wall shadows and character ellipsoid shadows, steps the brightness for the posterised look, then
-// soft-clips the result (hue-preserving).
+// soft-clips the result (hue-preserving). A pixel marked as self-lit keeps its own colour instead.
 // No loop here uses `break`: the compiler turns it into a test that never fires, so the loop runs on anyway (the
 // build fails on one, see tools/ShaderCheck). In the loops that had one, each `continue` also moved the index on
 // twice, skipping the next light or character. Skip with `continue`, and compare screenshots after changing any loop.
@@ -18,6 +18,8 @@
 #define LOOKS 5             // character look slots (CharacterLooks.ShaderSlots)
 #define MARKFIRST (128.0 / 255) // the normal picture's alpha for look slot 0, and the step down to each next slot (CharacterLooks)
 #define MARKSTEP (26.0 / 255)
+#define SELFLITMARK (215.0 / 255) // the normal picture's alpha for a pixel that shows its own colour (FramePainter.SelfLitNormalMarkAlpha)
+#define MARKSLACK (4.0 / 255)     // how far off that a read may be; far less than the gap to any other mark
 #define HEIGHTSCALE 4       // units in a full height texel (SceneMetrics.MaxWallHeightUnits); a mismatch misplaces every height and shadow
 #define COSA 0.8660254
 #define SINA 0.5
@@ -224,6 +226,8 @@ float4 LightPS(VSOut i) : COLOR0
 		float m2 = knee + room * (1 - exp(-(m - knee) / room));
 		c *= m2 / m;
 	}
+	// A self-lit pixel takes no light, shadow or band: it glows with its own colour and uses no light slot.
+	c = lerp(c, albedo.rgb, step(abs(nt.a - SELFLITMARK), MARKSLACK));
 	return float4(c, 1);
 }
 

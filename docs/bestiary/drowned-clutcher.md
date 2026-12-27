@@ -9,6 +9,7 @@
 
 A bloated drowned man; only eyes and hands show above the water. *Theme: the Mire.*
 - **Numbers:** 14 HP, speed 1.6 (2.6 in water), damage 2 a second while holding, reach 1.4, every 90 (warning 12), notices at 4.
+- **Element:** water; what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** take the short way along the edge?
 - **Attack and tell:** ripples, then an arm. It holds the hero for up to 2 seconds.
 - **Beat it:** any hit makes it let go. Keep 2 units from deep water.
