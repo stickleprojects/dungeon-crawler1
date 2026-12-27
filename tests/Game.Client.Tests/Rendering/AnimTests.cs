@@ -66,6 +66,25 @@ public sealed class AnimTests
         });
     }
 
+    // Breaks if the warden's warning is not fitted to the balance file's wind-up: the damage and the falling blade come apart.
+    [Fact]
+    public void AWardensBladeComesDownAsItsWindUpEnds()
+    {
+        var warden = new Entity(_any.AnyEntityId(), EntityKind.HollowWarden, default, maxHp: 1) { Brain = new Brain() };
+        var look = CharacterLooks.Of(warden.Kind);
+        int strikeFrame = look.StrikeFrame ?? throw new InvalidOperationException("the warden has no strike frame");
+        int windUp = TestBalance.Shipped.EnemyOf(warden.Kind).WindUpTicks;
+        int tick = AnyEventTick();
+        WithAnims((anim, _) =>
+        {
+            anim.OnEvent(new WorldEvent(tick, EventKind.EnemyWindUp, warden.Id, 0, warden.Pos, 0));
+            var (sheet, atBlow) = anim.Frame(warden, tick + windUp);
+            Assert.Equal(strikeFrame, sheet.FrameAt(atBlow.X, atBlow.Y));
+            var (_, before) = anim.Frame(warden, tick + windUp - 1);
+            Assert.True(sheet.FrameAt(before.X, before.Y) < strikeFrame, "the blade is down before the blow");
+        });
+    }
+
     // Breaks if Reset keeps the death ticks: a later death of the same id would be animated from the old world's tick.
     [Fact]
     public void ResetForgetsWhenAnEntityDied()
