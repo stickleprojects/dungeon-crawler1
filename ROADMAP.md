@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in `DECISIONS.md` (older ones in `docs/archive/`). Nothing here is committed to: Kieron decides what goes ahead. Units are world units (1 = one floor tile). Last updated 25 Dec 2026.
+Ideas and next steps, in rough order. The brief is `PROMPT.md`, decisions are in `DECISIONS.md` (older ones in `docs/archive/`). Nothing here is committed to: Kieron decides what goes ahead. Units are world units (1 = one floor tile). Last updated 27 Dec 2026.
 
 Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lights and 30 enemies); report in `docs/performance-s24fe-2026-12-23.md`.
 
@@ -31,6 +31,7 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Debt, client test memory (26 Dec 2026): a run of `Game.Client.Tests` peaks at about 6.7 GB. Each test game keeps some 45 MB of native memory even after its textures are released (`TextureRelease`), and every new character's sheets add to it. Loading the sheets once per run, or splitting the run into processes, would fix it.
 - Debt, state hash: `World.StateHash` mixes `PathIndex` and the path's length but not `RepathIn`, the path's waypoints or its goal tile, so two worlds that differ only in those hash the same until they move differently. Found while adding enemy spacing (which sets `RepathIn` but stores nothing new).
 - **Three new enemies** (25 Dec 2026): Hollow Warden, Cinder Shade and Gnashing Coffer (all built 26 Dec), with pictures and proposed numbers: `docs/enemy-designs.md`.
+- **Bestiary** (Kieron asked, 27 Dec 2026; a design, nothing decided): 30 monsters and 6 bosses, room hazards (lava first), themed levels, a build order and six questions for Kieron: `docs/bestiary.md`, with a page and two pictures for each in `docs/bestiary/`. Its two technical needs: load only the sprites and look slots a level uses, and crop the sprite sheets (87 MiB today, about 16 MiB cropped, before packing).
 - **Enemy infighting** (deferred, not decided; Kieron, 26 Dec 2026): like in Doom, enemies may later attack enemies of a different class, never their own. Whether the Shade's fire hurts other enemies is decided then; until then it hurts only the hero.
 - Fixed (25 Dec 2026, #53), hero sprites: the sword is turned into his hand and he casts with an empty hand. Character sheets for the hero, the banshee and the three new enemies are linked from `docs/enemy-designs.md`.
 - Phone check of the loaded map: done 23 Dec (the Android build loads the embedded map and shows the tuned look on the S24 FE). Still to do: a `--stress-size 50` run on the phone to confirm the laptop estimate in `docs/map-size-cost-2026-12-23.md`.
@@ -70,6 +71,9 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Debt: the shadow radii are data now (`CharacterLooks`, and the chest's in `ShadowCasters`), but still in code, not with the model data.
 - Debt: the shadow caster candidates (screen position, distance to the hero) change only when an entity or the camera moves; cache them instead of recomputing every frame.
 - Debt, left in `src/Game.Client` by the second tidy: the `Tune` parameter table (`Add(name, default, step, min, max)`) keeps its numbers inline (it is a data table, one row per parameter); the 45 glyph rows of `PixelFont` are data; `FixedScene.cs` keeps its route and tick tables and `Rooms.cs` was already clean; the `"0.###"` value format is now `TuneParam.ValueFormat`, shared by `Tune.Line` and `TuneController`.
+
+## Experiments
+- **Generated monster variants** (Kieron, 27 Dec 2026: "Good plan, please add to the roadmap as an experiment"): seeded variants made at game start within hand-made families. Body, behaviour and the warning before a blow are fixed; colour, size, parts and one trait vary within a points budget scaled by difficulty, and each trait is tied to a visible part. After the config file for the balance numbers and more hand-made families. What it needs in the code: `docs/bestiary.md`, section 6.
 
 ## Later
 - **Carried torch, later work** (25 Dec 2026): a torch in the hand as a layered model (with "Layered equipment looks" below), and the torch taking up one hand (move it from `EquipSlot.Light` to a hand slot; decide what that means for the sword and the fire staff). Today the flame is drawn over everything, beside the hero whatever he faces, and stays lit if he dies. Phone frame time with the carried torch is not measured.
