@@ -4,11 +4,12 @@ using System.Linq;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Xunit;
+using static Game.Core.Tests.TestWorlds;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Enemies;
 
 /// <summary>The enemy that keeps its distance and throws fire. The hero is placed by hand, so each test controls where he is.</summary>
-public class CinderShadeTests
+public class ThrowerBehaviourTests
 {
     const int RoomSize = 24;
     static readonly Vec3 _hero = new(10.5f, 0f, 10.5f);
@@ -25,13 +26,6 @@ public class CinderShadeTests
     static World WorldWithShadeAt(float units) => WorldWith((EntityKind.CinderShade, EastOfHero(units)));
 
     static Entity Shade(World w) => w.Entities.First(e => e.Kind == EntityKind.CinderShade);
-
-    static List<WorldEvent> Run(World w, int ticks)
-    {
-        var events = new List<WorldEvent>();
-        for (int i = 0; i < ticks; i++) { w.Tick(); events.AddRange(w.DrainEvents()); }
-        return events;
-    }
 
     static void RunToGather(World w)
     {

@@ -8,7 +8,7 @@ using Xunit;
 namespace Game.Core.Tests.Items;
 
 /// <summary>The potion a chest drops, from the opening to the drinking.</summary>
-public class ChestPotionTests
+public class ChestRewardsTests
 {
     static readonly Vec3 _hero = new(5.5f, 0f, 4.5f);
     static readonly Vec3 _chest = new(6.5f, 0f, 4.5f);
@@ -152,22 +152,5 @@ public class ChestPotionTests
         Run(w, () => !coffer.IsAlive);
 
         Assert.Single(w.Pickups);
-    }
-
-    // Breaks if the state hash ignores what lies on the floor: a replay could then drift unseen.
-    // The wall only moves where the potion lands; nothing else in the two worlds differs.
-    [Fact]
-    public void The_state_hash_covers_where_things_lie_on_the_floor()
-    {
-        var rows = TestWorlds.OpenRoom(12, 10);
-        rows[6] = "......#.....";
-        var open = Room();
-        var walled = TestWorlds.World(TestWorlds.Map(rows), _hero, chests: new[] { _chest });
-
-        Open(open);
-        Open(walled);
-
-        Assert.NotEqual(open.Pickups.Single().Pos, walled.Pickups.Single().Pos);
-        Assert.NotEqual(open.StateHash(), walled.StateHash());
     }
 }

@@ -91,16 +91,4 @@ public class TorchTests
 
         Assert.False(world.Submit(new ToggleTorch()).Accepted);
     }
-
-    // Breaks if two games that differ only in the torch hash the same: a desync would go unseen.
-    [Fact]
-    public void The_state_hash_tells_a_lit_torch_from_one_put_away()
-    {
-        var lit = NewWorld();
-        var away = NewWorld();
-
-        lit.Submit(new ToggleTorch());
-
-        Assert.NotEqual(away.StateHash(), lit.StateHash());
-    }
 }

@@ -5,10 +5,10 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using Xunit;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Enemies;
 
 /// <summary>A hit wakes an enemy, however far off the hero is. Every type in the table is tried, so a new one is covered too.</summary>
-public class WakeWhenHurtTests
+public class AwarenessWhenHurtTests
 {
     const int RoomSize = 24;
     /// <summary>How far past every notice range the enemy stands (units); within the splash of the hero's longest cast.</summary>

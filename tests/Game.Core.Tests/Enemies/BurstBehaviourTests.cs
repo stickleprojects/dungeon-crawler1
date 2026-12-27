@@ -6,14 +6,15 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using Xunit;
 using static Game.Core.Tests.Balancing.BalanceText;
+using static Game.Core.Tests.TestWorlds;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Enemies;
 
 /// <summary>
 /// The enemy that bursts. The hero is placed by hand. A disguised coffer stands in for "another monster": it does not move, so each
 /// test controls where it is, and it is out of the hero's way.
 /// </summary>
-public class EmberWispTests
+public class BurstBehaviourTests
 {
     const int RoomSize = 24;
     const float StartUnits = 3f; // within its notice, outside its fuse range
@@ -30,13 +31,6 @@ public class EmberWispTests
     static (EntityKind, Vec3) WispAt(float unitsEast) => (EntityKind.EmberWisp, EastOfHero(unitsEast));
 
     static Entity Wisp(World w) => w.Entities.First(e => e.Kind == EntityKind.EmberWisp);
-
-    static List<WorldEvent> Run(World w, int ticks)
-    {
-        var events = new List<WorldEvent>();
-        for (int i = 0; i < ticks; i++) { w.Tick(); events.AddRange(w.DrainEvents()); }
-        return events;
-    }
 
     static void RunToSwell(World w)
     {

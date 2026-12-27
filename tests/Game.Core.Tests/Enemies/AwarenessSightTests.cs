@@ -3,10 +3,10 @@ using System.Linq;
 using Game.Core.Entities;
 using Xunit;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Enemies;
 
 /// <summary>A wall between them hides the hero, so distance alone wakes nobody. Every type in the table is tried, so a new one is covered too.</summary>
-public class WallsHideHeroTests
+public class AwarenessSightTests
 {
     /// <summary>Between the hero and the enemy (units): inside every notice range, the coffer's short one too.</summary>
     const float Apart = 1.4f;
