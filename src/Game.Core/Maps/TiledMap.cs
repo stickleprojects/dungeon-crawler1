@@ -18,6 +18,7 @@ namespace Game.Core.Maps;
 /// a map without it allows whatever it places.
 /// An object's properties: <c>facing</c>; <see cref="GoalProperty"/> on one chest at most; <see cref="GivesProperty"/> on a chest (a name of
 /// <see cref="ChestContentsNames"/>); <see cref="AlwaysProperty"/> on a monster; <see cref="SwordOnlyProperty"/> on the hero start.
+/// The hero can have one fire staff, so a chest may give it only to a hero start that is sword only, and only one chest may.
 /// Core has no file access: the caller passes the map text and a function that returns a tileset (.tsx) by its `source` path.
 /// Every rejection is a <see cref="MapFormatException"/> naming the property that is wrong.
 /// </summary>
@@ -147,7 +148,21 @@ public static class TiledMap
                 placed.Add(new MapObject(type, position, facing) { Goal = goal, Always = always, Gives = gives, SwordOnly = swordOnly });
             }
         }
+        CheckOneFireStaff(placed);
         return new LoadedMap(map, placed) { AllowedMonsters = allowed?.Order().ToList(), StyledTiles = styled };
+    }
+
+    /// <summary>A chest must not give the fire staff to a hero who can have it already, from his start or from another chest.</summary>
+    static void CheckOneFireStaff(List<MapObject> placed)
+    {
+        int start = placed.FindIndex(o => o.Type == MapObjectTypes.HeroStart);   // the first is the one played (LoadedMap.ToSetup)
+        string? source = start >= 0 && !placed[start].SwordOnly ? $"starts with it (objects[{start}] is not {SwordOnlyProperty})" : null;
+        for (int i = 0; i < placed.Count; i++)
+        {
+            if (placed[i].Gives != ChestContents.FireStaff) continue;
+            if (source != null) throw new MapFormatException($"objects[{i}].properties.{GivesProperty}", $"a second {ItemNames.FireStaff}: the hero {source}");
+            source = $"can get it from objects[{i}]";
+        }
     }
 
     static void ReadTerrain(JsonElement layer, Dictionary<int, TileInfo> tiles, float[] heights, int width, TerrainType[] terrain, List<StyledTile> styled)
