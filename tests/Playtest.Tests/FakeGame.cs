@@ -47,6 +47,7 @@ sealed class FakeGame : IHeldGame
         if (step.Advance)
         {
             Steps.Add((_tick, step));
+            if (Restarts(step)) ClearedAtTick = null; // a new world, not won
             _tick++;
             if (_tick == HitAtTick) _heroHp--;
             if (_tick == DiesAtTick) _enemyAlive = false;
@@ -54,6 +55,14 @@ sealed class FakeGame : IHeldGame
         }
         if (step.PicturePath != null || step.Look) _picture = Draw(step);
         if (step.PicturePath != null) Pictures?.File.WriteAllBytes(step.PicturePath, PictureFile);
+    }
+
+    /// <summary>As the real game: a won one restarts on the restart key, or on a press a second or more after the win.</summary>
+    bool Restarts(HeldStep step)
+    {
+        if (!ClearedAtTick.HasValue || _tick < ClearedAtTick.Value) return false;
+        bool pressed = step.Pointer.HasValue && step.Pointer.Value.Phase == PointerPhase.Down;
+        return step.Key == HeldKey.Restart || (pressed && _tick - ClearedAtTick.Value >= GameConfig.TickRate);
     }
 
     public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), _tick >= ClearedAtTick ? WorldOutcome.LevelCleared : WorldOutcome.Playing, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, false,
