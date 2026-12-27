@@ -12,6 +12,8 @@ import struct
 import wave
 
 RATE_HZ = 22050  # mono, 16 bit: a phone speaker plays nothing that needs more
+# hollow_warden.wind_up_ticks of data/levels/balance.cfg (13 at 30 a second). If that changes, the scrape ends early or late.
+WARDEN_WIND_UP_S = 13 / 30
 FADE_OUT_S = 0.02  # every sound ends in silence, so that it does not click
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "audio", "effects")
 TAU = 2 * math.pi
@@ -67,8 +69,8 @@ def fireball_wall(t, v):
 
 
 def warden_warning(t, v):
-    """A rising scrape over the Hollow Warden's wind-up of 0.6 s."""
-    k = t / 0.6
+    """A rising scrape that lasts the Hollow Warden's wind-up."""
+    k = t / WARDEN_WIND_UP_S
     scrape = v.sine(0, 310 + 260 * k) * v.sine(1, 447 + 390 * k) * 0.5
     grit = v.low_pass(2, v.noise(), 900 + 2500 * k) * 0.25
     return (scrape + grit + v.sine(3, 70 + 30 * k) * 0.5) * (0.15 + 0.85 * k)
@@ -81,7 +83,7 @@ SOUNDS = {
     "fireball-thrown": (0.70, 0.6, 11, fireball_thrown),
     "fireball-burst": (1.20, 0.85, 12, fireball_burst),
     "fireball-wall": (0.20, 0.55, 13, fireball_wall),
-    "warden-warning": (0.60, 0.8, 14, warden_warning),
+    "warden-warning": (WARDEN_WIND_UP_S, 0.8, 14, warden_warning),
 }
 
 
