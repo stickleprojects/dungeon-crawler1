@@ -115,4 +115,28 @@ sealed class SpriteShaderCases(ShaderCanvas canvas)
         Assert.Equal(dropped[0], dropped[1]);
         Assert.Equal(dropped[0], dropped[2]);
     }
+
+    static SpriteScene Dissolving(RenderPass pass, float share) => new(pass) { Dissolve = share };
+
+    // Breaks if a fading corpse thins by steps other than the share asked for, or never goes altogether.
+    [CaseData(0f, 256)]
+    [CaseData(0.25f, 192)]
+    [CaseData(0.5f, 128)]
+    [CaseData(0.75f, 64)]
+    [CaseData(1f, 0)]
+    public void A_dissolving_sprite_keeps_the_share_not_yet_gone(float share, int kept)
+    {
+        Assert.Equal(kept, Drawn(Draw(Dissolving(RenderPass.Colour, share))[0]));
+    }
+
+    // Breaks if the passes drop different pixels of a corpse: the floor showing through is then lit with the corpse's normal or height.
+    public void Every_pass_drops_the_same_pixels_of_a_dissolving_sprite()
+    {
+        const float Half = 0.5f;
+        var pictures = Draw(Dissolving(RenderPass.Colour, Half), Dissolving(RenderPass.Normal, Half), Dissolving(RenderPass.Height, Half));
+
+        var dropped = pictures.Select(picture => picture.Pixels.Select(pixel => pixel == SpriteScene.Background).ToArray()).ToArray();
+        Assert.Equal(dropped[0], dropped[1]);
+        Assert.Equal(dropped[0], dropped[2]);
+    }
 }

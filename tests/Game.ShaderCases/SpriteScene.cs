@@ -20,4 +20,6 @@ sealed record SpriteScene(RenderPass Pass)
     public SpriteFade? Fade { get; init; }
     /// <summary>False leaves the fade off while its values are still set.</summary>
     public bool FadeOn { get; init; } = true;
+    /// <summary>The share of pixels a fading corpse leaves out.</summary>
+    public float Dissolve { get; init; }
 }

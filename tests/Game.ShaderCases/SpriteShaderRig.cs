@@ -37,6 +37,8 @@ sealed class SpriteShaderRig : IDisposable
         _device.Clear(SpriteScene.Background);
         _effect.CurrentTechnique = _effect.Techniques[scene.Pass.TechniqueName];
         SetFade(scene);
+        _effect.Parameters["Dissolve"].SetValue(scene.Dissolve);
+        _effect.Parameters["TexSize"].SetValue(new Vector2(SpriteScene.SizePx));
         _batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, RasterizerState.CullNone, _effect);
         _batch.Draw(sprite, Vector2.Zero, scene.Tint);
         _batch.End();
@@ -50,7 +52,6 @@ sealed class SpriteShaderRig : IDisposable
         _effect.Parameters["FadeOn"].SetValue(scene.Fade != null && scene.FadeOn ? 1f : 0f);
         if (scene.Fade == null) return;
         _effect.Parameters["SpriteOrigin"].SetValue(Vector2.Zero);
-        _effect.Parameters["TexSize"].SetValue(new Vector2(SpriteScene.SizePx));
         _effect.Parameters["FadeCentre"].SetValue(scene.Fade.Centre);
         _effect.Parameters["FadeRadius"].SetValue(scene.Fade.Radius);
     }
