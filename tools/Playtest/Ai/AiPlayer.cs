@@ -35,6 +35,8 @@ public sealed class AiPlayer
         HOLLOW WARDEN: an empty suit of dull green armour with a huge blade. It is slow, and lifts the blade before it strikes.
         CINDER SHADE: a ghost of embers, dark red with a fiery glow below. It keeps its distance and throws fire; a ball grows in its
         hands first.
+        EMBER WISP: a small glowing coal with a flame. It drifts up to you, swells and turns white, then bursts, burning everything near
+        it, other enemies too. It bursts when killed, so kill it from afar.
         GNASHING COFFER: looks like a chest until it wakes, then shows teeth and eyes and hops after you. While it pretends, its lid
         lifts a little now and then.
         SLAG CRAWLER: a low, many-legged beast of dark rock with orange cracks, which brighten just before it bites. It lives in lava;

@@ -12,5 +12,6 @@
  <tile id="4" type="hollow_warden"/>
  <tile id="5" type="cinder_shade"/>
  <tile id="6" type="gnashing_coffer"/>
+ <tile id="7" type="ember_wisp"/>
  <tile id="8" type="slag_crawler"/>
 </tileset>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using Game.Core.Items;
 using Microsoft.Xna.Framework;
@@ -119,11 +120,71 @@ public sealed class Sheets
         var floor = Json(FloorName);
         Floor = Load(content, FloorBlockName, floor, SingleFrame);
         FloorVariants = floor.GetProperty(FloorVariantsKey).GetInt32();
+        foreach (var look in looks.SelfLit) _characters[look.Id] = DrawnByGame(look);
         foreach (int heightCentiunits in _wallHeightsCentiunits)
         {
             string wallName = string.Format(WallNameFormat, heightCentiunits);
             _walls[heightCentiunits] = Load(content, wallName + BlockSuffix, Json(wallName), SingleFrame);
         }
+    }
+
+    /// <summary>The animations of a character the game draws itself, one row for each direction, all alike.</summary>
+    CharacterSheets DrawnByGame(CharacterLook look)
+    {
+        if (look.Id != CharacterLooks.EmberWispId) throw new ArgumentException($"no pictures are drawn for '{look.Id}'", nameof(look));
+        var sheets = new Dictionary<string, Sheet>
+        {
+            [Anim.FloatAnimation] = WispSheet(EmberWispTexels.FloatFrames, EmberWispTexels.Float),
+            [Anim.AttackAnimation] = WispSheet(EmberWispTexels.SwellFrames, EmberWispTexels.Swell),
+            [Anim.HitAnimation] = WispSheet(EmberWispTexels.HitFrames, EmberWispTexels.Hit),
+            [Anim.DieAnimation] = WispSheet(EmberWispTexels.BurstFrames, EmberWispTexels.Burst),
+        };
+        return new CharacterSheets(sheets, sheets.Keys.ToDictionary(name => name, name => name == Anim.FloatAnimation));
+    }
+
+    Sheet WispSheet(int frames, Func<int, Color[]> frameOf)
+    {
+        const int w = EmberWispTexels.Width, h = EmberWispTexels.Height;
+        var texels = new Color[w * frames * h * Anim.DirectionCount];
+        for (int frame = 0; frame < frames; frame++)
+        {
+            var picture = frameOf(frame);
+            for (int row = 0; row < h * Anim.DirectionCount; row++)
+                Array.Copy(picture, row % h * w, texels, row * w * frames + frame * w, w);
+        }
+        return new Sheet
+        {
+            Colour = DrawnTexture(w * frames, texels),
+            Normal = DrawnTexture(w * frames, EmberWispTexels.Normals(texels)),
+            Height = DrawnTexture(w * frames, HeightsByFrame(texels, w * frames)),
+            FrameW = w, FrameH = h, AnchorX = EmberWispTexels.AnchorX, AnchorY = EmberWispTexels.AnchorY,
+            Scale = EmberWispTexels.HeightUnits, Frames = frames,
+        };
+    }
+
+    /// <summary>The heights of a whole sheet, frame by frame, so each row is measured from its own frame's ground line.</summary>
+    static Color[] HeightsByFrame(Color[] sheet, int sheetWidth)
+    {
+        const int w = EmberWispTexels.Width, h = EmberWispTexels.Height;
+        var heights = new Color[sheet.Length];
+        var frame = new Color[w * h];
+        for (int top = 0; top < sheet.Length / sheetWidth; top += h)
+        {
+            for (int left = 0; left < sheetWidth; left += w)
+            {
+                for (int y = 0; y < h; y++) Array.Copy(sheet, (top + y) * sheetWidth + left, frame, y * w, w);
+                var measured = EmberWispTexels.Heights(frame);
+                for (int y = 0; y < h; y++) Array.Copy(measured, y * w, heights, (top + y) * sheetWidth + left, w);
+            }
+        }
+        return heights;
+    }
+
+    Texture2D DrawnTexture(int width, Color[] texels)
+    {
+        var texture = new Texture2D(Floor.Colour.GraphicsDevice, width, texels.Length / width);
+        texture.SetData(texels);
+        return texture;
     }
 
     /// <summary>The floor sheet as a terrain style shows it: its own colours, the floor's shape, normals and heights. Made when first asked for.</summary>

@@ -20,9 +20,11 @@ namespace Game.Client.Rendering;
 /// <param name="TintTuneName">The name of its cool-tint setting; null for no tint.</param>
 /// <param name="StrikeFrame">The frame of its attack animation where the blow lands. The warning is then played so that this frame is
 /// reached when the wind-up ends, whatever the balance file makes it; null plays it at the sheet's own rate.</param>
+/// <param name="SelfLit">It shows its own colours, drawn by the game: no light falls on it, so it has no tune settings and takes no
+/// slot in the shader's look arrays.</param>
 public sealed record CharacterLook(
     string Id, string HpName, string RestingAnimation, string MovingAnimation, float BodyWidthUnits, float BodyHeightUnits,
-    Vector3 ShadowRadius, CharacterTuneNames Tune, string? TintTuneName = null, int? StrikeFrame = null)
+    Vector3 ShadowRadius, CharacterTuneNames? Tune, string? TintTuneName = null, int? StrikeFrame = null, bool SelfLit = false)
 {
     /// <summary>Kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2.</summary>
     public float BodyHalfWidthUnits => BodyWidthUnits / 2f;
@@ -62,6 +64,14 @@ public static class CharacterLooks
     const float CofferWidthUnits = 1.1f;
     const float CofferHeightUnits = 1f;
 
+    public const string EmberWispId = "ember_wisp";
+
+    /// <summary>A small coal; the radius is <see cref="Core.GameConfig.WispWallClearance"/>.</summary>
+    static readonly Vector3 _wispShadow = new(Core.GameConfig.WispWallClearance, 0.25f, Core.GameConfig.WispWallClearance);
+    /// <summary>The box a tap picks it by: wider than the coal, or a finger cannot hit it.</summary>
+    const float WispWidthUnits = 0.8f;
+    const float WispHeightUnits = 0.9f;
+
     /// <summary>The crawler: low and wide; the radius is <see cref="Core.GameConfig.CrawlerWallClearance"/>.</summary>
     static readonly Vector3 _crawlerShadow = new(Core.GameConfig.CrawlerWallClearance, 0.4f, Core.GameConfig.CrawlerWallClearance);
     const float CrawlerWidthUnits = 1.3f;
@@ -80,6 +90,8 @@ public static class CharacterLooks
             TuneNames.Shade),
         new("gnashing_coffer", "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow,
             TuneNames.Coffer),
+        new(EmberWispId, "EMBER WISP", Anim.FloatAnimation, Anim.FloatAnimation, WispWidthUnits, WispHeightUnits, _wispShadow,
+            Tune: null, StrikeFrame: EmberWispTexels.SwellFrames, SelfLit: true),
         new("slag_crawler", "SLAG CRAWLER", Anim.IdleAnimation, Anim.WalkAnimation, CrawlerWidthUnits, CrawlerHeightUnits, _crawlerShadow,
             TuneNames.Crawler, StrikeFrame: CrawlerStrikeFrame),
     };

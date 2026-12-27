@@ -105,7 +105,8 @@ public sealed class WorldSession
         _onEvent(worldEvent);
         _stepEvents.Add(worldEvent);
         _eventLog?.WriteLine($"EVENT t={worldEvent.Tick} {worldEvent.Kind} e={worldEvent.EntityId} amount={worldEvent.Amount} pos=({worldEvent.Pos.X:F1},{worldEvent.Pos.Y:F1},{worldEvent.Pos.Z:F1})");
-        if (worldEvent.Kind is not (EventKind.FireballLanded or EventKind.FireballHitWall)) return;
+        // An enemy's burst looks like a ball of fire landing.
+        if (worldEvent.Kind is not (EventKind.FireballLanded or EventKind.FireballHitWall or EventKind.Burst)) return;
         _impacts.Add(new Impact(worldEvent.Pos, worldEvent.Tick, worldEvent.Kind == EventKind.FireballHitWall));
     }
 }

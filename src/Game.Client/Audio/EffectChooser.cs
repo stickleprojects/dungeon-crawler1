@@ -44,7 +44,7 @@ public sealed class EffectChooser
         EventKind.MeleeSwing => SoundCue.SwordSwing,
         EventKind.EntityDamaged => worldEvent.EntityId == world.Hero.Id ? null : SoundCue.MonsterHit,
         EventKind.FireballLaunched => SoundCue.FireballThrown,
-        EventKind.FireballLanded => SoundCue.FireballBurst,
+        EventKind.FireballLanded or EventKind.Burst => SoundCue.FireballBurst,
         EventKind.FireballHitWall => SoundCue.FireballWall,
         EventKind.EnemyWindUp => KindOf(worldEvent.EntityId, world) == EntityKind.HollowWarden ? SoundCue.WardenWarning : null,
         EventKind.PickupTaken => SoundCue.PotionDrunk,

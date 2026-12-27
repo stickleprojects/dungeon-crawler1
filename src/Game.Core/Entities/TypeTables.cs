@@ -48,6 +48,12 @@ public enum EnemyBehaviour
     /// <summary>Passes for a chest until the hero comes near, tries to open it or hurts it; then hops after him and bites.</summary>
     Ambush,
 
+    /// <summary>
+    /// Drifts to the hero, stops near him, swells for a while, then bursts and dies; it bursts too when it is killed. The burst hurts
+    /// everything near it, the hero and other enemies alike.
+    /// </summary>
+    Burst,
+
     /// <summary>Fights as <see cref="WindUp"/> does, is faster on its home terrain, and when badly hurt goes back there to heal.</summary>
     HomeGround,
 }
@@ -62,7 +68,7 @@ public sealed record EnemyType(
     EnemyBehaviour Behaviour, float Speed, float FloatHeight, float AimHeight, float AggroRange, float AttackRange, float LeashRange,
     int DamageMin, int DamageSpread, int AttackCooldown, float Spacing, float WallClearance)
 {
-    /// <summary>Ticks of warning before the blow or the throw (<see cref="EnemyBehaviour.WindUp"/> and <see cref="EnemyBehaviour.KeepDistance"/>).</summary>
+    /// <summary>Ticks of warning before the blow or the throw (<see cref="EnemyBehaviour.WindUp"/>, <see cref="EnemyBehaviour.KeepDistance"/> and <see cref="EnemyBehaviour.Burst"/>).</summary>
     public int WindUpTicks { get; init; }
     /// <summary>What it throws (<see cref="EnemyBehaviour.KeepDistance"/> only).</summary>
     public ThrownBall? Ball { get; init; }
@@ -76,6 +82,8 @@ public sealed record EnemyType(
     public HomeGround? Home { get; init; }
     /// <summary>Being hurt wakes it, however far off the hero is.</summary>
     public bool WakesWhenHurt { get; init; }
+    /// <summary>How far its burst reaches, in units (<see cref="EnemyBehaviour.Burst"/> only).</summary>
+    public float BurstRadius { get; init; }
 }
 
 /// <summary>
@@ -134,6 +142,11 @@ public static class TypeTables
         WakesWhenHurt = true,
     };
 
+    static readonly EnemyShape EmberWisp = new(EnemyBehaviour.Burst, GameConfig.WispFloatHeight, GameConfig.WispAimHeight, GameConfig.WispWallClearance)
+    {
+        WakesWhenHurt = true,
+    };
+
     static readonly EnemyShape SlagCrawler = new(EnemyBehaviour.HomeGround, 0f, GameConfig.CrawlerAimHeight, GameConfig.CrawlerWallClearance)
     {
         HomeTerrain = TerrainType.Fire,
@@ -149,6 +162,7 @@ public static class TypeTables
         new(EntityKind.HollowWarden, MapObjectTypes.HollowWarden, "hollow_warden", HollowWarden),
         new(EntityKind.CinderShade, MapObjectTypes.CinderShade, "cinder_shade", CinderShade),
         new(EntityKind.GnashingCoffer, MapObjectTypes.GnashingCoffer, "gnashing_coffer", GnashingCoffer),
+        new(EntityKind.EmberWisp, MapObjectTypes.EmberWisp, "ember_wisp", EmberWisp),
         new(EntityKind.SlagCrawler, MapObjectTypes.SlagCrawler, "slag_crawler", SlagCrawler),
     };
 

@@ -2,10 +2,10 @@
 
 <p>
 <img src="ember-wisp-design.png" width="49%" alt="Ember Wisp: design picture">
-<img src="ember-wisp-in-game.png" width="49%" alt="Ember Wisp: mock-up of the look in the game, not built">
+<img src="ember-wisp-in-game.png" width="49%" alt="Ember Wisp: in the game">
 </p>
 
-**Left:** the design. The tell: swells and whitens, then bursts. **Right: a mock-up, not built.** A rough model placed in a real screenshot of the game, at its proposed size beside the hero.
+**Left:** the design. The tell: swells and whitens, then bursts. **Right:** a real screenshot of the game, cropped: it swells beside the hero.
 
 A drifting coal with a small flame. *Theme: Cinder Halls.*
 - **Numbers:** 1 HP, speed 1.8, bursts for 5 to 7 within 1.4 units, notices at 7.

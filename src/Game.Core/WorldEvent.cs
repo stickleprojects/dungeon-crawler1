@@ -14,6 +14,8 @@ public enum EventKind
     PickupDropped,
     /// <summary>The hero takes an item. <c>OtherId</c> is its id, <c>Amount</c> the hit points he got back.</summary>
     PickupTaken,
+    /// <summary>An enemy bursts, hurting what is near it. <c>Pos</c> is the middle of the blast.</summary>
+    Burst,
 }
 
 /// <summary>Something the client may want to show (a sound, a flash, an animation).</summary>
