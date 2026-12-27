@@ -32,6 +32,7 @@ public sealed class World
     readonly ChestRewards _rewards;
     readonly Damage _damage;
     readonly EventLog _events;
+    readonly ThrowerBehaviour _thrower;
     readonly WindUpBehaviour _windUp;
     readonly Blows _blows;
     readonly MeleeBehaviour _melee;
@@ -70,6 +71,7 @@ public sealed class World
         _melee = new MeleeBehaviour(_state, _events, _awareness, _crowd, _damage);
         _blows = new Blows(_state, _events, _damage);
         _windUp = new WindUpBehaviour(_state, _awareness, _crowd, _blows);
+        _thrower = new ThrowerBehaviour(_state, _footing, _awareness, _crowd, _blows, _fireballs);
     }
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
@@ -318,7 +320,7 @@ public sealed class World
         {
             case EnemyBehaviour.Melee: _melee.Tick(e, type, ahead); break;
             case EnemyBehaviour.WindUp: _windUp.Tick(e, type, ahead); break;
-            case EnemyBehaviour.KeepDistance: TickThrowingEnemy(e, type, ahead); break;
+            case EnemyBehaviour.KeepDistance: _thrower.Tick(e, type, ahead); break;
             case EnemyBehaviour.Ambush: TickAmbusher(e, type, ahead); break;
             case EnemyBehaviour.Burst: TickBurster(e, type, ahead); break;
             case EnemyBehaviour.HomeGround: TickHomeDweller(e, type, ahead); break;
@@ -428,72 +430,6 @@ public sealed class World
             if (claimed.HasValue && claimed.Value.GroundDistanceTo(spot) < room) return true;
         }
         return false;
-    }
-
-    /// <summary>The attack cooldown runs from the start of the gather. It goes on moving while the cooldown runs.</summary>
-    void TickThrowingEnemy(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
-    {
-        var hero = Hero;
-        var brain = WorldState.BrainOf(e);
-        var ball = type.Ball ?? throw new InvalidOperationException($"enemy {e.Kind} has nothing to throw");
-        if (!hero.IsAlive) { brain.Become(BrainState.Idle); return; }
-
-        switch (brain.State)
-        {
-            case BrainState.Idle:
-                if (_awareness.Notices(e, type)) brain.Become(BrainState.Approach);
-                break;
-            case BrainState.Approach:
-                if (brain.Cooldown == 0 && HasShot(e, type, ball)) _blows.StartWindUp(e, type);
-                else KeepDistance(e, type, ball, ahead);
-                break;
-            case BrainState.WindUp:
-                e.Face(hero.Pos);
-                if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) break;
-                // At the spot where the hero stands now: the ball does not follow him.
-                _fireballs.Launch(e, ball.LaunchHeight, new Vec3(hero.Pos.X, 0f, hero.Pos.Z), ball.Speed, ball.Splash, type.DamageMin, type.DamageSpread);
-                brain.Become(BrainState.Approach);
-                break;
-        }
-    }
-
-    /// <summary>The hero is in range and no wall would stop a ball thrown at him now.</summary>
-    bool HasShot(Entity e, EnemyType type, ThrownBall ball)
-    {
-        float d = e.Pos.GroundDistanceTo(Hero.Pos);
-        if (d > type.AttackRange) return false;
-        var from = new Vec3(e.Pos.X, ball.LaunchHeight, e.Pos.Z);
-        var to = new Vec3(Hero.Pos.X, 0f, Hero.Pos.Z);
-        return FireballTrace.Trace(Map, from, to, GameConfig.FireballApex(d)).Outcome != FireballOutcome.HitWall;
-    }
-
-    /// <summary>Comes closer to a hero who is far off or behind a wall, backs away from a near one, and else stays.</summary>
-    void KeepDistance(Entity e, EnemyType type, ThrownBall ball, IReadOnlyList<Neighbour> ahead)
-    {
-        var hero = Hero.Pos;
-        bool inSight = Map.LineClear(e.Pos.X, e.Pos.Z, hero.X, hero.Z);
-        float d = e.Pos.GroundDistanceTo(hero);
-        if (!inSight || d > ball.KeepFar) _crowd.Approach(e, type, hero, ahead);
-        else
-        {
-            WorldState.WalkerOf(e).Stop();
-            if (d < ball.KeepNear) BackAway(e, type, hero, ahead);
-        }
-        if (inSight) e.Face(hero);
-    }
-
-    /// <summary>One step straight away from the threat, sliding along a wall; in a corner it stays.</summary>
-    void BackAway(Entity e, EnemyType type, Vec3 threat, IReadOnlyList<Neighbour> ahead)
-    {
-        var from = e.Pos;
-        float d = from.GroundDistanceTo(threat);
-        if (d <= 0f) return; // on the same point there is no way to call "away"
-        float awayX = (from.X - threat.X) / d, awayZ = (from.Z - threat.Z) / d;
-        float step = _footing.StepOf(e, type.Speed);
-        var spacing = _crowd.SpacingFor(e.Kind);
-        var wanted = spacing.Clear(from, new Vec3(from.X + awayX * step, from.Y, from.Z + awayZ * step));
-        var kept = spacing.Step(e.Id, from, wanted, new Vec3(from.X + awayX, from.Y, from.Z + awayZ), type.Spacing, step, ahead);
-        if (!_crowd.BlockedBySolid(e, from, kept)) Crowd.MoveEnemy(e, kept);
     }
 
     /// <summary>Awake, it never sleeps again. It gapes only with its feet on the ground, and goes on hopping after him between bites.</summary>
