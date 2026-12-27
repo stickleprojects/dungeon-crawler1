@@ -54,7 +54,7 @@ internal sealed class AmbushBehaviour(WorldState state, Crowd crowd, Blows blows
         if (tick < gait.AirTicks)
         {
             if (state.HeroInPlay && !state.Map.InReach(e.Pos, hero.Pos, type.AttackRange)) crowd.Approach(e, type, hero.Pos, ahead);
-            height = gait.Height * MathF.Max(0f, MathF.Sin(MathF.PI * (tick + 1) / gait.AirTicks));
+            height = gait.Height * MathF.Max(0f, DeterministicMath.Sin(MathF.PI * (tick + 1) / gait.AirTicks));
         }
         e.SetHeight(height);
         brain.SetHopTick((tick + 1) % (gait.AirTicks + gait.RestTicks));
