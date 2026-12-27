@@ -4,11 +4,12 @@ using System.Linq;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Xunit;
+using static Game.Core.Tests.TestWorlds;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Enemies;
 
 /// <summary>The chest that bites. The hero is placed by hand, so each test controls how near he is.</summary>
-public class GnashingCofferTests
+public class AmbushBehaviourTests
 {
     const int RoomSize = 24;
     static readonly Vec3 _hero = new(10.5f, 0f, 10.5f);
@@ -23,13 +24,6 @@ public class GnashingCofferTests
         WorldOf(TestWorlds.OpenRoom(RoomSize, RoomSize), _hero, new Vec3(_hero.X + units, 0f, _hero.Z));
 
     static Entity Coffer(World w) => w.Entities.Single(e => e.Kind == EntityKind.GnashingCoffer);
-
-    static List<WorldEvent> Run(World w, int ticks)
-    {
-        var events = new List<WorldEvent>();
-        for (int i = 0; i < ticks; i++) { w.Tick(); events.AddRange(w.DrainEvents()); }
-        return events;
-    }
 
     static List<WorldEvent> RunUntil(World w, Func<bool> done)
     {

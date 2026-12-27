@@ -6,10 +6,10 @@ using Game.Core.Entities;
 using Game.Core.Maps;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Movement;
 
 /// <summary>Every way a body moves, on maps with terrain: the hero's orders, chasing, keeping distance, hops and pushes.</summary>
-public class TerrainWorldTests
+public class WalkingTests
 {
     static Vec3 Centre(int x, int z) => new(x + 0.5f, 0f, z + 0.5f);
 

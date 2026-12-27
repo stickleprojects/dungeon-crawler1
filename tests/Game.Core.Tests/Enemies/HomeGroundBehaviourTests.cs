@@ -7,11 +7,12 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Maps;
 using Xunit;
+using static Game.Core.Tests.TestWorlds;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Enemies;
 
 /// <summary>The beast that lives in lava. The hero is placed by hand, so each test controls where he is.</summary>
-public class SlagCrawlerTests
+public class HomeGroundBehaviourTests
 {
     /// <summary>A pool of lava five tiles wide at the west end of an open floor.</summary>
     static readonly string[] _pool =
@@ -52,13 +53,6 @@ public class SlagCrawlerTests
     static Entity Crawler(World w) => w.Entities.Single(e => e.Kind == EntityKind.SlagCrawler);
 
     static bool InLava(World w, Vec3 pos) => w.Map.TerrainAt(pos.TileX, pos.TileZ) == TerrainType.Fire;
-
-    static List<WorldEvent> Run(World w, int ticks)
-    {
-        var events = new List<WorldEvent>();
-        for (int i = 0; i < ticks; i++) { w.Tick(); events.AddRange(w.DrainEvents()); }
-        return events;
-    }
 
     /// <summary>Sword blows until it is under its retreat share; the hero is left immortal so its bites do not end the test.</summary>
     static void Wound(World w)

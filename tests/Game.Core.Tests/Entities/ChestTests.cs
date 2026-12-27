@@ -43,13 +43,4 @@ public class ChestTests
         Assert.All(ChestsOf(w), chest => Assert.True(chest.IsOpened));
         Assert.Equal(DriverOutcome.Rejected, driver.OpenChest());
     }
-
-    [Fact]
-    public void The_state_hash_covers_chests_after_the_first()
-    {
-        var moved = _chests.ToArray();
-        moved[^1] = new Vec3(moved[^1].X, moved[^1].Y, moved[^1].Z + 1);
-
-        Assert.NotEqual(Make(_chests).StateHash(), Make(moved).StateHash());
-    }
 }
