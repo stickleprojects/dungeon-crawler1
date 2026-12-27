@@ -8,16 +8,15 @@ namespace Game.Core.State;
 /// <summary>Fingerprints a world's whole state. The order things are mixed in is part of the value.</summary>
 internal static class StateHasher
 {
-    public static ulong Hash(
-        int tickCount, ulong rngState, IReadOnlyList<Entity> entities, IReadOnlyList<Fireball> fireballs, IReadOnlyList<Pickup> pickups)
+    public static ulong Hash(WorldState state, IReadOnlyList<Fireball> fireballs, IReadOnlyList<Pickup> pickups)
     {
         var hash = new Fnv1a();
         void Mix(ulong v) => hash.Mix(v);
         void MixF(float f) => hash.Mix(f);
 
-        Mix((ulong)tickCount); Mix(rngState);
+        Mix((ulong)state.TickCount); Mix(state.Rng.State);
         // Every entity mixes the same fields in the same order; a part it lacks mixes that part's empty value.
-        foreach (var e in entities)
+        foreach (var e in state.Entities)
         {
             var control = e.Control;
             Mix((ulong)e.Id); Mix((ulong)e.Kind); Mix((ulong)e.Hp); Mix((ulong)e.Cooldown);
