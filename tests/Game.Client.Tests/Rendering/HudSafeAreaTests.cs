@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using Game.Client.Launch;
 using Game.Client.Rendering;
 using Game.Core.Combat;
+using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Xunit;
@@ -34,8 +36,11 @@ public sealed class HudSafeAreaTests
         public Color[] Before { get; } = new Color[CanvasWidth * CanvasHeight];
         public Color[] After { get; } = new Color[CanvasWidth * CanvasHeight];
 
-        public Canvas((int Left, int Top, int Right, int Bottom) moved, bool showsOptionsButton = false, bool swordOnly = false)
+        readonly bool _instantCast;
+
+        public Canvas((int Left, int Top, int Right, int Bottom) moved, bool showsOptionsButton = false, bool swordOnly = false, bool instantCast = false)
         {
+            _instantCast = instantCast;
             _showsOptionsButton = showsOptionsButton;
             _swordOnly = swordOnly;
             _moved = moved;
@@ -50,6 +55,7 @@ public sealed class HudSafeAreaTests
             var hud = new Hud(spriteBatch, atlas, Density, _safeArea, _showsOptionsButton);
             var world = TestWorlds.OpenRoom(new Game.Core.Vec3(TestWorlds.RoomMargin, 0, TestWorlds.RoomMargin), seed: 1,
                 banshees: [new Game.Core.Vec3(TestWorlds.RoomMargin, 0, TestWorlds.RoomMargin + 2)], swordOnly: _swordOnly);
+            if (_instantCast) world.Equip(world.Hero.Id, EquipSlot.Charm, TypeTables.InstantCastItem);
             Render(target, hud, world, Before);
             _safeArea.Set(_moved.Left, _moved.Top, _moved.Right, _moved.Bottom);
             Render(target, hud, world, After);
@@ -132,6 +138,22 @@ public sealed class HudSafeAreaTests
         using var canvas = Draw(0, 0, 0, 0);
         var button = HudLayout.OptionsButtonRect(CanvasHeight, Density, 0, 0);
         Assert.Equal(Color.Black, At(canvas.Before, button.CenterX, button.CenterY));
+    }
+
+    // Breaks if the instant cast leaves no mark, or draws outside the corner of the fireball button.
+    [Fact]
+    public void The_instant_cast_marks_the_corner_of_the_fireball_button()
+    {
+        using var plain = new Canvas((0, 0, 0, 0));
+        using var marked = new Canvas((0, 0, 0, 0), instantCast: true);
+        plain.RunOneFrame();
+        marked.RunOneFrame();
+
+        var mark = HudLayout.ButtonMarkRect(HudLayout.ButtonRect(HudLayout.ButtonOf(WeaponKind.Fireball), CanvasWidth, CanvasHeight, Density, 0));
+        var changed = Enumerable.Range(0, CanvasWidth * CanvasHeight).Where(i => plain.Before[i] != marked.Before[i]).ToList();
+
+        Assert.NotEmpty(changed);
+        Assert.All(changed, i => Assert.True(mark.Contains(i % CanvasWidth, i / CanvasWidth)));
     }
 
     // Breaks if a hero without the fire staff is still shown its button, or loses the sword's.

@@ -21,7 +21,7 @@ public class ClicksLandGateTests
 
     static HeldFacts Facts(CommandOrder order = CommandOrder.None, int target = -1, WeaponKind weapon = WeaponKind.Melee, bool torch = false,
         int enemyHp = 12, bool opened = false, WorldOutcome outcome = WorldOutcome.Playing, bool enemyAlive = true) =>
-        new(1, 1, outcome, 30, order, target, weapon, _bothWeapons, torch,
+        new(1, 1, outcome, 30, 0, order, target, weapon, _bothWeapons, torch,
         [
             new HeldThing(ChestId, EntityKind.Chest, 1, true, opened, ChestX, ChestY, Radius, Radius),
             new HeldThing(EnemyId, EntityKind.Banshee, enemyHp, enemyAlive, false, EnemyX, EnemyY, Radius, Radius),
@@ -64,6 +64,16 @@ public class ClicksLandGateTests
 
         Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, staff, Facts(CommandOrder.Move, weapon: WeaponKind.Fireball)));
         Assert.NotNull(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, Facts(), Facts(CommandOrder.Move)));
+    }
+
+    /// <summary>Breaks if an instant cast, waiting or already thrown, is counted as a miss.</summary>
+    [Fact]
+    public void WithTheFireStaffATapThatThrowsAtOnceCountsAsLanding()
+    {
+        var staff = Facts(weapon: WeaponKind.Fireball);
+
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, staff, Ordered(staff, CommandOrder.InstantCast, EnemyId)));
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, staff, staff with { HeroCooldown = 1 }));
     }
 
     /// <summary>Breaks if a hit, or an opened chest, is counted as a miss.</summary>
@@ -141,7 +151,7 @@ public class ClicksLandGateTests
     /// <summary>A tap inside the circle of <paramref name="under"/>, with a second thing whose body covers it from below, outside that thing's circle.</summary>
     static (HeldFacts Before, int X, int Y) Overlap(EntityKind under, EntityKind tall)
     {
-        var facts = new HeldFacts(1, 1, WorldOutcome.Playing, 30, CommandOrder.None, -1, WeaponKind.Melee, _bothWeapons, false,
+        var facts = new HeldFacts(1, 1, WorldOutcome.Playing, 30, 0, CommandOrder.None, -1, WeaponKind.Melee, _bothWeapons, false,
         [
             new HeldThing(ChestId, under, 1, true, false, ChestX, ChestY, Radius, Radius),
             new HeldThing(TallId, tall, 12, true, false, ChestX, ChestY + TallHalfHeight, Radius, TallHalfHeight),

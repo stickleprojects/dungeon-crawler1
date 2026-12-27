@@ -68,6 +68,40 @@ public class PlayInputTests
         Assert.Equal(3f, mt.Target.X); Assert.Equal(2f, mt.Target.Z);
     }
 
+    static List<Command> Tap(PlayInput p, int x, WeaponKind weapon, bool instantCast)
+    {
+        p.OnPointer(PointerPhase.Down, x, 10);
+        p.OnPointer(PointerPhase.Up, x, 10);
+        return p.Process(0, weapon, instantCast);
+    }
+
+    // Breaks if the quick tap does not throw at the enemy tapped, or a tap on the floor or a chest changes with it.
+    [Fact]
+    public void With_the_instant_cast_a_fireball_tap_on_an_enemy_throws_at_it_and_others_are_as_before()
+    {
+        Assert.Equal(7, Assert.IsType<InstantCast>(Assert.Single(Tap(Make(), 105, WeaponKind.Fireball, instantCast: true))).TargetId);
+        Assert.IsType<MoveTo>(Assert.Single(Tap(Make(), 30, WeaponKind.Fireball, instantCast: true)));
+        Assert.IsType<OpenChest>(Assert.Single(Tap(Make(), 125, WeaponKind.Fireball, instantCast: true)));
+        Assert.IsType<Attack>(Assert.Single(Tap(Make(), 105, WeaponKind.Melee, instantCast: true)));
+    }
+
+    // Breaks if he throws without having it.
+    [Fact]
+    public void Without_the_instant_cast_a_fireball_tap_on_an_enemy_only_walks() =>
+        Assert.IsType<MoveTo>(Assert.Single(Tap(Make(), 105, WeaponKind.Fireball, instantCast: false)));
+
+    // Breaks if holding and releasing on an enemy gives the weak quick ball.
+    [Fact]
+    public void With_the_instant_cast_a_held_and_released_aim_is_still_the_full_cast()
+    {
+        var p = Make();
+        p.OnPointer(PointerPhase.Down, 105, 10);
+        p.Process(0, WeaponKind.Fireball, instantCast: true);
+        p.OnPointer(PointerPhase.Up, 105, 10);
+
+        Assert.Equal(7, Assert.IsType<Attack>(Assert.Single(p.Process(PlayInput.HoldTicks, WeaponKind.Fireball, instantCast: true))).TargetId);
+    }
+
     [Fact]
     public void Melee_enemy_and_chest_act_on_press()
     {

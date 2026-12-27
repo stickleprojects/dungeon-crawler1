@@ -161,7 +161,8 @@ public sealed class PlayController
         if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
         if (_torchKeyPressed) SubmitInputCommand(new ToggleTorch());
         _torchKeyPressed = false;
-        foreach (var command in _input.Process(_session.World.TickCount, _session.World.HeroControl.Weapon)) SubmitInputCommand(command);
+        var world = _session.World;
+        foreach (var command in _input.Process(world.TickCount, world.HeroControl.Weapon, world.Hero.Loadout.HasInstantCast)) SubmitInputCommand(command);
     }
 
     /// <summary>The torch key was pressed: the torch is lit or put away at the next tick.</summary>
@@ -182,6 +183,7 @@ public sealed class PlayController
     {
         if (worldEvent.Kind == EventKind.ChestOpened) ShowChestBanner(ChestBanner.Opened);
         if (worldEvent.Kind == EventKind.FireStaffFound) ShowChestBanner(ChestBanner.FireStaffFound); // it follows the opening, and says more
+        if (worldEvent.Kind == EventKind.InstantCastFound) ShowChestBanner(ChestBanner.InstantCastFound);
         bool heroDied = worldEvent.Kind == EventKind.EntityDied && worldEvent.EntityId == _session.World.Hero.Id;
         if (heroDied || worldEvent.Kind == EventKind.LevelCleared) _endedTick = _session.World.TickCount;
     }

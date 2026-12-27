@@ -18,9 +18,9 @@ static class TestWorlds
 
     /// <summary>An open room (all floor) with the hero at <paramref name="hero"/>, and no banshees or chests unless given.</summary>
     /// <param name="swordOnly">The hero has no fire staff.</param>
-    /// <param name="staffChest">The place in <paramref name="chests"/> of one that gives the fire staff.</param>
+    /// <param name="staffChest">The place in <paramref name="chests"/> of one that gives <paramref name="gift"/>.</param>
     public static World OpenRoom(Vec3 hero, ulong seed, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, int? goalChest = null,
-        bool swordOnly = false, int? staffChest = null)
+        bool swordOnly = false, int? staffChest = null, ChestContents gift = ChestContents.FireStaff)
     {
         var rows = new string[RoomSize];
         for (int z = 0; z < RoomSize; z++) rows[z] = new string('.', RoomSize);
@@ -28,7 +28,7 @@ static class TestWorlds
         {
             GoalChest = goalChest,
             SwordOnly = swordOnly,
-            ChestGifts = staffChest is int place ? new Dictionary<int, ChestContents> { [place] = ChestContents.FireStaff } : new Dictionary<int, ChestContents>(),
+            ChestGifts = staffChest is int place ? new Dictionary<int, ChestContents> { [place] = gift } : new Dictionary<int, ChestContents>(),
         });
     }
 }
