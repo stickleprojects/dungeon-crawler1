@@ -114,7 +114,7 @@ public class EnemyBarTargetTests
         world.Submit(new SelectWeapon(WeaponKind.Fireball));
         float reach = MathF.Min(banshee.Pos.X - HeroX, world.Balance.Fireball.Range);
         world.Submit(new Attack(new Vec3(HeroX + reach, 0f, RowZ)));
-        for (int i = 0; i < GameConfig.TickRate && banshee.LastHitTick < 0; i++) world.Tick();
+        for (int i = 0; i < GameConfig.TickRate + world.Balance.Fireball.WindUpTicks && banshee.LastHitTick < 0; i++) world.Tick();
         if (banshee.LastHitTick < 0) throw new InvalidOperationException("the fireball did not reach the banshee");
         return world;
     }

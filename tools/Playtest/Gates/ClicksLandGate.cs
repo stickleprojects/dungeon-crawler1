@@ -53,7 +53,7 @@ public sealed class ClicksLandGate(float density) : IGate
         foreach (var thing in facts.Things.Where(thing => Visible(thing, x, y)).OrderByDescending(thing => TypeTables.IsEnemy(thing.Kind)))
         {
             var others = Overlapping(thing, x, y, facts);
-            return new Target($"{thing.Kind} {thing.Id}", (_, after) => Reached(thing, after) || others.Any(other => Ordered(other, after)));
+            return new Target($"{thing.Kind} {thing.Id}", (before, after) => Reached(thing, after) || WalkedUp(thing, before, after) || others.Any(other => Ordered(other, after)));
         }
         return null;
     }
@@ -72,6 +72,10 @@ public sealed class ClicksLandGate(float density) : IGate
         float dx = x - thing.ScreenX, dy = y - thing.ScreenY;
         return dx * dx + dy * dy <= thing.RadiusPx * thing.RadiusPx;
     }
+
+    /// <summary>With the fire staff a tap on an enemy does not attack: the hero walks to it.</summary>
+    static bool WalkedUp(HeldThing thing, HeldFacts before, HeldFacts after) =>
+        before.Weapon == WeaponKind.Fireball && TypeTables.IsEnemy(thing.Kind) && after.Order == CommandOrder.Move;
 
     /// <summary>The hero was ordered to it, or something already happened to it.</summary>
     static bool Reached(HeldThing thing, HeldFacts after) =>

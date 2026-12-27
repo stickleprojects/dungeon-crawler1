@@ -18,7 +18,7 @@ public sealed class AnimationDetector : IDetector
     static readonly Dictionary<string, EventKind[]> Causes = new()
     {
         ["attack"] = [EventKind.MeleeSwing, EventKind.EnemyWindUp],
-        ["cast"] = [EventKind.FireballLaunched, EventKind.EnemyAttack],
+        ["cast"] = [EventKind.CastStarted, EventKind.FireballLaunched, EventKind.EnemyAttack],
         ["hit"] = [EventKind.EntityDamaged],
         ["die"] = [EventKind.EntityDied],
     };
@@ -31,6 +31,9 @@ public sealed class AnimationDetector : IDetector
     readonly Dictionary<int, Shown> _shown = new();
     readonly Dictionary<(int Entity, EventKind Kind), int> _lastEvent = new();
     int _lastWorldTick;
+
+    /// <summary>The hero gave the cast up just now, so it rightly stops short.</summary>
+    bool CastGivenUp(int entity, int worldTick) => _lastEvent.TryGetValue((entity, EventKind.CastCancelled), out int at) && worldTick - at <= 1;
 
     public void Look(PlaybackFrame frame, ICollection<Finding> found)
     {
@@ -70,7 +73,8 @@ public sealed class AnimationDetector : IDetector
                 else if (advanced > 1) Report(Skipped, $"'{character.Animation}' went from frame {before.Frame} to {character.Frame}");
                 if (character.Loops && character.Alive && held == longest + 1) Report(Stuck, $"'{character.Animation}' stayed on frame {character.Frame} for {held} frames");
             }
-            else if (Actions.Contains(before.Animation) && Resting.Contains(character.Animation) && before.Frame < before.FrameCount - 2)
+            else if (Actions.Contains(before.Animation) && Resting.Contains(character.Animation) && before.Frame < before.FrameCount - 2
+                && !(before.Animation == "cast" && CastGivenUp(character.Id, drawn.WorldTick)))
             {
                 Report(CutOff, $"'{before.Animation}' gave way to '{character.Animation}' at frame {before.Frame} of {before.FrameCount}");
             }

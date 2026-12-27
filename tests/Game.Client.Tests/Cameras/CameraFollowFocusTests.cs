@@ -31,8 +31,11 @@ public class CameraFollowFocusTests
     {
         var banshee = world.Entities.First(entity => entity.Kind == EntityKind.Banshee);
         world.Submit(new SelectWeapon(WeaponKind.Fireball));
-        Assert.True(world.Submit(new Attack(banshee.Id)).Accepted);
-        for (int i = 0; i < MaxTicksToKill && banshee.IsAlive; i++) world.Tick();
+        for (int i = 0; i < MaxTicksToKill && banshee.IsAlive; i++)
+        {
+            if (world.HeroControl.Order == CommandOrder.None) world.Submit(new Attack(banshee.Id)); // one order, one ball
+            world.Tick();
+        }
         Assert.False(banshee.IsAlive, "the hero did not kill the banshee in time");
     }
 

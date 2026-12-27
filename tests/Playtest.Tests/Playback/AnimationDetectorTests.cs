@@ -65,6 +65,16 @@ public class AnimationDetectorTests
         Assert.Equal([AnimationDetector.CutOff], Faults);
     }
 
+    /// <summary>Breaks if a cast the hero gave up, by walking off during the wind-up, is reported as dropped.</summary>
+    [Fact]
+    public void ACastGivenUpIsNotCutOff()
+    {
+        Act("cast", EventKind.CastStarted, MidFrame);
+        Show("walk", 0, loops: true, events: EventKind.CastCancelled);
+
+        Assert.Empty(_frames.Found);
+    }
+
     /// <summary>Breaks if an action that starts over by itself goes unnoticed.</summary>
     [Fact]
     public void AnActionThatStartsOverIsRestarted()

@@ -42,7 +42,7 @@ public class WorldBalanceTests
         {
             world.Submit(new SelectWeapon(WeaponKind.Fireball));
             world.Submit(new Attack(world.Entities.Single(e => e.IsEnemy).Id));
-            world.Tick();
+            for (int tick = 0; tick <= TestBalance.Shipped.Fireball.WindUpTicks; tick++) world.Tick();
         }
 
         Assert.NotEmpty(shipped.Fireballs);

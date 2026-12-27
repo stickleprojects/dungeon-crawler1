@@ -53,6 +53,16 @@ public class ClicksLandGateTests
         Assert.Null(TapTimes(ClicksLandGate.MissLimit - 1, EnemyX, EnemyY, Facts(), Facts()));
     }
 
+    /// <summary>Breaks if a fire-staff tap, which walks to the enemy, is counted as a miss, or a sword tap that only walks is not.</summary>
+    [Fact]
+    public void WithTheFireStaffATapThatWalksCountsAsLanding()
+    {
+        var staff = Facts(weapon: WeaponKind.Fireball);
+
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, staff, Facts(CommandOrder.Move, weapon: WeaponKind.Fireball)));
+        Assert.NotNull(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, Facts(), Facts(CommandOrder.Move)));
+    }
+
     /// <summary>Breaks if a hit, or an opened chest, is counted as a miss.</summary>
     [Fact]
     public void DamageOrAnOpenedChestCountsAsLanding()

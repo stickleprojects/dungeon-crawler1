@@ -88,6 +88,37 @@ public sealed class AnimTests
         });
     }
 
+    // Breaks if the hero's cast is not fitted to the fire staff's wind-up, or starts again as the ball leaves.
+    [Fact]
+    public void TheHerosHandIsOutAsTheBallLeaves()
+    {
+        var hero = TestWorlds.OpenRoom(_any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin), _any.AnyWorldSeed()).Hero;
+        int strikeFrame = CharacterLooks.Of(EntityKind.Hero).StrikeFrame ?? throw new InvalidOperationException("the hero has no cast frame");
+        int windUp = TestBalance.Shipped.Fireball.WindUpTicks;
+        int tick = AnyEventTick();
+        WithAnims((anim, _) =>
+        {
+            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, -1, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick + windUp, EventKind.FireballLaunched, hero.Id, -1, hero.Pos, 0));
+            var (sheet, atLaunch) = anim.Frame(hero, tick + windUp);
+            Assert.Equal(strikeFrame, sheet.FrameAt(atLaunch.X, atLaunch.Y));
+        });
+    }
+
+    // Breaks if a cast given up is still drawn.
+    [Fact]
+    public void ACastGivenUpIsNotDrawn()
+    {
+        var hero = TestWorlds.OpenRoom(_any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin), _any.AnyWorldSeed()).Hero;
+        int tick = AnyEventTick();
+        WithAnims((anim, untouched) =>
+        {
+            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, -1, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick + 1, EventKind.CastCancelled, hero.Id, -1, hero.Pos, 0));
+            Assert.Equal(untouched.Frame(hero, tick + 1), anim.Frame(hero, tick + 1));
+        });
+    }
+
     // Breaks if Reset keeps the death ticks: a later death of the same id would be animated from the old world's tick.
     [Fact]
     public void ResetForgetsWhenAnEntityDied()
