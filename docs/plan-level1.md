@@ -76,7 +76,7 @@ t........b...#.........................#
 ########################################
 ```
 
-`#` wall, 3 high. `=` lower wall, 2 high, that a fireball can clear. `t` torch on a wall. `H` hero start. `C` chest. `b` Banshee. `s` Cinder Shade. `w` Hollow Warden. `m` Gnashing Coffer.
+`#` wall, 3 high (on the built map the outer front walls, the bottom row and the right column, are 1 high, as on the other maps). `=` lower wall, 2 high, that a fireball can clear. `t` torch on a wall. `H` hero start. `C` chest. `b` Banshee. `s` Cinder Shade. `w` Hollow Warden. `m` Gnashing Coffer.
 
 ```
  1 -- 2 -- 3        1-2-3-6-5 is one way, so the lessons come in order.
@@ -154,7 +154,8 @@ Nothing in the build order waits for this.
 | Torches on one screen | 4 of 9 | 6 | Fine, one a room, if placed as in the sketch; other places gave 7 or 8 |
 | Shadows | up to 14 monsters placed within one screen, plus chests | Hero and the 11 nearest | The farthest may have none |
 | Look slots | Hero and 4 kinds | 5 | Full: a fifth kind needs step D1 of plan-monsters first |
-| Path finding | 1.4 times the stress room's tiles | Worst tick about 8 ms on the phone, of 33 | Measure: a woken monster far away searches much of the map |
+| Path finding | 1.4 times the stress room's tiles | Worst tick about 8 ms on the phone, of 33 | On the built map, laptop, one search is 0.04 ms on average and 0.16 ms at worst (54 steps), and all 18 searching in one tick 2.1 ms. Not measured on the phone |
+| Walls hiding the floor | Inner walls are 3 high | – | They hide about 46% of the floor (worked out from the view angle, not from pixels); see below |
 | Camera | Follows the hero | Shows about 28 x 25 units | Works. Other rooms are in view: there is no fog |
 | Light through walls | First map wide enough | Walls stop a light's ray for 16 tiles only | Look at it: a far torch may lighten a wall |
 
@@ -162,6 +163,8 @@ Nothing in the build order waits for this.
 - **Baselines:** the level is a new file, `level-1.tmj`, so the reference map and its hash stay. The wind-up does move the scripted fireball, so screenshots with a fireball and stress figures taken before step 2 no longer compare with later ones.
 - **Live map:** step 6 makes level 1 what the game opens on. Tests that play the live map today (`FightTests`, `PlantedFaultTests`) should name `proving-hall.tmj` first.
 - **Phone:** one run through all nine rooms with frame times, before Kieron judges the level.
+
+**What the walls hide** (28 Dec, on the built map, worked out from the view angle). With every wall 3 high, 58% of the floor was hidden, the goal chest among it, so the outer front walls are now 1 high; 46% stays hidden behind inner walls. No chest is hidden but a fifth of room 1's. Two Banshees are mostly hidden where they start, in rooms 5 and 8 (the game draws a hidden monster's outline). Whether to lower inner walls too is Kieron's.
 
 ## 3. The fireball
 
