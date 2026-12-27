@@ -209,7 +209,7 @@ def banshee(v, time):
 
 
 def hollow_warden(v, time):
-    blow, cooldown, warning, reach = (7, 10), 75, 18, 1.6
+    blow, cooldown, warning, reach = (7, 10), 75, int(v["hollow_warden.wind_up_ticks"]), 1.6
     return Character(
         "hollow-warden", "hollow-warden", "Hollow Warden", "Empty walking armour. Slow, tough, hits hard, never overlaps anyone.", True,
         CloseUp("", "idle", 1), views("idle"),
@@ -270,7 +270,8 @@ def gnashing_coffer(v, time):
 
 
 def cinder_shade(v, time):
-    burst, cooldown, gather, splash, throw_range, speed = (3, 5), 75, 20, 0.8, 7.0, 6
+    burst, cooldown, gather, splash, throw_range = (3, 5), 75, 20, 0.8, 7.0
+    speed = number(v["cinder_shade.ball_speed"])
     return Character(
         "cinder-shade", "cinder-shade", "Cinder Shade", "A ghost of embers. Keeps its distance and lobs fire.", True,
         CloseUp("", "idle", THREE_QUARTER), views("idle"),
@@ -289,7 +290,7 @@ def cinder_shade(v, time):
                 ("Warning", f"{time.ticks(gather)}, then the flight"), ("Cooldown", f"{time.ticks(cooldown)}, warning included")),
                "It aims at the spot where the hero stands, and does not follow him. Walls stop it."),),
         "How to beat it",
-        ("Keep moving: from 5 units you have about 1.5 seconds between the first glow and the landing.",
+        ("Keep moving: from 5 units you have about 1.3 seconds between the first glow and the landing.",
          "It is slower than you and backs into walls and corners: chase it.",
          "Two or three sword hits finish it."),
         (HERO_RULER, Shot("idle", "idle", THREE_QUARTER), Shot("gather", "gather", THREE_QUARTER), Shot("throw", "throw", THREE_QUARTER),

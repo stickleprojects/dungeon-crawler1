@@ -69,7 +69,7 @@ The contents of the Quaternius packs are from their tags and pictures; I did not
 ### How to read a sheet
 
 - **Numbers** are hit points (HP), speed in units a second, damage, reach in units, ticks between attacks (the warning is part of them), and the range at which it notices the hero. 30 ticks are one second.
-- **Compare with:** hero 30 HP, speed 4.0, sword 3 to 5 every 12 ticks at 1.3 units, fireball 6 to 9 every 45 ticks at 9 units. So 4 HP is about one sword hit.
+- **Compare with:** hero 30 HP, speed 4.0, sword 3 to 5 every 12 ticks at 1.3 units, fireball 6 to 9 every 45 ticks at 7 units. So 4 HP is about one sword hit.
 - Your agreed balance changes (shorter fireball range, quicker Warden, faster Shade) are not in these numbers yet.
 - **Nothing heals the hero today.** That is why the small, fast ones do 1 or 2 damage.
 - **Size:** **S** is mostly data, **M** one new behaviour, **L** several new parts. Section 7 says what those mean in time.

@@ -27,7 +27,7 @@ How to read the pictures: the large figures are lit nearly white, to judge shape
 | Damage | sword 3 to 5, fireball 6 to 9 | 2 to 4 | **7 to 10** | **4 to 6** | **3 to 5**, splash 0.8 |
 | Attack range | sword 1.3, fireball 9 | 1.2 | **1.6** | **1.1** | **7**, stays 4 to 6 away |
 | Ticks between attacks | sword 12, fireball 45 | 40 | **75** | **45** | **75** |
-| Warning before the blow, ticks | none | none | **18** | **9** | **20**, then the ball's flight |
+| Warning before the blow, ticks | none | none | **13** | **9** | **20**, then the ball's flight |
 | Notices the hero at | - | 6 | **6** | **1.5** | **7** |
 | Overlap | - | keeps 1 unit from other banshees | **never** | **never** | **soft, like the banshee** |
 | Average damage a second to a hero who stands still | - | 2.3 | **3.4** | **3.3** | **1.6** |
@@ -45,7 +45,7 @@ The banshee already kills a hero who stands still in about 13 seconds, and `ROAD
 **Behaviour**
 1. *Idle:* stands with the blade ready until the hero is within 6 units, or until it is hurt.
 2. *Approach:* walks straight for the hero. It is slow enough to walk away from.
-3. *Wind-up:* within 1.6 units it stops, fixes its facing and lifts the blade for 18 ticks.
+3. *Wind-up:* within 1.6 units it stops, fixes its facing and lifts the blade for 13 ticks (18 until 27 Dec 2026).
 4. *Strike:* hits the hero only if he is still within 1.6 units and in front of it.
 5. *Recover:* stands still for the rest of the 75 ticks, then approaches again.
 6. *Dead:* the lights go out and it falls.
@@ -97,7 +97,7 @@ At the game's size the tell changes only a few pixels, as the strip shows, so it
 1. *Idle:* floats until the hero is within 7 units, or until it is hurt.
 2. *Keep distance:* backs away when he is nearer than 4 units and comes closer when he is farther than 6 or behind a wall.
 3. *Gather:* with a clear shot it stops, and the ball grows for 20 ticks.
-4. *Throw:* lobs the ball at the spot where the hero stands at that moment. The ball flies at 6 units a second (the hero's flies at 9) and splashes 0.8 units.
+4. *Throw:* lobs the ball at the spot where the hero stands at that moment. The ball flies at 8 units a second (6 until 27 Dec 2026; the hero's flies at 9) and splashes 0.8 units.
 5. *Dead:* falls and burns out.
 
 **How the player reads and beats it.** The growing ball is the warning, and it aims at a spot rather than following. From 5 units there are about 1.5 seconds between the first glow and the landing, so a hero who keeps moving is not hit. It is slower than he is and backs into walls and corners: chase it and two or three sword hits finish it. Walls stop its shots as they stop his.

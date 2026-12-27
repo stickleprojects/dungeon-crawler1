@@ -85,6 +85,7 @@ public class EnemyBarTargetTests
     {
         var world = HitFromFarOff();
 
+        Assert.True(world.Hero.Pos.GroundDistanceTo(world.Entities[1].Pos) > EnemyBarTarget.NearRange);
         Assert.Equal(EntityKind.Banshee, EnemyBarTarget.Pick(world)!.Kind);
     }
 
@@ -101,17 +102,20 @@ public class EnemyBarTargetTests
         Assert.Null(EnemyBarTarget.Pick(world));
     }
 
-    /// <summary>One fireball at a banshee beyond both its notice range and the bar's near range.</summary>
+    /// <summary>
+    /// One fireball at a banshee beyond both its notice range and the bar's near range: thrown at the floor short of her, as far as it
+    /// goes, so that its splash reaches her and the hero stays where he is.
+    /// </summary>
     static World HitFromFarOff()
     {
         var room = Enumerable.Repeat(_open, _open.Length).ToArray(); // room to walk away from her
         var world = RoomOf(room, At(EntityKind.Banshee, EnemyBarTarget.NearRange + 1f));
         var banshee = world.Entities[1];
         world.Submit(new SelectWeapon(WeaponKind.Fireball));
-        world.Submit(new Attack(banshee.Id));
+        float reach = MathF.Min(banshee.Pos.X - HeroX, world.Balance.Fireball.Range);
+        world.Submit(new Attack(new Vec3(HeroX + reach, 0f, RowZ)));
         for (int i = 0; i < GameConfig.TickRate && banshee.LastHitTick < 0; i++) world.Tick();
         if (banshee.LastHitTick < 0) throw new InvalidOperationException("the fireball did not reach the banshee");
-        world.Submit(new MoveTo(world.Hero.Pos)); // one ball only
         return world;
     }
 }
