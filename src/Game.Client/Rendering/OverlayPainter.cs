@@ -105,7 +105,7 @@ sealed class OverlayPainter
         var pick = play.AimPick;
         Entity? enemy = pick.Kind == PickKind.Enemy ? _session.World.Entities.FirstOrDefault(entity => entity.Id == pick.Id) : null;
         Vec3 target = enemy != null
-            ? new Vec3(enemy.Pos.X, enemy.Pos.Y + TypeTables.EnemyOf(enemy.Kind).AimHeight, enemy.Pos.Z)
+            ? new Vec3(enemy.Pos.X, enemy.Pos.Y + TypeTables.ShapeOf(enemy.Kind).AimHeight, enemy.Pos.Z)
             : new Vec3(pick.X, 0f, pick.Z);
         var preview = _session.World.PreviewFireball(target);
         DrawAimArc(target, preview);
@@ -134,8 +134,8 @@ sealed class OverlayPainter
 
     void DrawLandingRings(FireballResult preview)
     {
-        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash, _splashRingColour);
-        DrawFloorRing(preview.Impact.X, preview.Impact.Z, GameConfig.FireballSplash * InnerSplashRingShare, _innerSplashRingColour);
+        DrawFloorRing(preview.Impact.X, preview.Impact.Z, _session.World.Balance.Fireball.Splash, _splashRingColour);
+        DrawFloorRing(preview.Impact.X, preview.Impact.Z, _session.World.Balance.Fireball.Splash * InnerSplashRingShare, _innerSplashRingColour);
     }
 
     /// <summary>A red cross with a black outline where the fireball would hit the wall.</summary>

@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System;
 using System.Linq;
 using Game.Core;
@@ -79,7 +80,7 @@ public class StressWorldTests
     [Fact]
     public void Create_makes_an_immortal_world_with_the_requested_enemies()
     {
-        var w = RealStress.World.Create(new StressSpec(4, 12));
+        var w = RealStress.World.Create(new StressSpec(4, 12), TestBalance.Shipped);
         Assert.True(w.Immortal);
         Assert.Equal(12, w.Entities.Count(e => e.Kind == EntityKind.Banshee));
         Assert.Equal(RealStress.World.HeroStart.X, w.Hero.Pos.X);
@@ -101,7 +102,7 @@ public class StressWorldTests
     {
         ulong Run()
         {
-            var w = RealStress.World.Create(new StressSpec(4, 10)); var bot = new StressBot(RealStress.World.Patrol);
+            var w = RealStress.World.Create(new StressSpec(4, 10), TestBalance.Shipped); var bot = new StressBot(RealStress.World.Patrol);
             double moved = 0; var last = w.Hero.Pos;
             for (int i = 0; i < 1800; i++) // 60 s
             {
@@ -120,7 +121,7 @@ public class StressWorldTests
     [Fact]
     public void Bot_fights_and_the_enemies_chase_and_attack()
     {
-        var w = RealStress.World.Create(new StressSpec(2, 10)); var bot = new StressBot(RealStress.World.Patrol);
+        var w = RealStress.World.Create(new StressSpec(2, 10), TestBalance.Shipped); var bot = new StressBot(RealStress.World.Patrol);
         bool swung = false, hit = false, shot = false;
         for (int i = 0; i < 1800; i++)
         {
@@ -134,7 +135,7 @@ public class StressWorldTests
     [Fact]
     public void Bot_with_no_enemies_just_patrols()
     {
-        var w = RealStress.World.Create(new StressSpec(1, 0)); var bot = new StressBot(RealStress.World.Patrol);
+        var w = RealStress.World.Create(new StressSpec(1, 0), TestBalance.Shipped); var bot = new StressBot(RealStress.World.Patrol);
         double moved = 0; var last = w.Hero.Pos;
         for (int i = 0; i < 900; i++) { foreach (var c in bot.Next(w)) w.Submit(c); w.Tick(); moved += w.Hero.Pos.GroundDistanceTo(last); last = w.Hero.Pos; }
         Assert.True(moved > 30);
@@ -224,7 +225,7 @@ public class StressChestTests
     [Fact]
     public void Stress_world_has_one_chest_on_a_floor_tile_that_no_enemy_shares()
     {
-        var w = RealStress.World.Create(new StressSpec(8, 60));
+        var w = RealStress.World.Create(new StressSpec(8, 60), TestBalance.Shipped);
         var chests = w.Entities.Where(e => e.Kind == EntityKind.Chest).ToList();
         Assert.Single(chests);
         Assert.True(w.Map.IsFloor(chests[0].Pos.TileX, chests[0].Pos.TileZ));

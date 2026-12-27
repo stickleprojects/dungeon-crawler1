@@ -12,12 +12,12 @@ public class GnashingCofferTests
 {
     const int RoomSize = 24;
     static readonly Vec3 _hero = new(10.5f, 0f, 10.5f);
-    static EnemyType Type => TypeTables.EnemyOf(EntityKind.GnashingCoffer);
+    static EnemyType Type => TestBalance.Shipped.EnemyOf(EntityKind.GnashingCoffer);
     static HopGait Gait => Type.Hop!;
     static float BeyondWaking => Type.AggroRange + 1f;
 
     static World WorldOf(string[] rows, Vec3 hero, Vec3 coffer) =>
-        new(new WorldSetup(TestWorlds.Map(rows), 1, hero, new[] { new EnemyPlacement(EntityKind.GnashingCoffer, coffer) }, Array.Empty<Vec3>()));
+        new(new WorldSetup(TestWorlds.Map(rows), 1, hero, new[] { new EnemyPlacement(EntityKind.GnashingCoffer, coffer) }, Array.Empty<Vec3>(), TestBalance.Shipped));
 
     static World WorldWithCofferAt(float units) =>
         WorldOf(TestWorlds.OpenRoom(RoomSize, RoomSize), _hero, new Vec3(_hero.X + units, 0f, _hero.Z));

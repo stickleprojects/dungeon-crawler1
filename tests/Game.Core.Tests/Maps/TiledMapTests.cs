@@ -235,13 +235,13 @@ public class TiledMapTests
     public void A_map_with_no_hero_start_cannot_make_a_setup()
     {
         var map = NewMap().Object(MapObjectTypes.Chest).Load();   // a chest, but no hero
-        Assert.Equal("objects", Assert.Throws<MapFormatException>(() => map.ToSetup(1)).Property);
+        Assert.Equal("objects", Assert.Throws<MapFormatException>(() => map.ToSetup(1, TestBalance.Shipped)).Property);
     }
 
     [Fact]
     public void A_map_with_a_hero_start_makes_a_setup()
     {
-        var setup = NewMap().Object(MapObjectTypes.HeroStart).Load().ToSetup(1);
+        var setup = NewMap().Object(MapObjectTypes.HeroStart).Load().ToSetup(1, TestBalance.Shipped);
         Assert.Empty(setup.Enemies);
         Assert.Empty(setup.Chests);
     }
@@ -257,7 +257,7 @@ public class TiledMapTests
             new MapObject(MapObjectTypes.Banshee, first, Facing.South), new MapObject(MapObjectTypes.Banshee, second, Facing.South),
             new MapObject(MapObjectTypes.Torch, second, Facing.South),
         });
-        var setup = loaded.ToSetup(1);
+        var setup = loaded.ToSetup(1, TestBalance.Shipped);
         Assert.Equal(first, setup.HeroStart);
         Assert.Equal(new[] { first, second }, setup.Chests.ToArray());
         Assert.Equal(new[] { new EnemyPlacement(EntityKind.Banshee, first), new EnemyPlacement(EntityKind.Banshee, second) }, setup.Enemies.ToArray());

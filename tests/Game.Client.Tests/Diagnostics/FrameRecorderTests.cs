@@ -20,6 +20,7 @@ public class FrameRecorderTests
     const int MaxBytes = 5000;
     const float CameraPpu = 14f;
     const int CameraWidth = 390;
+    const ulong AnyBalanceHash = 5;
     const string MapKeysText = "map=test_room mapWidth=1 mapDepth=1";
     const double Warmup = 1;
     const double Measured = 2;
@@ -74,7 +75,7 @@ public class FrameRecorderTests
         info == null ? null : new MeasuredRunRecorder(_clock, _log, _session, info, _profile, () => (BackBufferWidth, BackBufferHeight));
 
     MeasuredRunInfo Stress(double warmup = Warmup) =>
-        new(new StressSpec(_lights, _enemies), warmup, Measured, StressLoad, StressHeight, MapKeysText, Build, IsStress: true);
+        new(new StressSpec(_lights, _enemies), warmup, Measured, StressLoad, StressHeight, MapKeysText, AnyBalanceHash, Build, IsStress: true);
 
     double TakeStepMs()
     {

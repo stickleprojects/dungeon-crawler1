@@ -46,11 +46,11 @@ def add_mouth(chest, lid, flat_material):
 # sprites: the game moves it (GameConfig.CofferHopHeight).
 ANIMATIONS = {
     "idle": dict(loop=True, frames=((-48, 0), (-44, 0), (-40, 0), (-42, 0), (-46, 0), (-52, 0))),
-    # One hop and the rest after it, in step with GameConfig.CofferHopTicks + CofferRestTicks: take-off to landing, then still.
+    # One hop and the rest after it, in step with gnashing_coffer.hop_ticks + rest_ticks: take-off to landing, then still.
     "walk": dict(loop=True, frames=((-40, 14), (-55, 12), (-68, 4), (-60, -6), (-44, -10), (-34, 0))),
-    # GameConfig.CofferWakeTicks, 15 ticks = 6 frames: the lid flies up.
+    # gnashing_coffer.wake_ticks, 15 ticks = 6 frames: the lid flies up.
     "wake": dict(loop=False, frames=((-16, 0), (-55, 6), (-85, 12), (-70, 8), (-56, 4), (-48, 0))),
-    # GameConfig.CofferGapeTicks, 9 ticks = 3.6 frames of gape; frame 4 snaps shut.
+    # gnashing_coffer.wind_up_ticks, 9 ticks = 3.6 frames of gape; frame 4 snaps shut.
     "attack": dict(loop=False, frames=((-60, 10), (-74, 17), (-80, 20), (-80, 20), (-6, -14), (-2, -8), (-28, 0), (-46, 0))),
     "hit": dict(loop=False, frames=((-52, 24), (-52, 16), (-50, 8), (-48, 0))),
     "die": dict(loop=False, frames=((-52, 20), (-80, 16), (-100, 10), (-115, 4), (-125, 0), (-125, 0))),

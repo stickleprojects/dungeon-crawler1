@@ -2,7 +2,7 @@
 
 Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommendations and its build order that day. This page tracks the work; the designs and reasons stay in the bestiary.
 
-**Next:** merge A1 ([#78](https://github.com/stickleprojects/dungeon-crawler1/pull/78)), then B1 and B2.
+**Next:** merge B1 to B4 ([#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82)), then the start screen (B5) and the balance changes (C).
 
 **Keep it current:** each PR that does a step updates its row here.
 
@@ -25,20 +25,20 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| A1. Balance numbers in a config file | ◐ | [#78](https://github.com/stickleprojects/dungeon-crawler1/pull/78) | – | ~M |
+| A1. Balance numbers in a config file | ☑ | [#78](https://github.com/stickleprojects/dungeon-crawler1/pull/78) | – | ~M |
 
 ## B. Difficulty
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| B1. Varying, recorded seed for live play | ☐ | – | – | S |
-| B2. Allowed monster kinds for each level | ☐ | – | – | ~S |
-| B3. Easy, medium, hard | ☐ | – | A1 | ~M |
-| B4. Spawn chance | ☐ | – | B1, B3 | ~S |
+| B1. Varying, recorded seed for live play | ◐ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | S |
+| B2. Allowed monster kinds for each level | ◐ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | ~S |
+| B3. Easy, medium, hard | ◐ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | A1 | ~M |
+| B4. Spawn chance | ◐ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | B1, B3 | ~S |
 | B5. Start screen with the difficulty choice | ☐ | – | B3 | ~M |
 
 - **B1:** the live seed is always 7 today, so the same monsters would appear every time. Log the seed, so a run can be repeated. Screenshots, stress runs and the playtester keep a fixed seed.
-- **B2:** a map property. A placed monster that is not on the list is a load error that names it.
+- **B2:** a map property. A placed monster that is not on the list is a load error that names it. A map without the property allows whatever it places.
 - **B3:** modifiers on top of the config file; medium is the balanced baseline. Chosen without a rebuild (a launch option on the desktop), and recorded with each result.
 - **B4:** each placed monster appears at 60% on easy, 80% on medium and 100% on hard. A map's only monster of a kind always appears.
 - **B5:** how the difficulty is picked on the phone (Kieron, 27 Dec). The game has no start screen today.
@@ -136,4 +136,4 @@ G1 and G2 are built together.
 ## Experiments, not scheduled
 
 - **Generated monster variants:** after A1 and more hand-made families. [Bestiary section 6](bestiary.md#6-generated-monsters).
-- **Theme packs,** each with an optional DLL of monster behaviours: saved for the future, roadmap entry in [#79](https://github.com/stickleprojects/dungeon-crawler1/pull/79).
+- **Theme packs,** each with an optional DLL of monster behaviours: saved for the future; see "Theme packs" in [ROADMAP.md](../ROADMAP.md).

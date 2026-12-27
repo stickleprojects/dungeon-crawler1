@@ -16,22 +16,32 @@ class GameValuesTest(unittest.TestCase):
 
         self.assertEqual((low, spread, speed), (values["Low"], values["Spread"], values["Speed"]))
 
+    def test_reads_the_settings_of_the_balance_file_without_their_comments(self):
+        # breaks if a comment is read into a value, or a setting is missed
+        hp = random.randint(1, 99)
+        values = data.GameValues("", f"# hero.hp = 0\n\nhero.hp = {hp}   # hit points")
+
+        self.assertEqual(hp, values["hero.hp"])
+
     def test_an_unknown_name_is_an_error_that_names_it(self):
         # breaks if a renamed constant silently becomes 0 on a sheet
         with self.assertRaisesRegex(KeyError, "NoSuchSpeed"):
             data.GameValues("public const int A = 1;")["NoSuchSpeed"]
 
     def test_the_games_own_config_has_every_value_the_sheets_use(self):
-        # breaks if GameConfig renames or computes a constant that a sheet reads
+        # breaks if GameConfig or the balance file renames a value that a sheet reads
         sheets = data.characters(data.read_game_values())
 
         self.assertEqual(5, len({sheet.key for sheet in sheets}))
 
 
 class NumbersTest(unittest.TestCase):
-    def test_damage_is_the_minimum_plus_the_spread_less_one(self):
-        # breaks if the spread is read as the maximum
-        self.assertEqual((3, 5), data.damage(3, 3))
+    def test_damage_is_the_owners_least_and_most(self):
+        # breaks if another owner's numbers are read, or the two are swapped
+        low, high = random.randint(1, 9), random.randint(10, 19)
+        values = data.GameValues("", f"sword.damage_min = {low}\nsword.damage_max = {high}")
+
+        self.assertEqual((low, high), data.damage(values, "sword"))
 
     def test_hits_to_kill_rounds_up_from_average_damage(self):
         # breaks if it rounds down, or uses the best roll

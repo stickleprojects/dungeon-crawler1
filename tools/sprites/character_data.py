@@ -1,7 +1,8 @@
 """
 What is on each character sheet. Plain data, no drawing and no Pillow.
 
-The hero's and the banshee's numbers are today's, read from src/Game.Core/GameConfig.cs when the sheets are made. The three
+The hero's and the banshee's numbers are today's, read from the balance file (data/levels/balance.cfg) and, for the clock and
+the body shapes, from src/Game.Core/GameConfig.cs when the sheets are made. The three
 new enemies' numbers are proposals, copied from docs/enemy-designs.md: change both together.
 """
 import math, os, re
@@ -9,26 +10,31 @@ from dataclasses import dataclass
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 GAME_CONFIG = os.path.join(ROOT, "src", "Game.Core", "GameConfig.cs")
+BALANCE = os.path.join(ROOT, "data", "levels", "balance.cfg")
 
 
 class GameValues:
-    """The numeric constants of GameConfig.cs by name."""
+    """The numeric constants of GameConfig.cs and the settings of the balance file, by name."""
 
-    def __init__(self, source):
+    def __init__(self, source, balance=""):
         self._values = {}
+        for line in balance.splitlines():
+            name, separator, value = line.split("#")[0].partition("=")
+            if separator:
+                self._values[name.strip()] = float(value)
         for declaration in re.findall(r"const\s+(?:int|float)\s+([^;]+);", source):
             for name, value in re.findall(r"(\w+)\s*=\s*(-?[\d.]+)f?\s*(?:,|$)", declaration):
                 self._values[name] = float(value)
 
     def __getitem__(self, name):
         if name not in self._values:
-            raise KeyError(f"GameConfig has no numeric constant '{name}'")
+            raise KeyError(f"neither GameConfig nor the balance file has '{name}'")
         return self._values[name]
 
 
-def read_game_values(path=GAME_CONFIG):
-    with open(path, encoding="utf-8") as file:
-        return GameValues(file.read())
+def read_game_values(config=GAME_CONFIG, balance=BALANCE):
+    with open(config, encoding="utf-8") as config_file, open(balance, encoding="utf-8") as balance_file:
+        return GameValues(config_file.read(), balance_file.read())
 
 
 def number(value):
@@ -58,9 +64,9 @@ def hits_to_kill(hit_points, low, high):
     return math.ceil(hit_points / ((low + high) / 2))
 
 
-def damage(minimum, spread):
-    """Core rolls minimum + 0 .. spread - 1."""
-    return int(minimum), int(minimum + spread - 1)
+def damage(values, owner):
+    """The least and the most a hit of this owner does, as the balance file gives them."""
+    return int(values[f"{owner}.damage_min"]), int(values[f"{owner}.damage_max"])
 
 
 # ---- what a sheet holds ----
@@ -128,37 +134,37 @@ def views(pose, side=RIGHT):
 
 
 def hero(v, time):
-    sword = damage(v["MeleeDamageMin"], v["MeleeDamageSpread"])
-    fire = damage(v["FireballDamageMin"], v["FireballDamageSpread"])
-    banshee = damage(v["BansheeDamageMin"], v["BansheeDamageSpread"])
+    sword = damage(v, "sword")
+    fire = damage(v, "fire_staff")
+    banshee = damage(v, "banshee")
     target_height = v["BansheeFloatHeight"] + v["BansheeAimHeight"]
     return Character(
         "hero", "hero", "The knight (hero)", "Dark-armoured knight with a one-handed sword and fire in his other hand.", False,
         CloseUp("", "idle", THREE_QUARTER), views("idle"),
         (Shot("walk", "walk", THREE_QUARTER), Shot("sword swing", "attack", THREE_QUARTER), Shot("casting", "cast", THREE_QUARTER),
          Shot("hurt", "hurt", THREE_QUARTER), Shot("dead", "dead", THREE_QUARTER)),
-        (("Hit points", number(v["HeroHp"])), ("Speed", f"{number(v['HeroSpeed'])} units a second"),
-         ("Sword", f"{sword[0]} to {sword[1]} damage, {time.per_second(*sword, v['MeleeCooldown'])} a second"),
-         ("Fireball", f"{fire[0]} to {fire[1]} damage, {time.per_second(*fire, v['FireballCooldown'])} a second on one enemy"),
-         ("Height", "1.8 units"), ("Opens chests from", f"{number(v['ChestRange'])} units"),
+        (("Hit points", number(v["hero.hp"])), ("Speed", f"{number(v['hero.speed'])} units a second"),
+         ("Sword", f"{sword[0]} to {sword[1]} damage, {time.per_second(*sword, v['sword.cooldown_ticks'])} a second"),
+         ("Fireball", f"{fire[0]} to {fire[1]} damage, {time.per_second(*fire, v['fire_staff.cooldown_ticks'])} a second on one enemy"),
+         ("Height", "1.8 units"), ("Opens chests from", f"{number(v['hero.chest_range'])} units"),
          ("Carried torch", "a light he can switch on; no damage"),
-         ("Banshee touches to kill him", str(hits_to_kill(v["HeroHp"], *banshee)))),
+         ("Banshee touches to kill him", str(hits_to_kill(v["hero.hp"], *banshee)))),
         (Power("Sword",
                (CloseUp("his one-handed sword", "hero", 0, "blades"),
-                RangeScene(f"reach: {number(v['MeleeRange'])} units", Shot("", "attack", RIGHT), None,
-                           v["MeleeRange"], ((False, v["MeleeRange"], "range"),))),
-               (("Damage", f"{sword[0]} to {sword[1]}"), ("Range", f"{number(v['MeleeRange'])} units, one enemy"),
-                ("Warning", "none: it lands the moment he swings"), ("Cooldown", time.ticks(v["MeleeCooldown"])),
-                ("Banshee", f"{hits_to_kill(v['BansheeHp'], *sword)} hits on average")),
+                RangeScene(f"reach: {number(v['sword.range'])} units", Shot("", "attack", RIGHT), None,
+                           v["sword.range"], ((False, v["sword.range"], "range"),))),
+               (("Damage", f"{sword[0]} to {sword[1]}"), ("Range", f"{number(v['sword.range'])} units, one enemy"),
+                ("Warning", "none: it lands the moment he swings"), ("Cooldown", time.ticks(v["sword.cooldown_ticks"])),
+                ("Banshee", f"{hits_to_kill(v['banshee.hp'], *sword)} hits on average")),
                "Needs an enemy as its target; he walks into reach first. The sword and the fireball share one cooldown."),
          Power("Fireball",
-               (RangeScene(f"splash {number(v['FireballSplash'])} units, drawn at 4 units away", Shot("", "cast", RIGHT),
-                           Shot("", "idle", LEFT, "banshee"), 4.0, ((True, v["FireballSplash"], "splash"),),
+               (RangeScene(f"splash {number(v['fire_staff.splash'])} units, drawn at 4 units away", Shot("", "cast", RIGHT),
+                           Shot("", "idle", LEFT, "banshee"), 4.0, ((True, v["fire_staff.splash"], "splash"),),
                            ("fire", v["FireballLaunchHeight"], target_height), 170),),
-               (("Damage", f"{fire[0]} to {fire[1]} to every enemy in the splash"), ("Range", f"{number(v['FireballRange'])} units"),
-                ("Splash", f"{number(v['FireballSplash'])} units around where it lands"), ("Flight", f"{number(v['FireballSpeed'])} units a second, in an arc"),
-                ("Warning", "none: it leaves at once"), ("Cooldown", time.ticks(v["FireballCooldown"])),
-                ("Banshee", f"{hits_to_kill(v['BansheeHp'], *fire)} hits on average")),
+               (("Damage", f"{fire[0]} to {fire[1]} to every enemy in the splash"), ("Range", f"{number(v['fire_staff.range'])} units"),
+                ("Splash", f"{number(v['fire_staff.splash'])} units around where it lands"), ("Flight", f"{number(v['fire_staff.ball_speed'])} units a second, in an arc"),
+                ("Warning", "none: it leaves at once"), ("Cooldown", time.ticks(v["fire_staff.cooldown_ticks"])),
+                ("Banshee", f"{hits_to_kill(v['banshee.hp'], *fire)} hits on average")),
                "Aimed at an enemy or at a spot on the floor. Walls stop it. It never hurts the hero.")),
         "How to play him",
         ("Tap the floor to walk, tap an enemy to attack it. Hold to run (sword) or to aim (fireball).",
@@ -170,28 +176,28 @@ def hero(v, time):
 
 
 def banshee(v, time):
-    touch = damage(v["BansheeDamageMin"], v["BansheeDamageSpread"])
-    sword = damage(v["MeleeDamageMin"], v["MeleeDamageSpread"])
-    fire = damage(v["FireballDamageMin"], v["FireballDamageSpread"])
-    reach = v["BansheeAttackRange"]
+    touch = damage(v, "banshee")
+    sword = damage(v, "sword")
+    fire = damage(v, "fire_staff")
+    reach = v["banshee.attack_range"]
     return Character(
         "banshee", "banshee", "Banshee", "A floating ghost of a woman that drifts to the hero and touches him.", False,
         CloseUp("", "idle", THREE_QUARTER), views("idle"),
         (Shot("drifting", "drift", THREE_QUARTER), Shot("touch", "touch", THREE_QUARTER), Shot("hurt", "hurt", THREE_QUARTER),
          Shot("dead", "dead", THREE_QUARTER)),
-        (("Hit points", number(v["BansheeHp"])), ("Speed", f"{number(v['BansheeSpeed'])} units a second"),
-         ("Notices the hero at", f"{number(v['BansheeAggroRange'])} units"), ("Attack range", f"{number(reach)} units"),
-         ("Damage a second", time.per_second(*touch, v["BansheeAttackCooldown"])),
-         ("Body", f"floats {number(v['BansheeFloatHeight'])} units up; keeps {number(v['BansheeSpacing'])} unit from other banshees"),
-         ("Sword hits to kill", f"{hits_to_kill(v['BansheeHp'], *sword)} on average"),
-         ("Fireballs to kill", f"{hits_to_kill(v['BansheeHp'], *fire)} on average")),
+        (("Hit points", number(v["banshee.hp"])), ("Speed", f"{number(v['banshee.speed'])} units a second"),
+         ("Notices the hero at", f"{number(v['banshee.aggro_range'])} units"), ("Attack range", f"{number(reach)} units"),
+         ("Damage a second", time.per_second(*touch, v["banshee.attack_cooldown_ticks"])),
+         ("Body", f"floats {number(v['BansheeFloatHeight'])} units up; keeps {number(v['banshee.spacing'])} unit from other banshees"),
+         ("Sword hits to kill", f"{hits_to_kill(v['banshee.hp'], *sword)} on average"),
+         ("Fireballs to kill", f"{hits_to_kill(v['banshee.hp'], *fire)} on average")),
         (Power("Touch",
                (CloseUp("arms raised to touch", "touch", THREE_QUARTER, crop=(0.0, 0.0, 1.0, 0.7)),
                 RangeScene(f"reach {number(reach)} units", Shot("", "touch", RIGHT), None, reach,
                            ((False, reach, "range"),))),
                (("Damage", f"{touch[0]} to {touch[1]}"), ("Range", f"{number(reach)} units"),
-                ("Warning", "none: she strikes as soon as she is in reach"), ("Cooldown", time.ticks(v["BansheeAttackCooldown"])),
-                ("Special", f"once attacking, she follows only after he is {number(reach * 1.25)} units away")),
+                ("Warning", "none: she strikes as soon as she is in reach"), ("Cooldown", time.ticks(v["banshee.attack_cooldown_ticks"])),
+                ("Special", f"once attacking, she follows only after he is {number(reach * v['banshee.leash_factor'])} units away")),
                "Her only attack. She has no ranged power."),),
         "How to beat her",
         ("Hit her before she reaches you: a fireball takes at least half of her hit points.",
@@ -279,7 +285,7 @@ def cinder_shade(v, time):
                 RangeScene(f"splash {number(splash)} units, drawn at 5 units away", Shot("", "throw", RIGHT), Shot("", "idle", LEFT, "hero"),
                            5.0, ((True, splash, "splash"),), ("ember", 1.2, 0.0), 170)),
                (("Damage", f"{burst[0]} to {burst[1]}"), ("Range", f"{number(throw_range)} units, needs a clear shot"),
-                ("Splash", f"{number(splash)} units around the spot"), ("Flight", f"{speed} units a second (the hero's: {number(v['FireballSpeed'])})"),
+                ("Splash", f"{number(splash)} units around the spot"), ("Flight", f"{speed} units a second (the hero's: {number(v['fire_staff.ball_speed'])})"),
                 ("Warning", f"{time.ticks(gather)}, then the flight"), ("Cooldown", f"{time.ticks(cooldown)}, warning included")),
                "It aims at the spot where the hero stands, and does not follow him. Walls stop it."),),
         "How to beat it",

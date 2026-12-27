@@ -11,6 +11,8 @@ public sealed record RunOptions
 
     /// <summary>The Tiled map file (a name in the levels the launcher ships, or on the desktop a path). Null: screenshots and tuning use <see cref="Rooms.ScreenshotMap"/>, live play <see cref="Rooms.LiveMap"/>.</summary>
     public string? MapFile { get; init; }
+    /// <summary>A balance file to play with instead of the shipped one; null = the shipped one.</summary>
+    public string? BalanceFile { get; init; }
     /// <summary>Reject a map with any finding instead of warning (--strict-maps, intent extra "strictmaps").</summary>
     public bool StrictMaps { get; init; }
     /// <summary>--play-script "tick,action,target;...": drives the pointer from a list in screenshot mode (see Game.Desktop's DesktopArguments).</summary>

@@ -10,8 +10,10 @@
     <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
     <PackageReference Include="System.IO.Abstractions.TestingHelpers" Version="$(SystemIoAbstractionsVersion)" />
     <EmbeddedResource Include="..\..\screenshots\reference-room.hash" LogicalName="reference-room.hash" />
+    <!-- For worlds built in tests: the Core tests' TestBalance, which reads the balance file among the embedded levels below. -->
+    <Compile Include="..\Game.Core.Tests\TestBalance.cs" Link="TestBalance.cs" />
     <!-- The real levels, embedded so tests that need them read no disk (see EmbeddedLevelFiles). -->
-    <EmbeddedResource Include="..\..\data\levels\*.tmj;..\..\data\levels\*.tsx" LogicalName="levels/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\levels\*.tmj;..\..\data\levels\*.tsx;..\..\data\levels\balance.cfg" LogicalName="levels/%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\src\Game.Client\Game.Client.csproj" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
     <ProjectReference Include="..\Game.ShaderCases\Game.ShaderCases.csproj" />

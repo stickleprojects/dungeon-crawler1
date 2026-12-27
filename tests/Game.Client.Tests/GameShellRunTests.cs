@@ -1,3 +1,5 @@
+using Game.Core.Tests;
+using Game.Core.Balancing;
 using System;
 using System.Globalization;
 using System.IO.Abstractions.TestingHelpers;
@@ -178,6 +180,22 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         string start = harness.Output.Split('\n').Single(line => line.StartsWith("STRESS_START ", StringComparison.Ordinal));
         Assert.Contains($"lights={map.Torches.Count} enemies={map.Enemies.Count()} ", start);
         Assert.Contains($"map={Rooms.LiveMap} ", start);
+    }
+
+    // Breaks if the file named at launch is not the one played, or a result does not say so.
+    [Fact]
+    public void A_run_given_a_balance_file_plays_it_and_records_its_hash()
+    {
+        using var harness = new GameShellHarness(display);
+        const string path = "mine.cfg", hp = "hero.hp = ";
+        int heroHp = TestBalance.Shipped.Hero.Hp + 1;
+        string text = TestBalance.Text.Replace(hp + TestBalance.Shipped.Hero.Hp, hp + heroHp);
+        harness.FileSystem.File.WriteAllText(path, text);
+        harness.Options = new GameOptions { Run = new RunOptions { BalanceFile = path }, Diagnostics = new DiagnosticsOptions { LogCommands = true } };
+
+        harness.RunFrames(GameShellHarness.LiveFrames);
+
+        Assert.Contains(StressInfo.BalanceKey(Balance.Parse(text).Hash), harness.Output);
     }
 
     [Fact]

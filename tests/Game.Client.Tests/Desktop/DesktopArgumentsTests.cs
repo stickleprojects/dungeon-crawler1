@@ -60,10 +60,10 @@ public sealed class DesktopArgumentsTests(ITestOutputHelper output)
     [Fact]
     public void Text_options_are_taken_as_typed()
     {
-        string trace = _any.AnyUnknownName(), map = _any.AnyUnknownName(), script = _any.AnyUnknownName(), set = _any.AnyUnknownName(), values = _any.AnyUnknownName(), shot = _any.AnyUnknownName();
-        var run = Options(DesktopArguments.JitterTrace, trace, DesktopArguments.Map, map, DesktopArguments.PlayScript, script, DesktopArguments.TuneSet, set,
+        string trace = _any.AnyUnknownName(), map = _any.AnyUnknownName(), script = _any.AnyUnknownName(), set = _any.AnyUnknownName(), values = _any.AnyUnknownName(), shot = _any.AnyUnknownName(), balance = _any.AnyUnknownName();
+        var run = Options(DesktopArguments.BalancePath, balance, DesktopArguments.JitterTrace, trace, DesktopArguments.Map, map, DesktopArguments.PlayScript, script, DesktopArguments.TuneSet, set,
             DesktopArguments.TuneValues, values, DesktopArguments.TuneShot, shot).Run;
-        Assert.Equal(new RunOptions { JitterTrace = trace, MapFile = map, PlayScript = script, TuneSet = set, TuneValues = values, TuneAutoShot = shot }, run);
+        Assert.Equal(new RunOptions { JitterTrace = trace, MapFile = map, PlayScript = script, TuneSet = set, TuneValues = values, TuneAutoShot = shot, BalanceFile = balance }, run);
     }
 
     [Fact]

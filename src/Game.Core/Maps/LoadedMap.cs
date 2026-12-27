@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Balancing;
 using Game.Core.Entities;
 
 namespace Game.Core.Maps;
@@ -12,7 +13,7 @@ public sealed record MapObject(string Type, Vec3 Pos, Facing Facing);
 public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
 {
     /// <summary>Builds a world setup from the placed objects: first hero start, every chest and every enemy (in file order). Torches are looks only.</summary>
-    public WorldSetup ToSetup(ulong seed)
+    public WorldSetup ToSetup(ulong seed, Balance balance)
     {
         Vec3? hero = null;
         var chests = new List<Vec3>();
@@ -27,7 +28,7 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
                     break;
             }
         if (hero is null) throw new MapFormatException("objects", $"map has no {MapObjectTypes.HeroStart} object");
-        return new WorldSetup(Map, seed, hero.Value, enemies, chests);
+        return new WorldSetup(Map, seed, hero.Value, enemies, chests, balance);
     }
 
     /// <summary>The placed objects that are enemies of any type, in file order.</summary>
@@ -59,9 +60,9 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
     /// </summary>
     public ulong ContentHash()
     {
-        ulong h = 14695981039346656037UL;
-        void Mix(ulong v) { h ^= v; h *= 1099511628211UL; }
-        void MixF(float f) => Mix((ulong)BitConverter.SingleToInt32Bits(f) & 0xFFFFFFFFUL);
+        var hash = new Fnv1a();
+        void Mix(ulong v) => hash.Mix(v);
+        void MixF(float f) => hash.Mix(f);
         Mix((ulong)Map.Width); Mix((ulong)Map.Depth);
         for (int z = 0; z < Map.Depth; z++) for (int x = 0; x < Map.Width; x++) MixF(Map.HeightAt(x, z));
         foreach (var o in Objects)
@@ -70,6 +71,6 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
             Mix(0xFF);
             MixF(o.Pos.X); MixF(o.Pos.Y); MixF(o.Pos.Z); Mix((ulong)o.Facing);
         }
-        return h;
+        return hash.Value;
     }
 }

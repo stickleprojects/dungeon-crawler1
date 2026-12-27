@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Game.Core.Balancing;
 using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Game.Client.Cameras;
@@ -27,6 +28,7 @@ public sealed class Anim : IAnimationState
     const float DegreesPerDirection = FullTurnDegrees / DirectionCount;
 
     readonly Sheets _sheets;
+    readonly Balance _balance;
     /// <summary>Entity id to the action it last started. A warning is a wind-up: a hit does not hide it, or the player could not read it.</summary>
     readonly Dictionary<int, (string Name, int StartTick, bool Warning)> _lastAction = new();
     /// <summary>Entity id to the tick it died.</summary>
@@ -34,9 +36,10 @@ public sealed class Anim : IAnimationState
 
     float TicksPerFrame => GameConfig.TickRate / _sheets.Fps;
 
-    public Anim(Sheets sheets)
+    public Anim(Sheets sheets, Balance balance)
     {
         _sheets = sheets;
+        _balance = balance;
     }
 
     public void Reset()
@@ -87,7 +90,7 @@ public sealed class Anim : IAnimationState
         var sheets = _sheets.Character(look);
         (string name, float startTick) = ChooseAnimation(e, tickF, look, sheets.Animations);
         var sheet = sheets.Animations[name];
-        int frameIndex = TypeTables.Entity(e.Kind).Enemy?.Hop is HopGait gait && name == look.MovingAnimation
+        int frameIndex = HopOf(e) is HopGait gait && name == look.MovingAnimation
             ? HopFrame(e, gait, sheet.Frames)
             : (int)MathF.Floor((tickF - startTick) / TicksPerFrame);
         if (sheets.Loops[name]) frameIndex = ((frameIndex % sheet.Frames) + sheet.Frames) % sheet.Frames;
@@ -115,6 +118,8 @@ public sealed class Anim : IAnimationState
         return (moving ? look.MovingAnimation : look.RestingAnimation, 0);
     }
 
+    HopGait? HopOf(Entity e) => TypeTables.IsEnemy(e.Kind) ? _balance.EnemyOf(e.Kind).Hop : null;
+
     /// <summary>A hopper's moving frames are one hop and the rest after it, so they stay with its height.</summary>
     static int HopFrame(Entity e, HopGait gait, int frames)
     {
@@ -126,5 +131,5 @@ public sealed class Anim : IAnimationState
     /// <summary>Its blow is still coming, or has just landed.</summary>
     bool IsWarning(Entity e, float tickF) =>
         _lastAction.TryGetValue(e.Id, out var action) && action.Warning
-        && tickF - action.StartTick < TypeTables.EnemyOf(e.Kind).WindUpTicks + TicksPerFrame;
+        && tickF - action.StartTick < _balance.EnemyOf(e.Kind).WindUpTicks + TicksPerFrame;
 }
