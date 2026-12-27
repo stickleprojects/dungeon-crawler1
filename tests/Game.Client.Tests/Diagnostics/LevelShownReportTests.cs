@@ -48,6 +48,24 @@ public sealed class LevelShownReportTests
             + $"levelMs=100 deviceMs=200 spritesMs=300 shadersMs=400 setupMs=500 firstFrameMs=600{Environment.NewLine}", _output.ToString());
     }
 
+    // Breaks if the time the player spends at the start screen is counted as loading.
+    [Fact]
+    public void A_wait_between_stages_is_in_no_stage_and_not_in_the_time_since_the_load()
+    {
+        var report = NewReport();
+        foreach (var stage in Enum.GetValues<LoadStage>().Where(stage => stage != LoadStage.FirstFrame))
+        {
+            _clock.AdvanceMs(StageMs);
+            report.StageDone(stage);
+            if (stage != LoadStage.Device) continue;
+            _clock.AdvanceMs(StageMs * 100);
+            report.WaitDone();
+        }
+        _clock.AdvanceMs(StageMs);
+        report.FramePresented();
+        Assert.Contains(" sinceLoadMs=600 levelMs=100 deviceMs=100 spritesMs=100 ", _output.ToString());
+    }
+
     // Breaks if a stage can be skipped or repeated, which would put a time under the wrong name.
     [Theory]
     [InlineData(LoadStage.Device)]

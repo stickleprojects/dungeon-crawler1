@@ -4,6 +4,7 @@ using System.Globalization;
 using Microsoft.Xna.Framework;
 using Xunit;
 using Xunit.Abstractions;
+using Game.Core.Balancing;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
 
@@ -130,4 +131,14 @@ public sealed class IntentOptionsTests(ITestOutputHelper output)
     [Fact]
     public void A_seed_extra_that_is_not_a_seed_is_named() =>
         Assert.Equal(IntentOptions.Seed, Assert.Throws<InputFormatException>(() => Read((IntentOptions.Seed, "lucky"))).Property);
+
+    [Theory]
+    [InlineData("easy", Difficulty.Easy)]
+    [InlineData("hard", Difficulty.Hard)]
+    public void The_difficulty_extra_gives_the_difficulty_to_play_at(string text, Difficulty expected) =>
+        Assert.Equal(expected, Read((IntentOptions.DifficultyChoice, text)).Run.Difficulty);
+
+    [Fact]
+    public void A_difficulty_extra_that_is_not_one_is_named() =>
+        Assert.Equal(IntentOptions.DifficultyChoice, Assert.Throws<InputFormatException>(() => Read((IntentOptions.DifficultyChoice, "brutal"))).Property);
 }

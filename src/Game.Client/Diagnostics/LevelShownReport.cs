@@ -9,7 +9,7 @@ namespace Game.Client.Diagnostics;
 /// <summary>
 /// Writes one line when the first frame of a loaded level has been presented: the map, and how long that took since the process
 /// started, since the load began, and in each <see cref="LoadStage"/>. It is made as the load begins, one for each load; a restart
-/// reuses the loaded level and writes nothing. Scripts wait for the line (<c>tools/level-shown.sh</c>) instead of sleeping.
+/// reuses the loaded level and writes nothing. Time spent at the start screen is in <c>sinceStartMs</c> only. Scripts wait for the line (<c>tools/level-shown.sh</c>) instead of sleeping.
 /// </summary>
 public sealed class LevelShownReport
 {
@@ -20,7 +20,7 @@ public sealed class LevelShownReport
     readonly DateTimeOffset _processStartUtc;
     readonly string _mapName;
     readonly TextWriter _output;
-    readonly long _loadStart;
+    long _loadStart; // moved on by WaitDone
     readonly List<double> _stageMs = []; // indexed by LoadStage
     long _stageStart;
     bool _written;
@@ -47,6 +47,14 @@ public sealed class LevelShownReport
         if (stage == LoadStage.FirstFrame || stage != (LoadStage)_stageMs.Count)
             throw new InvalidOperationException($"load stage {stage} is out of order: {(LoadStage)_stageMs.Count} is next");
         EndStage(_time.GetTimestamp());
+    }
+
+    /// <summary>Call when a wait that is no part of the load (the player at the start screen) ends: the time since the last stage is left out.</summary>
+    public void WaitDone()
+    {
+        long now = _time.GetTimestamp();
+        _loadStart += now - _stageStart;
+        _stageStart = now;
     }
 
     /// <summary>Call after each frame reaches the screen; only the first call writes.</summary>

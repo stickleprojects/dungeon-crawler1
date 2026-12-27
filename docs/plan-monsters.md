@@ -2,7 +2,7 @@
 
 Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommendations and its build order that day. This page tracks the work; the designs and reasons stay in the bestiary.
 
-**Next:** merge the balance changes (C, [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83)), then the start screen (B5).
+**Next:** Kieron plays the three difficulties (P1), once the start screen (B5) is merged.
 
 **Keep it current:** each PR that does a step updates its row here.
 
@@ -35,7 +35,7 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | B2. Allowed monster kinds for each level | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | ~S |
 | B3. Easy, medium, hard | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | A1 | ~M |
 | B4. Spawn chance | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | B1, B3 | ~S |
-| B5. Start screen with the difficulty choice | ☐ | – | B3 | ~M |
+| B5. Start screen with the difficulty choice | ◐ | [#84](https://github.com/stickleprojects/dungeon-crawler1/pull/84) | B3 | ~M |
 
 - **B1:** the live seed is always 7 today, so the same monsters would appear every time. Log the seed, so a run can be repeated. Screenshots, stress runs and the playtester keep a fixed seed.
 - **B2:** a map property. A placed monster that is not on the list is a load error that names it. A map without the property allows whatever it places.
@@ -47,10 +47,10 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| C1. Fireball range 9 to about 7 units | ◐ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
-| C2. Shorter Hollow Warden wind-up (18 ticks today) | ◐ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
-| C3. Cinder Shade: faster shots | ◐ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
-| C4. Corpses fade | ◐ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | – | ~S |
+| C1. Fireball range 9 to about 7 units | ☑ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
+| C2. Shorter Hollow Warden wind-up (18 ticks today) | ☑ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
+| C3. Cinder Shade: faster shots | ☑ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
+| C4. Corpses fade | ☑ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | – | ~S |
 | **P1. Kieron plays all three difficulties** | ▶ | – | B4, B5, C1 to C4 | – |
 
 - **C3:** faster shots first (Kieron, 27 Dec). Leading its aim is new behaviour; think about it again after P1.
