@@ -61,7 +61,7 @@ public class PlayControllerTests
         public string[] Lines(string prefix) => Log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
     }
 
-    Rig Make(bool banshee = false, IEnumerable<Vec3>? chests = null, bool logPointer = true, bool logCommands = true, Vec3? heroAt = null)
+    Rig Make(bool banshee = false, IEnumerable<Vec3>? chests = null, bool logPointer = true, bool logCommands = true, Vec3? heroAt = null, int? goalChest = null)
     {
         var rig = new Rig();
         var hero = heroAt ?? _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
@@ -71,7 +71,7 @@ public class PlayControllerTests
         rig.Camera.Configure(TestPpu, InternalWidth, InternalHeight, Scale, 0);
         rig.Session = new WorldSession(() =>
         {
-            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests);
+            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests, goalChest);
             rig.Worlds.Add(world);
             return world;
         }, smooth: false, worldEvent => rig.Play.OnWorldEvent(worldEvent), eventLog: null);
@@ -195,6 +195,42 @@ public class PlayControllerTests
         rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 0, 0);
 
         Assert.Equal(1, rig.Restarts);
+    }
+
+    // ---- the end of a won game ----
+
+    /// <summary>A rig whose hero has just opened the goal chest beside him.</summary>
+    Rig Won()
+    {
+        var hero = _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
+        var rig = Make(chests: new[] { new Vec3(hero.X + 1f, 0f, hero.Z) }, heroAt: hero, goalChest: 0);
+        Assert.True(rig.Session.World.Submit(new OpenChest(rig.Session.World.Entities.Single(e => e.Kind == EntityKind.Chest).Id)).Accepted);
+        for (int i = 0; i < GameConfig.TickRate * 10 && rig.Session.World.Outcome == WorldOutcome.Playing; i++) rig.Tick();
+        Assert.Equal(WorldOutcome.LevelCleared, rig.Session.World.Outcome);
+        return rig;
+    }
+
+    // Breaks if a won game cannot be left, or not by the same tap as a lost one.
+    [Theory]
+    [InlineData(GameConfig.TickRate, 1)]
+    [InlineData(GameConfig.TickRate - 1, 0)]
+    public void ADownRestartsAWonGameOnlyOneSecondAfterTheWin(int ticks, int restarts)
+    {
+        var rig = Won();
+        Step(rig, ticks);
+
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 0, 0);
+
+        Assert.Equal(restarts, rig.Restarts);
+    }
+
+    // Breaks if "chest opened" is shown on top of the win.
+    [Fact]
+    public void TheGoalChestShowsNoChestBanner()
+    {
+        var rig = Won();
+
+        Assert.False(rig.Play.ChestBanner);
     }
 
     // ---- chest banner ----
