@@ -20,6 +20,14 @@ public enum EventKind
     CastStarted,
     /// <summary>The hero gives up a wind-up: no ball follows.</summary>
     CastCancelled,
+    /// <summary>The hero opened the goal chest and has won. <c>EntityId</c> is the chest, <c>OtherId</c> the hero.</summary>
+    LevelCleared,
+    /// <summary>A chest gave the hero the fire staff he did not have. <c>EntityId</c> is the chest, <c>OtherId</c> the hero.</summary>
+    FireStaffFound,
+    /// <summary>A chest gave the hero the instant cast he did not have. <c>EntityId</c> is the chest, <c>OtherId</c> the hero.</summary>
+    InstantCastFound,
+    /// <summary>The hero threw a ball with no wind-up; it follows its <see cref="FireballLaunched"/>. <c>OtherId</c> is the target.</summary>
+    InstantCastThrown,
 }
 
 /// <summary>Something the client may want to show (a sound, a flash, an animation).</summary>

@@ -5,11 +5,12 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Movement;
 using Xunit;
+using static Game.Core.Tests.TestWorlds;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Enemies;
 
 /// <summary>The enemy that warns before it strikes. The hero is placed by hand, so each test controls where he is at the blow.</summary>
-public class HollowWardenTests
+public class WindUpBehaviourTests
 {
     const int RoomSize = 24;
     static readonly Vec3 _hero = new(10.5f, 0f, 10.5f);
@@ -24,13 +25,6 @@ public class HollowWardenTests
     static World WorldWithWardenAt(float units) => WorldWith((EntityKind.HollowWarden, EastOfHero(units)));
 
     static Entity Warden(World w) => w.Entities.First(e => e.Kind == EntityKind.HollowWarden);
-
-    static List<WorldEvent> Run(World w, int ticks)
-    {
-        var events = new List<WorldEvent>();
-        for (int i = 0; i < ticks; i++) { w.Tick(); events.AddRange(w.DrainEvents()); }
-        return events;
-    }
 
     /// <summary>Ticks until the wind-up starts.</summary>
     static void RunToWindUp(World w)

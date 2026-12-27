@@ -12,8 +12,12 @@ public sealed record HeroBalance(int Hp, float Speed, float ChestRange);
 /// <summary>The sword's numbers. A blow does <see cref="DamageMin"/> plus a random amount below <see cref="DamageSpread"/>.</summary>
 public sealed record SwordBalance(float Range, int DamageMin, int DamageSpread, int CooldownTicks);
 
-/// <summary>The fireball's numbers: ranges and splash in units, speed in units a second along the ground.</summary>
-public sealed record FireballBalance(float Range, float Speed, float Splash, int DamageMin, int DamageSpread, int CooldownTicks, int WindUpTicks);
+/// <summary>
+/// The fireball's numbers: ranges and splash in units, speed in units a second along the ground. The instant cast's damage is the only
+/// thing it has of its own.
+/// </summary>
+public sealed record FireballBalance(
+    float Range, float Speed, float Splash, int DamageMin, int DamageSpread, int CooldownTicks, int WindUpTicks, int InstantDamageMin, int InstantDamageSpread);
 
 /// <summary>The hit points a healing potion gives back, up to the hero's full health.</summary>
 public sealed record HealingPotionBalance(int Heal);
@@ -39,8 +43,9 @@ public sealed class Balance
         var (swordMin, swordSpread) = Damage(settings, BalanceKeys.SwordDamageMin, BalanceKeys.SwordDamageMax);
         Sword = new SwordBalance(settings.Number(BalanceKeys.SwordRange), swordMin, swordSpread, settings.Whole(BalanceKeys.SwordCooldown));
         var (ballMin, ballSpread) = Damage(settings, BalanceKeys.FireballDamageMin, BalanceKeys.FireballDamageMax);
+        var (instantMin, instantSpread) = Damage(settings, BalanceKeys.FireballInstantDamageMin, BalanceKeys.FireballInstantDamageMax);
         Fireball = new FireballBalance(settings.Number(BalanceKeys.FireballRange), settings.Number(BalanceKeys.FireballSpeed),
-            settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown), FireballWindUp(settings));
+            settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown), FireballWindUp(settings), instantMin, instantSpread);
         HealingPotion = new HealingPotionBalance(settings.Whole(BalanceKeys.HealingPotionHeal));
         Corpse = new CorpseBalance(settings.Whole(BalanceKeys.CorpseLinger), settings.Whole(BalanceKeys.CorpseFade));
         _enemies = TypeTables.AllEnemies.ToDictionary(type => type.Kind, type => Enemy(settings, type, scale));

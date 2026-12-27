@@ -13,6 +13,7 @@ namespace Playtest;
 [JsonDerivedType(typeof(Key), "key")]
 [JsonDerivedType(typeof(Hash), "hash")]
 [JsonDerivedType(typeof(Stopped), "stopped")]
+[JsonDerivedType(typeof(Cleared), "cleared")]
 [JsonDerivedType(typeof(End), "end")]
 public abstract record LogEntry
 {
@@ -28,6 +29,9 @@ public abstract record LogEntry
 
     /// <summary>A gate stopped the run. <paramref name="Detail"/> may hold game state: it is for people and the referee, never the player.</summary>
     public sealed record Stopped(int Tick, string Gate, string Detail) : LogEntry;
+
+    /// <summary>The level was won, which ends the run.</summary>
+    public sealed record Cleared(int Tick) : LogEntry;
 
     public sealed record End(int Tick) : LogEntry;
 }

@@ -14,7 +14,7 @@ namespace Playtest.Ai;
 /// </summary>
 public sealed class AiPlayer
 {
-    public const string QuitEnd = "the player quit", TurnEnd = "turn limit", CostEnd = "cost limit", ReplyEnd = "no usable reply", ModelEnd = "model failed";
+    public const string QuitEnd = "the player quit", TurnEnd = "turn limit", CostEnd = "cost limit", ReplyEnd = "no usable reply", ModelEnd = "model failed", ClearedEnd = "level cleared";
     /// <summary>Asks for one turn before the run is given up: each costs money.</summary>
     public const int MaxAsksPerTurn = 3;
     /// <summary>Turns the player is reminded of. More makes every ask dearer.</summary>
@@ -31,7 +31,8 @@ public sealed class AiPlayer
         wait. A tap that misses lands on the floor, and the knight leaves his fight to run there. A pale ring shows for a moment where he
         was told to run: if one appears when you meant to tap an enemy, you missed it. The view moves with the knight, so find things again
         in the newest picture.
-        The buttons at the bottom choose the sword or the fireball, and light or put away your torch.
+        The buttons at the bottom choose the sword or the fireball, and light or put away your torch. There is a fireball button only once
+        you have the fire staff, which you may have to find in a chest.
         Your health is at the top left. At the top right is the health of one enemy: one that is close to you with no wall between, or one you
         hurt in the last few seconds. It is the one hurt last, else the nearest. With no such enemy there is no bar.
         The enemies:
@@ -47,9 +48,13 @@ public sealed class AiPlayer
         badly hurt it goes back there to heal, so stand between it and the lava.
         Fight the enemies you can see, look for more, and open chests. Time stands still while you think.
         When your health is low, back off: tap the floor away from the enemies. Against an enemy at a distance, choose the fireball button and
-        cast: a fireball is never cast by a tap, which only walks. Answer down on the enemy (or on the floor where the ball should land), then
+        cast. Answer down on the enemy (or on the floor where the ball should land), then
         next turn wait {{PlayInput.HoldTicks + HoldSpareTicks}} ticks, then up at the same place; each cast throws one ball, after the knight stands still for a moment.
         Moving before then cancels it. It is slower than the sword, so choose the sword again for enemies beside you.
+        A tap with the fireball chosen only walks, unless you have the instant cast, which you may find in a chest: the screen then says
+        INSTANT CAST FOUND, and the fireball button shows a small bolt once you have the staff. With it, a tap on an enemy throws a weaker
+        ball at once. One tap throws one ball, so after it wait: he may first walk nearer, or wait until he can cast again. Hold, aim and
+        release as above is still the full cast, and a tap on the floor still walks.
         Answer with one line of JSON and nothing else, one of:
         {"type":"tap","x":512,"y":352,"note":"..."}
         {"type":"down","x":512,"y":352,"note":"..."}

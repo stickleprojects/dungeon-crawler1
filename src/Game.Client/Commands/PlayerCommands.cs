@@ -27,7 +27,7 @@ internal class PlayerCommands(PlayController play, WorldSession session, Hud hud
 
     public override void DrawHud(int width, int height)
     {
-        hud.Draw(width, height, session.World, play.HeroDead, play.ChestBanner);
+        hud.Draw(width, height, session.World, play.ChestBanner);
         options?.Draw(width, height);
     }
 

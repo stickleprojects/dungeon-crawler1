@@ -31,6 +31,7 @@ KEPT_STDOUT_PREFIXES='^(EVENT|SHOT|CMD|SCRIPT|STRESS_START)'
 # The first world's banshee e3 never dies; in the second world banshee e2 dies at clock 484 and e3 at clock 576 (the
 # last), so no "banshee" target is used after 572.
 A3_SCRIPT="0,tap,btn:fire;2,tap,floor@3.5,5.5;10,down,floor@3.5,3.5;12,move,floor@4.5,3.5;14,UP,floor@4.5,3.5;16,tap,btn:sword;18,down,floor@6.5,5.5;20,move,floor@7.5,5.5;24,move,floor@8.5,5.5;26,up;28,down,floor@5.5,4.5;29,cancel;30,tap,banshee;31,tap,chest;40,tap,btn:fire;40,tap,banshee;50,down,banshee;60,up,banshee;430,tap,floor@5.5,4.5;430,tap,btn:fire;434,tap,banshee;480,tap,banshee;526,tap,banshee;572,tap,banshee;620,tap,chest"
+A3_MAP=proving-hall.tmj # the script's targets are on it, not on whatever the live map is
 A3_TICKS="0,14,31,41,50,60,91,150,397,399,430,431,440,484,576,640"
 A3_LAST_BANSHEE_DEATH_CLOCK=576
 
@@ -88,7 +89,7 @@ record() {
 
   run_case "$OUT" A1 "$RUN_TIMEOUT_SECONDS" 0 none --screenshot out/ref
   run_case "$OUT" A2 "$RUN_TIMEOUT_SECONDS" 0 none --screenshot out/dbg --debug-passes --ticks 0,6,30
-  run_case "$OUT" A3 "$RUN_TIMEOUT_SECONDS" 0 none --screenshot out/play --play-script "$A3_SCRIPT" --ticks "$A3_TICKS"
+  run_case "$OUT" A3 "$RUN_TIMEOUT_SECONDS" 0 none --screenshot out/play --map "$A3_MAP" --play-script "$A3_SCRIPT" --ticks "$A3_TICKS"
   if grep -q 'target not found' "$OUT/A3/stdout.txt"; then die "A3 has a 'target not found' line"; fi
   run_case "$OUT" A4 "$RUN_TIMEOUT_SECONDS" 0 none --screenshot out/jt --jitter-trace out/jitter.csv
   run_case "$OUT" A5a "$RUN_TIMEOUT_SECONDS" 0 none --tune --tune-shot out/tune.png

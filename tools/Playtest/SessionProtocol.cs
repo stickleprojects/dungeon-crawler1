@@ -5,12 +5,12 @@ using Game.Client;
 namespace Playtest;
 
 /// <summary>
-/// The play session in lines of JSON: a picture line out, one input line in, until a quit, the end of input or a failed gate.
+/// The play session in lines of JSON: a picture line out, one input line in, until a quit, the end of input, a failed gate or a cleared level.
 /// A reply carries the picture's path and size and the tick, never anything of the game's state. A bad line ends the run with an error line.
 /// </summary>
 public static class SessionProtocol
 {
-    /// <returns>Null when the player ended the run, the failed gate's name when a gate did.</returns>
+    /// <returns>Null when the player ended the run or won, the failed gate's name when a gate did.</returns>
     public static string? Run(PlaySession session, TextReader input, TextWriter output)
     {
         try
@@ -22,6 +22,11 @@ public static class SessionProtocol
                 {
                     Write(output, new { type = "stopped", gate = reply.Failure.Gate, reason = reply.Failure.Reason, picture = reply.PicturePath });
                     return reply.Failure.Gate;
+                }
+                if (reply.LevelCleared)
+                {
+                    Write(output, new { type = "cleared", turn = reply.Turn, tick = reply.Tick, picture = reply.PicturePath });
+                    return null;
                 }
                 Write(output, new { type = "picture", turn = reply.Turn, tick = reply.Tick, picture = reply.PicturePath, width = reply.Picture.Width, height = reply.Picture.Height });
                 string? line = input.ReadLine();

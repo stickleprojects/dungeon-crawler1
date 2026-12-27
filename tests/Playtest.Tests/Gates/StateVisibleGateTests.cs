@@ -1,3 +1,4 @@
+using Game.Core;
 using Game.Client.Runs;
 using Game.Core.Combat;
 using Game.Core.Entities;
@@ -15,7 +16,7 @@ public class StateVisibleGateTests
     static Sighting Of(int id, int changed) => new(id, EntityKind.Banshee, 10, 10, changed);
 
     GateFailure? Check(params Sighting[] sightings) => _gate.Check(new Turn(null, null,
-        new HeldFacts(1, 1, true, 30, CommandOrder.None, -1, WeaponKind.Melee, false, []), new HeldPicture(1, 1, [0]), sightings));
+        new HeldFacts(1, 1, WorldOutcome.Playing, 30, 0, CommandOrder.None, -1, WeaponKind.Melee, [WeaponKind.Melee], false, []), new HeldPicture(1, 1, [0]), sightings));
 
     GateFailure? CheckTimes(int times, params Sighting[] sightings)
     {

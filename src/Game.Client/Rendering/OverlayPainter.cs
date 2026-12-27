@@ -82,7 +82,7 @@ sealed class OverlayPainter
             var colour = _moveMarkColour * (1f - age / MoveMarkTicks);
             DrawFloorRing(play.MoveMark.X, play.MoveMark.Z, MoveMarkStartRadiusUnits + MoveMarkGrowthUnits * age / MoveMarkTicks, colour);
         }
-        if (play.Aiming && _session.World.Hero.IsAlive) DrawAim(play);
+        if (play.Aiming && _session.World.Outcome == WorldOutcome.Playing) DrawAim(play);
         _spriteBatch.End();
     }
 

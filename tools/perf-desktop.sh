@@ -16,9 +16,10 @@ WINDOW=${WINDOW:-2340,1080} # the S24 FE's screen, as the review asks
 read -r -a cases <<< "${CASES:-A B E}"
 STRESS_WORST=8:30          # run A
 STRESS_FIXED=1:0           # run B
-# Run E: a scripted walk on the live map (tap a floor point every 2 s of 30 Hz ticks), round the torches and back, so no one has to play.
+# Run E: a scripted walk on the Proving Hall, not the live map, so that its figures stay comparable (tap a floor point every 2 s of 30 Hz ticks), round the torches and back, so no one has to play.
 ROUTE_POINTS=(4.5,2.5 4.5,1.5 2.5,4.5 1.5,4.5 4.5,4.5 6.5,5.5 7.5,5.5 5.5,4.5)
 ROUTE_STEP_TICKS=60
+ROUTE_MAP=proving-hall.tmj # the points above are on its floor
 ROUTE_END_TICK=2400        # beyond the end of the measured time
 
 [[ $# -ge 3 ]] || { sed -n '2,9p' "$0"; exit 2; }
@@ -81,7 +82,7 @@ for ((round = 1; round <= rounds; round++)); do
       case $case in
         A) args=(--stress "$STRESS_WORST") ;;
         B) args=(--stress "$STRESS_FIXED") ;;
-        E) args=(--play-script "$route") ;;
+        E) args=(--map "$ROUTE_MAP" --play-script "$route") ;;
       esac
       log="$out/$name-$case-$round.log"
       if ! run_once "$dll" "$log" "${args[@]}"; then

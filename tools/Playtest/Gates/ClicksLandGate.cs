@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Game.Client.Input;
 using Game.Client.Rendering;
+using Game.Core;
 using Game.Client.Runs;
 using Game.Core.Combat;
 using Game.Core.Entities;
@@ -28,8 +29,8 @@ public sealed class ClicksLandGate(float density) : IGate
     {
         if (turn.Input is not PlayerInput.Pointer { Action: ScriptAction.Tap } tap) return null;
         var before = turn.AtPress ?? throw new InvalidOperationException("a tap without the facts of its press");
-        // A dead hero's tap restarts the game or does nothing; neither says anything about hit areas.
-        if (!before.HeroAlive) return null;
+        // Once the hero has died or won, a tap restarts the game or does nothing; neither says anything about hit areas.
+        if (before.Outcome != WorldOutcome.Playing) return null;
         var target = TargetAt(tap.X, tap.Y, before, turn.Picture);
         if (target == null) return null;
         _misses = target.Value.Landed(before, turn.After) ? 0 : _misses + 1;
@@ -42,7 +43,8 @@ public sealed class ClicksLandGate(float density) : IGate
 
     Target? TargetAt(int x, int y, HeldFacts facts, HeldPicture picture)
     {
-        foreach (var weapon in HudLayout.ButtonWeapons)
+        // A weapon he does not carry has no button: a tap there is on whatever is behind.
+        foreach (var weapon in HudLayout.ButtonWeapons.Where(facts.Carried.Contains))
         {
             if (HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), picture.Width, picture.Height, density, 0).Contains(x, y))
                 return new Target($"the {weapon} button", (_, after) => after.Weapon == weapon);
@@ -53,7 +55,7 @@ public sealed class ClicksLandGate(float density) : IGate
         foreach (var thing in facts.Things.Where(thing => Visible(thing, x, y)).OrderByDescending(thing => TypeTables.IsEnemy(thing.Kind)))
         {
             var others = Overlapping(thing, x, y, facts);
-            return new Target($"{thing.Kind} {thing.Id}", (before, after) => Reached(thing, after) || WalkedUp(thing, before, after) || others.Any(other => Ordered(other, after)));
+            return new Target($"{thing.Kind} {thing.Id}", (before, after) => Reached(thing, after) || WalkedUp(thing, before, after) || ThrewAt(thing, before, after) || others.Any(other => Ordered(other, after)));
         }
         return null;
     }
@@ -77,13 +79,19 @@ public sealed class ClicksLandGate(float density) : IGate
     static bool WalkedUp(HeldThing thing, HeldFacts before, HeldFacts after) =>
         before.Weapon == WeaponKind.Fireball && TypeTables.IsEnemy(thing.Kind) && after.Order == CommandOrder.Move;
 
+    /// <summary>With the instant cast the ball is gone at once, leaving no order: only the wait it started shows.</summary>
+    static bool ThrewAt(HeldThing thing, HeldFacts before, HeldFacts after) =>
+        before.Weapon == WeaponKind.Fireball && TypeTables.IsEnemy(thing.Kind) && after.HeroCooldown > before.HeroCooldown;
+
     /// <summary>The hero was ordered to it, or something already happened to it.</summary>
     static bool Reached(HeldThing thing, HeldFacts after) =>
         Ordered(thing, after) || after.Things.Any(now => now.Id == thing.Id && (now.Hp < thing.Hp || now.Opened));
 
     static bool Ordered(HeldThing thing, HeldFacts after)
     {
-        var order = TypeTables.IsEnemy(thing.Kind) ? CommandOrder.Attack : CommandOrder.OpenChest;
-        return after.Order == order && after.OrderTargetId == thing.Id;
+        bool rightOrder = TypeTables.IsEnemy(thing.Kind)
+            ? after.Order is CommandOrder.Attack or CommandOrder.InstantCast
+            : after.Order == CommandOrder.OpenChest;
+        return rightOrder && after.OrderTargetId == thing.Id;
     }
 }

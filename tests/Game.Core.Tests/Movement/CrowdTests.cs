@@ -28,6 +28,13 @@ public class CrowdTests
         return w;
     }
 
+    /// <summary>Wakes them all, those the walls hide the hero from too.</summary>
+    static World Awake(World w)
+    {
+        Enemies(w).ForEach(e => e.Brain!.Become(BrainState.Approach));
+        return w;
+    }
+
     /// <summary>Banshees on the tiles of a ring round <see cref="_middle"/>, 3 to 5 units out.</summary>
     static IEnumerable<Vec3> Ring(int count) => Enumerable.Range(0, count).Select(i =>
     {
@@ -104,7 +111,7 @@ public class CrowdTests
             "...........",
             "...........",
             "...........");
-        var w = Crowd(map, new Vec3(5.5f, 0f, 6.5f), new[] { 3.5f, 4.5f, 5.5f, 6.5f, 7.5f }.Select(x => new Vec3(x, 0f, 1.5f)));
+        var w = Awake(Crowd(map, new Vec3(5.5f, 0f, 6.5f), new[] { 3.5f, 4.5f, 5.5f, 6.5f, 7.5f }.Select(x => new Vec3(x, 0f, 1.5f))));
         var attackers = new HashSet<int>();
         Run(w, SettleTicks, () => attackers.UnionWith(w.DrainEvents().Where(e => e.Kind == EventKind.EnemyAttack).Select(e => e.EntityId)));
         Assert.All(Enemies(w), e => Assert.True(e.Pos.TileZ > WallRow, $"enemy {e.Id} is still behind the wall at {e.Pos}"));
@@ -132,8 +139,8 @@ public class CrowdTests
         "#........#",
         "##########");
 
-    static World PillarCrowd() => Crowd(_pillars, new Vec3(1.5f, 0f, 1.5f),
-        new Vec3[] { new(3.5f, 0f, 3.5f), new(4.5f, 0f, 3.5f), new(3.5f, 0f, 1.5f), new(4.5f, 0f, 1.5f), new(5.5f, 0f, 3.5f), new(5.5f, 0f, 1.5f), new(1.5f, 0f, 5.5f), new(2.5f, 0f, 5.5f), new(4.5f, 0f, 5.5f), new(1.5f, 0f, 3.5f) });
+    static World PillarCrowd() => Awake(Crowd(_pillars, new Vec3(1.5f, 0f, 1.5f),
+        new Vec3[] { new(3.5f, 0f, 3.5f), new(4.5f, 0f, 3.5f), new(3.5f, 0f, 1.5f), new(4.5f, 0f, 1.5f), new(5.5f, 0f, 3.5f), new(5.5f, 0f, 1.5f), new(1.5f, 0f, 5.5f), new(2.5f, 0f, 5.5f), new(4.5f, 0f, 5.5f), new(1.5f, 0f, 3.5f) }));
 
     /// <summary>No wall tile within the clearance (a circle), measured here independently of the code under test.</summary>
     static bool HasRoom(TileMap map, Vec3 p)

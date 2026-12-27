@@ -3,8 +3,9 @@
 Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in `data/levels/`:
 
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
-- `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`, `hollow_warden`, `cinder_shade`, `gnashing_coffer`, `ember_wisp`, `slag_crawler`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
-- `proving-hall.tmj`: the Proving Hall, the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
+- `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`, `hollow_warden`, `cinder_shade`, `gnashing_coffer`, `ember_wisp`, `slag_crawler`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` and `ChestContents` as enums; open the folder as a project in Tiled to get a drop-down.
+- `level-1.tmj`: level 1, nine rooms (`docs/plan-level1.md`), the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
+- `proving-hall.tmj`: the Proving Hall, one open room with a few monsters (`--map proving-hall.tmj`); the scripted timing runs and some tests use it.
 - `stress-room.tmj`: the room for `--stress L:E` (walls, hero start, chest, `patrol_point` objects in route order; the stress spec gives the enemy count).
 - `lava-room.tmj`: a lava river with a stone crossing, to look at terrain, with Ember Wisps that cross it (`--map lava-room.tmj`).
 - `slag-pools.tmj`: a lava pool with two Slag Crawlers living in it (`--map slag-pools.tmj`).
@@ -17,6 +18,8 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 - Tile layer `walls`: wall tiles; an empty cell is floor (height 0). Tile layer `floor` is looks only (the loader ignores it).
 - Tile layer `terrain` (optional): what a floor tile is underfoot. Its tiles come from `data/levels/dungeon-terrain.tsx` (a map made of it needs that tileset too), each with a `terrain` property (`fire`, `chasm`, `water` or `mud`) and, to be drawn, a `style` (`lava`, of `fire`). The game needs a style for every terrain tile, and only lava has one so far, so only fire can be painted. An unknown word, a terrain tile under a wall, or one painted into `walls` makes the map fail to load.
 - Object layer `objects`: tile objects. In an isometric map Tiled stores object x and y in pixels of the grid height, so world position = value / the map's `tileheight`. The object's bottom centre is its ground point. Objects are identified by their type name (`hero_start`, `banshee`, `chest`, `torch`, `patrol_point`), never by tile number; an object with no type or an unknown type makes the map fail to load, naming the object.
+- Marks on a placed object, added in Tiled as custom properties of type `bool`: `goal` on one `chest` at most (opening it wins the level, monsters alive or not; a map without one cannot be won), and `always` on a monster (it is there at every difficulty, whatever the chance to turn up). A mark on the wrong kind of object, a second goal chest or a value that is not true or false makes the map fail to load, naming the property.
+- What the hero starts with and finds: a `chest` may have `gives`, a string (or the `ChestContents` enum of `dungeon.tiled-project`): `healing_potion`, which is also what a chest without it gives, `fire_staff` or `instant_cast` (a tap on a monster then throws a weaker ball at once, once he has the fire staff). A `hero_start` may have `sword_only` (`bool`): he starts without the fire staff, so he has no fireball until he opens a chest that gives it. Without it he has both weapons. Either property on the wrong kind of object, or with an unknown value, makes the map fail to load, naming the property.
 - `height` to `TileMap.FromRows` legend: 0 `.`, 0.5 `l`, 1 `m`, 2 `#`, 3 `H`, 6 `T` (the legend letters are listed per tile in the manifest).
 
 ## Build
@@ -44,4 +47,4 @@ Every tile with a `model` needs an `origin` (for example `ours`, `KayKit Dungeon
 
 ## In the game
 
-`Game.Core/Maps/TiledMap.cs` loads the map. The levels are plain files, not embedded: the desktop build copies every `.tmj` and `.tsx` in this folder to a `levels` folder beside the executable (`src/Levels.props`) and the Android build packs them as assets, so edit in Tiled and rebuild. `--map room.tmj` picks a level by name from that folder; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `proving-hall.tmj`; screenshots and `--tune` use `reference-room.tmj`.
+`Game.Core/Maps/TiledMap.cs` loads the map. The levels are plain files, not embedded: the desktop build copies every `.tmj` and `.tsx` in this folder to a `levels` folder beside the executable (`src/Levels.props`) and the Android build packs them as assets, so edit in Tiled and rebuild. `--map room.tmj` picks a level by name from that folder; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `level-1.tmj`; screenshots and `--tune` use `reference-room.tmj`.

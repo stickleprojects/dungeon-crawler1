@@ -141,13 +141,14 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
 
     // Every action and target kind; the hero dies and restarts (see tools/verify/lookgame-artefacts.sh, A3). Ticks are the screenshot clock.
     const string PlayScript = "0,tap,btn:fire;2,tap,floor@3.5,5.5;10,down,floor@3.5,3.5;12,move,floor@4.5,3.5;14,UP,floor@4.5,3.5;16,tap,btn:sword;18,down,floor@6.5,5.5;20,move,floor@7.5,5.5;26,up;28,down,floor@5.5,4.5;29,cancel;30,tap,banshee;31,tap,chest;40,tap,btn:fire;50,down,banshee;60,up,banshee";
+    const string PlayScriptMap = "proving-hall.tmj"; // the script's targets are on it, not on whatever the live map is
     static readonly int[] PlayShotTicks = { 0, 14, 31, 41, 60, 91 };
 
     [Fact]
     public void Play_script_run_saves_the_requested_shots_and_logs_the_commands()
     {
         using var harness = new GameShellHarness(display);
-        harness.Options = new GameOptions { Run = new RunOptions { PlayScript = PlayScript, ShotTicks = PlayShotTicks } };
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = PlayScriptMap, PlayScript = PlayScript, ShotTicks = PlayShotTicks } };
         harness.RunToEnd(ShotPrefix);
         Assert.Equal(PlayShotTicks.Length, harness.FileSystem.AllFiles.Count(path => path.EndsWith(ShotFiles.PngExtension)));
         Assert.Contains("CMD", harness.Output);

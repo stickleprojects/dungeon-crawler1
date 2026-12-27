@@ -7,6 +7,7 @@
 #     has no CAM lines, so tools/analysis/phone_route_report.py cannot read it; without TIMING they are on, as that report needs.
 #     It also leaves out the screen recording (encoding the screen skews the timings), so a timing run has no rec.mp4.
 # The route starts as soon as the game logs its first FRAMES line (it is then drawing), so that every run meets the monsters at the same time.
+# It plays the Proving Hall, not the live map, so that runs stay comparable.
 # The route (landscape 2340x1080 coordinates, hero starts at 5.5,4.5 and the camera keeps him near (1170,688)):
 # six held taps that walk him up to the first torch (4.5,0.5), across to the second (0.5,4.5), then away to the south east;
 # a fireball shot (select, hold to aim, release); then the same six legs again. Hero speed is 4 tiles/s.
@@ -26,7 +27,7 @@ temps() { echo "$1 $($A shell dumpsys battery | grep -m1 temperature | tr -d '\r
 : > "$OUT/temps.txt"; temps before
 $A shell am force-stop $PKG; $A logcat -c
 # A fixed seed, so that the same monsters turn up every time and runs can be compared.
-EXTRA=(--es log 1 --es seed 7)
+EXTRA=(--es log 1 --es seed 7 --es map proving-hall.tmj)
 [ "${TIMING:-0}" = 1 ] || EXTRA+=(--es camlog 1 --es fps 1)
 for kv in "$@"; do EXTRA+=(--es "${kv%%=*}" "${kv#*=}"); done
 # recording starts first, so it has the whole route and the encoder's start-up does not land on the first leg

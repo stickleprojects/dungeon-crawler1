@@ -4,10 +4,10 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using Xunit;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Heroes;
 
 /// <summary>The hero's cast: wind-up, one ball an order, and what stops it.</summary>
-public class CastTests
+public class HeroCastTests
 {
     static readonly Vec3 Start = new(1.5f, 0f, 2.5f);
     static readonly Vec3 Spot = new(6.5f, 0f, 2.5f);

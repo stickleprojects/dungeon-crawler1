@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Core.Combat;
 using Game.Core.Entities;
 
 namespace Playtest.Gates;
@@ -24,7 +25,8 @@ public static class Sightings
     public static IReadOnlyList<Sighting> Take(IHeldGame game, float density)
     {
         var (width, height) = (game.Picture.Width, game.Picture.Height);
-        var expected = game.Facts.Things.Where(thing => ShouldShow(thing, width, height, density)).ToArray();
+        var facts = game.Facts;
+        var expected = facts.Things.Where(thing => ShouldShow(thing, facts.Carried, width, height, density)).ToArray();
         if (expected.Length == 0) return [];
         var without = new List<HeldPicture>();
         foreach (var thing in expected)
@@ -43,12 +45,12 @@ public static class Sightings
     }
 
     /// <summary>A living enemy whose whole tap circle is inside the picture and whose middle is not under a HUD button.</summary>
-    static bool ShouldShow(HeldThing thing, int width, int height, float density)
+    static bool ShouldShow(HeldThing thing, IReadOnlyList<WeaponKind> carried, int width, int height, float density)
     {
         if (!TypeTables.IsEnemy(thing.Kind) || !thing.Alive) return false;
         float x = thing.ScreenX, y = thing.ScreenY, r = thing.RadiusPx;
         if (x < r || y < r || x > width - r || y > height - r) return false;
-        var buttons = HudLayout.ButtonWeapons.Select(weapon => HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), width, height, density, 0))
+        var buttons = HudLayout.ButtonWeapons.Where(carried.Contains).Select(weapon => HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), width, height, density, 0))
             .Append(HudLayout.TorchButtonRect(width, height, density, 0));
         return !buttons.Any(button => button.Contains((int)x, (int)y));
     }

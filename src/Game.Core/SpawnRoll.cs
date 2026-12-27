@@ -11,7 +11,7 @@ public static class SpawnRoll
     const int WholePercent = 100;
 
     /// <summary>
-    /// Each placed monster turns up with a chance of <paramref name="percent"/> in 100, and a map's only monster of a kind always does.
+    /// Each placed monster turns up with a chance of <paramref name="percent"/> in 100, and a map's only monster of a kind and one marked <see cref="EnemyPlacement.Always"/> always do.
     /// The same arguments give the same monsters; with one seed, those of a lower chance are among those of a higher. None is ever added.
     /// </summary>
     public static IReadOnlyList<EnemyPlacement> Choose(IReadOnlyList<EnemyPlacement> placed, int percent, ulong seed)
@@ -21,9 +21,9 @@ public static class SpawnRoll
         var present = new List<EnemyPlacement>();
         foreach (var enemy in placed)
         {
-            // Drawn for every monster, a lone one too, so that no monster's roll depends on what else the map holds before it.
+            // Drawn for every monster, one that is there anyway too, so that no monster's roll depends on what else the map holds before it.
             int roll = rng.NextInt(0, WholePercent);
-            if (alone.Contains(enemy.Kind) || roll < percent) present.Add(enemy);
+            if (enemy.Always || alone.Contains(enemy.Kind) || roll < percent) present.Add(enemy);
         }
         return present;
     }

@@ -1,3 +1,5 @@
+using Game.Core.Combat;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Client.Diagnostics;
@@ -63,7 +65,8 @@ public sealed class HeldRun : RunMode
         var world = session.World;
         var hero = world.Hero;
         var control = world.HeroControl;
-        return new HeldFacts(session.ShotClock, world.StateHash(), hero.IsAlive, hero.Hp, control.Order, control.OrderTargetId, control.Weapon, hero.Loadout.TorchLit, Things());
+        return new HeldFacts(session.ShotClock, world.StateHash(), world.Outcome, hero.Hp, control.Cooldown, control.Order, control.OrderTargetId, control.Weapon,
+            Enum.GetValues<WeaponKind>().Where(control.Carries).ToArray(), hero.Loadout.TorchLit, Things());
     }
 
     /// <summary>

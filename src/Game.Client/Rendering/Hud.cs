@@ -12,6 +12,9 @@ using Game.Client.Launch;
 
 namespace Game.Client.Rendering;
 
+/// <summary>What the line at the top of the screen says about the chest just opened.</summary>
+public enum ChestBanner { None, Opened, FireStaffFound, InstantCastFound }
+
 /// <summary>Weapon, torch and options buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size. Layout maths is in <see cref="HudLayout"/>.</summary>
 public sealed class Hud
 {
@@ -33,6 +36,8 @@ public sealed class Hud
     static readonly Color _swordSecondColour = new(160, 100, 50);
     static readonly Color _fireballMainColour = new(255, 140, 30);
     static readonly Color _fireballSecondColour = new(255, 235, 150);
+    static readonly Color _instantMainColour = new(140, 220, 255);
+    static readonly Color _instantSecondColour = new(255, 255, 255);
     static readonly Color _torchFlameColour = new(255, 170, 40);
     static readonly Color _torchStickColour = new(160, 100, 50);
     static readonly Color _optionsMainColour = new(200, 195, 210);
@@ -42,18 +47,22 @@ public sealed class Hud
     static readonly Color _heroBarColour = new(200, 40, 40);
     static readonly Color _enemyBarColour = new(150, 120, 230);
     static readonly Color _chestBannerColour = new(255, 230, 120);
-    static readonly Color _deathBackdropColour = new(0, 0, 0, 190);
+    static readonly Color _endBackdropColour = new(0, 0, 0, 190);
     static readonly Color _deathTextColour = new(255, 90, 70);
+    static readonly Color _clearedTextColour = new(255, 230, 120);
 
     const float ButtonBorderDp = 2f;        // button border thickness in dp
     const int MinButtonBorderPx = 2;        // ... and never thinner than this many physical pixels
     const int BarFramePx = 2;               // dark frame around a bar, on each side
-    const int DeathTextScaleFactor = 2;     // the death banner text is at most this many times the normal text scale
-    const float DeathTextWidthShare = 0.9f; // ... and at most this share of the target width
-    const int DeathBackdropPadTextPixels = 4; // padding above and below the death text, in text pixels
-    const int DeathBannerHeightDivisor = 3; // the death banner's text starts a third of the way down
+    const int EndTextScaleFactor = 2;       // the end banner (died or cleared) text is at most this many times the normal text scale
+    const float EndTextWidthShare = 0.9f;   // ... and at most this share of the target width
+    const int EndBackdropPadTextPixels = 4; // padding above and below the end text, in text pixels
+    const int EndBannerHeightDivisor = 3;   // the end banner's text starts a third of the way down
     const string ChestBannerText = "CHEST OPENED";
+    const string FireStaffBannerText = "FIRE STAFF FOUND";
+    const string InstantCastBannerText = "INSTANT CAST FOUND";
     const string DeathBannerText = "YOU DIED - TAP TO RESTART";
+    const string ClearedBannerText = "LEVEL CLEARED - TAP TO RESTART";
     /// <summary>One cached label per character look, by look id, so a frame builds no string while the numbers stay.</summary>
     readonly Dictionary<string, HpLabel> _labels = new();
 
@@ -95,8 +104,8 @@ public sealed class Hud
         _atlas.Fill(_spriteBatch, new Rectangle(bounds.X, bounds.Y, filledWidth, bounds.Height), fill);
     }
 
-    /// <summary>Draw the HUD for this world. <paramref name="chestBanner"/>: show "CHEST OPENED"; <paramref name="heroDead"/>: show the restart banner.</summary>
-    public void Draw(int bw, int bh, World world, bool heroDead, bool chestBanner)
+    /// <summary>Draw the HUD for this world, with the line <paramref name="chestBanner"/> asks for. A game that has ended gets its restart banner.</summary>
+    public void Draw(int bw, int bh, World world, ChestBanner chestBanner)
     {
         float density = _density;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
@@ -106,8 +115,8 @@ public sealed class Hud
         if (_showsOptionsButton) DrawOptionsButton(bh, density);
         DrawHeroBar(world.Hero, density, metrics);
         DrawEnemyBar(world, bw, density, metrics);
-        if (chestBanner) DrawChestBanner(bw, metrics);
-        if (heroDead) DrawDeathBanner(bw, bh, metrics.FontScale);
+        DrawChestBanner(chestBanner, bw, metrics);
+        DrawEndBanner(world.Outcome, bw, bh, metrics.FontScale);
         _spriteBatch.End();
     }
 
@@ -116,12 +125,20 @@ public sealed class Hud
         for (int i = 0; i < HudLayout.ButtonCount; i++)
         {
             var buttonWeapon = HudLayout.ButtonWeapons[i];
+            if (!world.HeroControl.Carries(buttonWeapon)) continue; // its place stays empty until he finds it
             bool selected = world.HeroControl.Weapon == buttonWeapon;
             var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
             if (buttonWeapon == WeaponKind.Melee) Button(button, density, selected, UiIcon.Sword, _swordMainColour, _swordSecondColour);
-            else Button(button, density, selected, UiIcon.Fireball, _fireballMainColour, _fireballSecondColour);
+            else
+            {
+                Button(button, density, selected, UiIcon.Fireball, _fireballMainColour, _fireballSecondColour);
+                if (world.Hero.Loadout.HasInstantCast) DrawInstantMark(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
+            }
         }
     }
+
+    /// <summary>A bolt in the corner of the fireball button: he has the instant cast.</summary>
+    void DrawInstantMark(PxRect button) => Icon(UiIcon.Instant, ToRect(HudLayout.ButtonMarkRect(button)), _instantMainColour, _instantSecondColour);
 
     /// <summary>Highlighted while the torch is lit.</summary>
     void DrawTorchButton(int bw, int bh, bool lit, float density) =>
@@ -166,20 +183,41 @@ public sealed class Hud
     int LabelY(HudMetrics metrics) =>
         metrics.Pad + _safeArea.Top + metrics.BarH + metrics.Pad / 2;
 
-    void DrawChestBanner(int bw, HudMetrics metrics)
+    void DrawChestBanner(ChestBanner banner, int bw, HudMetrics metrics)
     {
-        int x = (bw - PixelFont.TextWidth(ChestBannerText, metrics.FontScale)) / 2;
-        Text(ChestBannerText, x, metrics.Pad, metrics.FontScale, _chestBannerColour);
+        string? text = banner switch
+        {
+            ChestBanner.None => null,
+            ChestBanner.Opened => ChestBannerText,
+            ChestBanner.FireStaffFound => FireStaffBannerText,
+            ChestBanner.InstantCastFound => InstantCastBannerText,
+            _ => throw new ArgumentOutOfRangeException(nameof(banner), banner, "this banner has no text"),
+        };
+        if (text == null) return;
+        int x = (bw - PixelFont.TextWidth(text, metrics.FontScale)) / 2;
+        Text(text, x, metrics.Pad, metrics.FontScale, _chestBannerColour);
     }
 
-    void DrawDeathBanner(int bw, int bh, int fontScale)
+    void DrawEndBanner(WorldOutcome outcome, int bw, int bh, int fontScale)
     {
-        int widest = (int)(bw * DeathTextWidthShare) / PixelFont.TextWidth(DeathBannerText, 1);
-        int scale = Math.Max(1, Math.Min(fontScale * DeathTextScaleFactor, widest));
-        int textY = bh / DeathBannerHeightDivisor;
-        int backdropPad = scale * DeathBackdropPadTextPixels;
+        switch (outcome)
+        {
+            case WorldOutcome.Playing: break;
+            case WorldOutcome.HeroDead: Banner(DeathBannerText, _deathTextColour, bw, bh, fontScale); break;
+            case WorldOutcome.LevelCleared: Banner(ClearedBannerText, _clearedTextColour, bw, bh, fontScale); break;
+            default: throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "this outcome has no banner");
+        }
+    }
+
+    /// <summary>A line of text on a dark strip across the screen.</summary>
+    void Banner(string text, Color colour, int bw, int bh, int fontScale)
+    {
+        int widest = (int)(bw * EndTextWidthShare) / PixelFont.TextWidth(text, 1);
+        int scale = Math.Max(1, Math.Min(fontScale * EndTextScaleFactor, widest));
+        int textY = bh / EndBannerHeightDivisor;
+        int backdropPad = scale * EndBackdropPadTextPixels;
         var backdrop = new Rectangle(0, textY - backdropPad, bw, PixelFont.H * scale + backdropPad * 2);
-        _atlas.Fill(_spriteBatch, backdrop, _deathBackdropColour);
-        Text(DeathBannerText, (bw - PixelFont.TextWidth(DeathBannerText, scale)) / 2, textY, scale, _deathTextColour);
+        _atlas.Fill(_spriteBatch, backdrop, _endBackdropColour);
+        Text(text, (bw - PixelFont.TextWidth(text, scale)) / 2, textY, scale, colour);
     }
 }

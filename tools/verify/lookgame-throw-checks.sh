@@ -19,6 +19,7 @@ export MGFXC_WINE_PATH=${MGFXC_WINE_PATH:-$HOME/.winemonogame}
 
 # The A3 scenario of lookgame-artefacts.sh: the last banshee dies at clock 576, so a banshee tap at 618 has no target.
 A3_SCRIPT="0,tap,btn:fire;2,tap,floor@3.5,5.5;10,down,floor@3.5,3.5;12,move,floor@4.5,3.5;14,UP,floor@4.5,3.5;16,tap,btn:sword;18,down,floor@6.5,5.5;20,move,floor@7.5,5.5;24,move,floor@8.5,5.5;26,up;28,down,floor@5.5,4.5;29,cancel;30,tap,banshee;31,tap,chest;40,tap,btn:fire;40,tap,banshee;50,down,banshee;60,up,banshee;430,tap,floor@5.5,4.5;430,tap,btn:fire;434,tap,banshee;480,tap,banshee;526,tap,banshee;572,tap,banshee;620,tap,chest"
+A3_MAP=proving-hall.tmj # the script's targets are on it, not on whatever the live map is
 A3_STEP_COUNT=$(tr ';' '\n' <<< "$A3_SCRIPT" | grep -c .)
 FAILED=0
 
@@ -94,7 +95,7 @@ check script-no-chest-on-map    'play-script\[0\]\.target' nochest $SHOT --map o
 check script-floor-one-number   'play-script\[0\]\.target' none $SHOT --play-script "1,tap,floor@1"
 check script-one-part           'play-script\[0\]'     none $SHOT --play-script "1"
 check script-empty-target-first 'play-script\[0\]\.target' none $SHOT --play-script "0,tap"
-check script-dead-banshee       "play-script\\[$A3_STEP_COUNT\\]\\.target" none --screenshot out/chk --ticks 0,640 --play-script "$A3_SCRIPT;618,tap,banshee"
+check script-dead-banshee       "play-script\\[$A3_STEP_COUNT\\]\\.target" none --screenshot out/chk --ticks 0,640 --map "$A3_MAP" --play-script "$A3_SCRIPT;618,tap,banshee"
 check jitter-no-torch           'jitter-trace'         none $SHOT --jitter-trace out/j.csv --map stress-room.tmj
 
 # --tune keeps ignoring --jitter-trace: it must still run to the end and write no CSV.
