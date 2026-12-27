@@ -25,7 +25,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 A game you play has effects for the sword swing, a monster hit, a fireball (thrown, burst, against a wall) and the Hollow Warden's warning, louder when near and to the side it happens on. There is no music yet.
 
-The cog button, bottom left (desktop: also Escape), opens the options screen and pauses the game: volume and mute for music and for sound, and Back (on a phone also the Back button). M mutes or unmutes both. The choices are saved in `settings.cfg` in the user's application data (Linux: `~/.local/share/dungeon-crawler1/`; Android: the app's private files).
+The cog button, bottom left (desktop: also Escape), opens the options screen and pauses the game: volume and mute for music and for sound, and Back. (A phone's own Back button leaves the game, as before.) M mutes or unmutes both. The choices are saved in `settings.cfg` in the user's application data (Linux: `~/.local/share/dungeon-crawler1/`; Android: the app's private files).
 
 Screenshot, trace, tune, play-script, stress and playtester runs make no sound, read no saved settings and have no options button.
 

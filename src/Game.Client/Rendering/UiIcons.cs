@@ -64,21 +64,21 @@ public static class UiIcons
         ".....ooo....",
     };
 
-    // A cog.
+    // A cog with eight teeth.
     static readonly string[] _options =
     {
-        "....####....",
-        ".##.####.##.",
+        ".....##.....",
+        ".##..##..##.",
         ".##########.",
-        "..##oooo##..",
-        "####o..o####",
+        "..###oo###..",
+        "..#o....o#..",
         "###o....o###",
         "###o....o###",
-        "####o..o####",
-        "..##oooo##..",
+        "..#o....o#..",
+        "..###oo###..",
         ".##########.",
-        ".##.####.##.",
-        "....####....",
+        ".##..##..##.",
+        ".....##.....",
     };
 
     public static PixelMask Mask(UiIcon icon, IconLayer layer)

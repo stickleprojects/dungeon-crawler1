@@ -9,7 +9,7 @@ namespace Game.Client.Menu;
 /// <summary>Draws the open options screen over the paused game. The places are <see cref="OptionsLayout"/>'s.</summary>
 public sealed class OptionsPainter
 {
-    static readonly Color _backdropColour = new(0, 0, 0, 200);
+    static readonly Color _backdropColour = new(0, 0, 0, 225); // dark enough that the death banner under it cannot be read over the buttons
     static readonly Color _mutedColour = new(120, 110, 120);
     static readonly Color _emptyColour = new(50, 45, 55);
 
