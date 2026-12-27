@@ -12,13 +12,14 @@ using Game.Client.Launch;
 
 namespace Game.Client.Rendering;
 
-/// <summary>Weapon and torch buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size. Layout maths is in <see cref="HudLayout"/>.</summary>
+/// <summary>Weapon, torch and options buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size. Layout maths is in <see cref="HudLayout"/>.</summary>
 public sealed class Hud
 {
     readonly SpriteBatch _spriteBatch;
     readonly UiAtlas _atlas;
     readonly float _density; // pixels per dp
     readonly SafeArea _safeArea; // read at each use: Android changes it while the game runs
+    readonly bool _showsOptionsButton;
 
     /// <summary>Pixels of a button the icon leaves free (4 each side) before the cell size is worked out; a smaller value makes the icon touch the border.</summary>
     const int IconFreePx = 8;
@@ -34,6 +35,8 @@ public sealed class Hud
     static readonly Color _fireballSecondColour = new(255, 235, 150);
     static readonly Color _torchFlameColour = new(255, 170, 40);
     static readonly Color _torchStickColour = new(160, 100, 50);
+    static readonly Color _optionsMainColour = new(200, 195, 210);
+    static readonly Color _optionsSecondColour = new(120, 110, 130);
     static readonly Color _barFrameColour = new(0, 0, 0, 200);
     static readonly Color _barEmptyColour = new(50, 20, 20);
     static readonly Color _heroBarColour = new(200, 40, 40);
@@ -54,8 +57,10 @@ public sealed class Hud
     /// <summary>One cached label per character look, by look id, so a frame builds no string while the numbers stay.</summary>
     readonly Dictionary<string, HpLabel> _labels = new();
 
-    public Hud(SpriteBatch spriteBatch, UiAtlas atlas, float density, SafeArea safeArea)
+    /// <param name="showsOptionsButton">Only where a person can open the options: saved and measured pictures are without it.</param>
+    public Hud(SpriteBatch spriteBatch, UiAtlas atlas, float density, SafeArea safeArea, bool showsOptionsButton)
     {
+        _showsOptionsButton = showsOptionsButton;
         _spriteBatch = spriteBatch;
         _atlas = atlas;
         _density = density;
@@ -98,6 +103,7 @@ public sealed class Hud
         var metrics = HudLayout.Metrics(density);
         DrawWeaponButtons(bw, bh, world, density);
         DrawTorchButton(bw, bh, world.Hero.Loadout.TorchLit, density);
+        if (_showsOptionsButton) DrawOptionsButton(bh, density);
         DrawHeroBar(world.Hero, density, metrics);
         DrawEnemyBar(world, bw, density, metrics);
         if (chestBanner) DrawChestBanner(bw, metrics);
@@ -120,6 +126,9 @@ public sealed class Hud
     /// <summary>Highlighted while the torch is lit.</summary>
     void DrawTorchButton(int bw, int bh, bool lit, float density) =>
         Button(ToRect(HudLayout.TorchButtonRect(bw, bh, density, _safeArea.Bottom)), density, lit, UiIcon.Torch, _torchFlameColour, _torchStickColour);
+
+    void DrawOptionsButton(int bh, float density) =>
+        Button(ToRect(HudLayout.OptionsButtonRect(bh, density, _safeArea.Left, _safeArea.Bottom)), density, false, UiIcon.Options, _optionsMainColour, _optionsSecondColour);
 
     /// <summary>A panel with a border and an icon; one that is not selected is dimmed.</summary>
     void Button(Rectangle button, float density, bool selected, UiIcon icon, Color mainColour, Color secondColour)

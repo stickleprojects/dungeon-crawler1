@@ -36,4 +36,13 @@ internal abstract class CommandSource
 
     /// <summary>The torch key was pressed.</summary>
     public virtual void PressTorchKey() { }
+
+    /// <summary>The game is to stand still: a screen is open over it.</summary>
+    public virtual bool Paused => false;
+
+    /// <summary>The key that opens and closes the options screen was pressed.</summary>
+    public virtual void PressOptionsKey() { }
+
+    /// <summary>The mute key was pressed.</summary>
+    public virtual void PressMuteKey() { }
 }

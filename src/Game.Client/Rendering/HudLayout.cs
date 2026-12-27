@@ -90,6 +90,13 @@ public static class HudLayout
         return last with { X = last.Right + (int)MathF.Round(ButtonGapDp * density) };
     }
 
+    /// <summary>The button that opens the options screen: the same size as the weapon buttons, in the bottom left corner, well away from them.</summary>
+    public static PxRect OptionsButtonRect(int bh, float density, int safeLeft, int safeBottom)
+    {
+        int size = (int)MathF.Round(ButtonDp * density);
+        return new PxRect(safeLeft + (int)MathF.Round(PadDp * density), bh - safeBottom - (int)MathF.Round(ButtonBottomDp * density) - size, size, size);
+    }
+
     /// <summary>Text scale (at least 2), padding and HP bar size for the density.</summary>
     public static (int FontScale, int Pad, int BarW, int BarH) Metrics(float density) =>
         (Math.Max(MinFontScale, (int)MathF.Round(density * FontScalePerDensity)),

@@ -34,7 +34,7 @@ public sealed class StartScreenPainterTests(HeadlessDisplay display)
             Color CornerOf(Difficulty difficulty) => pixels[layout.Button(difficulty).Y * Width + layout.Button(difficulty).X];
             return (CornerOf(selected), CornerOf(Difficulty.Medium));
         });
-        Assert.Equal(StartScreenPainter.SelectedBorder, selectedCorner);
-        Assert.Equal(StartScreenPainter.IdleBorder, mediumCorner);
+        Assert.Equal(MenuButton.SelectedBorder, selectedCorner);
+        Assert.Equal(MenuButton.IdleBorder, mediumCorner);
     }
 }

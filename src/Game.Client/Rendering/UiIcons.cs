@@ -3,7 +3,7 @@ using System;
 namespace Game.Client.Rendering;
 
 /// <summary>The icons of the HUD buttons.</summary>
-public enum UiIcon { Sword, Fireball, Torch }
+public enum UiIcon { Sword, Fireball, Torch, Options }
 
 /// <summary>An icon's two colours, each drawn as its own picture so one tint colours it.</summary>
 public enum IconLayer { Main, Second }
@@ -64,6 +64,23 @@ public static class UiIcons
         ".....ooo....",
     };
 
+    // A cog with eight teeth.
+    static readonly string[] _options =
+    {
+        ".....##.....",
+        ".##..##..##.",
+        ".##########.",
+        "..###oo###..",
+        "..#o....o#..",
+        "###o....o###",
+        "###o....o###",
+        "..#o....o#..",
+        "..###oo###..",
+        ".##########.",
+        ".##..##..##.",
+        ".....##.....",
+    };
+
     public static PixelMask Mask(UiIcon icon, IconLayer layer)
     {
         var art = icon switch
@@ -71,6 +88,7 @@ public static class UiIcons
             UiIcon.Sword => _sword,
             UiIcon.Fireball => _fireball,
             UiIcon.Torch => _torch,
+            UiIcon.Options => _options,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), icon, "no picture for this icon"),
         };
         var (lit, other) = layer switch

@@ -21,6 +21,16 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - `tools/tiled`: builds the Tiled tileset (`data/levels`) from a manifest of models, and checks sample maps; see its README.
 - `tools/new-map.py`: makes a room-grid map in `data/levels` (`tools/new-map.py NAME --size 20 --seed 2`; `--help` lists the room, monster, chest and torch counts) and a PNG preview drawn by the Tiled snap. Play it with `--map NAME.tmj`, or on Android with `--es map NAME.tmj` (the map must be in the APK, so build after making it). Tests: `python3 -m unittest discover -s tools -p 'test_new_map.py'`. `dungeon-20.tmj` was made with its defaults.
 
+## Sound and options
+
+A game you play has effects for the sword swing, a monster hit, a fireball (thrown, burst, against a wall) and the Hollow Warden's warning, louder when near and to the side it happens on. There is no music yet.
+
+The cog button, bottom left (desktop: also Escape), opens the options screen and pauses the game: volume and mute for music and for sound, and Back. (A phone's own Back button leaves the game, as before.) M mutes or unmutes both. The choices are saved in `settings.cfg` in the user's application data (Linux: `~/.local/share/dungeon-crawler1/`; Android: the app's private files).
+
+Screenshot, trace, tune, play-script, stress and playtester runs make no sound, read no saved settings and have no options button.
+
+The effects are our own, made by `python3 tools/audio/make_effects.py` into `data/audio/effects` (CC0); `data/audio/effects.cfg` says which file each one plays. They ship as `audio/` beside the desktop game and inside the APK.
+
 ## Running (desktop)
 
 Shaders compile through Wine on Linux: `export MGFXC_WINE_PATH=$HOME/.winemonogame` before building.
