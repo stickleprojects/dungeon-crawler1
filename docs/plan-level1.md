@@ -273,7 +273,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| 1. Coffer and Shade numbers | ☐ | – | – | S |
+| 1. Coffer and Shade numbers | ◐ | [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89) | – | S |
 | 2. Fireball wind-up, and a tap on the floor casts (#86); new baselines | ☐ | – | Question 1 | M |
 | 3. Monsters notice only what no wall hides | ☐ | – | Question 6 | S |
 | 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ☐ | – | Question 2 | M |

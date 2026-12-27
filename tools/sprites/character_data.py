@@ -241,15 +241,19 @@ def hollow_warden(v, time):
 
 def gnashing_coffer(v, time):
     bite, cooldown, warning, reach, wake = (4, 6), 45, 9, 1.1, 1.5
+    hp = v["gnashing_coffer.hp"]
+    hop, rest = v["gnashing_coffer.hop_ticks"], v["gnashing_coffer.rest_ticks"]
+    average_speed = v["gnashing_coffer.speed"] * hop / (hop + rest)
     return Character(
         "gnashing-coffer", "gnashing-coffer", "Gnashing Coffer", "A chest until the hero comes near. Then it hops and bites.", True,
         CloseUp("", "awake", THREE_QUARTER), views("awake"),
         (Shot("disguised", "disguised", THREE_QUARTER), Shot("hop", "hop", THREE_QUARTER), Shot("gape", "gape", THREE_QUARTER),
          Shot("bite", "bite", THREE_QUARTER), Shot("dead", "dead", THREE_QUARTER)),
-        (("Hit points", "16"), ("Speed", "3 units a second, in hops"), ("Notices the hero at", f"{number(wake)} units"),
+        (("Hit points", number(hp)), ("Speed", f"{number(average_speed)} units a second, in hops"), ("Notices the hero at", f"{number(wake)} units"),
          ("Attack range", f"{number(reach)} units"), ("Damage a second", time.per_second(*bite, cooldown)),
          ("Body", "0.85 units wide shut, about 1.1 awake; never overlaps"),
-         ("Sword hits to kill", "4 on average"), ("Fireballs to kill", "2 or 3")),
+         ("Sword hits to kill", f"{hits_to_kill(hp, *damage(v, 'sword'))} on average"),
+         ("Fireballs to kill", f"{hits_to_kill(hp, *damage(v, 'fire_staff'))} on average")),
         (Power("Chest disguise",
                (CloseUp("shut: like any chest", "disguised", THREE_QUARTER), CloseUp("the tell: the lid lifts", "tell", THREE_QUARTER),
                 RangeScene(f"wakes within {number(wake)} units", Shot("", "disguised", RIGHT), Shot("", "idle", LEFT, "hero"), wake,
@@ -267,7 +271,7 @@ def gnashing_coffer(v, time):
         "How to beat it",
         ("Watch a chest before you walk up to it: a real one never moves its lid.",
          "A fireball at the floor beside a chest tests it safely.",
-         "Awake it is quick but weak: four sword hits."),
+         f"Awake it is quick but weak: {hits_to_kill(hp, *damage(v, 'sword'))} sword hits on average."),
         (HERO_RULER, Shot("shut", "disguised", THREE_QUARTER), Shot("awake", "awake", THREE_QUARTER), Shot("hop", "hop", THREE_QUARTER),
          Shot("bite", "bite", THREE_QUARTER), Shot("dead", "dead", THREE_QUARTER)))
 
@@ -275,15 +279,17 @@ def gnashing_coffer(v, time):
 def cinder_shade(v, time):
     burst, cooldown, gather, splash, throw_range = (3, 5), 75, 20, 0.8, 7.0
     speed = number(v["cinder_shade.ball_speed"])
+    hp = v["cinder_shade.hp"]
     return Character(
         "cinder-shade", "cinder-shade", "Cinder Shade", "A ghost of embers. Keeps its distance and lobs fire.", True,
         CloseUp("", "idle", THREE_QUARTER), views("idle"),
         (Shot("drifting", "drift", THREE_QUARTER), Shot("gather", "gather", THREE_QUARTER), Shot("throw", "throw", THREE_QUARTER),
          Shot("hurt", "hurt", THREE_QUARTER), Shot("dead", "dead", THREE_QUARTER)),
-        (("Hit points", "8"), ("Speed", "2.6 units a second"), ("Notices the hero at", "7 units"),
+        (("Hit points", number(hp)), ("Speed", "2.6 units a second"), ("Notices the hero at", "7 units"),
          ("Attack range", f"{number(throw_range)} units; stays 4 to 6 away"), ("Damage a second", time.per_second(*burst, cooldown)),
          ("Body", "floats; overlaps softly, like the banshee"),
-         ("Sword hits to kill", "2 on average"), ("Fireballs to kill", "1 or 2")),
+         ("Sword hits to kill", f"{hits_to_kill(hp, *damage(v, 'sword'))} on average"),
+         ("Fireballs to kill", f"{hits_to_kill(hp, *damage(v, 'fire_staff'))} on average")),
         (Power("Fire bolt",
                (CloseUp("gather: the warning", "gather", THREE_QUARTER),
                 RangeScene(f"splash {number(splash)} units, drawn at 5 units away", Shot("", "throw", RIGHT), Shot("", "idle", LEFT, "hero"),
@@ -295,7 +301,7 @@ def cinder_shade(v, time):
         "How to beat it",
         ("Keep moving: from 5 units you have about 1.3 seconds between the first glow and the landing.",
          "It is slower than you and backs into walls and corners: chase it.",
-         "Two or three sword hits finish it."),
+         "Three or four sword hits finish it."),
         (HERO_RULER, Shot("idle", "idle", THREE_QUARTER), Shot("gather", "gather", THREE_QUARTER), Shot("throw", "throw", THREE_QUARTER),
          Shot("hurt", "hurt", THREE_QUARTER), Shot("dead", "dead", THREE_QUARTER)))
 
