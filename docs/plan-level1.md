@@ -280,7 +280,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | 1. Coffer and Shade numbers | ☑ | [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89) | – | S |
 | 2. The aimed cast: one ball a release, wind-up, splash 1.6; the aim arc on Android (#86, not reproduced) | ◐ | [#97](https://github.com/stickleprojects/dungeon-crawler1/pull/97) | – | M |
 | 3. Monsters notice only what no wall hides, on every map | ◐ | [#99](https://github.com/stickleprojects/dungeon-crawler1/pull/99) | – | S |
-| 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ◐ | (PR number) | – | M |
+| 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ◐ | [#101](https://github.com/stickleprojects/dungeon-crawler1/pull/101) | – | M |
 | 5. Chests give what the map says: a potion or an item; the hero can start with the sword only. Healing itself is done (D5, [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92)) | ☐ | – | – | M |
 | 6. The map, `level-1.tmj`, shown to Kieron in Tiled first | ☐ | – | 3, 4, 5 | M |
 | 7. The instant cast | ☐ | – | 2, 5 | M |
