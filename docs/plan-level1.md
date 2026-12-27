@@ -1,8 +1,8 @@
 # Plan: level 1, a maze of nine rooms
 
-27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 to 5 and chest healing are built, the rest is not.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
+27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 to 6 and chest healing are built, the rest is not. Kieron has not yet approved the map (step 6).** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
 
-**Next:** step 6 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
+**Next:** Kieron looks at the map ([picture](../screenshots/level-1-map.png), or `data/levels/level-1.tmj` in Tiled), then step 7 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
 
 ## What Kieron asked for (27 Dec 2026)
 
@@ -22,11 +22,11 @@ The [decisions](#6-decisions) are Kieron's too. Everything else below is **my pr
 
 | Needed | Today | Step |
 |---|---|---|
-| Win a level | Built: a chest marked `goal` wins when opened; no shipped map has one yet | 4 |
+| Win a level | Built: a chest marked `goal` wins when opened; level 1's last chest has it | 4, 6 |
 | Fireball wind-up | Built: 15 ticks | 2 |
 | The aim arc on Android (#86) | Not reproduced: the virtual phone draws it | 2 |
 | Instant cast as an add-on | A chest can give the fire staff (step 5); there is no instant cast | 7 |
-| Start with the sword only | Built: `sword_only` on the hero start, and `gives` on a chest; no shipped map uses them yet | 5 |
+| Start with the sword only | Built: `sword_only` on the hero start, and `gives` on a chest; level 1 uses both | 5, 6 |
 | A sleeping monster next door | Done in step 3: it notices him only when no wall hides him | 3 |
 | A monster that teaches a room is always there | Built: the mark `always` on a placed monster | 4 |
 | Bots that play well or badly, and a win rate | `Driver` carries out one order at a time; nothing dodges or counts wins | 8, 9 |
@@ -76,7 +76,7 @@ t........b...#.........................#
 ########################################
 ```
 
-`#` wall, 3 high. `=` lower wall, 2 high, that a fireball can clear. `t` torch on a wall. `H` hero start. `C` chest. `b` Banshee. `s` Cinder Shade. `w` Hollow Warden. `m` Gnashing Coffer.
+`#` wall, 3 high (on the built map the outer front walls, the bottom row and the right column, are 1 high, as on the other maps). `=` lower wall, 2 high, that a fireball can clear. `t` torch on a wall. `H` hero start. `C` chest. `b` Banshee. `s` Cinder Shade. `w` Hollow Warden. `m` Gnashing Coffer.
 
 ```
  1 -- 2 -- 3        1-2-3-6-5 is one way, so the lessons come in order.
@@ -122,6 +122,8 @@ That is 18 monsters: 10 Banshees, 4 Shades, 2 Wardens, 2 Coffers. With one alway
 
 So 2 high gives exactly "you have to know where". For the group in room 5 only **5 of room 2's 108 tiles** work: four in the second row from the wall and one in the third. For the Shade in room 9 it is also 5 tiles, in room 6. The aim line already shows a red cross when a wall is in the way, so a player can find the spot by trying.
 
+**Measured on the built map** (28 Dec, the game's own trace, from each tile's centre): in room 2, 18 tiles reach at least one of the three with a throw at the floor (10 of them can hurt all three, 6 two, 2 one), and 7 by aiming at a Banshee; in room 6, 17 tiles reach room 9's Shade at the floor, 6 by aiming at it. So the spots are easier to find than the estimate above. Nothing wakes until a ball lands.
+
 Three things to know:
 
 - **They must be asleep.** The spots are 6 to 7 units from them, and a Banshee notices at 6, through the wall. Since step 3 they notice only what no wall hides, so they stay asleep until the ball hits.
@@ -152,7 +154,8 @@ Nothing in the build order waits for this.
 | Torches on one screen | 4 of 9 | 6 | Fine, one a room, if placed as in the sketch; other places gave 7 or 8 |
 | Shadows | up to 14 monsters placed within one screen, plus chests | Hero and the 11 nearest | The farthest may have none |
 | Look slots | Hero and 4 kinds | 5 | Full: a fifth kind needs step D1 of plan-monsters first |
-| Path finding | 1.4 times the stress room's tiles | Worst tick about 8 ms on the phone, of 33 | Measure: a woken monster far away searches much of the map |
+| Path finding | 1.4 times the stress room's tiles | Worst tick about 8 ms on the phone, of 33 | On the built map, laptop, one search is 0.04 ms on average and 0.16 ms at worst (54 steps), and all 18 searching in one tick 2.1 ms. Not measured on the phone |
+| Walls hiding the floor | Inner walls are 3 high | – | They hide about 46% of the floor (worked out from the view angle, not from pixels); see below |
 | Camera | Follows the hero | Shows about 28 x 25 units | Works. Other rooms are in view: there is no fog |
 | Light through walls | First map wide enough | Walls stop a light's ray for 16 tiles only | Look at it: a far torch may lighten a wall |
 
@@ -160,6 +163,8 @@ Nothing in the build order waits for this.
 - **Baselines:** the level is a new file, `level-1.tmj`, so the reference map and its hash stay. The wind-up does move the scripted fireball, so screenshots with a fireball and stress figures taken before step 2 no longer compare with later ones.
 - **Live map:** step 6 makes level 1 what the game opens on. Tests that play the live map today (`FightTests`, `PlantedFaultTests`) should name `proving-hall.tmj` first.
 - **Phone:** one run through all nine rooms with frame times, before Kieron judges the level.
+
+**What the walls hide** (28 Dec, on the built map, worked out from the view angle). With every wall 3 high, 58% of the floor was hidden, the goal chest among it, so the outer front walls are now 1 high; 46% stays hidden behind inner walls. No chest is hidden but a fifth of room 1's. Two Banshees are mostly hidden where they start, in rooms 5 and 8 (the game draws a hidden monster's outline). Whether to lower inner walls too is Kieron's.
 
 ## 3. The fireball
 
@@ -282,7 +287,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | 3. Monsters notice only what no wall hides, on every map | ◐ | [#99](https://github.com/stickleprojects/dungeon-crawler1/pull/99) | – | S |
 | 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ◐ | [#101](https://github.com/stickleprojects/dungeon-crawler1/pull/101) | – | M |
 | 5. Chests give what the map says: a potion or an item; the hero can start with the sword only. Healing itself is done (D5, [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92)) | ◐ | [#102](https://github.com/stickleprojects/dungeon-crawler1/pull/102) | – | M |
-| 6. The map, `level-1.tmj`, shown to Kieron in Tiled first | ☐ | – | 3, 4, 5 | M |
+| 6. The map, `level-1.tmj`, the live map; **Kieron has not yet seen or approved it** ([picture](../screenshots/level-1-map.png)) | ◐ | [#103](https://github.com/stickleprojects/dungeon-crawler1/pull/103) | 3, 4, 5 | M |
 | 7. The instant cast | ☐ | – | 2, 5 | M |
 | **▶ Kieron plays level 1** | ▶ | – | 6, 7 | – |
 | 8. The bots, on `Game.Core` alone | ☐ | – | 2, 4 | L |
@@ -293,7 +298,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | **▶ Kieron plays it at all three difficulties** | ▶ | – | 12 | – |
 
 - **Steps 8 and 10 can run beside the map work.** Step 10 early means his first games are already saved.
-- **Step 6:** `tools/new-map.py` makes random room grids, so this layout is placed by hand or by a small addition to the tool. The new-map skill says he sees it in Tiled before it is committed.
+- **Step 6:** the layout was written from the sketch by a one-off script; the `.tmj` is now the source, so edit it in Tiled. He was asleep, so it was committed before he saw it: he judges it on the PR. Choices taken: the chests not named give a potion (room 4's becomes the instant cast in step 7); the `always` monsters are room 2's Banshee, room 3's Shade, room 4's Warden, room 6's Coffer and room 9's Warden.
 - **[plan-monsters](plan-monsters.md):** this level does the job of P1's "is medium fair?" and uses D5's healing. The bestiary calls the Old Cellars the first level; this maze would take that place.
 
 ## 6. Decisions
