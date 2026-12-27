@@ -10,5 +10,5 @@ public static class SceneMetrics
     public const float MaxWallHeightUnits = 4f;
 
     /// <summary>Map tile corner to tile centre, in world units.</summary>
-    public const float TileCentreUnits = 0.5f;
+    public const float TileCentreUnits = Core.Maps.TileMap.TileCentre;
 }

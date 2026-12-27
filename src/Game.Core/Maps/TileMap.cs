@@ -7,6 +7,9 @@ namespace Game.Core.Maps;
 /// <summary>A grid of tiles. Each tile has a wall height in tiles (0 is floor) and a <see cref="TerrainType"/>.</summary>
 public sealed class TileMap
 {
+    /// <summary>From a tile's corner to its centre, in units, along x and z.</summary>
+    public const float TileCentre = 0.5f;
+
     /// <summary>Stands for a wall too high to pass: outside the map, and a tile that bars the way as seen by <see cref="For"/>.</summary>
     const float ImpassableHeight = 99f;
     const char FireLetter = '~', ChasmLetter = ':', WaterLetter = 'w', MudLetter = 'u';

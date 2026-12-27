@@ -22,6 +22,7 @@ public sealed class DrawListBuilder<TSheet>
     const float WallSortOffset = 1f;
     const float TorchSortOffset = 0.6f;
     const float StandingSortOffset = 0.3f; // chests, characters and the hero's own key (walls fade only in front of the hero)
+    const float PickupSortOffset = 0.2f;   // under whoever stands on the same spot
 
     /// <summary>The scene has 8 directions (Anim.DirIndex); the torch direction offset wraps with this mask.</summary>
     public const int DirectionMask = 7;
@@ -63,7 +64,7 @@ public sealed class DrawListBuilder<TSheet>
     /// <summary>The floor tiles in map order.</summary>
     public IReadOnlyList<DrawItem<TSheet>> FloorItems => _floorItems;
 
-    /// <summary>Walls, torches, chests and characters in draw order (back to front).</summary>
+    /// <summary>Walls, torches, chests, items and characters in draw order (back to front).</summary>
     public IReadOnlyList<DrawItem<TSheet>> StandingItems => _standingItems;
 
     /// <param name="fractionalTick">The tick plus the interpolation alpha; the characters' frames use it.</param>
@@ -75,6 +76,7 @@ public sealed class DrawListBuilder<TSheet>
         AddTileItems();
         AddTorchItems();
         AddEntityItems(fractionalTick, alpha);
+        AddPickupItems();
         _standingItems.Sort(CompareDrawOrder);
         FadeWallsOverHero(alpha);
     }
@@ -144,6 +146,16 @@ public sealed class DrawListBuilder<TSheet>
             if (entity.LooksLikeChest) AddChestItem(entity, fractionalTick);
             else if (IsCorpse(entity)) AddCorpseItem(entity, fractionalTick, alpha);
             else AddCharacterItem(entity, fractionalTick, alpha);
+        }
+    }
+
+    /// <summary>An item shows its own colour: it must be found again in an unlit corner.</summary>
+    void AddPickupItems()
+    {
+        foreach (var pickup in _session.World.Pickups)
+        {
+            var item = MakeItem(_sprites.Pickup(pickup.Kind), pickup.Pos, pickup.Pos.X + pickup.Pos.Z + PickupSortOffset, false) with { SelfLit = true };
+            if (IsVisible(item.Rect)) _standingItems.Add(item);
         }
     }
 

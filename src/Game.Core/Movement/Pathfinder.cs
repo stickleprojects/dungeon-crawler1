@@ -83,7 +83,7 @@ public static class Pathfinder
     static PathResult Build(int[] from, int goalIdx, int w)
     {
         var list = new List<Vec3>();
-        for (int i = goalIdx; from[i] != -1; i = from[i]) list.Add(new Vec3(i % w + 0.5f, 0f, i / w + 0.5f));
+        for (int i = goalIdx; from[i] != -1; i = from[i]) list.Add(new Vec3(i % w + TileMap.TileCentre, 0f, i / w + TileMap.TileCentre));
         list.Reverse();
         return new PathResult(true, list);
     }

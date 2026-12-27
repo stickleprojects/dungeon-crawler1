@@ -36,6 +36,16 @@ public class BalanceTests
             Of((BalanceKeys.FireballRange, 8), (BalanceKeys.FireballSpeed, 7), (BalanceKeys.FireballSplash, 2), (BalanceKeys.FireballDamageMin, 4),
                 (BalanceKeys.FireballDamageMax, 6), (BalanceKeys.FireballCooldown, 30)).Fireball);
 
+    // Breaks if the potion's heal is not read from its setting.
+    [Fact]
+    public void A_healing_potion_gets_how_much_it_heals() =>
+        Assert.Equal(new HealingPotionBalance(7), Of((BalanceKeys.HealingPotionHeal, 7)).HealingPotion);
+
+    // Breaks if a potion that heals nothing is accepted: it would vanish for no gain.
+    [Fact]
+    public void A_potion_that_heals_nothing_is_named() =>
+        Assert.Equal(BalanceKeys.HealingPotionHeal.Name, WrongProperty(With((BalanceKeys.HealingPotionHeal, 0f))));
+
     // Breaks if the two corpse times are swapped or not read: bodies go at once, or never.
     [Fact]
     public void A_corpse_gets_how_long_it_lies_and_how_long_it_fades() =>

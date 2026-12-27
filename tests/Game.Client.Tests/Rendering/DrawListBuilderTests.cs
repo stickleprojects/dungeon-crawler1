@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Core.Entities;
+using Game.Core.Items;
 using Game.Core.Maps;
 using Xunit;
 using Xunit.Abstractions;
@@ -29,6 +30,7 @@ public class DrawListBuilderTests
     const string ChestLiftedSheet = "chest-lifted", ChestOpenSheet = "chest-open";
     const string ChestClosedSheet = "chest-closed";
     const string CharacterSheet = "character";
+    const string PotionSheet = "potion";
     const int FloorW = 28, FloorH = 14;
     const int WallW = 28, WallH = 60;
     const int TorchW = 8, TorchH = 16;
@@ -73,6 +75,8 @@ public class DrawListBuilderTests
         }
 
         public SpriteFrame<string> Chest(ChestLid lid) => new(lid switch { ChestLid.Open => ChestOpenSheet, ChestLid.Lifted => ChestLiftedSheet, _ => ChestClosedSheet }, new PxRect(0, 0, ChestW, ChestH), ChestW / 2, ChestH - 1, 1f);
+
+        public SpriteFrame<string> Pickup(PickupKind kind) => new(PotionSheet, new PxRect(0, 0, ChestW, ChestH), ChestW / 2, ChestH - 1, 1f);
 
         public SpriteFrame<string> Character(Entity entity, float fractionalTick)
         {
@@ -466,6 +470,21 @@ public class DrawListBuilderTests
 
         Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestOpenSheet);
         Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestClosedSheet);
+    }
+
+    // Breaks if the item on the floor is not drawn, or is lit like the room and lost in a dark corner.
+    [Fact]
+    public void AnItemOnTheFloorIsDrawnInItsOwnColours()
+    {
+        var hero = new Vec3(4.5f, 0f, 4.5f);
+        var rig = Make(OpenRows(TestWorlds.RoomSize), hero, chests: [new Vec3(5.5f, 0f, 4.5f)]);
+        var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
+        rig.Session.World.Submit(new OpenChest(chest.Id));
+        for (int i = 0; i < MaxTicksToOpen && !chest.IsOpened; i++) rig.Session.World.Tick();
+
+        rig.Builder.Build(0f, Alpha0);
+
+        Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == PotionSheet && item.SelfLit);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using Game.Core.Items;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -91,6 +92,7 @@ public sealed class Sheets
     readonly Dictionary<string, CharacterSheets> _characters = new();
     readonly Dictionary<int, Sheet> _walls = new();
     readonly Dictionary<TerrainStyle, Sheet> _terrain = new();
+    readonly Dictionary<PickupKind, Sheet> _pickups = new();
 
     /// <summary>The animations of one character look.</summary>
     public CharacterSheets Character(CharacterLook look) => _characters.TryGetValue(look.Id, out var sheets) ? sheets
@@ -129,6 +131,31 @@ public sealed class Sheets
     {
         if (!_terrain.TryGetValue(style, out var sheet)) _terrain[style] = sheet = MakeTerrain(style);
         return sheet;
+    }
+
+    /// <summary>The picture of an item on the floor. Drawn by the game and made when first asked for.</summary>
+    public Sheet Pickup(PickupKind kind)
+    {
+        if (!_pickups.TryGetValue(kind, out var sheet)) _pickups[kind] = sheet = MakePickup(kind);
+        return sheet;
+    }
+
+    Sheet MakePickup(PickupKind kind) => kind switch
+    {
+        PickupKind.HealingPotion => new Sheet
+        {
+            Colour = PotionTexture(PotionTexels.Colour()), Normal = PotionTexture(PotionTexels.Normal()), Height = PotionTexture(PotionTexels.Heights()),
+            FrameW = PotionTexels.Width, FrameH = PotionTexels.Height, AnchorX = PotionTexels.AnchorX, AnchorY = PotionTexels.AnchorY,
+            Scale = PotionTexels.HeightUnits, Frames = SingleFrame,
+        },
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no picture for this item"),
+    };
+
+    Texture2D PotionTexture(Color[] texels)
+    {
+        var texture = new Texture2D(Floor.Colour.GraphicsDevice, PotionTexels.Width, PotionTexels.Height);
+        texture.SetData(texels);
+        return texture;
     }
 
     Sheet MakeTerrain(TerrainStyle style)

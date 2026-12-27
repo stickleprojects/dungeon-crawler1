@@ -32,6 +32,9 @@ public static class GameConfig
 
     public const int RepathInterval = 10;
 
+    /// <summary>How near the hero's feet must come to an item's middle to take it (units). Under 0.5 a walk across its tile can miss it; 1 or more takes it from the next tile.</summary>
+    public const float PickupRange = 0.6f;
+
     /// <summary>How high above the straight line the lob rises: higher for longer shots.</summary>
     public static float FireballApex(float groundDistance) =>
         System.MathF.Min(3f, System.MathF.Max(1f, 0.3f * groundDistance));

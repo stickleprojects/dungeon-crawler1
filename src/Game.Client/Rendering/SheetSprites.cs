@@ -1,4 +1,5 @@
 using Game.Core.Entities;
+using Game.Core.Items;
 using Microsoft.Xna.Framework;
 
 namespace Game.Client.Rendering;
@@ -46,6 +47,12 @@ sealed class SheetSprites : ISpriteSource<Sheet>
             ChestLid.Lifted => _sheets.ChestLifted,
             _ => _sheets.ChestClosed,
         };
+        return FrameOf(sheet, new Rectangle(0, 0, sheet.FrameW, sheet.FrameH));
+    }
+
+    public SpriteFrame<Sheet> Pickup(PickupKind kind)
+    {
+        var sheet = _sheets.Pickup(kind);
         return FrameOf(sheet, new Rectangle(0, 0, sheet.FrameW, sheet.FrameH));
     }
 

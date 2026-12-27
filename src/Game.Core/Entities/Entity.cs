@@ -83,4 +83,12 @@ public sealed class Entity
     internal void MarkHit(int tick) => LastHitTick = tick;
 
     internal void LoseHp(int amount) => Hp = System.Math.Max(0, Hp - amount);
+
+    /// <summary>Gives back hit points, never past <see cref="MaxHp"/>; returns how many it got.</summary>
+    internal int Heal(int amount)
+    {
+        int healed = System.Math.Min(amount, MaxHp - Hp);
+        Hp += healed;
+        return healed;
+    }
 }
