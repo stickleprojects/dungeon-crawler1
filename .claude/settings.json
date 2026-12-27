@@ -4,5 +4,20 @@
       "source": {"source": "github", "repo": "stickleprojects/agent-identity", "ref": "78b8c1e28a2e2ebfda63c0991e5c9fe911b9c89b"}
     }
   },
-  "enabledPlugins": {"agent-identity@stickleprojects-agent-identity": true}
+  "enabledPlugins": {"agent-identity@stickleprojects-agent-identity": true},
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": ["${CLAUDE_PROJECT_DIR}/tools/hooks/developer_only_cs.py"],
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
 }

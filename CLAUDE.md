@@ -27,6 +27,7 @@ If unsure, put it in `private/` and ask. A written description of a copyrighted 
 - Units: 1 world unit = one floor tile. Use units, not feet or metres, when talking about sizes.
 - Core (`src/Game.Core`) has no MonoGame and no wall-clock; run its tests after every change to it.
 - On the shared laptop, run tests through `~/.local/bin/heavy` (`heavy --exclusive` for `tests/Game.Client.Tests` or the whole solution); the build refuses otherwise in a Claude session.
+- Only developer agents edit C#: a hook denies `Edit`/`Write` on `*.cs` to everyone else; it does not catch a shell-command rewrite, so do not do that either.
 ## Guidance (loaded below; do not copy its rules here)
 
 The coding and game rules are imported so they are always in context. Before you write or change a test, read `docs/testing-guidance.md`.

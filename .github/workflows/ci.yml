@@ -49,6 +49,8 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_new_map.py'
       - name: Test the character sheet data
         run: python3 -m unittest discover -s tools -p 'test_character_data.py'
+      - name: Test the C# edit hook
+        run: python3 -m unittest discover -s tools/hooks -p 'test_*.py'
       - name: Work out what the change needs
         id: detect
         env:
