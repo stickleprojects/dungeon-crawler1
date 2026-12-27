@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="..\Levels.props" />
+  <Import Project="..\Audio.props" />
   <Import Project="..\ShaderCheck.targets" />
   <PropertyGroup>
     <TargetFramework>net10.0-android</TargetFramework>
@@ -17,5 +18,6 @@
     <ProjectReference Include="..\Game.Client\Game.Client.csproj" />
     <MonoGameContentReference Include="..\..\data\content\Content.mgcb" Link="Content\Content.mgcb" />
     <AndroidAsset Include="@(LevelFile)" Link="Assets\$(LevelsFolderName)\%(Filename)%(Extension)" />
+    <AndroidAsset Include="@(AudioFile)" Link="Assets\$(AudioFolderName)\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

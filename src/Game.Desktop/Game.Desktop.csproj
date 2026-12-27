@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <Import Project="..\Levels.props" />
+  <Import Project="..\Audio.props" />
   <Import Project="..\ShaderCheck.targets" />
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -21,5 +22,6 @@
     <ProjectReference Include="..\Game.Client\Game.Client.csproj" />
     <MonoGameContentReference Include="..\..\data\content\Content.mgcb" Link="Content\Content.mgcb" />
     <None Include="@(LevelFile)" Link="$(LevelsFolderName)\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="@(AudioFile)" Link="$(AudioFolderName)\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
