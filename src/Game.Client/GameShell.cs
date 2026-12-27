@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Core.Balancing;
+using Game.Client.Audio;
 using Game.Client.Cameras;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
@@ -31,10 +32,13 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly LevelShownReport _levelShown;
     // The shell creates the real file system (unless a test hands it another) and passes it to the code that reads files.
     readonly IFileSystem _fileSystem;
+    readonly PlayerDevices? _devices;
     RunningGame? _running; // made in LoadContent: it needs the graphics device and the content
 
-    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, GameOptions options, SafeArea safeArea, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null)
+    /// <param name="devices">The speakers and the saved choices, for a game somebody plays; null = neither is touched.</param>
+    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, GameOptions options, SafeArea safeArea, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null, PlayerDevices? devices = null)
     {
+        _devices = devices;
         _displaySettings = displaySettings;
         _options = options;
         _safeArea = safeArea;
@@ -87,7 +91,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     protected override void LoadContent()
     {
         _levelShown.StageDone(LoadStage.Device);
-        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone);
+        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices);
         _levelShown.StageDone(LoadStage.Setup);
     }
 

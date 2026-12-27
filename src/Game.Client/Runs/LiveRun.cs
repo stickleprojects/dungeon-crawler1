@@ -15,6 +15,7 @@ public sealed class LiveRun(bool logActive) : RunMode
     int _logFrames;
     KeyboardState _keyboard;
     KeyboardState _keyboardPrev;
+    bool _backWasDown;
 
     public override bool UsesFixedScene => false;
 
@@ -37,11 +38,25 @@ public sealed class LiveRun(bool logActive) : RunMode
             return;
         }
         // R restarts the demo from tick 0: a fresh World from the same setup. T lights the torch or puts it away.
+        // Escape opens and closes the options; M mutes. On a phone the Back button closes them.
         _keyboardPrev = _keyboard;
         _keyboard = Keyboard.GetState();
-        if (WasPressed(Keys.R)) _parts.Restart();
-        if (WasPressed(Keys.T)) _parts.Commands.PressTorchKey();
+        bool back = GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed;
+        if (WasPressed(Keys.Escape) || (back && !_backWasDown && _parts.Commands.Paused)) _parts.Commands.PressOptionsKey();
+        _backWasDown = back;
+        if (WasPressed(Keys.M)) _parts.Commands.PressMuteKey();
+        if (!_parts.Commands.Paused)
+        {
+            if (WasPressed(Keys.R)) _parts.Restart();
+            if (WasPressed(Keys.T)) _parts.Commands.PressTorchKey();
+        }
         _parts.Commands.PollPointer();
+        // Also when this frame's pointer has just opened the options.
+        if (_parts.Commands.Paused)
+        {
+            _parts.Cadence.HoldAlpha();
+            return;
+        }
         _parts.Cadence.Live(gameTime.ElapsedGameTime.TotalSeconds, _parts.StepWorld);
     }
 

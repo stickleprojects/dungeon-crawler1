@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO.Abstractions;
 using Game.Core;
 using Game.Core.Balancing;
+using Game.Client.Audio;
+using Game.Client.Menu;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input.Touch;
@@ -30,9 +32,10 @@ internal static class RunningGameBuilder
     /// <param name="options">The launch options; each class made here is given only its own part.</param>
     /// <param name="safeArea">Read by the HUD, the overlays and the pointer at each use.</param>
     /// <param name="finish">Ends the run.</param>
+    /// <param name="devices">The speakers and saved choices; used only for a game somebody plays.</param>
     /// <param name="stageDone">Told as the sprites and then the shaders have loaded.</param>
     public static RunningGame BuildAndStart(GraphicsDevice graphicsDevice, ContentManager content, DisplaySettings displaySettings, Camera camera, bool smooth, RunMode mode,
-        Level level, Balance balance, ulong seed, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish, Action<LoadStage> stageDone)
+        Level level, Balance balance, ulong seed, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish, Action<LoadStage> stageDone, PlayerDevices? devices = null)
     {
         var time = TimeProvider.System;
         var cadence = new StepCadence(time);
@@ -43,7 +46,11 @@ internal static class RunningGameBuilder
         // Before the painter is made: its glow sizes follow the pixels per unit.
         camera.Ppu = sheets.Ppu;
         var anim = new Anim(sheets, balance);
-        var simulation = new Simulation(() => NewWorld(level, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null);
+        // Somebody listens to and changes settings in a live game that no script or bot drives, and in no other run.
+        var heard = mode.IsPlayed && stress == null && options.Run.PlayScript == null ? devices : null;
+        var audio = new AudioControls(heard?.Settings ?? new MemoryAudioSettingsStore());
+        var sounds = new GameSounds(heard?.OpenSound() ?? new SilentSoundOutput(), audio, new Random());
+        var simulation = new Simulation(() => NewWorld(level, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null, sounds.OnWorldEvent);
         var session = simulation.Session;
         // A run with a person in front of it says what a replay of it needs: --seed and --difficulty.
         if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)}");
@@ -74,7 +81,11 @@ internal static class RunningGameBuilder
             ? new VersionBadge(spriteBatch, atlas, BuildStamp.Of(typeof(RunningGameBuilder).Assembly).DisplayLabel, options.Render.Density, safeArea)
             : null;
         if (!mode.Offscreen) TouchPanel.EnableMouseTouchPoint = true;
-        var commands = CommandSourceFactory.Create(mode, session, camera, new Hud(spriteBatch, atlas, options.Render.Density, safeArea), overlays, ViewSize, () => cadence.Alpha, simulation.Restart, stress, options.Run, options.Diagnostics, options.Render.Density, safeArea);
+        // The options screen follows the version label's rule: where a person plays, so that it is in no saved or measured picture.
+        OptionsMenu? menu = mode.ShowsVersion && measuredRun == null ? new OptionsMenu(audio, ViewSize, options.Render.Density, safeArea) : null;
+        var hud = new Hud(spriteBatch, atlas, options.Render.Density, safeArea, showsOptionsButton: menu != null);
+        var commands = CommandSourceFactory.Create(mode, session, camera, hud, overlays, ViewSize, () => cadence.Alpha, simulation.Restart, stress, options.Run, options.Diagnostics, options.Render.Density, safeArea,
+            menu, menu == null ? null : new OptionsPainter(spriteBatch, atlas, menu));
         simulation.SetCommandSource(commands);
         tune.Set(TuneStartSettings.Load(fileSystem, options.Run.TuneSet, options.Run.TuneValues, tune.Names));
         var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, painter, overlays, atlas, commands, versionBadge);

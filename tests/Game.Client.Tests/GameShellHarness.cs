@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using Game.Client.Audio;
 using Game.Client.Cameras;
 using Game.Client.Launch;
 using Game.Client.Rendering;
@@ -27,6 +28,8 @@ sealed class GameShellHarness : IDisposable
     public MockFileSystem FileSystem { get; } = new();
     /// <summary>What the launcher asked for; a test sets it before it runs.</summary>
     public GameOptions Options { get; set; } = new();
+    /// <summary>The speakers and saved choices a launcher would hand in; none unless a test sets them.</summary>
+    public PlayerDevices? Devices { get; set; }
     public string Output => _output.ToString();
 
     public GameShellHarness(HeadlessDisplay display)
@@ -128,7 +131,7 @@ sealed class GameShellHarness : IDisposable
     }
 
     GameShell NewGame(string? shotPrefix, bool debugPasses = false) =>
-        new(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, new EmbeddedLevelFiles());
+        new(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, new EmbeddedLevelFiles(), Devices);
 
     /// <summary>The display a launcher would choose from the <see cref="Options"/>.</summary>
     DisplaySettings DisplaySettingsFor(string? shotPrefix) => DisplaySettingsFactory.Create(Options.Render.InternalHeightPx, shotPrefix != null, Options.Render.WindowSize);

@@ -3,12 +3,13 @@ using Game.Core;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
 using Game.Client.Input;
+using Game.Client.Menu;
 using Game.Client.Rendering;
 
 namespace Game.Client.Commands;
 
 /// <summary>A pointer drives the hero (a finger, the mouse or a play script), through <see cref="PlayController"/>.</summary>
-internal class PlayerCommands(PlayController play, WorldSession session, Hud hud, OverlayPainter overlays) : CommandSource
+internal class PlayerCommands(PlayController play, WorldSession session, Hud hud, OverlayPainter overlays, OptionsPainter? options = null) : CommandSource
 {
     readonly List<PointerState> _touches = new(); // one frame's touches, reused
 
@@ -24,7 +25,17 @@ internal class PlayerCommands(PlayController play, WorldSession session, Hud hud
 
     public override void DrawAim(float fractionalTick) => overlays.DrawPlay(play, fractionalTick);
 
-    public override void DrawHud(int width, int height) => hud.Draw(width, height, session.World, play.HeroDead, play.ChestBanner);
+    public override void DrawHud(int width, int height)
+    {
+        hud.Draw(width, height, session.World, play.HeroDead, play.ChestBanner);
+        options?.Draw(width, height);
+    }
+
+    public override bool Paused => play.Paused;
+
+    public override void PressOptionsKey() => play.PressOptionsKey();
+
+    public override void PressMuteKey() => play.PressMuteKey();
 
     public override void PollPointer()
     {

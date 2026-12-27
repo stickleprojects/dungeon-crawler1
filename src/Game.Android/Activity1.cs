@@ -5,6 +5,7 @@ using Android.OS;
 using Android.Util;
 using Android.Views;
 using Game.Client;
+using Game.Client.Audio;
 using Game.Client.Cameras;
 using Game.Client.Launch;
 using Game.Client.Rendering;
@@ -44,7 +45,8 @@ public class Activity1 : Microsoft.Xna.Framework.AndroidGameActivity
         var displaySettings = DisplaySettingsFactory.Create(_options.Render.InternalHeightPx, isScreenshot: false, _options.Render.WindowSize);
         var game = new GameShell(displaySettings, CameraSettingsFactory.FromOptions(_options.Render, _options.Run, isScreenshot: false),
             RunModeFactory.FromOptions(_options.Run, _options.Diagnostics, screenshotSettings: null), _options, _safeArea,
-            levelFiles: new AssetLevelFiles(Assets ?? throw new InvalidOperationException("the activity has no asset manager")));
+            levelFiles: new AssetLevelFiles(Assets ?? throw new InvalidOperationException("the activity has no asset manager")),
+            devices: PlayerDevices.Real(new AssetAudioFiles(Assets), Console.Out));
         SetContentView((View)game.Services.GetService(typeof(View))!);
         game.Run();
     }
