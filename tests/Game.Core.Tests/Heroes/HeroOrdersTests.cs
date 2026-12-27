@@ -159,9 +159,9 @@ public class HeroOrdersTests
     }
 
     [Fact]
-    public void Fireball_walks_into_range_then_fires_and_kills_the_banshee()
+    public void Fireball_after_fireball_kills_the_banshee()
     {
-        var w = TestWorlds.World(Room(), Hero, banshees: new[] { new Vec3(15.5f, 0.5f, 2.5f) });
+        var w = TestWorlds.World(Room(), Hero, banshees: new[] { new Vec3(6.5f, 0.5f, 2.5f) });
         var b = w.Entities.First(e => e.Kind == EntityKind.Banshee);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         Assert.True(w.Submit(new Attack(b.Id)).Accepted);

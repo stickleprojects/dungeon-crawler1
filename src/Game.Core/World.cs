@@ -92,8 +92,11 @@ public sealed class World
         _ => CommandResult.Reject("unknown command"),
     };
 
-    /// <summary>For the client's aiming: where a fireball fired now at this point would land or hit.</summary>
-    public FireballResult PreviewFireball(Vec3 target) => _fireballs.Preview(target);
+    /// <summary>For the client's aiming: the point the hero's ball goes to for an aim here, which his range may cut short.</summary>
+    public Vec3 FireballTarget(Vec3 aim) => _fireballs.HeroTarget(aim);
+
+    /// <summary>For the client's aiming: where a fireball fired now with this aim would land or hit.</summary>
+    public FireballResult PreviewFireball(Vec3 aim) => _fireballs.Preview(aim);
 
     public void Tick()
     {

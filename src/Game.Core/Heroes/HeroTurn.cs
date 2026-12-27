@@ -72,9 +72,10 @@ internal sealed class HeroTurn(
             aim = control.OrderPoint!.Value;
         }
 
-        if (!reach.InAttackRange(aim))
+        // Only the sword walks to its target: a ball aimed too far is thrown from here and falls short.
+        if (control.Weapon == WeaponKind.Melee && !reach.InSwordRange(aim))
         {
-            var spot = reach.SpotToAttackFrom(aim);
+            var spot = reach.SpotToStrikeFrom(aim);
             if (spot.HasValue) walking.Chase(h, spot.Value);
             else h.DropOrder();
             return;

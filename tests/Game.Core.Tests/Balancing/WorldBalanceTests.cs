@@ -32,20 +32,17 @@ public class WorldBalanceTests
         Assert.Equal(banshee, world.Entities.Single(e => e.Kind == EntityKind.Banshee).MaxHp);
     }
 
-    // Breaks if the hero's reach for a fireball is not the balance's: a short range makes him walk before he casts.
+    // Breaks if the hero's reach for a fireball is not the balance's: a short range would not cut the throw short.
     [Fact]
-    public void A_shorter_fireball_range_makes_the_hero_walk_first()
+    public void A_shorter_fireball_range_cuts_the_throw_short()
     {
-        var shipped = WorldWith(TestBalance.Shipped);
-        var shortRange = WorldWith(ShippedBut(BalanceKeys.FireballRange, 2));
-        foreach (var world in new[] { shipped, shortRange })
-        {
-            world.Submit(new SelectWeapon(WeaponKind.Fireball));
-            world.Submit(new Attack(world.Entities.Single(e => e.IsEnemy).Id));
-            for (int tick = 0; tick <= TestBalance.Shipped.Fireball.WindUpTicks; tick++) world.Tick();
-        }
+        const int ShortRange = 2;
+        var world = WorldWith(ShippedBut(BalanceKeys.FireballRange, ShortRange));
 
-        Assert.NotEmpty(shipped.Fireballs);
-        Assert.Empty(shortRange.Fireballs);
+        world.Submit(new SelectWeapon(WeaponKind.Fireball));
+        world.Submit(new Attack(world.Entities.Single(e => e.IsEnemy).Id));
+        for (int tick = 0; tick <= world.Balance.Fireball.WindUpTicks; tick++) world.Tick();
+
+        Assert.Equal(ShortRange, Assert.Single(world.Fireballs).Target.GroundDistanceTo(Hero), 3);
     }
 }

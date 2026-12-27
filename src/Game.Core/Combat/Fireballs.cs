@@ -13,10 +13,21 @@ internal sealed class Fireballs(WorldState state, EventLog events, Damage damage
 
     public IReadOnlyList<Fireball> Items => _fireballs;
 
-    /// <summary>Where a fireball the hero fired now at this point would land or hit.</summary>
-    public FireballResult Preview(Vec3 target)
+    /// <summary>Where the hero's ball goes for an aim here: at the aim, or beyond his range at the floor where his reach towards it ends.</summary>
+    public Vec3 HeroTarget(Vec3 aim)
     {
-        var to = new Vec3(target.X, target.Y, target.Z);
+        var from = state.Hero.Pos;
+        float distance = from.GroundDistanceTo(aim);
+        float range = state.Balance.Fireball.Range;
+        if (distance <= range) return aim;
+        float share = range / distance;
+        return new Vec3(from.X + (aim.X - from.X) * share, 0f, from.Z + (aim.Z - from.Z) * share);
+    }
+
+    /// <summary>Where a fireball the hero fired now at this point would land or hit.</summary>
+    public FireballResult Preview(Vec3 aim)
+    {
+        var to = HeroTarget(aim);
         float d = state.Hero.Pos.GroundDistanceTo(to);
         var from = new Vec3(state.Hero.Pos.X, GameConfig.FireballLaunchHeight, state.Hero.Pos.Z);
         return FireballTrace.Trace(state.Map, from, to, GameConfig.FireballApex(d));
