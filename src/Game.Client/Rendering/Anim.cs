@@ -37,7 +37,7 @@ public sealed class Anim : IAnimationState
     float TicksPerFrame => GameConfig.TickRate / _sheets.Fps;
 
     /// <summary>Ticks of the hero's cast animation before the frame where the ball leaves, rounded up so that frame is reached.</summary>
-    int TicksBeforeHeroThrows => (int)MathF.Ceiling((CharacterLooks.Of(EntityKind.Hero).StrikeFrame ?? 0) * TicksPerFrame);
+    int TicksBeforeHeroThrows => (int)MathF.Ceiling((CharacterLooks.Of(EntityKind.Hero).StrikeFrame ?? throw new InvalidOperationException("the hero look has no cast frame")) * TicksPerFrame);
 
     public Anim(Sheets sheets, Balance balance)
     {
