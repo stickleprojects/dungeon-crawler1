@@ -20,6 +20,7 @@ public static class EffectsConfig
         ["fireball_burst"] = SoundCue.FireballBurst,
         ["fireball_wall"] = SoundCue.FireballWall,
         ["warden_warning"] = SoundCue.WardenWarning,
+        ["potion_drunk"] = SoundCue.PotionDrunk,
     };
 
     /// <summary>The file of each cue. A bad line, an unknown or repeated name and a missing cue throw, naming it.</summary>

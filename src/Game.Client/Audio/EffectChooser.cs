@@ -47,8 +47,9 @@ public sealed class EffectChooser
         EventKind.FireballLanded => SoundCue.FireballBurst,
         EventKind.FireballHitWall => SoundCue.FireballWall,
         EventKind.EnemyWindUp => KindOf(worldEvent.EntityId, world) == EntityKind.HollowWarden ? SoundCue.WardenWarning : null,
+        EventKind.PickupTaken => SoundCue.PotionDrunk,
         // Silent until the second sound step of docs/plan-audio.md.
-        EventKind.EntityDied or EventKind.ChestOpened or EventKind.EnemyAttack or EventKind.EnemyWoke => null,
+        EventKind.EntityDied or EventKind.ChestOpened or EventKind.EnemyAttack or EventKind.EnemyWoke or EventKind.PickupDropped => null,
         _ => throw new ArgumentOutOfRangeException(nameof(worldEvent), worldEvent.Kind, "this event kind has neither a sound nor a silence"),
     };
 

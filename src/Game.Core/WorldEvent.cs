@@ -10,6 +10,10 @@ public enum EventKind
     EnemyWindUp,
     /// <summary>Something that passed for a chest shows what it is; it can act after its wake ticks.</summary>
     EnemyWoke,
+    /// <summary>An item falls out of a chest. <c>OtherId</c> is the item's id.</summary>
+    PickupDropped,
+    /// <summary>The hero takes an item. <c>OtherId</c> is its id, <c>Amount</c> the hit points he got back.</summary>
+    PickupTaken,
 }
 
 /// <summary>Something the client may want to show (a sound, a flash, an animation).</summary>

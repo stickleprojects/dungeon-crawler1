@@ -4,6 +4,7 @@ using System.Linq;
 using Game.Core.Balancing;
 using Game.Core.Combat;
 using Game.Core.Entities;
+using Game.Core.Items;
 using Game.Core.Maps;
 using Game.Core.Movement;
 
@@ -25,6 +26,7 @@ public sealed class World
     readonly Rng _rng;
     readonly List<Entity> _entities = new();
     readonly List<Fireball> _fireballs = new();
+    readonly FloorPickups _pickups = new();
     readonly List<WorldEvent> _events = new();
 
     /// <summary>Some enemy in the world is solid.</summary>
@@ -49,6 +51,8 @@ public sealed class World
     public HeroControl HeroControl => Hero.Control ?? throw new InvalidOperationException($"entity {Hero.Id} ({Hero.Kind}) has no hero control");
     public IReadOnlyList<Entity> Entities => _entities;
     public IReadOnlyList<Fireball> Fireballs => _fireballs;
+    /// <summary>What lies on the floor for the hero to walk over.</summary>
+    public IReadOnlyList<Pickup> Pickups => _pickups.Items;
     /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
     public bool Immortal { get; set; }
 
@@ -214,6 +218,7 @@ public sealed class World
         TickHero();
         TickEnemies();
         TickFireballs();
+        TakePickups(); // after every blow, so one that hurts him while he stands on an item counts
     }
 
     void TickHero()
@@ -238,7 +243,7 @@ public sealed class World
                     else
                     {
                         c.Openable!.Open();
-                        Emit(EventKind.ChestOpened, c.Id, h.Id, c.Pos, 0);
+                        GiveReward(c, h.Id);
                     }
                     ClearOrder(h);
                 }
@@ -680,7 +685,42 @@ public sealed class World
     void LeaveChest(Entity e, int sourceId)
     {
         SetHeight(e, 0f);
-        Emit(EventKind.ChestOpened, e.Id, sourceId, e.Pos, 0);
+        GiveReward(e, sourceId);
+    }
+
+    // ---- chest rewards and floor items ----
+
+    /// <summary>What opening a chest gives: an item on the floor beside it, for the hero to fetch.</summary>
+    void GiveReward(Entity chest, int openerId)
+    {
+        Emit(EventKind.ChestOpened, chest.Id, openerId, chest.Pos, 0);
+        var spot = DropSpot.For(_heroGround, chest.Pos, Hero.Pos, GameConfig.PickupRange, HoldsSomething);
+        var pickup = _pickups.Drop(PickupKind.HealingPotion, spot);
+        Emit(EventKind.PickupDropped, chest.Id, pickup.Id, pickup.Pos, 0);
+    }
+
+    /// <summary>A tile with a chest (or what passes for one) or an item already on it.</summary>
+    bool HoldsSomething(int tileX, int tileZ) =>
+        _pickups.IsOn(tileX, tileZ) || _entities.Any(e => e.LooksLikeChest && e.Pos.TileX == tileX && e.Pos.TileZ == tileZ);
+
+    void TakePickups()
+    {
+        if (Hero.IsAlive) _pickups.TakeWithin(Hero.Pos, GameConfig.PickupRange, TryTake);
+    }
+
+    /// <summary>False leaves it lying: a healing potion is not wasted on a hero at full health.</summary>
+    bool TryTake(Pickup pickup)
+    {
+        switch (pickup.Kind)
+        {
+            case PickupKind.HealingPotion:
+                if (Hero.Hp >= Hero.MaxHp) return false;
+                int healed = Hero.Heal(Balance.HealingPotion.Heal);
+                Emit(EventKind.PickupTaken, Hero.Id, pickup.Id, pickup.Pos, healed);
+                return true;
+            default:
+                throw new InvalidOperationException($"item {pickup.Id} has unknown kind {pickup.Kind}");
+        }
     }
 
     // ---- movement ----
@@ -794,6 +834,7 @@ public sealed class World
             Mix(e.IsOpened ? 1UL : 0UL); Mix((ulong)(e.Walker?.Index ?? 0)); Mix((ulong)(e.Walker?.Count ?? 0));
         }
         foreach (var f in _fireballs) { Mix((ulong)f.OwnerId); Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
+        foreach (var item in _pickups.Items) { Mix((ulong)item.Id); Mix((ulong)item.Kind); MixF(item.Pos.X); MixF(item.Pos.Z); }
         return hash.Value;
     }
 }

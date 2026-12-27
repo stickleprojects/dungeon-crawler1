@@ -1,5 +1,6 @@
 using Game.Core;
 using Game.Core.Entities;
+using Game.Core.Items;
 
 namespace Game.Client.Rendering;
 
@@ -31,6 +32,9 @@ public interface ISpriteSource<TSheet>
     SpriteFrame<TSheet> TorchFacing(int direction);
 
     SpriteFrame<TSheet> Chest(ChestLid lid);
+
+    /// <summary>An item lying on the floor.</summary>
+    SpriteFrame<TSheet> Pickup(PickupKind kind);
 
     /// <summary>The frame a character shows at this tick.</summary>
     SpriteFrame<TSheet> Character(Entity entity, float fractionalTick);

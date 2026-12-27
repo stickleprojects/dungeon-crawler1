@@ -15,6 +15,9 @@ public sealed record SwordBalance(float Range, int DamageMin, int DamageSpread, 
 /// <summary>The fireball's numbers: ranges and splash in units, speed in units a second along the ground.</summary>
 public sealed record FireballBalance(float Range, float Speed, float Splash, int DamageMin, int DamageSpread, int CooldownTicks);
 
+/// <summary>The hit points a healing potion gives back, up to the hero's full health.</summary>
+public sealed record HealingPotionBalance(int Heal);
+
 /// <summary>How long a dead enemy is seen: whole for <see cref="LingerTicks"/>, then fading for <see cref="FadeTicks"/>. Looks only.</summary>
 public sealed record CorpseBalance(int LingerTicks, int FadeTicks);
 
@@ -38,6 +41,7 @@ public sealed class Balance
         var (ballMin, ballSpread) = Damage(settings, BalanceKeys.FireballDamageMin, BalanceKeys.FireballDamageMax);
         Fireball = new FireballBalance(settings.Number(BalanceKeys.FireballRange), settings.Number(BalanceKeys.FireballSpeed),
             settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown));
+        HealingPotion = new HealingPotionBalance(settings.Whole(BalanceKeys.HealingPotionHeal));
         Corpse = new CorpseBalance(settings.Whole(BalanceKeys.CorpseLinger), settings.Whole(BalanceKeys.CorpseFade));
         _enemies = TypeTables.AllEnemies.ToDictionary(type => type.Kind, type => Enemy(settings, type, scale));
         _hindrances = TypeTables.AllEnemies.Append(TypeTables.Entity(EntityKind.Hero)).ToDictionary(type => type.Kind, type => Hindered(settings, type));
@@ -48,6 +52,7 @@ public sealed class Balance
     public SwordBalance Sword { get; }
     public FireballBalance Fireball { get; }
     public CorpseBalance Corpse { get; }
+    public HealingPotionBalance HealingPotion { get; }
 
     /// <summary>The difficulty these numbers are for.</summary>
     public Difficulty Difficulty { get; }

@@ -3,7 +3,7 @@
 
 Usage: python3 tools/audio/make_effects.py
 Nothing is played. The same Python gives the same files. The sounds are ported from the sample clips Kieron was given
-(docs/plan-audio.md, L0); the fireball's wall crack is new.
+(docs/plan-audio.md, L0); the fireball's wall crack and the potion are new.
 """
 import math
 import os
@@ -14,6 +14,7 @@ import wave
 RATE_HZ = 22050  # mono, 16 bit: a phone speaker plays nothing that needs more
 # hollow_warden.wind_up_ticks of data/levels/balance.cfg (13 at 30 a second). If that changes, the scrape ends early or late.
 WARDEN_WIND_UP_S = 13 / 30
+POTION_GULP_S = 0.12
 FADE_OUT_S = 0.02  # every sound ends in silence, so that it does not click
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data", "audio", "effects")
 TAU = 2 * math.pi
@@ -76,6 +77,12 @@ def warden_warning(t, v):
     return (scrape + grit + v.sine(3, 70 + 30 * k) * 0.5) * (0.15 + 0.85 * k)
 
 
+def potion_drunk(t, v):
+    """Three rising gulps: good news."""
+    gulp, within = divmod(t, POTION_GULP_S)
+    return v.sine(3, 280 + 120 * gulp + 900 * within) * math.sin(math.pi * within / POTION_GULP_S) ** 2
+
+
 # file name: (seconds, peak of full scale, seed, the sound)
 SOUNDS = {
     "sword-swing": (0.22, 0.5, 9, swing),
@@ -84,6 +91,7 @@ SOUNDS = {
     "fireball-burst": (1.20, 0.85, 12, fireball_burst),
     "fireball-wall": (0.20, 0.55, 13, fireball_wall),
     "warden-warning": (WARDEN_WIND_UP_S, 0.8, 14, warden_warning),
+    "potion-drunk": (3 * POTION_GULP_S, 0.5, 15, potion_drunk),
 }
 
 
