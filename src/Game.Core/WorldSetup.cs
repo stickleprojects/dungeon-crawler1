@@ -5,4 +5,8 @@ using Game.Core.Maps;
 namespace Game.Core;
 
 /// <summary>Everything needed to build a world. Entity ids: hero 0, then the chests in order (from 1), then the enemies in order.</summary>
-public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<EnemyPlacement> Enemies, IEnumerable<Vec3> Chests, Balance Balance);
+public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<EnemyPlacement> Enemies, IEnumerable<Vec3> Chests, Balance Balance)
+{
+    /// <summary>The place in <see cref="Chests"/> of the one that wins the level when opened; null for a world that cannot be won.</summary>
+    public int? GoalChest { get; init; }
+}

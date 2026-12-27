@@ -15,7 +15,7 @@ internal sealed class HeroTurn(
     {
         var h = state.Hero;
         var control = state.HeroControl;
-        if (!h.IsAlive) { h.DropOrder(); cast.Cancel(); return; }
+        if (!state.HeroInPlay) { h.DropOrder(); cast.Cancel(); return; }
         if (control.IsCasting) { cast.Tick(h); return; } // he stands and winds up; an order waits
         switch (control.Order)
         {
@@ -35,6 +35,7 @@ internal sealed class HeroTurn(
                     {
                         c.Openable!.Open();
                         rewards.Give(c, h.Id);
+                        if (c.Openable.IsGoal) Win(c, h);
                     }
                     h.DropOrder();
                 }
@@ -46,6 +47,12 @@ internal sealed class HeroTurn(
                 Attack(h);
                 break;
         }
+    }
+
+    void Win(Entity chest, Entity hero)
+    {
+        state.ClearLevel();
+        events.Emit(EventKind.LevelCleared, chest.Id, hero.Id, chest.Pos, 0);
     }
 
     void Attack(Entity h)

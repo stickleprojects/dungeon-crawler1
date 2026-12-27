@@ -64,7 +64,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
     static string? PlayAi(PlaySession session, AiPlayer ai, int maxTurns)
     {
         var last = PlayTurns(session, ai.Next, maxTurns);
-        ai.End(last.Failure == null ? AiPlayer.TurnEnd : $"the {last.Failure.Gate} gate");
+        ai.End(last.Failure != null ? $"the {last.Failure.Gate} gate" : last.LevelCleared ? AiPlayer.ClearedEnd : AiPlayer.TurnEnd);
         return last.Failure?.Gate;
     }
 
@@ -72,12 +72,12 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         fileSystem.File.WriteAllText(fileSystem.Path.Combine(folder, RunFolder.ReportName),
             RunReport.Of(record, playback, AiRun.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.AiName)), review));
 
-    /// <summary>Plays until the player stops, a gate fails or the turns run out.</summary>
+    /// <summary>Plays until the player stops, a gate fails, the level is cleared or the turns run out.</summary>
     /// <returns>The last turn's reply.</returns>
     static TurnReply PlayTurns(PlaySession session, Func<TurnReply, PlayerInput?> player, int maxTurns)
     {
         var reply = session.Start();
-        while (reply.Failure == null && reply.Turn < maxTurns)
+        while (reply.Failure == null && !reply.LevelCleared && reply.Turn < maxTurns)
         {
             var next = player(reply);
             if (next is null or PlayerInput.Quit) break;

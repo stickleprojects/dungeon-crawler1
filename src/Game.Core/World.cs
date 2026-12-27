@@ -54,6 +54,8 @@ public sealed class World
     public Balance Balance => _state.Balance;
     public int TickCount => _state.TickCount;
     public Entity Hero => _state.Hero;
+    /// <summary>Whether it is still being played, or how it ended. Once ended it takes no more orders; the clock goes on.</summary>
+    public WorldOutcome Outcome => _state.Outcome;
     /// <summary>The hero's orders, weapon and cooldown.</summary>
     public HeroControl HeroControl => _state.HeroControl;
     public IReadOnlyList<Entity> Entities => _state.Entities;

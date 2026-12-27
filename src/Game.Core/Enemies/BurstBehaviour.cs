@@ -19,10 +19,10 @@ internal sealed class BurstBehaviour(WorldState state, Awareness awareness, Crow
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (hero.IsAlive && awareness.Notices(e, type)) brain.Become(BrainState.Approach);
+                if (state.HeroInPlay && awareness.Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
-                if (!hero.IsAlive) brain.Become(BrainState.Idle);
+                if (!state.HeroInPlay) brain.Become(BrainState.Idle);
                 else if (state.Map.InReach(e.Pos, hero.Pos, type.AttackRange)) blows.StartWindUp(e, type);
                 else crowd.Approach(e, type, hero.Pos, ahead);
                 break;

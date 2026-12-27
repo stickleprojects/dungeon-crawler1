@@ -131,4 +131,16 @@ public class ImmortalTests
         new Driver(w, 2000).WaitUntil(x => !x.Hero.IsAlive);
         Assert.False(w.Hero.IsAlive);
     }
+
+    // Breaks if a bot goes on playing, or reports a plain finish, after the level is won.
+    [Fact]
+    public void A_win_ends_the_run_and_every_later_step()
+    {
+        var hero = new Vec3(2.5f, 0f, 1.5f);
+        var world = new World(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(8, 4)), 1, hero, [], [new Vec3(3.5f, 0f, 1.5f)], TestBalance.Shipped) { GoalChest = 0 });
+        var driver = new Driver(world, GameConfig.TickRate * 10);
+
+        Assert.Equal(DriverOutcome.LevelCleared, driver.OpenChest());
+        Assert.Equal(DriverOutcome.LevelCleared, driver.GoTo(hero));
+    }
 }

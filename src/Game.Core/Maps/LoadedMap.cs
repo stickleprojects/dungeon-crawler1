@@ -7,7 +7,14 @@ using Game.Core.Entities;
 namespace Game.Core.Maps;
 
 /// <summary>One object placed in the map's `objects` layer (hero start, chest, enemy, torch), in world units. <see cref="Type"/> is the Tiled object type.</summary>
-public sealed record MapObject(string Type, Vec3 Pos, Facing Facing);
+public sealed record MapObject(string Type, Vec3 Pos, Facing Facing)
+{
+    /// <summary>A chest that wins the level when the hero opens it.</summary>
+    public bool Goal { get; init; }
+
+    /// <summary>A monster that is there at every difficulty (see <see cref="SpawnRoll"/>).</summary>
+    public bool Always { get; init; }
+}
 
 /// <summary>A loaded Tiled map: the wall grid and the objects placed in it.</summary>
 public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
@@ -31,18 +38,22 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
         CheckNotBarred(balance);
         Vec3? hero = null;
         var chests = new List<Vec3>();
+        int? goalChest = null;
         var enemies = new List<EnemyPlacement>();
         foreach (var o in Objects)
             switch (o.Type)
             {
                 case MapObjectTypes.HeroStart: hero ??= o.Pos; break;
-                case MapObjectTypes.Chest: chests.Add(o.Pos); break;
+                case MapObjectTypes.Chest:
+                    if (o.Goal) goalChest = chests.Count;
+                    chests.Add(o.Pos);
+                    break;
                 default:
-                    if (TypeTables.TryEnemyNamed(o.Type, out var kind)) enemies.Add(new EnemyPlacement(kind, o.Pos));
+                    if (TypeTables.TryEnemyNamed(o.Type, out var kind)) enemies.Add(new EnemyPlacement(kind, o.Pos, o.Always));
                     break;
             }
         if (hero is null) throw new MapFormatException("objects", $"map has no {MapObjectTypes.HeroStart} object");
-        return new WorldSetup(Map, seed, hero.Value, SpawnRoll.Choose(enemies, balance.SpawnPercent, seed), chests, balance);
+        return new WorldSetup(Map, seed, hero.Value, SpawnRoll.Choose(enemies, balance.SpawnPercent, seed), chests, balance) { GoalChest = goalChest };
     }
 
     /// <summary>
@@ -84,8 +95,11 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
         return d;
     }
 
+    /// <summary>Mixed into <see cref="ContentHash"/> after an object that has the mark, so a map without marks hashes as it did before there were any.</summary>
+    const ulong GoalHashMark = 1, AlwaysHashMark = 2;
+
     /// <summary>
-    /// A hash of the parsed content: size, wall heights, and each object's type, position and facing in file order.
+    /// A hash of the parsed content: size, wall heights, and each object's type, position, facing and marks in file order.
     /// It is of the parsed result, not the file, so a re-save in Tiled that changes nothing does not change it.
     /// Used to pin the screenshot map and to record which room a stress run used.
     /// </summary>
@@ -105,6 +119,8 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
             foreach (char c in o.Type) Mix(c);
             Mix(0xFF);
             MixF(o.Pos.X); MixF(o.Pos.Y); MixF(o.Pos.Z); Mix((ulong)o.Facing);
+            if (o.Goal) Mix(GoalHashMark);
+            if (o.Always) Mix(AlwaysHashMark);
         }
         return hash.Value;
     }

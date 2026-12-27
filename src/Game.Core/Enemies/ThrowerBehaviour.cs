@@ -17,7 +17,7 @@ internal sealed class ThrowerBehaviour(WorldState state, Footing footing, Awaren
         var hero = state.Hero;
         var brain = WorldState.BrainOf(e);
         var ball = type.Ball ?? throw new InvalidOperationException($"enemy {e.Kind} has nothing to throw");
-        if (!hero.IsAlive) { brain.Become(BrainState.Idle); return; }
+        if (!state.HeroInPlay) { brain.Become(BrainState.Idle); return; }
 
         switch (brain.State)
         {

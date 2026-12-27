@@ -1,8 +1,8 @@
 # Plan: level 1, a maze of nine rooms
 
-27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 to 3 and chest healing are built, the rest is not.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
+27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 to 4 and chest healing are built, the rest is not.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
 
-**Next:** steps 4 and 5 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
+**Next:** step 5 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
 
 ## What Kieron asked for (27 Dec 2026)
 
@@ -22,13 +22,13 @@ The [decisions](#6-decisions) are Kieron's too. Everything else below is **my pr
 
 | Needed | Today | Step |
 |---|---|---|
-| Win a level | There is no win or ending; only the hero's death is detected | 4 |
+| Win a level | Built: a chest marked `goal` wins when opened; no shipped map has one yet | 4 |
 | Fireball wind-up | Built: 15 ticks | 2 |
 | The aim arc on Android (#86) | Not reproduced: the virtual phone draws it | 2 |
 | Instant cast as an add-on | A chest drops only a healing potion; there are no items or upgrades | 5, 7 |
 | Start with the sword only | The hero has both weapons from the start | 5 |
 | A sleeping monster next door | Done in step 3: it notices him only when no wall hides him | 3 |
-| A monster that teaches a room is always there | On easy each has a 60% chance, unless it is the map's only one of its kind | 4 |
+| A monster that teaches a room is always there | Built: the mark `always` on a placed monster | 4 |
 | Bots that play well or badly, and a win rate | `Driver` carries out one order at a time; nothing dodges or counts wins | 8, 9 |
 | Recordings of Kieron's games | Only the playtester keeps a replayable log | 10 |
 
@@ -280,7 +280,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | 1. Coffer and Shade numbers | ☑ | [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89) | – | S |
 | 2. The aimed cast: one ball a release, wind-up, splash 1.6; the aim arc on Android (#86, not reproduced) | ◐ | [#97](https://github.com/stickleprojects/dungeon-crawler1/pull/97) | – | M |
 | 3. Monsters notice only what no wall hides, on every map | ◐ | [#99](https://github.com/stickleprojects/dungeon-crawler1/pull/99) | – | S |
-| 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ☐ | – | – | M |
+| 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ◐ | [#101](https://github.com/stickleprojects/dungeon-crawler1/pull/101) | – | M |
 | 5. Chests give what the map says: a potion or an item; the hero can start with the sword only. Healing itself is done (D5, [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92)) | ☐ | – | – | M |
 | 6. The map, `level-1.tmj`, shown to Kieron in Tiled first | ☐ | – | 3, 4, 5 | M |
 | 7. The instant cast | ☐ | – | 2, 5 | M |

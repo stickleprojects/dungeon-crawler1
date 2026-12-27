@@ -56,7 +56,7 @@ public sealed class HudSafeAreaTests
         {
             GraphicsDevice.SetRenderTarget(target);
             GraphicsDevice.Clear(Color.Black);
-            hud.Draw(CanvasWidth, CanvasHeight, world, heroDead: false, chestBanner: false);
+            hud.Draw(CanvasWidth, CanvasHeight, world, chestBanner: false);
             GraphicsDevice.SetRenderTarget(null);
             target.GetData(pixels);
         }
