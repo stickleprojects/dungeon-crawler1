@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core.Entities;
+using Game.Core.Items;
 using Game.Core.Maps;
 
 namespace Game.Core.Balancing;
@@ -10,7 +11,7 @@ namespace Game.Core.Balancing;
 /// </summary>
 public static class BalanceKeys
 {
-    const string Hero = "hero", Sword = "sword", FireStaff = "fire_staff", Corpse = "corpse", HealingPotion = "healing_potion";
+    const string Hero = "hero", Sword = "sword", FireStaff = ItemNames.FireStaff, Corpse = "corpse", HealingPotion = ItemNames.HealingPotion;
     const string Hp = "hp", Speed = "speed", Range = "range", DamageMinStat = "damage_min", DamageMaxStat = "damage_max", Cooldown = "cooldown_ticks";
 
     public static readonly BalanceKey HeroHp = Whole(Hero, Hp);

@@ -15,10 +15,27 @@ internal sealed class ChestRewards(WorldState state, EventLog events, Footing fo
     /// <summary>What lies on the floor for the hero to walk over.</summary>
     public IReadOnlyList<Pickup> Items => _pickups.Items;
 
-    /// <summary>What opening a chest gives: an item on the floor beside it, for the hero to fetch.</summary>
+    /// <summary>What opening a chest gives: a potion on the floor beside it, for the hero to fetch, or an item he now carries.</summary>
     public void Give(Entity chest, int openerId)
     {
         events.Emit(EventKind.ChestOpened, chest.Id, openerId, chest.Pos, 0);
+        var contents = chest.Openable?.Contents ?? ChestContents.HealingPotion; // a dead ambusher is not openable: it leaves a potion
+        switch (contents)
+        {
+            case ChestContents.HealingPotion: DropPotion(chest); break;
+            case ChestContents.FireStaff: GiveFireStaff(chest, openerId); break;
+            default: throw new InvalidOperationException($"chest {chest.Id} gives unknown {contents}");
+        }
+    }
+
+    /// <summary>It is his at once: unlike a potion there is nothing to save it for. A second staff gives nothing.</summary>
+    void GiveFireStaff(Entity chest, int openerId)
+    {
+        if (state.HeroControl.TakeFireStaff()) events.Emit(EventKind.FireStaffFound, chest.Id, openerId, chest.Pos, 0);
+    }
+
+    void DropPotion(Entity chest)
+    {
         var spot = DropSpot.For(footing.HeroGround, chest.Pos, state.Hero.Pos, GameConfig.PickupRange, HoldsSomething);
         var pickup = _pickups.Drop(PickupKind.HealingPotion, spot);
         events.Emit(EventKind.PickupDropped, chest.Id, pickup.Id, pickup.Pos, 0);

@@ -8,6 +8,8 @@ namespace Game.Core.State;
 /// <summary>Fingerprints a world's whole state. The order things are mixed in is part of the value.</summary>
 internal static class StateHasher
 {
+    const ulong LevelClearedMark = 1, NoFireStaffMark = 2;
+
     public static ulong Hash(WorldState state, IReadOnlyList<Fireball> fireballs, IReadOnlyList<Pickup> pickups)
     {
         var hash = new Fnv1a();
@@ -35,7 +37,9 @@ internal static class StateHasher
         }
         foreach (var f in fireballs) { Mix((ulong)f.OwnerId); Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
         foreach (var item in pickups) { Mix((ulong)item.Id); Mix((ulong)item.Kind); MixF(item.Pos.X); MixF(item.Pos.Z); }
-        if (state.LevelCleared) Mix(1UL); // only once won, so that a game in play hashes as before there was winning
+        if (state.LevelCleared) Mix(LevelClearedMark); // only once won, so that a game in play hashes as before there was winning
+        // Only while he lacks it, so that a game with both weapons hashes as before a hero could start without one.
+        if (!state.HeroControl.HasFireStaff) Mix(NoFireStaffMark);
         return hash.Value;
     }
 }

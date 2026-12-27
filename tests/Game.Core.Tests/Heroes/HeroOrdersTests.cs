@@ -239,4 +239,29 @@ public class HeroOrdersTests
         Assert.False(w.Entities[1].IsOpened);
         Assert.Equal(5.5f, w.Hero.Pos.X, 2);
     }
+
+    static World SwordOnly() => new(new WorldSetup(Room(), 1, Hero, [], [], TestBalance.Shipped) { SwordOnly = true });
+
+    // Breaks if a hero without the staff can take it in hand, and so cast.
+    [Fact]
+    public void Without_the_staff_the_fireball_cannot_be_chosen_or_cast()
+    {
+        var w = SwordOnly();
+
+        var chosen = w.Submit(new SelectWeapon(WeaponKind.Fireball));
+        var cast = w.Submit(new Attack(new Vec3(5.5f, 0f, 2.5f)));
+        var events = TestWorlds.Run(w, GameConfig.TickRate * 2);
+
+        Assert.Equal("no fire staff", chosen.Reason);
+        Assert.False(cast.Accepted);
+        Assert.Equal(WeaponKind.Melee, w.HeroControl.Weapon);
+        Assert.DoesNotContain(events, e => e.Kind is EventKind.CastStarted or EventKind.FireballLaunched);
+    }
+
+    // Breaks if the sword is taken from a hero without the staff too.
+    [Fact]
+    public void Without_the_staff_the_sword_can_still_be_chosen()
+    {
+        Assert.True(SwordOnly().Submit(new SelectWeapon(WeaponKind.Melee)).Accepted);
+    }
 }

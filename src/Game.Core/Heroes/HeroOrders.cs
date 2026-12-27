@@ -18,6 +18,7 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
     /// </summary>
     public CommandResult SelectWeapon(SelectWeapon command)
     {
+        if (!state.HeroControl.Carries(command.Weapon)) return CommandResult.Reject("no fire staff");
         if (state.HeroControl.Select(command.Weapon)) WorldState.WalkerOf(state.Hero).Stop();
         return CommandResult.Ok;
     }

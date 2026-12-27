@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Balancing;
 using Game.Core.Entities;
+using Game.Core.Items;
 
 namespace Game.Core.Maps;
 
@@ -14,6 +15,12 @@ public sealed record MapObject(string Type, Vec3 Pos, Facing Facing)
 
     /// <summary>A monster that is there at every difficulty (see <see cref="SpawnRoll"/>).</summary>
     public bool Always { get; init; }
+
+    /// <summary>A hero start where he has no fire staff yet.</summary>
+    public bool SwordOnly { get; init; }
+
+    /// <summary>What a chest gives when opened.</summary>
+    public ChestContents Gives { get; init; }
 }
 
 /// <summary>A loaded Tiled map: the wall grid and the objects placed in it.</summary>
@@ -36,16 +43,18 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
     public WorldSetup ToSetup(ulong seed, Balance balance)
     {
         CheckNotBarred(balance);
-        Vec3? hero = null;
+        MapObject? hero = null;
+        var gifts = new Dictionary<int, ChestContents>();
         var chests = new List<Vec3>();
         int? goalChest = null;
         var enemies = new List<EnemyPlacement>();
         foreach (var o in Objects)
             switch (o.Type)
             {
-                case MapObjectTypes.HeroStart: hero ??= o.Pos; break;
+                case MapObjectTypes.HeroStart: hero ??= o; break;
                 case MapObjectTypes.Chest:
                     if (o.Goal) goalChest = chests.Count;
+                    if (o.Gives != ChestContents.HealingPotion) gifts[chests.Count] = o.Gives;
                     chests.Add(o.Pos);
                     break;
                 default:
@@ -53,7 +62,12 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
                     break;
             }
         if (hero is null) throw new MapFormatException("objects", $"map has no {MapObjectTypes.HeroStart} object");
-        return new WorldSetup(Map, seed, hero.Value, SpawnRoll.Choose(enemies, balance.SpawnPercent, seed), chests, balance) { GoalChest = goalChest };
+        return new WorldSetup(Map, seed, hero.Pos, SpawnRoll.Choose(enemies, balance.SpawnPercent, seed), chests, balance)
+        {
+            GoalChest = goalChest,
+            ChestGifts = gifts,
+            SwordOnly = hero.SwordOnly,
+        };
     }
 
     /// <summary>
@@ -96,7 +110,7 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
     }
 
     /// <summary>Mixed into <see cref="ContentHash"/> after an object that has the mark, so a map without marks hashes as it did before there were any.</summary>
-    const ulong GoalHashMark = 1, AlwaysHashMark = 2;
+    const ulong GoalHashMark = 1, AlwaysHashMark = 2, SwordOnlyHashMark = 3, GivesHashMark = 4;
 
     /// <summary>
     /// A hash of the parsed content: size, wall heights, and each object's type, position, facing and marks in file order.
@@ -121,6 +135,8 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
             MixF(o.Pos.X); MixF(o.Pos.Y); MixF(o.Pos.Z); Mix((ulong)o.Facing);
             if (o.Goal) Mix(GoalHashMark);
             if (o.Always) Mix(AlwaysHashMark);
+            if (o.SwordOnly) Mix(SwordOnlyHashMark);
+            if (o.Gives != ChestContents.HealingPotion) { Mix(GivesHashMark); Mix((ulong)o.Gives); }
         }
         return hash.Value;
     }
