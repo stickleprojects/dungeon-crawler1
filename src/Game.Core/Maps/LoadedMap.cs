@@ -12,6 +12,13 @@ public sealed record MapObject(string Type, Vec3 Pos, Facing Facing);
 /// <summary>A loaded Tiled map: the wall grid and the objects placed in it.</summary>
 public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
 {
+    /// <summary>The monster kinds the map's property lists, in <see cref="EntityKind"/> order; null when it has no such property.</summary>
+    public IReadOnlyList<EntityKind>? AllowedMonsters { get; init; }
+
+    /// <summary>The monster kinds the level can show, in <see cref="EntityKind"/> order: those it allows, or without a list those it places.</summary>
+    public IReadOnlyList<EntityKind> MonsterKinds => AllowedMonsters
+        ?? Objects.SelectMany(o => TypeTables.TryEnemyNamed(o.Type, out var kind) ? [kind] : Array.Empty<EntityKind>()).Distinct().Order().ToList();
+
     /// <summary>
     /// Builds a world setup from the placed objects: first hero start, every chest and the enemies that turn up (<see cref="SpawnRoll"/>,
     /// by the balance's difficulty and the seed), in file order. Torches are looks only.

@@ -316,13 +316,25 @@ public class TiledMapTests
     public void A_map_with_no_list_allows_whatever_it_places() =>
         Assert.Equal(2, AllowingAndPlacing(null, MapObjectTypes.Banshee, MapObjectTypes.HollowWarden).Objects.Count);
 
+    // Breaks if a level with a list loads only what it places: a monster raised later would have nothing to be drawn with.
+    [Fact]
+    public void A_levels_monster_kinds_are_those_it_allows_placed_or_not() =>
+        Assert.Equal(new[] { EntityKind.Banshee, EntityKind.CinderShade },
+            AllowingAndPlacing($"{MapObjectTypes.CinderShade},{MapObjectTypes.Banshee}", MapObjectTypes.Banshee).MonsterKinds);
+
+    // Breaks if a map without a list has no kinds, or repeats one for each monster placed.
+    [Fact]
+    public void Without_a_list_a_levels_monster_kinds_are_those_it_places_once_each() =>
+        Assert.Equal(new[] { EntityKind.Banshee, EntityKind.HollowWarden },
+            AllowingAndPlacing(null, MapObjectTypes.HollowWarden, MapObjectTypes.Banshee, MapObjectTypes.HollowWarden).MonsterKinds);
+
     [Theory]
     [InlineData("banshe")]
     [InlineData("chest")]
     public void A_list_naming_something_that_is_no_monster_names_it(string word)
     {
         var error = Assert.Throws<MapFormatException>(() => AllowingAndPlacing($"{MapObjectTypes.Banshee},{word}"));
-        Assert.Equal($"properties.{TiledMap.AllowedMonstersProperty}", error.Property);
+        Assert.Equal(TiledMap.AllowedMonstersPath, error.Property);
         Assert.Contains($"'{word}'", error.Message);
     }
 }
