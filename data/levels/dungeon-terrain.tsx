@@ -4,7 +4,7 @@
  <image source="dungeon-terrain.png" width="20" height="10"/>
  <tile id="0" type="lava">
   <properties>
-   <property name="blocker" type="string" value="fire"/>
+   <property name="terrain" type="string" value="fire"/>
    <property name="style" type="string" value="lava"/>
   </properties>
  </tile>

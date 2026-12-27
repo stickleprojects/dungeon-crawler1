@@ -9,7 +9,7 @@ public class StandingSpotTests
 {
     static Vec3 Centre(int x, int z) => new(x + 0.5f, 0f, z + 0.5f);
 
-    static Vec3? Toward(TileMap map, Vec3 from, Vec3 target, float range) => StandingSpot.Toward(map, map.For(Blocker.None), from, target, range);
+    static Vec3? Toward(TileMap map, Vec3 from, Vec3 target, float range) => StandingSpot.Toward(map, map.For(new Hindrances(Fire: 1f, Chasm: 1f)), from, target, range);
 
     // Breaks if a target he can walk to is swapped for a tile beside it.
     [Fact]
@@ -21,7 +21,7 @@ public class StandingSpotTests
 
     // Breaks if the spot is not the walkable tile nearest the target on a side he can get to.
     [Fact]
-    public void A_target_across_a_blocker_gives_the_nearest_tile_he_can_reach()
+    public void A_target_across_a_gap_gives_the_nearest_tile_he_can_reach()
     {
         var map = TileMap.FromRows("..~..");
         Assert.Equal(Centre(1, 0), Toward(map, Centre(0, 0), Centre(2, 0), 2f));
@@ -37,7 +37,7 @@ public class StandingSpotTests
 
     // Breaks if a floor tile he cannot get to is still chosen, though the target is in range from this side.
     [Fact]
-    public void A_target_cut_off_beyond_a_blocker_gives_a_spot_on_this_side() =>
+    public void A_target_cut_off_beyond_a_gap_gives_a_spot_on_this_side() =>
         Assert.Equal(Centre(1, 0), Toward(TileMap.FromRows("..~."), Centre(0, 0), Centre(3, 0), 2f));
 
     // Breaks if he is sent behind a wall to strike through it.

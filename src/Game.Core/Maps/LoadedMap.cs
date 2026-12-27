@@ -46,8 +46,8 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
     }
 
     /// <summary>
-    /// Nothing may be placed on a tile it cannot cross, spawned or not. It is checked here, not at load, because what crosses what is
-    /// the balance's. Torches hang on walls, so they are not bodies.
+    /// Nothing may be placed on a tile it cannot enter, spawned or not; a chest or a patrol point, on one the hero cannot enter. It is
+    /// checked here, not at load, because what hinders whom is the balance's. Torches hang on walls, so they are not bodies.
     /// </summary>
     void CheckNotBarred(Balance balance)
     {
@@ -55,11 +55,10 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
         {
             var o = Objects[i];
             if (o.Type == MapObjectTypes.Torch) continue;
-            var crossed = TypeTables.TryEnemyNamed(o.Type, out var kind) ? balance.CrossedBy(kind)
-                : o.Type == MapObjectTypes.HeroStart ? balance.CrossedBy(EntityKind.Hero)
-                : Blocker.None;
-            var barrier = Map.BlockerAt(o.Pos.TileX, o.Pos.TileZ) & ~crossed;
-            if (barrier != Blocker.None) throw new MapFormatException($"objects[{i}]", $"a {o.Type} cannot stand on a {barrier.ToString().ToLowerInvariant()} tile");
+            var creature = TypeTables.TryEnemyNamed(o.Type, out var kind) ? kind : EntityKind.Hero;
+            var terrain = Map.TerrainAt(o.Pos.TileX, o.Pos.TileZ);
+            if (balance.HindrancesOf(creature).Bars(terrain))
+                throw new MapFormatException($"objects[{i}]", $"a {o.Type} cannot stand on a {terrain.ToString().ToLowerInvariant()} tile");
         }
     }
 
@@ -97,10 +96,10 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
         void MixF(float f) => hash.Mix(f);
         Mix((ulong)Map.Width); Mix((ulong)Map.Depth);
         for (int z = 0; z < Map.Depth; z++) for (int x = 0; x < Map.Width; x++) MixF(Map.HeightAt(x, z));
-        // Only the blocked tiles, so a map without any hashes as it did before there were such tiles.
+        // Only the tiles with terrain, so a map without any hashes as it did before there were such tiles.
         for (int z = 0; z < Map.Depth; z++)
             for (int x = 0; x < Map.Width; x++)
-                if (Map.BlockerAt(x, z) != Blocker.None) { Mix((ulong)x); Mix((ulong)z); Mix((ulong)Map.BlockerAt(x, z)); }
+                if (Map.TerrainAt(x, z) != TerrainType.Open) { Mix((ulong)x); Mix((ulong)z); Mix((ulong)Map.TerrainAt(x, z)); }
         foreach (var o in Objects)
         {
             foreach (char c in o.Type) Mix(c);

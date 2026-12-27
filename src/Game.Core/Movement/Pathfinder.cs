@@ -9,13 +9,22 @@ public sealed record PathResult(bool Found, IReadOnlyList<Vec3> Waypoints)
     public static readonly PathResult NotFound = new(false, Array.Empty<Vec3>());
 }
 
-/// <summary>A* on the grid: 8 directions, no cutting through wall corners, deterministic tie-breaking.</summary>
+/// <summary>
+/// A* on the grid: 8 directions, no cutting through wall corners, deterministic tie-breaking. The cost of a step is the time it takes,
+/// so a slowing tile is gone round when that is quicker.
+/// </summary>
 public static class Pathfinder
 {
     static readonly (int dx, int dz)[] Dirs =
     {
         (0, -1), (1, 0), (0, 1), (-1, 0), (1, -1), (1, 1), (-1, 1), (-1, -1),
     };
+
+    /// <summary>The cost of one step on open floor, in tenths of a tile (a diagonal is about 1.4 tiles).</summary>
+    const int StraightCost = 10, DiagonalCost = 14;
+
+    /// <summary>Half the step is walked in each of its two tiles, each half taking longer the more its tile slows.</summary>
+    static int StepCost(int open, float from, float to) => (int)MathF.Round(open * 0.5f / (1f - from) + open * 0.5f / (1f - to));
 
     /// <summary>
     /// Waypoints are the centres of the tiles to walk through, not including the start tile.
@@ -37,7 +46,7 @@ public static class Pathfinder
         int H(int x, int z)
         {
             int dx = Math.Abs(x - goal.X), dz = Math.Abs(z - goal.Z);
-            return 10 * (dx + dz) - 6 * Math.Min(dx, dz); // octile, costs 10 and 14
+            return StraightCost * (dx + dz) - (2 * StraightCost - DiagonalCost) * Math.Min(dx, dz); // octile
         }
 
         var open = new PriorityQueue<int, (int F, int H, int Idx)>();
@@ -61,7 +70,7 @@ public static class Pathfinder
                 if (diagonal && (!map.IsFloor(cx + dx, cz) || !map.IsFloor(cx, cz + dz))) continue; // corner
                 int n = Idx(nx, nz);
                 if (closed[n]) continue;
-                int ng = g[cur] + (diagonal ? 14 : 10);
+                int ng = g[cur] + StepCost(diagonal ? DiagonalCost : StraightCost, map.HindranceAt(cx, cz), map.HindranceAt(nx, nz));
                 if (ng >= g[n]) continue;
                 g[n] = ng; from[n] = cur;
                 int h = H(nx, nz);

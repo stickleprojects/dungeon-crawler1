@@ -20,7 +20,7 @@
   {
    "name": "note",
    "type": "string",
-   "value": "Demo of blocked tiles: a lava river with one stone crossing. Layer terrain: tiles with a blocker and a style; empty = plain floor. The Cinder Shade crosses lava, the others go round."
+   "value": "Demo of terrain tiles: a lava river with one stone crossing. Layer terrain: tiles with a terrain and a style; empty = plain floor. The Cinder Shade crosses lava, the others go round."
   }
  ],
  "tilesets": [

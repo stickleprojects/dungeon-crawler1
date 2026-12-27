@@ -7,34 +7,35 @@ using Xunit.Abstractions;
 
 namespace Game.Core.Tests.Maps;
 
-/// <summary>The `terrain` layer: the blocker each tile has, the style it names, and what may be placed on it.</summary>
+/// <summary>The `terrain` layer: the terrain of each tile, the style it names, and what may be placed on it.</summary>
 public class TerrainLayerTests
 {
-    const string UnknownBlocker = "mud";
+    const string UnknownTerrain = "lawn";
     readonly ITestOutputHelper _out;
     public TerrainLayerTests(ITestOutputHelper output) => _out = output;
     MapBuilder NewMap() => new(_out);
 
     static MapFormatException Rejected(MapBuilder b) => Assert.Throws<MapFormatException>(() => b.Load());
 
-    // Breaks if a map written before there was a terrain layer loads with a blocker on some tile.
+    // Breaks if a map written before there was a terrain layer loads with terrain on some tile.
     [Fact]
-    public void A_map_without_a_terrain_layer_bars_no_tile()
+    public void A_map_without_a_terrain_layer_is_all_open()
     {
         var map = NewMap().Load().Map;
-        Assert.All(Enumerable.Range(0, MapBuilder.Width), x => Assert.Equal(Blocker.None, map.BlockerAt(x, 0)));
+        Assert.All(Enumerable.Range(0, MapBuilder.Width), x => Assert.Equal(TerrainType.Open, map.TerrainAt(x, 0)));
     }
 
-    // Breaks if a tile's blocker property is read as another blocker, or put on another tile.
+    // Breaks if a tile's terrain property is read as another terrain, or put on another tile.
     [Theory]
-    [InlineData(MapBuilder.FireTile, Blocker.Fire)]
-    [InlineData(MapBuilder.ChasmTile, Blocker.Chasm)]
-    [InlineData(MapBuilder.WaterTile, Blocker.Water)]
-    public void A_terrain_tile_gives_its_tile_its_blocker(string tile, Blocker expected)
+    [InlineData(MapBuilder.FireTile, TerrainType.Fire)]
+    [InlineData(MapBuilder.ChasmTile, TerrainType.Chasm)]
+    [InlineData(MapBuilder.WaterTile, TerrainType.Water)]
+    [InlineData(MapBuilder.MudTile, TerrainType.Mud)]
+    public void A_terrain_tile_gives_its_tile_its_terrain(string tile, TerrainType expected)
     {
         var map = NewMap().Terrain(2, 1, tile).Load().Map;
-        Assert.Equal(expected, map.BlockerAt(2, 1));
-        Assert.Equal(Blocker.None, map.BlockerAt(1, 2));
+        Assert.Equal(expected, map.TerrainAt(2, 1));
+        Assert.Equal(TerrainType.Open, map.TerrainAt(1, 2));
         Assert.Equal(0f, map.HeightAt(2, 1));
     }
 
@@ -46,28 +47,28 @@ public class TerrainLayerTests
         Assert.Equal(new StyledTile(2, 1, MapBuilder.AnyStyle, "terrain.data[5]"), styled);
     }
 
-    // Breaks if an unknown blocker word is taken as "no blocker" and the tile can be walked on.
+    // Breaks if an unknown terrain word is taken as open floor.
     [Fact]
-    public void An_unknown_blocker_is_rejected_by_name()
+    public void An_unknown_terrain_is_rejected_by_name()
     {
         var b = NewMap().Terrain(0, 0, MapBuilder.FireTile);
         int id = b.Tiles.FindIndex(t => t.Name == MapBuilder.FireTile);
-        b.Tiles[id] = b.Tiles[id] with { Blocker = UnknownBlocker };
+        b.Tiles[id] = b.Tiles[id] with { Terrain = UnknownTerrain };
         var ex = Rejected(b);
-        Assert.Equal($"tilesets[0].tile[{id}].{TiledMap.BlockerProperty}", ex.Property);
-        Assert.Contains(UnknownBlocker, ex.Message);
+        Assert.Equal($"tilesets[0].tile[{id}].{TiledMap.TerrainProperty}", ex.Property);
+        Assert.Contains(UnknownTerrain, ex.Message);
     }
 
-    // Breaks if a tile with no blocker painted into the layer is dropped in silence.
+    // Breaks if a tile with no terrain painted into the layer is dropped in silence.
     [Fact]
-    public void A_terrain_tile_without_a_blocker_is_rejected()
+    public void A_terrain_tile_without_a_terrain_property_is_rejected()
     {
         Assert.Equal("terrain.data[0]", Rejected(NewMap().Terrain(0, 0, MapObjectTypes.Chest)).Property);
     }
 
-    // Breaks if a blocker painted into the walls layer becomes plain floor.
+    // Breaks if terrain painted into the walls layer becomes plain floor.
     [Fact]
-    public void A_blocker_tile_in_the_walls_layer_is_rejected()
+    public void A_terrain_tile_in_the_walls_layer_is_rejected()
     {
         var b = NewMap();
         Assert.Equal("walls.data[0]", Rejected(b.Cell(0, 0, b.Gid(MapBuilder.FireTile))).Property);
@@ -75,7 +76,7 @@ public class TerrainLayerTests
 
     // Breaks if two layers can silently fill one tile.
     [Fact]
-    public void A_blocker_under_a_wall_is_rejected()
+    public void Terrain_under_a_wall_is_rejected()
     {
         Assert.Equal("terrain.data[1]", Rejected(NewMap().Wall(1, 0).Terrain(1, 0, MapBuilder.FireTile)).Property);
     }
@@ -99,25 +100,26 @@ public class TerrainLayerTests
     [InlineData(MapObjectTypes.Banshee, MapBuilder.FireTile)]
     [InlineData(MapObjectTypes.HollowWarden, MapBuilder.WaterTile)]
     [InlineData(MapObjectTypes.CinderShade, MapBuilder.ChasmTile)]
-    public void An_object_that_cannot_cross_the_blocker_under_it_is_rejected(string type, string tile)
+    public void An_object_that_cannot_enter_the_terrain_under_it_is_rejected(string type, string tile)
     {
         var map = NewMap().Terrain(1, 1, tile).Placed(type, 1, 1).Load();
         Assert.Equal("objects[0]", Assert.Throws<MapFormatException>(() => map.ToSetup(1, TestBalance.Shipped)).Property);
     }
 
-    // Breaks if a creature cannot be placed on what it can cross.
+    // Breaks if a creature cannot be placed on what does not stop it.
     [Theory]
     [InlineData(MapObjectTypes.CinderShade, MapBuilder.FireTile)]
     [InlineData(MapObjectTypes.Banshee, MapBuilder.WaterTile)]
-    public void A_creature_may_be_placed_on_a_blocker_it_crosses(string type, string tile)
+    [InlineData(MapObjectTypes.HollowWarden, MapBuilder.MudTile)]
+    public void A_creature_may_be_placed_on_terrain_that_does_not_stop_it(string type, string tile)
     {
         var map = NewMap().Object(MapObjectTypes.HeroStart, 0, 0).Terrain(1, 1, tile).Placed(type, 1, 1).Load();
         Assert.Single(map.ToSetup(1, Balance.Parse(TestBalance.Text, Difficulty.Hard)).Enemies);
     }
 
-    // Breaks if blockers stop changing the hash, so results from two different maps look the same.
+    // Breaks if terrain stops changing the hash, so results from two different maps look the same.
     [Fact]
-    public void The_content_hash_tells_blockers_apart()
+    public void The_content_hash_tells_terrain_apart()
     {
         ulong Hash(params string[] tiles) => tiles.Aggregate(NewMap(), (b, tile) => b.Terrain(0, 0, tile)).Load().ContentHash();
         Assert.NotEqual(Hash(), Hash(MapBuilder.FireTile));

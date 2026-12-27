@@ -1,3 +1,4 @@
+using Game.Core.Maps;
 using System.Linq;
 using Game.Core.Entities;
 using Game.Core.Movement;
@@ -101,4 +102,28 @@ public class PathfindingTests
         Assert.Equal(CommandOrder.None, w.HeroControl.Order);
         w.Tick(); // and the world carries on
     }
+
+    // ---- slowing tiles ----
+
+    static int MudCrossed(float hindrance, params string[] rows)
+    {
+        var map = TileMap.FromRows(rows).For(new Hindrances(Mud: hindrance));
+        var path = Pathfinder.FindPath(map, (0, 1), (4, 1));
+        Assert.True(path.Found);
+        return path.Waypoints.Count(w => map.TerrainAt(w.TileX, w.TileZ) == TerrainType.Mud);
+    }
+
+    static readonly string[] MudPatch = { ".....", ".uuu.", "....." };
+
+    // Breaks if a path wades straight through mud when going round it is quicker.
+    [Fact]
+    public void A_quicker_way_round_slow_tiles_is_taken() => Assert.Equal(0, MudCrossed(0.5f, MudPatch));
+
+    // Breaks if slowing tiles are treated as barring: a slight hindrance costs less than the detour.
+    [Fact]
+    public void Slight_hindrance_is_walked_through() => Assert.Equal(3, MudCrossed(0.1f, MudPatch));
+
+    // Breaks if a slowing tile cannot be crossed when there is no other way.
+    [Fact]
+    public void Slow_tiles_are_crossed_when_there_is_no_way_round() => Assert.Equal(1, MudCrossed(0.9f, "..u..", "..u..", "..u.."));
 }

@@ -47,7 +47,7 @@ public sealed class DrawListBuilder<TSheet>
     /// <param name="directionIndex">The direction (0 to 7) of a map direction given as x and z; the game passes <c>Anim.DirIndex</c>, which lives in a MonoGame file.</param>
     /// <param name="torches">The torches to draw (none in a stress run).</param>
     /// <param name="torchDirectionOffset">Trial aid: turns every torch sprite by this many directions.</param>
-    /// <param name="terrain">The looks of the blocked tiles; null when there are none.</param>
+    /// <param name="terrain">The looks of the terrain tiles; null when there are none.</param>
     public DrawListBuilder(ISpriteSource<TSheet> sprites, Func<float, float, int> directionIndex, Camera camera, WorldSession session, IReadOnlyList<Torch> torches, int torchDirectionOffset, LevelLooks looks, LevelTerrain? terrain = null)
     {
         _terrain = terrain ?? LevelTerrain.None;

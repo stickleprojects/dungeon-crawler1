@@ -10,7 +10,7 @@ public sealed class LevelTerrainTests
     const string Property = "terrain.data[1]";
     static readonly TerrainLook Lava = TerrainStyles.Named("lava", Property);
 
-    // The second tile of the row has a fire blocker.
+    // The second tile of the row is fire.
     static readonly TileMap FireRow = TileMap.FromRows(".~.");
 
     static StyledTile Styled(string style) => new(1, 0, style, Property);
@@ -30,11 +30,11 @@ public sealed class LevelTerrainTests
     [Fact]
     public void An_unknown_style_is_named() => Assert.Equal(Property, WrongProperty(FireRow, Styled("lavva")));
 
-    // Breaks if a tile can look like lava while barring as a chasm does.
+    // Breaks if a tile can look like lava while acting as a chasm does.
     [Fact]
-    public void A_style_on_another_blocker_than_its_own_is_named() => Assert.Equal(Property, WrongProperty(TileMap.FromRows(".:."), Styled(Lava.Name)));
+    public void A_style_on_another_terrain_than_its_own_is_named() => Assert.Equal(Property, WrongProperty(TileMap.FromRows(".:."), Styled(Lava.Name)));
 
-    // Breaks if a blocked tile can bar the way while looking like floor.
+    // Breaks if terrain can hinder while looking like floor.
     [Fact]
-    public void A_blocked_tile_without_a_style_is_named() => Assert.Equal(Property, WrongProperty(FireRow));
+    public void Terrain_without_a_style_is_named() => Assert.Equal(Property, WrongProperty(FireRow));
 }

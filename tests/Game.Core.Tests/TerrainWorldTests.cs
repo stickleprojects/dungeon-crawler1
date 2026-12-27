@@ -8,8 +8,8 @@ using Xunit;
 
 namespace Game.Core.Tests;
 
-/// <summary>Every way a body moves, on maps with blockers: the hero's orders, chasing, keeping distance, hops and pushes.</summary>
-public class BlockedTileWorldTests
+/// <summary>Every way a body moves, on maps with terrain: the hero's orders, chasing, keeping distance, hops and pushes.</summary>
+public class TerrainWorldTests
 {
     static Vec3 Centre(int x, int z) => new(x + 0.5f, 0f, z + 0.5f);
 
@@ -18,18 +18,19 @@ public class BlockedTileWorldTests
 
     static IEnumerable<Entity> Enemies(World w) => w.Entities.Where(e => TypeTables.IsEnemy(e.Kind));
 
-    static Blocker Under(World w, Entity e) => w.Map.BlockerAt(e.Pos.TileX, e.Pos.TileZ);
+    static TerrainType Under(World w, Entity e) => w.Map.TerrainAt(e.Pos.TileX, e.Pos.TileZ);
 
-    static Blocker Crosses(World w, Entity e) => w.Balance.CrossedBy(e.Kind);
+    static bool Barred(World w, Entity e) => e.LooksLikeChest && !e.IsAlive ? false
+        : w.Balance.HindrancesOf(e.Kind == EntityKind.Chest ? EntityKind.Hero : e.Kind).Bars(Under(w, e));
 
-    /// <summary>Ticks the world, checking after every tick that no body stands on a blocker it cannot cross.</summary>
+    /// <summary>Ticks the world, checking after every tick that no body stands on terrain it cannot enter.</summary>
     static void Run(World w, int ticks)
     {
         for (int i = 0; i < ticks; i++)
         {
             w.Tick();
             foreach (var e in w.Entities)
-                Assert.True((Under(w, e) & ~Crosses(w, e)) == Blocker.None, $"tick {w.TickCount}: {e.Kind} {e.Id} on {Under(w, e)} at {e.Pos.X},{e.Pos.Z}");
+                Assert.False(Barred(w, e), $"tick {w.TickCount}: {e.Kind} {e.Id} on {Under(w, e)} at {e.Pos.X},{e.Pos.Z}");
         }
     }
 
@@ -45,11 +46,11 @@ public class BlockedTileWorldTests
         "##########",
     };
 
-    // Breaks if a move order onto a blocked tile is taken.
+    // Breaks if a move order onto a tile that bars him is taken.
     [Theory]
     [InlineData(3, 2)]
     [InlineData(4, 3)]
-    public void The_hero_is_not_sent_onto_a_blocked_tile(int x, int z)
+    public void The_hero_is_not_sent_onto_a_tile_that_bars_him(int x, int z)
     {
         var w = WorldOf(Pool, Centre(1, 3));
         var result = w.Submit(new MoveTo(Centre(x, z)));
@@ -68,7 +69,7 @@ public class BlockedTileWorldTests
         Assert.True(w.Hero.Pos.GroundDistanceTo(goal) < 0.01f);
     }
 
-    // Breaks if a kind without the trait walks, hops or is pushed onto a blocker while it comes round the pool for him.
+    // Breaks if a kind without the trait walks, hops or is pushed onto what bars it while it comes round the pool for him.
     [Theory]
     [InlineData(EntityKind.Banshee)]
     [InlineData(EntityKind.HollowWarden)]
@@ -90,9 +91,9 @@ public class BlockedTileWorldTests
         Assert.True(nearest <= TestBalance.Shipped.EnemyOf(kind).AttackRange + ReachSlack, $"came no nearer than {nearest}");
     }
 
-    // Breaks if a crowd's push-apart or slides round one another put one of them on a blocker.
+    // Breaks if a crowd's push-apart or slides round one another put one of them on terrain that bars it.
     [Fact]
-    public void A_crowd_on_a_narrow_way_is_never_pushed_onto_a_blocker()
+    public void A_crowd_on_a_narrow_way_is_never_pushed_into_what_bars_them()
     {
         string[] bridge = { "########", "#~~~~~.#", "#......#", "#~~~~~.#", "########" };
         var w = WorldOf(bridge, Centre(1, 2),
@@ -101,18 +102,18 @@ public class BlockedTileWorldTests
         Run(w, 10 * GameConfig.TickRate);
     }
 
-    // Floor east of x = 3, and two columns of blocker west of it.
-    static string[] LedgeOver(char blocker) =>
-        new[] { "##########", "#BB......#", "#BB......#", "#BB......#", "##########" }.Select(row => row.Replace('B', blocker)).ToArray();
+    // Floor east of x = 3, and two columns of terrain west of it.
+    static string[] LedgeOver(char terrain) =>
+        new[] { "##########", "#BB......#", "#BB......#", "#BB......#", "##########" }.Select(row => row.Replace('B', terrain)).ToArray();
 
     // Breaks if a flame creature will not back away into fire, or backs out over what it cannot cross.
     [Theory]
     [InlineData('~', true)]
     [InlineData(':', false)]
     [InlineData('w', false)]
-    public void A_shade_backs_only_onto_what_it_crosses(char blocker, bool backsOnto)
+    public void A_shade_backs_only_onto_what_it_crosses(char terrain, bool backsOnto)
     {
-        var w = WorldOf(LedgeOver(blocker), Centre(4, 2), (EntityKind.CinderShade, Centre(3, 2)));
+        var w = WorldOf(LedgeOver(terrain), Centre(4, 2), (EntityKind.CinderShade, Centre(3, 2)));
         Run(w, GameConfig.TickRate);
         Assert.Equal(backsOnto, Enemies(w).Single().Pos.X < 3f);
     }
@@ -122,23 +123,23 @@ public class BlockedTileWorldTests
     [InlineData('w', true)]
     [InlineData('~', false)]
     [InlineData(':', false)]
-    public void A_banshee_crosses_only_water(char blocker, bool arrives)
+    public void A_banshee_crosses_only_water(char terrain, bool arrives)
     {
-        string row = "#." + new string(blocker, 2) + "..#";
+        string row = "#." + new string(terrain, 2) + "..#";
         var w = WorldOf(new[] { "#######", row, "#######" }, Centre(1, 1), (EntityKind.Banshee, Centre(5, 1)));
         w.Immortal = true;
         Run(w, 5 * GameConfig.TickRate);
         Assert.Equal(arrives, Enemies(w).Single().Pos.X < 3f);
     }
 
-    // Breaks if a blocker stops the hero's shot.
+    // Breaks if terrain stops the hero's shot.
     [Theory]
     [InlineData('~')]
     [InlineData(':')]
     [InlineData('w')]
-    public void The_hero_shoots_across(char blocker)
+    public void The_hero_shoots_across(char terrain)
     {
-        string row = "#." + new string(blocker, 3) + "..#";
+        string row = "#." + new string(terrain, 3) + "..#";
         var w = WorldOf(new[] { "########", row, "########" }, Centre(1, 1), (EntityKind.HollowWarden, Centre(5, 1)));
         var enemy = Enemies(w).Single();
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
@@ -171,5 +172,43 @@ public class BlockedTileWorldTests
         var w = WorldOf(new[] { "########", "#..~~~~#", "########" }, Centre(1, 1), (EntityKind.CinderShade, Centre(6, 1)));
         var result = w.Submit(new Attack(Enemies(w).Single().Id));
         Assert.Equal("no path", result.Reason);
+    }
+
+    // ---- mud ----
+
+    static float Walked(string middle, int ticks)
+    {
+        var w = WorldOf(new[] { "########", middle, "########" }, Centre(1, 1));
+        float from = w.Hero.Pos.X;
+        Assert.True(w.Submit(new MoveTo(Centre(6, 1))).Accepted);
+        Run(w, ticks);
+        return w.Hero.Pos.X - from;
+    }
+
+    // Breaks if mud does not slow him by its share: half the hindrance, half the ground covered.
+    [Fact]
+    public void The_hero_covers_half_the_ground_in_mud()
+    {
+        const int Ticks = 6; // still in the first stretch
+        Assert.Equal(Walked("#......#", Ticks) / 2f, Walked("#uuuuuu#", Ticks), 3);
+    }
+
+    // Breaks if an enemy's own walk, or its hop, ignores mud.
+    [Theory]
+    [InlineData(EntityKind.HollowWarden)]
+    [InlineData(EntityKind.GnashingCoffer)]
+    public void An_earth_enemy_comes_slower_through_mud(EntityKind kind)
+    {
+        float Left(char floor)
+        {
+            var w = WorldOf(new[] { "#########", "#" + new string(floor, 7) + "#", "#########" }, Centre(1, 1), (kind, Centre(6, 1)));
+            w.Immortal = true;
+            w.Submit(new SelectWeapon(WeaponKind.Fireball));
+            w.Submit(new Attack(Centre(6, 1))); // wakes a disguised one
+            var enemy = Enemies(w).Single();
+            Run(w, 2 * GameConfig.TickRate);
+            return enemy.Pos.GroundDistanceTo(w.Hero.Pos);
+        }
+        Assert.True(Left('u') > Left('.') + 0.5f, $"{Left('u')} against {Left('.')}");
     }
 }

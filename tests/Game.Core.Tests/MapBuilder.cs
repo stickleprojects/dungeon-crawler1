@@ -21,7 +21,7 @@ internal sealed class MapBuilder
     public const int TileHeight = 10;
     public const float WallHeight = 2.5f;
     public const string WallTile = "wall";
-    public const string FireTile = "fire_tile", ChasmTile = "chasm_tile", WaterTile = "water_tile", StyledFireTile = "styled_fire_tile";
+    public const string FireTile = "fire_tile", ChasmTile = "chasm_tile", WaterTile = "water_tile", MudTile = "mud_tile", StyledFireTile = "styled_fire_tile";
     public const string AnyStyle = "any_style";
     public int Seed { get; }
     /// <summary>The gid of the first tile: any valid value will do for these tests.</summary>
@@ -30,7 +30,7 @@ internal sealed class MapBuilder
     public uint UnknownGid => (uint)(FirstGid + Tiles.Count);
 
     /// <summary>One tile of the test tileset. <see cref="Facing"/> is the raw letter, so a test can put a bad one in.</summary>
-    public sealed record TileDef(string Name, float? Height = null, string? Facing = null, string? Blocker = null, string? Style = null);
+    public sealed record TileDef(string Name, float? Height = null, string? Facing = null, string? Terrain = null, string? Style = null);
 
     public List<TileDef> Tiles { get; }
 
@@ -53,10 +53,11 @@ internal sealed class MapBuilder
             new(WallTile, Height: WallHeight),
             new(MapObjectTypes.Torch, Facing: "W"),
             new(MapObjectTypes.Chest),
-            new(FireTile, Blocker: TiledMap.FireBlocker),
-            new(ChasmTile, Blocker: TiledMap.ChasmBlocker),
-            new(WaterTile, Blocker: TiledMap.WaterBlocker),
-            new(StyledFireTile, Blocker: TiledMap.FireBlocker, Style: AnyStyle),
+            new(FireTile, Terrain: "fire"),
+            new(ChasmTile, Terrain: "chasm"),
+            new(WaterTile, Terrain: "water"),
+            new(MudTile, Terrain: "mud"),
+            new(StyledFireTile, Terrain: "fire", Style: AnyStyle),
         }.OrderBy(_ => rng.Next()).ToList();   // any order: nothing may depend on a tile's place in the tileset
         _walls.AddRange(Enumerable.Repeat(0u, Width * Depth));
     }
@@ -105,7 +106,7 @@ internal sealed class MapBuilder
             var props = new List<XElement>();
             if (t.Height.HasValue) props.Add(new XElement("property", new XAttribute("name", "height"), new XAttribute("type", "float"), new XAttribute("value", t.Height.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))));
             if (t.Facing != null) props.Add(new XElement("property", new XAttribute("name", "facing"), new XAttribute("type", "string"), new XAttribute("value", t.Facing)));
-            if (t.Blocker != null) props.Add(new XElement("property", new XAttribute("name", TiledMap.BlockerProperty), new XAttribute("type", "string"), new XAttribute("value", t.Blocker)));
+            if (t.Terrain != null) props.Add(new XElement("property", new XAttribute("name", TiledMap.TerrainProperty), new XAttribute("type", "string"), new XAttribute("value", t.Terrain)));
             if (t.Style != null) props.Add(new XElement("property", new XAttribute("name", TiledMap.StyleProperty), new XAttribute("type", "string"), new XAttribute("value", t.Style)));
             if (props.Count > 0) tile.Add(new XElement("properties", props));
             set.Add(tile);

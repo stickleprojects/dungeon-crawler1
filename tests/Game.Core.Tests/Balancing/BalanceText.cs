@@ -11,17 +11,17 @@ static class BalanceText
     /// <summary>A value every setting accepts, on its own and beside the others (damage_max = damage_min, wind-up = cooldown and so on).</summary>
     public const string Neutral = "1";
 
-    /// <summary>The neutral value of a setting that is a list of words.</summary>
-    public const string NoWords = "none";
+    /// <summary>A hindrance that hinders nothing.</summary>
+    public const string NoHindrance = "0";
 
     public static readonly string DifficultyLine = Line(BalanceKeys.DefaultDifficulty, Difficulty.Medium.Name());
 
-    /// <summary>Every number at <see cref="Neutral"/>, every list at <see cref="NoWords"/>, every element earth, but those given, and medium asked for; a null value leaves the setting out.</summary>
+    /// <summary>Every number at <see cref="Neutral"/>, every hindrance at <see cref="NoHindrance"/>, every element earth, but those given, and medium asked for; a null value leaves the setting out.</summary>
     public static string WithText(params (BalanceKey Key, string? Value)[] given)
     {
         var values = BalanceKeys.All.ToDictionary(key => key.Name, key => (string?)(key.Rule switch
         {
-            BalanceRule.Blockers => NoWords,
+            BalanceRule.Hindrance => NoHindrance,
             BalanceRule.Element => Game.Core.Maps.Element.Earth.ToString().ToLowerInvariant(),
             _ => Neutral,
         }));

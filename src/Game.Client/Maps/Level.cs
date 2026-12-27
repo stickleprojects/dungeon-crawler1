@@ -38,7 +38,7 @@ public sealed class Level
 
     public IReadOnlyList<Torch> Torches { get; }
 
-    /// <summary>What the blocked tiles look like.</summary>
+    /// <summary>What the terrain tiles look like.</summary>
     public LevelTerrain Terrain { get; }
 
     /// <summary>The characters the level shows.</summary>

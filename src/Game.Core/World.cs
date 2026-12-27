@@ -33,7 +33,7 @@ public sealed class World
     /// <summary>One per enemy type in the world, since each keeps its own room from walls.</summary>
     readonly Dictionary<EntityKind, EnemySpacing> _spacing = new();
 
-    /// <summary>The map as the hero finds it: what he cannot cross is a wall to his feet, though not to his eyes or his shots.</summary>
+    /// <summary>The map as the hero finds it: what he cannot enter is a wall to his feet, though not to his eyes or his shots.</summary>
     readonly TileMap _heroGround;
 
     public TileMap Map { get; }
@@ -93,7 +93,10 @@ public sealed class World
     }
 
     /// <summary>The map as this kind of entity finds it underfoot.</summary>
-    TileMap GroundOf(EntityKind kind) => Map.For(Balance.CrossedBy(kind));
+    TileMap GroundOf(EntityKind kind) => Map.For(Balance.HindrancesOf(kind));
+
+    /// <summary>How far it gets in one tick at this speed from where it stands, slowed by the tile it is on.</summary>
+    float StepOf(Entity e, float speed) => speed * GameConfig.TickSeconds * (1f - GroundOf(e.Kind).HindranceAt(e.Pos.TileX, e.Pos.TileZ));
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
     public bool Equip(int entityId, EquipSlot slot, int itemId)
@@ -393,7 +396,7 @@ public sealed class World
         foreach (var b in ranked)
         {
             var type = Balance.EnemyOf(b.Kind);
-            var to = SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, type.Speed * GameConfig.TickSeconds, placed);
+            var to = SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, StepOf(b, type.Speed), placed);
             if (!BlockedBySolid(b, b.Pos, to)) MoveEnemy(b, to);
             placed.Add(NeighbourOf(b));
         }
@@ -429,12 +432,13 @@ public sealed class World
         if (!Plan(b, target)) return;
         var walker = WalkerOf(b);
         var from = b.Pos;
+        float step = StepOf(b, type.Speed);
         int pathIndex = walker.Index;
         var waypoint = walker.IsMoving ? walker.Next : target;
         var aim = BodyLineClear(GroundOf(b.Kind), from, target, type.WallClearance) ? target : waypoint;
         Follow(b, type.Speed);
         var to = b.Pos;
-        var kept = SpacingFor(b.Kind).Step(b.Id, from, to, aim, type.Spacing, type.Speed * GameConfig.TickSeconds, ahead);
+        var kept = SpacingFor(b.Kind).Step(b.Id, from, to, aim, type.Spacing, step, ahead);
         if (BlockedBySolid(b, from, kept)) kept = from;
         if (kept == to) return;
         b.PlaceAt(from);
@@ -599,7 +603,7 @@ public sealed class World
         float d = from.GroundDistanceTo(threat);
         if (d <= 0f) return; // on the same point there is no way to call "away"
         float awayX = (from.X - threat.X) / d, awayZ = (from.Z - threat.Z) / d;
-        float step = type.Speed * GameConfig.TickSeconds;
+        float step = StepOf(e, type.Speed);
         var spacing = SpacingFor(e.Kind);
         var wanted = spacing.Clear(from, new Vec3(from.X + awayX * step, from.Y, from.Z + awayZ * step));
         var kept = spacing.Step(e.Id, from, wanted, new Vec3(from.X + awayX, from.Y, from.Z + awayZ), type.Spacing, step, ahead);
@@ -736,7 +740,7 @@ public sealed class World
     void Follow(Entity e, float speed)
     {
         var walker = WalkerOf(e);
-        float step = speed * GameConfig.TickSeconds;
+        float step = StepOf(e, speed);
         while (walker.IsMoving && step > 0f)
         {
             var wp = walker.Next;

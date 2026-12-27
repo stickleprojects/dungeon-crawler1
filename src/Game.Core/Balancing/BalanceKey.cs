@@ -15,8 +15,8 @@ public enum BalanceRule
     /// <summary>A whole number from 0 to 100.</summary>
     Percent,
 
-    /// <summary>Words naming <see cref="Maps.Blocker"/> values, separated by commas, or `none`.</summary>
-    Blockers,
+    /// <summary>A number from 0 to 1: how much a terrain hinders an element.</summary>
+    Hindrance,
 
     /// <summary>A word naming one <see cref="Maps.Element"/>.</summary>
     Element,
