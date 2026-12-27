@@ -7,6 +7,7 @@ using Game.Core.Entities;
 using Game.Core.Items;
 using Game.Core.Maps;
 using Game.Core.Movement;
+using Game.Core.State;
 
 namespace Game.Core;
 
@@ -27,7 +28,7 @@ public sealed class World
     readonly List<Entity> _entities = new();
     readonly List<Fireball> _fireballs = new();
     readonly FloorPickups _pickups = new();
-    readonly List<WorldEvent> _events = new();
+    readonly EventLog _events;
 
     /// <summary>Some enemy in the world is solid.</summary>
     bool _hasSolid;
@@ -58,6 +59,7 @@ public sealed class World
 
     public World(WorldSetup setup)
     {
+        _events = new EventLog(() => TickCount);
         Map = setup.Map;
         Balance = setup.Balance;
         _heroGround = GroundOf(EntityKind.Hero);
@@ -112,12 +114,7 @@ public sealed class World
         return true;
     }
 
-    public List<WorldEvent> DrainEvents()
-    {
-        var copy = new List<WorldEvent>(_events);
-        _events.Clear();
-        return copy;
-    }
+    public List<WorldEvent> DrainEvents() => _events.Drain();
 
     // ---- commands ----
 
@@ -293,7 +290,7 @@ public sealed class World
         if (control.Weapon == WeaponKind.Melee)
         {
             var t = Find(control.OrderTargetId)!;
-            Emit(EventKind.MeleeSwing, h.Id, t.Id, t.Pos, 0);
+            _events.Emit(EventKind.MeleeSwing, h.Id, t.Id, t.Pos, 0);
             Damage(t, Balance.Sword.DamageMin + _rng.NextInt(0, Balance.Sword.DamageSpread), h.Id);
             control.StartCooldown(Balance.Sword.CooldownTicks);
         }
@@ -302,7 +299,7 @@ public sealed class World
 
     void CancelCast()
     {
-        if (HeroControl.CancelCast()) Emit(EventKind.CastCancelled, Hero.Id, -1, Hero.Pos, 0);
+        if (HeroControl.CancelCast()) _events.Emit(EventKind.CastCancelled, Hero.Id, -1, Hero.Pos, 0);
     }
 
     /// <summary>One order, one ball: the order is used up as the wind-up starts.</summary>
@@ -312,7 +309,7 @@ public sealed class World
         var fireball = Balance.Fireball;
         control.StartCast(control.OrderTargetId, control.OrderPoint, fireball.WindUpTicks, fireball.CooldownTicks);
         ClearOrder(h);
-        Emit(EventKind.CastStarted, h.Id, control.CastTargetId, h.Pos, 0);
+        _events.Emit(EventKind.CastStarted, h.Id, control.CastTargetId, h.Pos, 0);
     }
 
     /// <summary>He turns with his target and throws at where it stands when the wind-up ends, dead by then or not.</summary>
@@ -339,7 +336,7 @@ public sealed class World
             OwnerId = thrower.Id, Splash = splash, DamageMin = damageMin, DamageSpread = damageSpread,
             Start = from, Target = target, Apex = apex, Result = result, Duration = duration,
         });
-        Emit(EventKind.FireballLaunched, thrower.Id, -1, from, 0);
+        _events.Emit(EventKind.FireballLaunched, thrower.Id, -1, from, 0);
     }
 
     void TickFireballs()
@@ -352,10 +349,10 @@ public sealed class World
             _fireballs.RemoveAt(i);
             if (f.Result.Outcome == FireballOutcome.HitWall)
             {
-                Emit(EventKind.FireballHitWall, f.OwnerId, -1, f.Result.Impact, 0);
+                _events.Emit(EventKind.FireballHitWall, f.OwnerId, -1, f.Result.Impact, 0);
                 continue;
             }
-            Emit(EventKind.FireballLanded, f.OwnerId, -1, f.Result.Impact, 0);
+            _events.Emit(EventKind.FireballLanded, f.OwnerId, -1, f.Result.Impact, 0);
             Splash(f);
         }
     }
@@ -402,7 +399,7 @@ public sealed class World
         brain.Become(BrainState.Waking);
         brain.StartCooldown(HopOf(e, Balance.EnemyOf(e.Kind)).WakeTicks);
         e.Face(Hero.Pos);
-        Emit(EventKind.EnemyWoke, e.Id, Hero.Id, e.Pos, 0);
+        _events.Emit(EventKind.EnemyWoke, e.Id, Hero.Id, e.Pos, 0);
     }
 
     static HopGait HopOf(Entity e, EnemyType type) => type.Hop ?? throw new InvalidOperationException($"enemy {e.Kind} has no hop");
@@ -527,7 +524,7 @@ public sealed class World
                 if (brain.Cooldown == 0)
                 {
                     int dmg = type.DamageMin + _rng.NextInt(0, type.DamageSpread);
-                    Emit(EventKind.EnemyAttack, e.Id, hero.Id, hero.Pos, dmg);
+                    _events.Emit(EventKind.EnemyAttack, e.Id, hero.Id, hero.Pos, dmg);
                     Damage(hero, dmg, e.Id);
                     brain.StartCooldown(type.AttackCooldown);
                 }
@@ -684,7 +681,7 @@ public sealed class World
         e.Face(Hero.Pos);
         BrainOf(e).Become(BrainState.WindUp);
         BrainOf(e).StartCooldown(type.AttackCooldown);
-        Emit(EventKind.EnemyWindUp, e.Id, Hero.Id, e.Pos, 0);
+        _events.Emit(EventKind.EnemyWindUp, e.Id, Hero.Id, e.Pos, 0);
     }
 
     /// <summary>Hurts the hero only if he is still in reach and in front.</summary>
@@ -841,7 +838,7 @@ public sealed class World
     void Explode(Entity burster, EnemyType type)
     {
         var at = new Vec3(burster.Pos.X, burster.Pos.Y + type.AimHeight, burster.Pos.Z);
-        Emit(EventKind.Burst, burster.Id, -1, at, 0);
+        _events.Emit(EventKind.Burst, burster.Id, -1, at, 0);
         foreach (var e in _entities.ToArray())
             if ((e == Hero || TypeTables.IsEnemy(e.Kind)) && e != burster && e.IsAlive && InReach(burster.Pos, e.Pos, type.BurstRadius))
                 Damage(e, type.DamageMin + _rng.NextInt(0, type.DamageSpread), burster.Id);
@@ -854,10 +851,10 @@ public sealed class World
         if (!e.IsAlive) return;
         if (e.IsDisguised) Wake(e);
         else if (e.IsEnemy && e.Brain?.State == BrainState.Idle && Balance.EnemyOf(e.Kind).WakesWhenHurt) e.Brain.Become(BrainState.Approach);
-        if (Immortal) { e.MarkHit(TickCount); Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
+        if (Immortal) { e.MarkHit(TickCount); _events.Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
         e.LoseHp(amount);
         e.MarkHit(TickCount);
-        Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount);
+        _events.Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount);
         if (e.Hp <= 0) Die(e, sourceId);
     }
 
@@ -868,7 +865,7 @@ public sealed class World
         e.MarkHit(TickCount); // the corpse's fade counts from here
         e.Brain?.Become(BrainState.Dead);
         e.Walker?.Stop();
-        Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
+        _events.Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
         if (!TypeTables.IsEnemy(e.Kind)) return;
         var type = Balance.EnemyOf(e.Kind);
         if (type.Behaviour == EnemyBehaviour.Ambush) LeaveChest(e, sourceId);
@@ -887,10 +884,10 @@ public sealed class World
     /// <summary>What opening a chest gives: an item on the floor beside it, for the hero to fetch.</summary>
     void GiveReward(Entity chest, int openerId)
     {
-        Emit(EventKind.ChestOpened, chest.Id, openerId, chest.Pos, 0);
+        _events.Emit(EventKind.ChestOpened, chest.Id, openerId, chest.Pos, 0);
         var spot = DropSpot.For(_heroGround, chest.Pos, Hero.Pos, GameConfig.PickupRange, HoldsSomething);
         var pickup = _pickups.Drop(PickupKind.HealingPotion, spot);
-        Emit(EventKind.PickupDropped, chest.Id, pickup.Id, pickup.Pos, 0);
+        _events.Emit(EventKind.PickupDropped, chest.Id, pickup.Id, pickup.Pos, 0);
     }
 
     /// <summary>A tile with a chest (or what passes for one) or an item already on it.</summary>
@@ -910,7 +907,7 @@ public sealed class World
             case PickupKind.HealingPotion:
                 if (Hero.Hp >= Hero.MaxHp) return false;
                 int healed = Hero.Heal(Balance.HealingPotion.Heal);
-                Emit(EventKind.PickupTaken, Hero.Id, pickup.Id, pickup.Pos, healed);
+                _events.Emit(EventKind.PickupTaken, Hero.Id, pickup.Id, pickup.Pos, healed);
                 return true;
             default:
                 throw new InvalidOperationException($"item {pickup.Id} has unknown kind {pickup.Kind}");
@@ -1000,39 +997,8 @@ public sealed class World
 
     Entity? Find(int id) => id >= 0 && id < _entities.Count ? _entities[id] : null;
 
-    void Emit(EventKind kind, int entityId, int otherId, Vec3 pos, int amount) =>
-        _events.Add(new WorldEvent(TickCount, kind, entityId, otherId, pos, amount));
-
     // ---- determinism check ----
 
     /// <summary>A hash of the whole state, for the determinism test and for spotting desyncs.</summary>
-    public ulong StateHash()
-    {
-        var hash = new Fnv1a();
-        void Mix(ulong v) => hash.Mix(v);
-        void MixF(float f) => hash.Mix(f);
-
-        Mix((ulong)TickCount); Mix(_rng.State);
-        // Every entity mixes the same fields in the same order; a part it lacks mixes that part's empty value.
-        foreach (var e in _entities)
-        {
-            var control = e.Control;
-            Mix((ulong)e.Id); Mix((ulong)e.Kind); Mix((ulong)e.Hp); Mix((ulong)e.Cooldown);
-            MixF(e.Pos.X); MixF(e.Pos.Y); MixF(e.Pos.Z); MixF(e.Facing);
-            Mix((ulong)(e.Brain?.State ?? BrainState.Idle)); Mix((ulong)(e.Brain?.HopTick ?? 0));
-            Mix((ulong)(control?.Order ?? CommandOrder.None));
-            Mix((ulong)((control?.OrderTargetId ?? HeroControl.NoTarget) + 1));
-            Mix((ulong)(control?.Weapon ?? default));
-            Mix((ulong)(control?.CastTicks ?? 0)); Mix((ulong)((control?.CastTargetId ?? HeroControl.NoTarget) + 1));
-            MixF(control?.CastPoint?.X ?? 0f); MixF(control?.CastPoint?.Z ?? 0f);
-            Mix(e.Loadout.TorchLit ? 1UL : 0UL);
-            foreach (var item in e.Loadout.Items) Mix((ulong)item);
-            // Only when there is one, so that worlds without home dwellers hash as before.
-            if (e.Brain?.Refuge is Vec3 refuge) { MixF(refuge.X); MixF(refuge.Z); }
-            Mix(e.IsOpened ? 1UL : 0UL); Mix((ulong)(e.Walker?.Index ?? 0)); Mix((ulong)(e.Walker?.Count ?? 0));
-        }
-        foreach (var f in _fireballs) { Mix((ulong)f.OwnerId); Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
-        foreach (var item in _pickups.Items) { Mix((ulong)item.Id); Mix((ulong)item.Kind); MixF(item.Pos.X); MixF(item.Pos.Z); }
-        return hash.Value;
-    }
+    public ulong StateHash() => StateHasher.Hash(TickCount, _rng.State, _entities, _fireballs, _pickups.Items);
 }
