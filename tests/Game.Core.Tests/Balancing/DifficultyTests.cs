@@ -36,6 +36,22 @@ public class DifficultyTests
     [Fact]
     public void Hard_multiplies_enemy_hit_points_speed_and_damage_by_its_factors() => Assert.Equal((30, 6f, 8, 9), BansheeAt(Difficulty.Hard));
 
+    // Breaks if a factor reaches a timing, the shade's ball, the fireball's range or a corpse: the factors are for hit points, damage
+    // and speed only, so a warning is as long and a shot as fast on hard as on medium. Played on the game's own file.
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Hard)]
+    public void Warnings_shots_ranges_and_corpses_are_the_same_at_every_difficulty(Difficulty difficulty)
+    {
+        var medium = Balance.Parse(TestBalance.Text, Difficulty.Medium);
+        var other = Balance.Parse(TestBalance.Text, difficulty);
+
+        Assert.Equal(medium.EnemyOf(EntityKind.HollowWarden).WindUpTicks, other.EnemyOf(EntityKind.HollowWarden).WindUpTicks);
+        Assert.Equal(medium.EnemyOf(EntityKind.CinderShade).Ball, other.EnemyOf(EntityKind.CinderShade).Ball);
+        Assert.Equal(medium.Fireball, other.Fireball);
+        Assert.Equal(medium.Corpse, other.Corpse);
+    }
+
     [Theory]
     [InlineData(Difficulty.Easy, 10)]
     [InlineData(Difficulty.Medium, 20)]

@@ -5,11 +5,11 @@ namespace Game.Core.Balancing;
 
 /// <summary>
 /// Every setting a balance file holds, each name defined once. A name is <c>owner.stat</c>: the owner is an entity type's or an
-/// item's name, or a difficulty's (<c>easy.enemy_hp_factor</c>). Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
+/// item's name, <c>corpse</c>, or a difficulty's (<c>easy.enemy_hp_factor</c>). Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
 /// </summary>
 public static class BalanceKeys
 {
-    const string Hero = "hero", Sword = "sword", FireStaff = "fire_staff";
+    const string Hero = "hero", Sword = "sword", FireStaff = "fire_staff", Corpse = "corpse";
     const string Hp = "hp", Speed = "speed", Range = "range", DamageMinStat = "damage_min", DamageMaxStat = "damage_max", Cooldown = "cooldown_ticks";
 
     public static readonly BalanceKey HeroHp = Whole(Hero, Hp);
@@ -27,6 +27,9 @@ public static class BalanceKeys
     public static readonly BalanceKey FireballDamageMin = FromZero(FireStaff, DamageMinStat);
     public static readonly BalanceKey FireballDamageMax = FromZero(FireStaff, DamageMaxStat);
     public static readonly BalanceKey FireballCooldown = Whole(FireStaff, Cooldown);
+
+    public static readonly BalanceKey CorpseLinger = FromZero(Corpse, "linger_ticks");
+    public static readonly BalanceKey CorpseFade = Whole(Corpse, "fade_ticks");
 
     /// <summary>The one setting whose value is a word: the difficulty played when none is asked for.</summary>
     public const string DefaultDifficulty = "difficulty";
@@ -81,6 +84,8 @@ public static class BalanceKeys
             yield return FireballDamageMin;
             yield return FireballDamageMax;
             yield return FireballCooldown;
+            yield return CorpseLinger;
+            yield return CorpseFade;
             foreach (var difficulty in System.Enum.GetValues<Difficulty>())
             {
                 yield return SpawnPercent(difficulty);

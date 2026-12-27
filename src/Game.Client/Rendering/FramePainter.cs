@@ -350,8 +350,10 @@ sealed class FramePainter
 
     // ---------------- passes ----------------
 
-    // Parameter of Sprite.fx that the wall fade sets.
+    // Parameters of Sprite.fx that the wall fade and a fading corpse set.
     const string FadeOnParameter = "FadeOn";
+    const string DissolveParameter = "Dissolve";
+    const string TexSizeParameter = "TexSize";
 
     void DrawPass(RenderTarget2D target, RenderPass pass, DrawListBuilder<Sheet> drawList)
     {
@@ -359,6 +361,7 @@ sealed class FramePainter
         _graphicsDevice.Clear(pass == RenderPass.Normal ? _flatNormalColour : Color.Black);
         _spriteEffect.CurrentTechnique = _spriteEffect.Techniques[pass.TechniqueName];
         _spriteEffect.Parameters[FadeOnParameter]?.SetValue(0f);
+        _spriteEffect.Parameters[DissolveParameter]?.SetValue(CorpseFade.Whole);
         BeginSprites();
         // By index: foreach over the interface would allocate an enumerator every pass.
         var floor = drawList.FloorItems;
@@ -368,6 +371,7 @@ sealed class FramePainter
         {
             var item = standing[i];
             if (item.IsFaded) DrawFadedItem(item, pass);
+            else if (item.Dissolved > CorpseFade.Whole) DrawDissolvingItem(item, pass);
             else DrawItem(item, pass);
         }
         _spriteBatch.End();
@@ -379,13 +383,27 @@ sealed class FramePainter
         _spriteBatch.End();
         _spriteEffect.Parameters[FadeOnParameter]?.SetValue(1f);
         _spriteEffect.Parameters["SpriteOrigin"]?.SetValue(new Vector2(item.TopLeft.X, item.TopLeft.Y));
-        _spriteEffect.Parameters["TexSize"]?.SetValue(new Vector2(item.Frame.Source.W, item.Frame.Source.H));
+        _spriteEffect.Parameters[TexSizeParameter]?.SetValue(new Vector2(item.Frame.Source.W, item.Frame.Source.H));
         _spriteEffect.Parameters["FadeCentre"]?.SetValue(new Vector2(item.FadeCentre.X, item.FadeCentre.Y));
         _spriteEffect.Parameters["FadeRadius"]?.SetValue(item.FadeRadius);
         BeginSprites();
         DrawItem(item, pass);
         _spriteBatch.End();
         _spriteEffect.Parameters[FadeOnParameter]?.SetValue(0f);
+        BeginSprites();
+    }
+
+    /// <summary>A fading corpse is drawn in its own batch too. The dither counts in the sheet's texels, so it stays put on the body.</summary>
+    void DrawDissolvingItem(DrawItem<Sheet> item, RenderPass pass)
+    {
+        _spriteBatch.End();
+        var texture = pass.SheetTexture(item.Frame.Sheet);
+        _spriteEffect.Parameters[DissolveParameter]?.SetValue(item.Dissolved);
+        _spriteEffect.Parameters[TexSizeParameter]?.SetValue(new Vector2(texture.Width, texture.Height));
+        BeginSprites();
+        DrawItem(item, pass);
+        _spriteBatch.End();
+        _spriteEffect.Parameters[DissolveParameter]?.SetValue(CorpseFade.Whole);
         BeginSprites();
     }
 

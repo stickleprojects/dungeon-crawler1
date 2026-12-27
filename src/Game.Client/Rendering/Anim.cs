@@ -88,34 +88,37 @@ public sealed class Anim : IAnimationState
         int direction = DirIndex(MathF.Sin(e.Facing), MathF.Cos(e.Facing));
         var look = CharacterLooks.Of(e.Kind);
         var sheets = _sheets.Character(look);
-        (string name, float startTick) = ChooseAnimation(e, tickF, look, sheets.Animations);
+        (string name, float startTick, WindUpPlayback? warning) = ChooseAnimation(e, tickF, look, sheets.Animations);
         var sheet = sheets.Animations[name];
         int frameIndex = HopOf(e) is HopGait gait && name == look.MovingAnimation
             ? HopFrame(e, gait, sheet.Frames)
-            : (int)MathF.Floor((tickF - startTick) / TicksPerFrame);
+            : warning?.Frame(tickF - startTick) ?? (int)MathF.Floor((tickF - startTick) / TicksPerFrame);
         if (sheets.Loops[name]) frameIndex = ((frameIndex % sheet.Frames) + sheet.Frames) % sheet.Frames;
         else frameIndex = Math.Clamp(frameIndex, 0, sheet.Frames - 1);
         return (sheet, sheet.Frame(direction, frameIndex));
     }
 
     /// <summary>The animation to show and the tick it started: dead, else just hit, else a recent action, else the resting animation.</summary>
-    (string Name, float StartTick) ChooseAnimation(Entity e, float tickF, CharacterLook look, IReadOnlyDictionary<string, Sheet> sheetsOfKind)
+    (string Name, float StartTick, WindUpPlayback? Warning) ChooseAnimation(Entity e, float tickF, CharacterLook look, IReadOnlyDictionary<string, Sheet> sheetsOfKind)
     {
         if (!e.IsAlive)
         {
             int startTick = _diedAtTick.TryGetValue(e.Id, out int diedAt) ? diedAt : e.LastHitTick;
-            return (DieAnimation, startTick);
+            return (DieAnimation, startTick, null);
         }
         bool justHit = e.LastHitTick >= 0 && tickF - e.LastHitTick < sheetsOfKind[HitAnimation].Frames * TicksPerFrame;
-        if (justHit && !IsWarning(e, tickF)) return (HitAnimation, e.LastHitTick);
+        if (justHit && !IsWarning(e, tickF)) return (HitAnimation, e.LastHitTick, null);
         if (_lastAction.TryGetValue(e.Id, out var action)
-            && sheetsOfKind.TryGetValue(action.Name, out var actionSheet)
-            && tickF - action.StartTick < actionSheet.Frames * TicksPerFrame)
+            && sheetsOfKind.TryGetValue(action.Name, out var actionSheet))
         {
-            return (action.Name, action.StartTick);
+            WindUpPlayback? warning = action.Warning && look.StrikeFrame is int strikeFrame
+                ? new WindUpPlayback(_balance.EnemyOf(e.Kind).WindUpTicks, strikeFrame, TicksPerFrame)
+                : null;
+            float length = warning?.LengthTicks(actionSheet.Frames) ?? actionSheet.Frames * TicksPerFrame;
+            if (tickF - action.StartTick < length) return (action.Name, action.StartTick, warning);
         }
         bool moving = e.IsMoving || e.Brain?.HopTick > 0;
-        return (moving ? look.MovingAnimation : look.RestingAnimation, 0);
+        return (moving ? look.MovingAnimation : look.RestingAnimation, 0, null);
     }
 
     HopGait? HopOf(Entity e) => TypeTables.IsEnemy(e.Kind) ? _balance.EnemyOf(e.Kind).Hop : null;
