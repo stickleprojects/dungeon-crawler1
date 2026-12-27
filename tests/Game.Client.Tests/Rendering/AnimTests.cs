@@ -105,6 +105,24 @@ public sealed class AnimTests
         });
     }
 
+    // Breaks if a quick ball shows no throw, above all after a full cast, or shows it with the hand not yet out.
+    [Fact]
+    public void AnInstantCastAfterAFullOneStartsAtTheFrameWhereTheBallLeaves()
+    {
+        var hero = TestWorlds.OpenRoom(_any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin), _any.AnyWorldSeed()).Hero;
+        int strikeFrame = CharacterLooks.Of(EntityKind.Hero).StrikeFrame ?? throw new InvalidOperationException("the hero has no cast frame");
+        int tick = AnyEventTick();
+        int later = tick + TestBalance.Shipped.Fireball.CooldownTicks;
+        WithAnims((anim, _) =>
+        {
+            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, -1, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(later, EventKind.FireballLaunched, hero.Id, -1, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(later, EventKind.InstantCastThrown, hero.Id, -1, hero.Pos, 0));
+            var (sheet, atLaunch) = anim.Frame(hero, later);
+            Assert.Equal(strikeFrame, sheet.FrameAt(atLaunch.X, atLaunch.Y));
+        });
+    }
+
     // Breaks if a cast given up is still drawn.
     [Fact]
     public void ACastGivenUpIsNotDrawn()

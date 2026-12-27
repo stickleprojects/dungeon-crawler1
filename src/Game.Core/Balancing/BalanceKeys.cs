@@ -30,6 +30,8 @@ public static class BalanceKeys
     public static readonly BalanceKey FireballDamageMax = FromZero(FireStaff, DamageMaxStat);
     public static readonly BalanceKey FireballCooldown = Whole(FireStaff, Cooldown);
     public static readonly BalanceKey FireballWindUp = Whole(FireStaff, "wind_up_ticks");
+    public static readonly BalanceKey FireballInstantDamageMin = FromZero(FireStaff, "instant_" + DamageMinStat);
+    public static readonly BalanceKey FireballInstantDamageMax = FromZero(FireStaff, "instant_" + DamageMaxStat);
 
     public static readonly BalanceKey HealingPotionHeal = Whole(HealingPotion, "heal");
 
@@ -102,6 +104,8 @@ public static class BalanceKeys
             yield return FireballDamageMax;
             yield return FireballCooldown;
             yield return FireballWindUp;
+            yield return FireballInstantDamageMin;
+            yield return FireballInstantDamageMax;
             yield return CorpseLinger;
             yield return CorpseFade;
             yield return HealingPotionHeal;

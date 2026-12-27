@@ -16,6 +16,9 @@ public sealed class Loadout
     /// <summary>The carried torch is lit (only ever with an item in the <see cref="EquipSlot.Light"/> slot).</summary>
     public bool TorchLit { get; private set; }
 
+    /// <summary>The instant cast is in its slot.</summary>
+    public bool HasInstantCast => this[EquipSlot.Charm] == TypeTables.InstantCastItem;
+
     /// <summary>Fills or empties a slot; <see cref="World.Equip"/> checks that the item fits. Emptying the light slot puts the torch out.</summary>
     internal void Put(EquipSlot slot, int itemId)
     {

@@ -36,6 +36,9 @@ public sealed class Anim : IAnimationState
 
     float TicksPerFrame => GameConfig.TickRate / _sheets.Fps;
 
+    /// <summary>Ticks of the hero's cast animation before the frame where the ball leaves, rounded up so that frame is reached.</summary>
+    int TicksBeforeHeroThrows => (int)MathF.Ceiling((CharacterLooks.Of(EntityKind.Hero).StrikeFrame ?? throw new InvalidOperationException("the hero look has no cast frame")) * TicksPerFrame);
+
     public Anim(Sheets sheets, Balance balance)
     {
         _sheets = sheets;
@@ -65,6 +68,10 @@ public sealed class Anim : IAnimationState
                 // The hero's ball leaves part way through the cast that began with his wind-up; only an enemy's starts here.
                 if (!_lastAction.TryGetValue(e.EntityId, out var cast) || cast.Name != CastAnimation || !cast.Warning)
                     _lastAction[e.EntityId] = (CastAnimation, e.Tick, false);
+                break;
+            case EventKind.InstantCastThrown:
+                // No wind-up came before it, so it starts at the frame where the ball leaves.
+                _lastAction[e.EntityId] = (CastAnimation, e.Tick - TicksBeforeHeroThrows, false);
                 break;
             case EventKind.EnemyAttack:
                 _lastAction[e.EntityId] = (CastAnimation, e.Tick, false);

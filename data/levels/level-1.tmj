@@ -2737,7 +2737,15 @@
      "rotation": 0,
      "visible": true,
      "x": 25,
-     "y": 125
+     "y": 125,
+     "properties": [
+      {
+       "name": "gives",
+       "type": "string",
+       "propertytype": "ChestContents",
+       "value": "instant_cast"
+      }
+     ]
     },
     {
      "id": 11,

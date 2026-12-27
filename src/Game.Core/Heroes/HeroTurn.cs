@@ -44,6 +44,7 @@ internal sealed class HeroTurn(
             }
 
             case CommandOrder.Attack:
+            case CommandOrder.InstantCast:
                 Attack(h);
                 break;
         }
@@ -90,6 +91,7 @@ internal sealed class HeroTurn(
             damage.Deal(t, state.Balance.Sword.DamageMin + state.Rng.NextInt(0, state.Balance.Sword.DamageSpread), h.Id);
             control.StartCooldown(state.Balance.Sword.CooldownTicks);
         }
+        else if (control.Order == CommandOrder.InstantCast) cast.ThrowAtOnce(h);
         else cast.Start(h);
     }
 }

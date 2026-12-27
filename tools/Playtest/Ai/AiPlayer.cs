@@ -48,9 +48,13 @@ public sealed class AiPlayer
         badly hurt it goes back there to heal, so stand between it and the lava.
         Fight the enemies you can see, look for more, and open chests. Time stands still while you think.
         When your health is low, back off: tap the floor away from the enemies. Against an enemy at a distance, choose the fireball button and
-        cast: a fireball is never cast by a tap, which only walks. Answer down on the enemy (or on the floor where the ball should land), then
+        cast. Answer down on the enemy (or on the floor where the ball should land), then
         next turn wait {{PlayInput.HoldTicks + HoldSpareTicks}} ticks, then up at the same place; each cast throws one ball, after the knight stands still for a moment.
         Moving before then cancels it. It is slower than the sword, so choose the sword again for enemies beside you.
+        A tap with the fireball chosen only walks, unless you have the instant cast, which you may find in a chest: the screen then says
+        INSTANT CAST FOUND, and the fireball button shows a small bolt once you have the staff. With it, a tap on an enemy throws a weaker
+        ball at once. One tap throws one ball, so after it wait: he may first walk nearer, or wait until he can cast again. Hold, aim and
+        release as above is still the full cast, and a tap on the floor still walks.
         Answer with one line of JSON and nothing else, one of:
         {"type":"tap","x":512,"y":352,"note":"..."}
         {"type":"down","x":512,"y":352,"note":"..."}

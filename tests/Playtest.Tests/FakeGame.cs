@@ -68,7 +68,7 @@ sealed class FakeGame : IHeldGame
         return step.Key == HeldKey.Restart || (pressed && _tick - ClearedAtTick.Value >= GameConfig.TickRate);
     }
 
-    public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), _tick >= ClearedAtTick ? WorldOutcome.LevelCleared : WorldOutcome.Playing, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, Carried, false,
+    public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), _tick >= ClearedAtTick ? WorldOutcome.LevelCleared : WorldOutcome.Playing, _heroHp, 0, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, Carried, false,
         // The enemy sways, so the state always moves on.
         [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyAt.X + EnemyShift + _tick % 3, EnemyAt.Y, EnemyRadius, EnemyRadius)]);
 

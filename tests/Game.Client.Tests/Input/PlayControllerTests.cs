@@ -1,3 +1,4 @@
+using Game.Core.Items;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -62,7 +63,7 @@ public class PlayControllerTests
     }
 
     Rig Make(bool banshee = false, IEnumerable<Vec3>? chests = null, bool logPointer = true, bool logCommands = true, Vec3? heroAt = null, int? goalChest = null,
-        bool swordOnly = false, int? staffChest = null)
+        bool swordOnly = false, int? staffChest = null, ChestContents gift = ChestContents.FireStaff)
     {
         var rig = new Rig();
         var hero = heroAt ?? _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
@@ -72,7 +73,7 @@ public class PlayControllerTests
         rig.Camera.Configure(TestPpu, InternalWidth, InternalHeight, Scale, 0);
         rig.Session = new WorldSession(() =>
         {
-            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests, goalChest, swordOnly, staffChest);
+            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests, goalChest, swordOnly, staffChest, gift);
             rig.Worlds.Add(world);
             return world;
         }, smooth: false, worldEvent => rig.Play.OnWorldEvent(worldEvent), eventLog: null);
@@ -374,6 +375,27 @@ public class PlayControllerTests
         Assert.Equal(ChestBanner.FireStaffFound, rig.Play.ChestBanner);
         Press(rig, FireballButton(rig));
         Assert.Equal(WeaponKind.Fireball, rig.Session.World.HeroControl.Weapon);
+    }
+
+    // Breaks if the find is not said, or a tap on an enemy does not then throw at it.
+    [Fact]
+    public void OpeningTheInstantCastChestSaysSoAndAFireballTapOnAnEnemyThenThrows()
+    {
+        var hero = _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
+        var rig = Make(banshee: true, chests: [new Vec3(hero.X, 0f, hero.Z + ChestDistanceUnits)], heroAt: hero, staffChest: 0, gift: ChestContents.InstantCast);
+        rig.Session.World.Immortal = true;
+        var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
+        Assert.True(rig.Session.World.Submit(new OpenChest(chest.Id)).Accepted);
+        for (int i = 0; i < MaxTicksToKill && !chest.IsOpened; i++) rig.Tick();
+        Assert.Equal(ChestBanner.InstantCastFound, rig.Play.ChestBanner);
+
+        Press(rig, FireballButton(rig));
+        rig.Script.AddRange(PlayScriptParser.Parse($"{rig.Session.ShotClock},tap,banshee"));
+        rig.Play.BuildHitBoxes();
+        rig.Tick();
+        rig.Tick();
+
+        Assert.Contains(rig.Lines("CMD"), line => line.Contains(nameof(InstantCast), StringComparison.Ordinal) && line.EndsWith("ok", StringComparison.Ordinal));
     }
 
     // ---- touch ownership ----

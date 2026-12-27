@@ -13,7 +13,7 @@ using Game.Client.Launch;
 namespace Game.Client.Rendering;
 
 /// <summary>What the line at the top of the screen says about the chest just opened.</summary>
-public enum ChestBanner { None, Opened, FireStaffFound }
+public enum ChestBanner { None, Opened, FireStaffFound, InstantCastFound }
 
 /// <summary>Weapon, torch and options buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size. Layout maths is in <see cref="HudLayout"/>.</summary>
 public sealed class Hud
@@ -36,6 +36,8 @@ public sealed class Hud
     static readonly Color _swordSecondColour = new(160, 100, 50);
     static readonly Color _fireballMainColour = new(255, 140, 30);
     static readonly Color _fireballSecondColour = new(255, 235, 150);
+    static readonly Color _instantMainColour = new(140, 220, 255);
+    static readonly Color _instantSecondColour = new(255, 255, 255);
     static readonly Color _torchFlameColour = new(255, 170, 40);
     static readonly Color _torchStickColour = new(160, 100, 50);
     static readonly Color _optionsMainColour = new(200, 195, 210);
@@ -58,6 +60,7 @@ public sealed class Hud
     const int EndBannerHeightDivisor = 3;   // the end banner's text starts a third of the way down
     const string ChestBannerText = "CHEST OPENED";
     const string FireStaffBannerText = "FIRE STAFF FOUND";
+    const string InstantCastBannerText = "INSTANT CAST FOUND";
     const string DeathBannerText = "YOU DIED - TAP TO RESTART";
     const string ClearedBannerText = "LEVEL CLEARED - TAP TO RESTART";
     /// <summary>One cached label per character look, by look id, so a frame builds no string while the numbers stay.</summary>
@@ -126,9 +129,16 @@ public sealed class Hud
             bool selected = world.HeroControl.Weapon == buttonWeapon;
             var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
             if (buttonWeapon == WeaponKind.Melee) Button(button, density, selected, UiIcon.Sword, _swordMainColour, _swordSecondColour);
-            else Button(button, density, selected, UiIcon.Fireball, _fireballMainColour, _fireballSecondColour);
+            else
+            {
+                Button(button, density, selected, UiIcon.Fireball, _fireballMainColour, _fireballSecondColour);
+                if (world.Hero.Loadout.HasInstantCast) DrawInstantMark(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
+            }
         }
     }
+
+    /// <summary>A bolt in the corner of the fireball button: he has the instant cast.</summary>
+    void DrawInstantMark(PxRect button) => Icon(UiIcon.Instant, ToRect(HudLayout.ButtonMarkRect(button)), _instantMainColour, _instantSecondColour);
 
     /// <summary>Highlighted while the torch is lit.</summary>
     void DrawTorchButton(int bw, int bh, bool lit, float density) =>
@@ -180,6 +190,7 @@ public sealed class Hud
             ChestBanner.None => null,
             ChestBanner.Opened => ChestBannerText,
             ChestBanner.FireStaffFound => FireStaffBannerText,
+            ChestBanner.InstantCastFound => InstantCastBannerText,
             _ => throw new ArgumentOutOfRangeException(nameof(banner), banner, "this banner has no text"),
         };
         if (text == null) return;

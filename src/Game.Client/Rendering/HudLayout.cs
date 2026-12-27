@@ -83,6 +83,13 @@ public static class HudLayout
         return new PxRect(index == 0 ? x0 : x0 + s + gap, y, s, s);
     }
 
+    /// <summary>The square in a button's top right corner for a mark on it, half the button's width.</summary>
+    public static PxRect ButtonMarkRect(PxRect button)
+    {
+        int side = button.W / 2;
+        return new PxRect(button.Right - side, button.Y, side, side);
+    }
+
     /// <summary>The torch button: the same size, one gap to the right of the weapon pair, which stays centred.</summary>
     public static PxRect TorchButtonRect(int bw, int bh, float density, int safeBottom)
     {

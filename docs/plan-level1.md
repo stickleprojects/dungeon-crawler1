@@ -1,8 +1,8 @@
 # Plan: level 1, a maze of nine rooms
 
-27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 to 6 and chest healing are built, the rest is not. Kieron has not yet approved the map (step 6).** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
+27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 to 7 and chest healing are built, the rest is not. Kieron has not yet approved the map (step 6).** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
 
-**Next:** Kieron looks at the map ([picture](../screenshots/level-1-map.png), or `data/levels/level-1.tmj` in Tiled), then step 7 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
+**Next:** Kieron looks at the map ([picture](../screenshots/level-1-map.png), or `data/levels/level-1.tmj` in Tiled), then step 8 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
 
 ## What Kieron asked for (27 Dec 2026)
 
@@ -25,7 +25,7 @@ The [decisions](#6-decisions) are Kieron's too. Everything else below is **my pr
 | Win a level | Built: a chest marked `goal` wins when opened; level 1's last chest has it | 4, 6 |
 | Fireball wind-up | Built: 15 ticks | 2 |
 | The aim arc on Android (#86) | Not reproduced: the virtual phone draws it | 2 |
-| Instant cast as an add-on | A chest can give the fire staff (step 5); there is no instant cast | 7 |
+| Instant cast as an add-on | Built: room 4's chest gives it | 7 |
 | Start with the sword only | Built: `sword_only` on the hero start, and `gives` on a chest; level 1 uses both | 5, 6 |
 | A sleeping monster next door | Done in step 3: it notices him only when no wall hides him | 3 |
 | A monster that teaches a room is always there | Built: the mark `always` on a placed monster | 4 |
@@ -195,6 +195,8 @@ In the code: the cast is state of `HeroControl`, in the state hash; the event `C
 - Same range, splash and wait as the full cast. The damage is in `balance.cfg`.
 - The fireball button shows a mark when he has it.
 
+**Built** (step 7): the item is in an equipment slot of its own (`EquipSlot.Charm`); the command is `InstantCast`; the damage is `fire_staff.instant_damage_min` and `max`, and like the full cast's it is the same at every difficulty (the difficulty factors are on the enemies' numbers only).
+
 ### The monsters
 
 Step 1, merged in [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89):
@@ -288,7 +290,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ◐ | [#101](https://github.com/stickleprojects/dungeon-crawler1/pull/101) | – | M |
 | 5. Chests give what the map says: a potion or an item; the hero can start with the sword only. Healing itself is done (D5, [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92)) | ◐ | [#102](https://github.com/stickleprojects/dungeon-crawler1/pull/102) | – | M |
 | 6. The map, `level-1.tmj`, the live map; **Kieron has not yet seen or approved it** ([picture](../screenshots/level-1-map.png)) | ◐ | [#103](https://github.com/stickleprojects/dungeon-crawler1/pull/103) | 3, 4, 5 | M |
-| 7. The instant cast | ☐ | – | 2, 5 | M |
+| 7. The instant cast | ◐ | [#104](https://github.com/stickleprojects/dungeon-crawler1/pull/104) | 2, 5 | M |
 | **▶ Kieron plays level 1** | ▶ | – | 6, 7 | – |
 | 8. The bots, on `Game.Core` alone | ☐ | – | 2, 4 | L |
 | 9. The balance run: targets, limits, report | ☐ | – | 8 | M |
@@ -298,7 +300,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | **▶ Kieron plays it at all three difficulties** | ▶ | – | 12 | – |
 
 - **Steps 8 and 10 can run beside the map work.** Step 10 early means his first games are already saved.
-- **Step 6:** the layout was written from the sketch by a one-off script; the `.tmj` is now the source, so edit it in Tiled. He was asleep, so it was committed before he saw it: he judges it on the PR. Choices taken: the chests not named give a potion (room 4's becomes the instant cast in step 7); the `always` monsters are room 2's Banshee, room 3's Shade, room 4's Warden, room 6's Coffer and room 9's Warden.
+- **Step 6:** the layout was written from the sketch by a one-off script; the `.tmj` is now the source, so edit it in Tiled. He was asleep, so it was committed before he saw it: he judges it on the PR. Choices taken: the chests not named give a potion (room 4's gives the instant cast since step 7); the `always` monsters are room 2's Banshee, room 3's Shade, room 4's Warden, room 6's Coffer and room 9's Warden.
 - **[plan-monsters](plan-monsters.md):** this level does the job of P1's "is medium fair?" and uses D5's healing. The bestiary calls the Old Cellars the first level; this maze would take that place.
 
 ## 6. Decisions

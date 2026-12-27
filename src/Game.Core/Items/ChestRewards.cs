@@ -24,6 +24,7 @@ internal sealed class ChestRewards(WorldState state, EventLog events, Footing fo
         {
             case ChestContents.HealingPotion: DropPotion(chest); break;
             case ChestContents.FireStaff: GiveFireStaff(chest, openerId); break;
+            case ChestContents.InstantCast: GiveInstantCast(chest, openerId); break;
             default: throw new InvalidOperationException($"chest {chest.Id} gives unknown {contents}");
         }
     }
@@ -32,6 +33,15 @@ internal sealed class ChestRewards(WorldState state, EventLog events, Footing fo
     void GiveFireStaff(Entity chest, int openerId)
     {
         if (state.HeroControl.TakeFireStaff()) events.Emit(EventKind.FireStaffFound, chest.Id, openerId, chest.Pos, 0);
+    }
+
+    /// <summary>His at once, staff or no staff: it works once he has one. A second gives nothing.</summary>
+    void GiveInstantCast(Entity chest, int openerId)
+    {
+        var loadout = state.Hero.Loadout;
+        if (loadout.HasInstantCast) return;
+        loadout.Put(EquipSlot.Charm, TypeTables.InstantCastItem);
+        events.Emit(EventKind.InstantCastFound, chest.Id, openerId, chest.Pos, 0);
     }
 
     void DropPotion(Entity chest)

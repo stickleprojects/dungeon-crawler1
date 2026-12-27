@@ -35,9 +35,22 @@ public class BalanceTests
     // Breaks if one of the fire staff's settings is not read, or two are swapped.
     [Fact]
     public void The_fireball_gets_its_numbers() =>
-        Assert.Equal(new FireballBalance(8f, 7f, 2f, 4, 3, 30, 12),
+        Assert.Equal(new FireballBalance(8f, 7f, 2f, 4, 3, 30, 12, 2, 4),
             Of((BalanceKeys.FireballRange, 8), (BalanceKeys.FireballSpeed, 7), (BalanceKeys.FireballSplash, 2), (BalanceKeys.FireballDamageMin, 4),
-                (BalanceKeys.FireballDamageMax, 6), (BalanceKeys.FireballCooldown, 30), (BalanceKeys.FireballWindUp, 12)).Fireball);
+                (BalanceKeys.FireballDamageMax, 6), (BalanceKeys.FireballCooldown, 30), (BalanceKeys.FireballWindUp, 12),
+                (BalanceKeys.FireballInstantDamageMin, 2), (BalanceKeys.FireballInstantDamageMax, 5)).Fireball);
+
+    [Fact]
+    public void An_instant_cast_most_damage_below_its_least_is_named() =>
+        Assert.Equal(BalanceKeys.FireballInstantDamageMax.Name,
+            WrongProperty(With((BalanceKeys.FireballInstantDamageMin, 3f), (BalanceKeys.FireballInstantDamageMax, 2f))));
+
+    // Breaks if a difficulty's enemy factor is applied to the hero's ball.
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Hard)]
+    public void The_hero_does_the_same_damage_with_either_cast_at_every_difficulty(Difficulty difficulty) =>
+        Assert.Equal(Balance.Parse(TestBalance.Text, Difficulty.Medium).Fireball, Balance.Parse(TestBalance.Text, difficulty).Fireball);
 
     // Breaks if a wind-up longer than the wait is accepted: the next cast could begin while this one is still in the hand.
     [Fact]

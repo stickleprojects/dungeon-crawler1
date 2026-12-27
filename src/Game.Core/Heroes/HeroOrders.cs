@@ -58,10 +58,8 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
         if (!state.HeroInPlay) return Over();
         if (at.TargetId.HasValue)
         {
-            var t = state.Find(at.TargetId.Value);
-            if (t is null || !t.IsEnemy) return CommandResult.Reject("not an enemy");
-            if (!t.IsAlive) return CommandResult.Reject("already dead");
-            if (!reach.InAttackRange(t.Pos) && !reach.CanGetInRange(t.Pos)) return CommandResult.Reject("no path");
+            var refusal = RefusalToAttack(at.TargetId.Value);
+            if (refusal.HasValue) return refusal.Value;
             hero.DropOrder();
             if (control.Weapon != WeaponKind.Fireball) cast.Cancel(); // a release while winding up waits its turn
             control.OrderAttack(at.TargetId.Value);
@@ -74,6 +72,30 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
         hero.DropOrder();
         control.OrderAttackAt(new Vec3(p.X, 0f, p.Z));
         return CommandResult.Ok;
+    }
+
+    /// <summary>Like a released aim it leaves a wind-up to finish and waits its turn.</summary>
+    public CommandResult InstantCast(InstantCast command)
+    {
+        var hero = state.Hero;
+        if (!state.HeroInPlay) return Over();
+        if (!hero.Loadout.HasInstantCast) return CommandResult.Reject("no instant cast");
+        if (state.HeroControl.Weapon != WeaponKind.Fireball) return CommandResult.Reject("instant cast needs the fire staff chosen");
+        var refusal = RefusalToAttack(command.TargetId);
+        if (refusal.HasValue) return refusal.Value;
+        hero.DropOrder();
+        state.HeroControl.OrderInstantCast(command.TargetId);
+        return CommandResult.Ok;
+    }
+
+    /// <summary>Why this is no enemy the hero can go for; null when he can.</summary>
+    CommandResult? RefusalToAttack(int targetId)
+    {
+        var t = state.Find(targetId);
+        if (t is null || !t.IsEnemy) return CommandResult.Reject("not an enemy");
+        if (!t.IsAlive) return CommandResult.Reject("already dead");
+        if (!reach.InAttackRange(t.Pos) && !reach.CanGetInRange(t.Pos)) return CommandResult.Reject("no path");
+        return null;
     }
 
     public CommandResult OpenChest(OpenChest oc)

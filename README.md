@@ -25,7 +25,8 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 - **Tap the floor** to walk there, a **chest** to open it. The buttons at the bottom choose the sword or the fire staff (where a map starts him with the sword only, the staff's button appears once he opens the chest that holds it).
 - **Sword:** tap an enemy to fight it until it dies; hold on the floor to run after your finger.
-- **Fire staff:** hold, aim and release. Each release throws one ball; a tap never casts, so a tap on an enemy walks to where it stands. The hero stands still for half a second (`fire_staff.wind_up_ticks`) before the ball leaves; moving cancels it, being hit does not. Casts are 1.5 s apart, counted from the start of the wind-up; a release before then is remembered and thrown when the wait is over. A ball aimed at an enemy goes where it stands when the ball leaves.
+- **Fire staff:** hold, aim and release. Each release throws one ball; without the instant cast (below) a tap never casts, so a tap on an enemy walks to where it stands. The hero stands still for half a second (`fire_staff.wind_up_ticks`) before the ball leaves; moving cancels it, being hit does not. Casts are 1.5 s apart, counted from the start of the wind-up; a release before then is remembered and thrown when the wait is over. A ball aimed at an enemy goes where it stands when the ball leaves.
+- **Instant cast:** an item from a chest (level 1's is in the fourth room); the fireball button then shows a small bolt. With the fire staff chosen, a tap on a monster throws a ball at once, with no wind-up, for 4 to 5 damage instead of 6 to 9 (`fire_staff.instant_damage_min` and `max`). Range, splash and the 1.5 s wait are the full cast's: a tap during the wait is remembered, and a monster out of range is walked up to. Hold, aim and release is still the full cast, and a tap on the floor still walks. Found before the fire staff, it is kept and works once he has the staff.
 
 ## Sound and options
 
@@ -49,7 +50,7 @@ The bar at the top left is the hero's health. The one at the top right names a m
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)
 
-**Level 1** (`data/levels/level-1.tmj`, 40 x 31 units) is the live map: nine rooms, three by three. The hero starts with the sword only; the first room's chest holds the fire staff, and opening the last room's chest wins ([plan](docs/plan-level1.md), [top-down picture](screenshots/level-1-map.png)). Two walls are lower: a fireball can be thrown over them into the next room from the right spot.
+**Level 1** (`data/levels/level-1.tmj`, 40 x 31 units) is the live map: nine rooms, three by three. The hero starts with the sword only; the first room's chest holds the fire staff, the fourth room's the instant cast, and opening the last room's chest wins ([plan](docs/plan-level1.md), [top-down picture](screenshots/level-1-map.png)). Two walls are lower: a fireball can be thrown over them into the next room from the right spot.
 
 **The Proving Hall** (`data/levels/proving-hall.tmj`, 22 x 16 units, `--map proving-hall.tmj`) was the live map before it: open floor, pillars and short walls to run round, and no monster near enough to notice the hero where he starts.
 
@@ -64,13 +65,13 @@ The bar at the top left is the hero's health. The one at the top right names a m
 
 ### Chests and potions
 
-Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer drops one when it dies, and nothing before. The potion lies there until the hero walks over it while hurt, and then gives back `healing_potion.heal` hit points (10 of his 30), never past full. At full health he leaves it where it is, so remember where it was. A chest the map says gives the fire staff drops nothing: the staff is his at once. There is no inventory screen. The potion's picture is drawn by the game (`Rendering/PotionTexels.cs`).
+Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer drops one when it dies, and nothing before. The potion lies there until the hero walks over it while hurt, and then gives back `healing_potion.heal` hit points (10 of his 30), never past full. At full health he leaves it where it is, so remember where it was. A chest the map says gives the fire staff drops nothing: the staff is his at once, and the same goes for the instant cast. There is no inventory screen. The potion's picture is drawn by the game (`Rendering/PotionTexels.cs`).
 
 ### Winning
 
 A map may mark one chest as the goal (the object property `goal`; `tools/tiled/README.md`). Opening it wins at once, with monsters still alive: he takes no more orders, the monsters stop, "LEVEL CLEARED" shows, and a tap after a second starts the level again, as after dying. Level 1's last chest is one.
 
-A map may also start the hero with the sword only (`sword_only` on the hero start) and say what a chest gives (`gives`: `healing_potion`, the default, or `fire_staff`; `tools/tiled/README.md`). Level 1 does both.
+A map may also start the hero with the sword only (`sword_only` on the hero start) and say what a chest gives (`gives`: `healing_potion`, the default, `fire_staff` or `instant_cast`; `tools/tiled/README.md`). Level 1 does both.
 
 ### Balance
 **Terrain.** A map may have a tile layer `terrain` that makes a floor tile fire, chasm, water or mud, with a look for it (lava is the one drawn look, of fire). It stops walking, never sight or shots. Each creature, the hero too, is one element (earth, air, fire, water or spirit), and the balance file says how much each terrain hinders each element, from 0 (not at all) through a share of its speed to 1 (cannot enter); paths go round slow tiles when that is quicker. The table and the reasons are in [docs/bestiary.md](docs/bestiary.md#terrain-and-elements). A tap on a tile the hero cannot enter does nothing, like a tap on a wall.

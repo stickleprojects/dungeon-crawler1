@@ -92,7 +92,9 @@ public class PinnedRunTests
             hash.Mix((ulong)(control?.CastTicks ?? 0)); hash.Mix((ulong)((control?.CastTargetId ?? HeroControl.NoTarget) + 1));
             hash.Mix(control?.CastPoint?.X ?? 0f); hash.Mix(control?.CastPoint?.Z ?? 0f);
             hash.Mix(e.Loadout.TorchLit ? 1UL : 0UL);
-            foreach (var item in e.Loadout.Items) hash.Mix((ulong)item);
+            var items = e.Loadout.Items;
+            for (int slot = 0; slot < items.Count; slot++)
+                if (slot != (int)EquipSlot.Charm || items[slot] != TypeTables.NoItem) hash.Mix((ulong)items[slot]);
             if (e.Brain?.Refuge is Vec3 refuge) { hash.Mix(refuge.X); hash.Mix(refuge.Z); }
             hash.Mix(e.IsOpened ? 1UL : 0UL); hash.Mix((ulong)(e.Walker?.Index ?? 0)); hash.Mix((ulong)(e.Walker?.Count ?? 0));
         }

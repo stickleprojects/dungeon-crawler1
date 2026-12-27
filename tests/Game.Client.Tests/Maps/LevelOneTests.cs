@@ -28,6 +28,11 @@ public sealed class LevelOneTests
     public void A_chest_gives_the_fire_staff() =>
         Assert.Contains(_map.Objects, placed => placed.Type == MapObjectTypes.Chest && placed.Gives == ChestContents.FireStaff);
 
+    // Breaks if no chest gives the instant cast: he would never get it.
+    [Fact]
+    public void A_chest_gives_the_instant_cast() =>
+        Assert.Contains(_map.Objects, placed => placed.Type == MapObjectTypes.Chest && placed.Gives == ChestContents.InstantCast);
+
     // Breaks if the level cannot be won.
     [Fact]
     public void A_chest_is_the_goal() => Assert.Contains(_map.Objects, placed => placed.Type == MapObjectTypes.Chest && placed.Goal);
