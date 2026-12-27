@@ -1,6 +1,6 @@
 # Bestiary: monsters, room hazards and themed levels
 
-27 Dec 2026. A design to choose from; nothing here is built except where it says so. **Every number for a new monster is a starting proposal.** Names and designs are our own or common folklore. **Each monster and boss has its own page** with a design picture, its look in the game and its full sheet: tap a name [at a glance](#at-a-glance) or under [Bosses](#3-bosses). Where the pictures come from: [bestiary/README.md](bestiary/README.md).
+27 Dec 2026. Kieron agreed the recommendations and the build order the same day; progress is in [plan-monsters.md](plan-monsters.md). Nothing here is built except where it says so. **Every number for a new monster is a starting proposal.** Names and designs are our own or common folklore. **Each monster and boss has its own page** with a design picture, its look in the game and its full sheet: tap a name [at a glance](#at-a-glance) or under [Bosses](#3-bosses). Where the pictures come from: [bestiary/README.md](bestiary/README.md).
 
 **Contents:** [Can the game handle 30?](#1-can-the-game-handle-30) · [The monsters](#2-the-monsters) · [Bosses](#3-bosses) · [Room features and hazards](#4-room-features-and-hazards) · [Themed levels](#5-themed-levels) · [Generated monsters](#6-generated-monsters) · [Build order](#7-build-order) · [Decisions for Kieron](#8-decisions-for-kieron)
 
@@ -301,12 +301,14 @@ About 2 to 6 hours of agent time (estimate), plus checks and your approvals. The
 
 ## 8. Decisions for Kieron
 
-1. **Batch 1: Cinder Halls or the Roost?** I recommend Cinder Halls: no outside art, and its ground code is what the Roost's pits need.
-2. **May the hero step into lava?** I recommend no: it blocks him like a wall, and jets do the damage. A burning step after a mis-tap on a phone feels unfair.
-3. **Do hazards hurt monsters too?** I recommend yes, except the kinds that belong there. Luring them in is half the fun.
-4. **Do a monster's bursts and bombs (Wisp, Sapper) hurt other monsters?** You put monsters fighting each other off for later. I recommend yes for these two only: it is what makes them interesting.
-5. **Should anything heal the hero?** Nothing does. A level of 14 or more monsters on 30 HP probably needs it. I recommend healing from chests, which also gives chests a point.
-6. **Outside CC0 packs:** may we add the KayKit skeletons, and try the Quaternius ones? I recommend yes to the first now, and to judge the second by one bat at game size.
+**All six agreed as recommended, with the build order (Kieron, 27 Dec 2026).**
+
+1. **Batch 1: Cinder Halls or the Roost?** **Agreed: Cinder Halls.** No outside art, and its ground code is what the Roost's pits need.
+2. **May the hero step into lava?** **Agreed: no.** It blocks him like a wall, and jets do the damage. A burning step after a mis-tap on a phone feels unfair.
+3. **Do hazards hurt monsters too?** **Agreed: yes, except the kinds that belong there.** Luring them in is half the fun.
+4. **Do a monster's bursts and bombs (Wisp, Sapper) hurt other monsters?** You put monsters fighting each other off for later. **Agreed: yes, for these two only.** It is what makes them interesting.
+5. **Should anything heal the hero?** Nothing does. A level of 14 or more monsters on 30 HP probably needs it. **Agreed: chests heal,** which also gives chests a point.
+6. **Outside CC0 packs:** may we add the KayKit skeletons, and try the Quaternius ones? **Agreed: add the skeletons now, and judge Quaternius by one bat at game size.**
 
 ## What was not checked
 
