@@ -21,6 +21,18 @@ public class LevelLooksTests
     public void A_level_shows_the_hero_and_only_its_own_monsters() =>
         Assert.Equal(new[] { EntityKind.Hero, EntityKind.CinderShade }.Select(LookOf), Make(EntityKind.CinderShade).All.ToArray().Select(slotted => slotted.Look.Id));
 
+    // Breaks if a character that shows its own colours takes one of the shader's few slots, or its sheets are not asked for.
+    [Fact]
+    public void A_self_lit_kind_takes_no_slot()
+    {
+        const int slotsForHeroAndOne = 2;
+
+        var looks = LevelLooks.For([EntityKind.Banshee, EntityKind.EmberWisp], Property, MapName, slotsForHeroAndOne);
+
+        Assert.Equal(new[] { EntityKind.Hero, EntityKind.Banshee }.Select(LookOf), looks.All.ToArray().Select(slotted => slotted.Look.Id));
+        Assert.Equal(new[] { LookOf(EntityKind.EmberWisp) }, looks.SelfLit.ToArray().Select(look => look.Id));
+    }
+
     // Breaks if two characters share a slot of the light shader, or a slot is left out or past its arrays.
     [Fact]
     public void Slots_are_given_out_from_the_heros_without_gaps()

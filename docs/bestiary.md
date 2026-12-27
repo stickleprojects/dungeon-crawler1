@@ -84,7 +84,7 @@ The contents of the Quaternius packs are from their tags and pictures; I did not
 | 4 [Gnashing Coffer](bestiary/gnashing-coffer.md) | doubt a chest | Built |
 | 5 [Gloom Bat](bestiary/gloom-bat.md) | time the swing | New, M |
 | 6 [Harpy](bestiary/harpy.md) | sidestep a dive | New, M |
-| 7 [Ember Wisp](bestiary/ember-wisp.md) | choose where it bursts | New, S to M |
+| 7 [Ember Wisp](bestiary/ember-wisp.md) | choose where it bursts | Built |
 | 8 [Candle Moth](bestiary/candle-moth.md) | put the torch out | Variant of 5, S |
 | 9 [Wick Snuffer](bestiary/wick-snuffer.md) | guard the torch | New, S |
 | 10 [Cellar Rat](bestiary/cellar-rat.md) | find a doorway | Variant of 1, S |

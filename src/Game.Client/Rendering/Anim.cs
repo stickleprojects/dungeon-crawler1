@@ -12,17 +12,17 @@ namespace Game.Client.Rendering;
 public sealed class Anim : IAnimationState
 {
     // Animation names: the keys of the sprite JSON files written by the exporter (tools/sprites). A name missing there fails at load or at the first frame.
-    const string AttackAnimation = "attack";
+    internal const string AttackAnimation = "attack";
     const string CastAnimation = "cast";
     const string WakeAnimation = "wake";
-    const string HitAnimation = "hit";
-    const string DieAnimation = "die";
+    internal const string HitAnimation = "hit";
+    internal const string DieAnimation = "die";
     internal const string WalkAnimation = "walk";
     internal const string IdleAnimation = "idle";
     internal const string FloatAnimation = "float";
 
     /// <summary>The scene directions: 8 of 45 degrees each. The sprite sheets hold one row block per direction, so changing it breaks every sheet.</summary>
-    const int DirectionCount = 8;
+    internal const int DirectionCount = 8;
     const float FullTurnDegrees = 360f;
     const float HalfTurnDegrees = FullTurnDegrees / 2;
     const float DegreesPerDirection = FullTurnDegrees / DirectionCount;

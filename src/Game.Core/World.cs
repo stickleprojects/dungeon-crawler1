@@ -353,9 +353,11 @@ public sealed class World
         var ahead = new List<Neighbour>(ranked.Count);
         foreach (var b in ranked)
         {
+            if (!b.IsAlive) continue; // a burst earlier in this tick can have killed it
             TickEnemy(b, ahead);
-            ahead.Add(NeighbourOf(b));
+            if (b.IsAlive) ahead.Add(NeighbourOf(b));
         }
+        ranked.RemoveAll(e => !e.IsAlive);
         PushApart(ranked);
     }
 
@@ -470,6 +472,7 @@ public sealed class World
             case EnemyBehaviour.WindUp: TickWindUpEnemy(e, type, ahead); break;
             case EnemyBehaviour.KeepDistance: TickThrowingEnemy(e, type, ahead); break;
             case EnemyBehaviour.Ambush: TickAmbusher(e, type, ahead); break;
+            case EnemyBehaviour.Burst: TickBurster(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
         }
     }
@@ -663,6 +666,44 @@ public sealed class World
 
     static void SetHeight(Entity e, float height) => e.PlaceAt(new Vec3(e.Pos.X, height, e.Pos.Z));
 
+    /// <summary>Its fuse, once lit, runs out whatever the hero does; it stands still meanwhile, so he can leave it behind.</summary>
+    void TickBurster(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
+    {
+        var hero = Hero;
+        var brain = BrainOf(e);
+
+        switch (brain.State)
+        {
+            case BrainState.Idle:
+                if (hero.IsAlive && e.Pos.GroundDistanceTo(hero.Pos) <= type.AggroRange) brain.Become(BrainState.Approach);
+                break;
+            case BrainState.Approach:
+                if (!hero.IsAlive) brain.Become(BrainState.Idle);
+                else if (InReach(e.Pos, hero.Pos, type.AttackRange)) StartWindUp(e, type);
+                else Approach(e, type, hero.Pos, ahead);
+                break;
+            case BrainState.WindUp:
+                if (brain.Cooldown > 0) break;
+                if (!Immortal) { Die(e, e.Id); break; }
+                Explode(e, type); // the stress run keeps its enemies, so this one lives to burst again
+                brain.Become(BrainState.Approach);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Hurts the hero and every other enemy (disguised ones too) within reach of the blast that no wall shields. One it kills that
+    /// also bursts does so at once, so bursts chain.
+    /// </summary>
+    void Explode(Entity burster, EnemyType type)
+    {
+        var at = new Vec3(burster.Pos.X, burster.Pos.Y + type.AimHeight, burster.Pos.Z);
+        Emit(EventKind.Burst, burster.Id, -1, at, 0);
+        foreach (var e in _entities.ToArray())
+            if ((e == Hero || TypeTables.IsEnemy(e.Kind)) && e != burster && e.IsAlive && InReach(burster.Pos, e.Pos, type.BurstRadius))
+                Damage(e, type.DamageMin + _rng.NextInt(0, type.DamageSpread), burster.Id);
+    }
+
     // ---- damage ----
 
     void Damage(Entity e, int amount, int sourceId)
@@ -674,11 +715,21 @@ public sealed class World
         e.LoseHp(amount);
         e.MarkHit(TickCount);
         Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount);
-        if (e.Hp > 0) return;
+        if (e.Hp <= 0) Die(e, sourceId);
+    }
+
+    /// <summary>Also how a burster goes when its fuse runs out: no blow is reported, only the death.</summary>
+    void Die(Entity e, int sourceId)
+    {
+        e.LoseHp(e.Hp);
+        e.MarkHit(TickCount); // the corpse's fade counts from here
         e.Brain?.Become(BrainState.Dead);
         e.Walker?.Stop();
         Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
-        if (e.IsEnemy && Balance.EnemyOf(e.Kind).Behaviour == EnemyBehaviour.Ambush) LeaveChest(e, sourceId);
+        if (!TypeTables.IsEnemy(e.Kind)) return;
+        var type = Balance.EnemyOf(e.Kind);
+        if (type.Behaviour == EnemyBehaviour.Ambush) LeaveChest(e, sourceId);
+        if (type.Behaviour == EnemyBehaviour.Burst) Explode(e, type);
     }
 
     /// <summary>A dead ambusher drops where it is and lies open: its reward is the one a chest gives.</summary>

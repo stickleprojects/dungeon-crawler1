@@ -50,6 +50,33 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         return path;
     }
 
+    // Breaks if a character the game draws itself has no sheets, or a frame outside them is asked for while it swells and bursts.
+    [Fact]
+    public void A_run_with_an_ember_wisp_draws_it_until_it_has_burst()
+    {
+        const string path = "maps/one-wisp.tmj";
+        const string map = """
+            {
+              "orientation": "isometric", "width": 5, "height": 1, "tilewidth": 20, "tileheight": 10,
+              "tilesets": [],
+              "layers": [
+                { "name": "walls", "type": "tilelayer", "data": [0, 0, 0, 0, 0] },
+                { "name": "objects", "type": "objectgroup", "objects": [
+                  { "type": "hero_start", "x": 5, "y": 5 },
+                  { "type": "ember_wisp", "x": 35, "y": 5 }
+                ] }
+              ]
+            }
+            """;
+        using var harness = new GameShellHarness(display);
+        harness.FileSystem.AddFile(path, new MockFileData(map));
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = path, ShotTicks = [10, 45, 60, 90], PlayScript = "1,tap,floor@0,0" } };
+
+        harness.RunToEnd(ShotPrefix);
+
+        Assert.Contains("Burst", harness.Output);
+    }
+
     // Breaks if the shell stops checking the map it loads.
     [Fact]
     public void A_map_with_findings_is_warned_about_and_played()

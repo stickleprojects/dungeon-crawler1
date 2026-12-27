@@ -26,6 +26,7 @@ public class EffectChooserTests
     [InlineData(EventKind.FireballLaunched, SoundCue.FireballThrown)]
     [InlineData(EventKind.FireballLanded, SoundCue.FireballBurst)]
     [InlineData(EventKind.FireballHitWall, SoundCue.FireballWall)]
+    [InlineData(EventKind.Burst, SoundCue.FireballBurst)]
     [InlineData(EventKind.PickupTaken, SoundCue.PotionDrunk)]
     public void A_swing_and_a_fireball_have_their_sounds(EventKind kind, SoundCue cue) => Assert.Equal(cue, Choose(kind, _world.Hero.Id, Hero)?.Cue);
 

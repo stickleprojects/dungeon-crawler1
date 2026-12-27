@@ -109,7 +109,8 @@ public sealed class Balance
         int damageMin = scale.Damage(baselineMin);
         int damageSpread = scale.Damage(baselineMin + baselineSpread - 1) - damageMin + 1;
         float attackRange = settings.Number(keys.AttackRange);
-        int cooldown = settings.Whole(keys.AttackCooldown);
+        // A burster attacks once, so the only time it counts down is its fuse.
+        int cooldown = settings.Whole(shape.Behaviour == EnemyBehaviour.Burst ? keys.WindUp : keys.AttackCooldown);
         var type = new EnemyType(
             shape.Behaviour, scale.Speed(settings.Number(keys.Speed)), shape.FloatHeight, shape.AimHeight, settings.Number(keys.AggroRange), attackRange, attackRange,
             damageMin, damageSpread, cooldown, settings.Number(keys.Spacing), shape.WallClearance)
@@ -128,6 +129,7 @@ public sealed class Balance
                 StrikeHalfAngle = MathF.PI, // it snaps at him wherever he has got to within reach
                 Hop = new HopGait(settings.Whole(keys.HopTicks), settings.Whole(keys.RestTicks), shape.HopHeight, settings.Whole(keys.WakeTicks)),
             },
+            EnemyBehaviour.Burst => type with { WindUpTicks = cooldown, BurstRadius = settings.Number(keys.BurstRadius) },
             _ => throw new InvalidOperationException($"enemy {entity.Kind} has unknown behaviour {shape.Behaviour}"),
         };
         return (type, scale.HitPoints(settings.Whole(keys.Hp)));
