@@ -240,7 +240,7 @@ public class WorldSessionTests
     {
         var (session, worlds, events) = Make(AnyHeroStart());
         StepUntilImpact(session);
-        Assert.Equal(EventKind.FireballLaunched, events[0].Kind);
+        Assert.Equal(EventKind.CastStarted, events[0].Kind);
         Assert.Equal(EventKind.FireballLanded, events.Last().Kind);
         Assert.Equal(events.OrderBy(worldEvent => worldEvent.Tick).Select(worldEvent => worldEvent.Tick), events.Select(worldEvent => worldEvent.Tick));
         Assert.Equal(worlds[0].TickCount, session.World.TickCount);

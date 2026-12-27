@@ -124,7 +124,7 @@ public class EmberWispTests
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         w.Submit(new Attack(Wisp(w).Id));
 
-        var events = Run(w, GameConfig.TickRate);
+        var events = Run(w, GameConfig.TickRate + TestBalance.Shipped.Fireball.WindUpTicks);
 
         var burst = Assert.Single(events, e => e.Kind == EventKind.Burst);
         Assert.True(burst.Pos.GroundDistanceTo(w.Hero.Pos) > Type.BurstRadius);

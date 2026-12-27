@@ -115,8 +115,8 @@ public sealed class StressBot
 {
     // One loop of CycleTicks: ticks 0..119 walk, 120..179 fireball, 180..269 melee.
     const int CycleTicks = 270;
-    const int FireballStartTick = 120;
-    const int MeleeStartTick = 180;
+    internal const int FireballStartTick = 120;
+    internal const int MeleeStartTick = 180;
     /// <summary>The patrol sets a new target at least this often, so a hero who stopped is sent on.</summary>
     const int RepatrolTicks = 60;
     /// <summary>"Long ago": the first patrol command is never held back by the repatrol interval.</summary>
@@ -148,9 +148,12 @@ public sealed class StressBot
             }
             yield break;
         }
-        if (tickInCycle == FireballStartTick || tickInCycle == MeleeStartTick)
+        // One cast is one ball, so the fireball part asks again when the fire staff's wait is over, if that part has not ended.
+        int secondCastTick = FireballStartTick + world.Balance.Fireball.CooldownTicks;
+        bool secondCast = tickInCycle == secondCastTick && secondCastTick < MeleeStartTick;
+        if (tickInCycle == FireballStartTick || secondCast || tickInCycle == MeleeStartTick)
         {
-            yield return new SelectWeapon(tickInCycle == FireballStartTick ? WeaponKind.Fireball : WeaponKind.Melee);
+            yield return new SelectWeapon(tickInCycle == MeleeStartTick ? WeaponKind.Melee : WeaponKind.Fireball);
             var target = world.Entities.Where(e => e.IsEnemy && e.IsAlive)
                 .OrderBy(e => e.Pos.GroundDistanceTo(world.Hero.Pos)).ThenBy(e => e.Id).First();
             yield return new Attack(target.Id);

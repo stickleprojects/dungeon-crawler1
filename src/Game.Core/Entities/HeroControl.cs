@@ -16,7 +16,22 @@ public sealed class HeroControl
     public Vec3? OrderPoint { get; private set; }
     public int Cooldown { get; private set; }
 
-    internal void Select(WeaponKind weapon) => Weapon = weapon;
+    /// <summary>Ticks until the ball of the fireball being wound up leaves; 0 when none is.</summary>
+    public int CastTicks { get; private set; }
+    /// <summary>The enemy that cast is thrown at, or <see cref="NoTarget"/> for a point on the floor.</summary>
+    public int CastTargetId { get; private set; } = NoTarget;
+    public Vec3? CastPoint { get; private set; }
+    public bool IsCasting => CastTicks > 0;
+
+    /// <summary>A waiting attack was meant for the other weapon, so a change of weapon drops it. A cast already wound up goes on.
+    /// True when an attack was dropped: the walk towards it is the caller's to stop.</summary>
+    internal bool Select(WeaponKind weapon)
+    {
+        bool drops = weapon != Weapon && Order == CommandOrder.Attack;
+        if (drops) ClearOrder();
+        Weapon = weapon;
+        return drops;
+    }
 
     internal void OrderMove() => Give(CommandOrder.Move, NoTarget, null);
     internal void OrderAttack(int enemyId) => Give(CommandOrder.Attack, enemyId, null);
@@ -25,6 +40,27 @@ public sealed class HeroControl
     internal void ClearOrder() => Give(CommandOrder.None, NoTarget, null);
 
     internal void StartCooldown(int ticks) => Cooldown = ticks;
+
+    /// <summary>The wait between casts runs from here, the start of the wind-up.</summary>
+    internal void StartCast(int targetId, Vec3? point, int windUpTicks, int cooldownTicks)
+    {
+        CastTargetId = targetId;
+        CastPoint = point;
+        CastTicks = windUpTicks;
+        Cooldown = cooldownTicks;
+    }
+
+    /// <summary>One tick of the wind-up; true on the tick the ball is to leave.</summary>
+    internal bool WindUp() => IsCasting && --CastTicks == 0;
+
+    /// <summary>No ball, and no wait for the next one. False when nothing was being wound up.</summary>
+    internal bool CancelCast()
+    {
+        if (!IsCasting) return false;
+        CastTicks = 0;
+        Cooldown = 0;
+        return true;
+    }
 
     internal void CoolDown()
     {

@@ -49,6 +49,6 @@ public sealed class FixedSceneCommandsTests(ITestOutputHelper output)
 
         session.Step(new FixedSceneCommands(session).Submit);
 
-        Assert.Equal(session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Id, session.World.HeroControl.OrderTargetId);
+        Assert.Equal(session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee).Id, session.World.HeroControl.CastTargetId); // the order is used up as the wind-up starts
     }
 }

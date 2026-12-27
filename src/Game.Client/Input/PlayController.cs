@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Game.Core;
 using Game.Client.Cameras;
 using Game.Client.Menu;
@@ -314,7 +315,11 @@ public sealed class PlayController
         var map = _session.World.Map;
         var (floorX, floorZ, _) = _camera.ScreenToWorld(px, py, width, height, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
         var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
-        return hit.HasValue ? new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ) : new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
+        if (!hit.HasValue) return new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
+        var picked = new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ);
+        if (hit.Value.Kind != PickKind.Enemy) return picked;
+        var pos = _session.World.Entities.First(entity => entity.Id == hit.Value.Id).Pos;
+        return picked with { Feet = new Vec3(pos.X, 0f, pos.Z) };
     }
 
     // ---------------- play script (desktop test aid) ----------------

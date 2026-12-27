@@ -16,6 +16,10 @@ public enum EventKind
     PickupTaken,
     /// <summary>An enemy bursts, hurting what is near it. <c>Pos</c> is the middle of the blast.</summary>
     Burst,
+    /// <summary>The hero starts to wind up a fireball; it leaves after the fire staff's wind-up ticks unless he moves. <c>OtherId</c> is the target, or -1.</summary>
+    CastStarted,
+    /// <summary>The hero gives up a wind-up: no ball follows.</summary>
+    CastCancelled,
 }
 
 /// <summary>Something the client may want to show (a sound, a flash, an animation).</summary>

@@ -508,6 +508,26 @@ public class PlayControllerTests
         Assert.Equal(banshee.Id, rig.Session.World.HeroControl.OrderTargetId);
     }
 
+    // Breaks if a tap casts, or walks to the floor under the finger, which is behind her, instead of to where she stands.
+    [Fact]
+    public void WithTheFireballATapOnABansheeWalksToHer()
+    {
+        var rig = Make(banshee: true);
+        var banshee = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee);
+        var stood = banshee.Pos;
+        rig.Script.AddRange(PlayScriptParser.Parse("0,tap,btn:fire;1,tap,banshee"));
+        rig.Play.BuildHitBoxes();
+
+        const int scriptTicks = 3; // the two script steps, and one for the walk order to be taken
+        const float markSlackUnits = 0.2f; // she floats a little way in those ticks
+        for (int i = 0; i < scriptTicks; i++) rig.Tick();
+
+        Assert.False(rig.Session.World.HeroControl.IsCasting);
+        Assert.Empty(rig.Session.World.Fireballs);
+        Assert.Equal(stood.X, rig.Play.MoveMark.X, markSlackUnits);
+        Assert.Equal(stood.Z, rig.Play.MoveMark.Z, markSlackUnits);
+    }
+
     [Fact]
     public void AChestScriptTargetOpensTheChest()
     {

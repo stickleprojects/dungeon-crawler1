@@ -126,8 +126,9 @@ public sealed class World
         switch (command)
         {
             case SelectWeapon sw:
-                // Instant: it does not replace the current order (so you can swap weapon while running).
-                HeroControl.Select(sw.Weapon);
+                // Instant: a walk or a wind-up goes on (so you can swap weapon while running). A change of weapon drops a
+                // waiting attack, and he stops on his way to it.
+                if (HeroControl.Select(sw.Weapon)) WalkerOf(Hero).Stop();
                 return CommandResult.Ok;
             case ToggleTorch: return SubmitToggleTorch();
             case MoveTo mt: return SubmitMove(mt);
@@ -137,7 +138,7 @@ public sealed class World
         }
     }
 
-    /// <summary>Instant, like a weapon swap: the current order goes on.</summary>
+    /// <summary>Instant: the current order goes on.</summary>
     CommandResult SubmitToggleTorch()
     {
         if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
@@ -154,6 +155,7 @@ public sealed class World
         var path = Pathfinder.FindPath(_heroGround, (Hero.Pos.TileX, Hero.Pos.TileZ), (tx, tz));
         if (!path.Found) return CommandResult.Reject("no path");
         ClearOrder(Hero);
+        CancelCast();
         HeroControl.OrderMove();
         var wps = path.Waypoints.ToList();
         var end = new Vec3(mt.Target.X, 0f, mt.Target.Z);
@@ -172,6 +174,7 @@ public sealed class World
             if (!t.IsAlive) return CommandResult.Reject("already dead");
             if (!InAttackRange(t.Pos) && !CanGetInRange(t.Pos)) return CommandResult.Reject("no path");
             ClearOrder(Hero);
+            if (HeroControl.Weapon != WeaponKind.Fireball) CancelCast(); // a release while winding up waits its turn
             HeroControl.OrderAttack(at.TargetId.Value);
             return CommandResult.Ok;
         }
@@ -192,6 +195,7 @@ public sealed class World
         if (c.IsOpened) return CommandResult.Reject("already open");
         if (!InReach(Hero.Pos, c.Pos, Balance.Hero.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
         ClearOrder(Hero);
+        CancelCast();
         HeroControl.OrderOpen(oc.ChestId);
         return CommandResult.Ok;
     }
@@ -225,7 +229,8 @@ public sealed class World
     {
         var h = Hero;
         var control = HeroControl;
-        if (!h.IsAlive) { ClearOrder(h); return; }
+        if (!h.IsAlive) { ClearOrder(h); CancelCast(); return; }
+        if (control.IsCasting) { TickCast(h); return; } // he stands and winds up; an order waits
         switch (control.Order)
         {
             case CommandOrder.Move:
@@ -292,16 +297,35 @@ public sealed class World
             Damage(t, Balance.Sword.DamageMin + _rng.NextInt(0, Balance.Sword.DamageSpread), h.Id);
             control.StartCooldown(Balance.Sword.CooldownTicks);
         }
-        else
-        {
-            var target = control.OrderTargetId >= 0
-                ? new Vec3(aim.X, aim.Y + Balance.EnemyOf(Find(control.OrderTargetId)!.Kind).AimHeight, aim.Z)
-                : new Vec3(aim.X, 0f, aim.Z);
-            var fireball = Balance.Fireball;
-            Launch(h, GameConfig.FireballLaunchHeight, target, fireball.Speed, fireball.Splash, fireball.DamageMin, fireball.DamageSpread);
-            control.StartCooldown(fireball.CooldownTicks);
-            if (control.OrderTargetId < 0) ClearOrder(h); // a shot at the floor is one shot
-        }
+        else StartCast(h);
+    }
+
+    void CancelCast()
+    {
+        if (HeroControl.CancelCast()) Emit(EventKind.CastCancelled, Hero.Id, -1, Hero.Pos, 0);
+    }
+
+    /// <summary>One order, one ball: the order is used up as the wind-up starts.</summary>
+    void StartCast(Entity h)
+    {
+        var control = HeroControl;
+        var fireball = Balance.Fireball;
+        control.StartCast(control.OrderTargetId, control.OrderPoint, fireball.WindUpTicks, fireball.CooldownTicks);
+        ClearOrder(h);
+        Emit(EventKind.CastStarted, h.Id, control.CastTargetId, h.Pos, 0);
+    }
+
+    /// <summary>He turns with his target and throws at where it stands when the wind-up ends, dead by then or not.</summary>
+    void TickCast(Entity h)
+    {
+        var control = HeroControl;
+        var target = Find(control.CastTargetId);
+        var at = target?.Pos ?? control.CastPoint!.Value;
+        h.Face(at);
+        if (!control.WindUp()) return;
+        float height = target == null ? 0f : at.Y + Balance.EnemyOf(target.Kind).AimHeight;
+        var fireball = Balance.Fireball;
+        Launch(h, GameConfig.FireballLaunchHeight, new Vec3(at.X, height, at.Z), fireball.Speed, fireball.Splash, fireball.DamageMin, fireball.DamageSpread);
     }
 
     void Launch(Entity thrower, float launchHeight, Vec3 target, float speed, float splash, int damageMin, int damageSpread)
@@ -997,6 +1021,8 @@ public sealed class World
             Mix((ulong)(control?.Order ?? CommandOrder.None));
             Mix((ulong)((control?.OrderTargetId ?? HeroControl.NoTarget) + 1));
             Mix((ulong)(control?.Weapon ?? default));
+            Mix((ulong)(control?.CastTicks ?? 0)); Mix((ulong)((control?.CastTargetId ?? HeroControl.NoTarget) + 1));
+            MixF(control?.CastPoint?.X ?? 0f); MixF(control?.CastPoint?.Z ?? 0f);
             Mix(e.Loadout.TorchLit ? 1UL : 0UL);
             foreach (var item in e.Loadout.Items) Mix((ulong)item);
             // Only when there is one, so that worlds without home dwellers hash as before.

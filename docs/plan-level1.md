@@ -1,8 +1,8 @@
 # Plan: level 1, a maze of nine rooms
 
-27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; step 1 and chest healing are built, the rest is not.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
+27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 and 2 and chest healing are built, the rest is not.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
 
-**Next:** steps 2 to 5 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
+**Next:** steps 3 to 5 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
 
 ## What Kieron asked for (27 Dec 2026)
 
@@ -23,8 +23,8 @@ The [decisions](#6-decisions) are Kieron's too. Everything else below is **my pr
 | Needed | Today | Step |
 |---|---|---|
 | Win a level | There is no win or ending; only the hero's death is detected | 4 |
-| Fireball wind-up | None: the ball leaves on the tick the order is carried out | 2 |
-| The aim arc on Android (#86) | Holding on the floor shows no arc on the phone; cause not yet investigated | 2 |
+| Fireball wind-up | Built: 15 ticks | 2 |
+| The aim arc on Android (#86) | Not reproduced: the virtual phone draws it | 2 |
 | Instant cast as an add-on | A chest drops only a healing potion; there are no items or upgrades | 5, 7 |
 | Start with the sword only | The hero has both weapons from the start | 5 |
 | A sleeping monster next door | It notices the hero by distance alone, through walls | 3 |
@@ -156,36 +156,37 @@ Nothing in the build order waits for this.
 | Camera | Follows the hero | Shows about 28 x 25 units | Works. Other rooms are in view: there is no fog |
 | Light through walls | First map wide enough | Walls stop a light's ray for 16 tiles only | Look at it: a far torch may lighten a wall |
 
-- **Playtester:** the AI player stops after 40 turns and the scripted player only taps ghosts, so neither will finish nine rooms. Keep them for finding faults, room by room. The bots in section 4 judge the balance.
-- **Baselines:** the level is a new file, `level-1.tmj`, so the reference map and its hash stay. The wind-up does move the scripted fireball, so the **screenshots with a fireball and the stress figures need one new baseline**, in step 2.
+- **Playtester:** the AI player stops after 40 turns and the scripted player only taps ghosts (with the sword), so neither will finish nine rooms. Keep them for finding faults, room by room. The bots in section 4 judge the balance.
+- **Baselines:** the level is a new file, `level-1.tmj`, so the reference map and its hash stay. The wind-up does move the scripted fireball, so screenshots with a fireball and stress figures taken before step 2 no longer compare with later ones.
 - **Live map:** step 6 makes level 1 what the game opens on. Tests that play the live map today (`FightTests`, `PlantedFaultTests`) should name `proving-hall.tmj` first.
 - **Phone:** one run through all nine rooms with frame times, before Kieron judges the level.
 
 ## 3. The fireball
 
-### What issue #86 is
+### What became of issue #86
 
-From reading the code and the issue; I did not run the phone build.
+- **The missing wind-up was not a regression.** The rules never had one. Step 2 added it.
+- **A tap on the floor still walks** (Kieron, 27 Dec). #86 asks for it to cast; that part will not be done.
+- **The missing aim arc did not happen on the virtual phone** (step 2, 27 Dec): with the fire staff chosen, a finger held still on the floor drew the arc, at the default height and at a lower one, with a debug build. No cause was found and nothing was changed for it. The dots are small (2 internal px for the arc, 1 for the landing rings), so on a real screen they may be hard to see; that is a guess.
 
-- **The missing wind-up is not a regression.** The rules never had one: the ball has left on the same tick since the first version. The cast animation starts with the ball, so it plays after it has gone. Step 2 adds it.
-- **A tap on the floor still walks** (Kieron, 27 Dec). #86 asks for it to cast; that part will not be done. Hold, aim and release casts at the floor, as today, so how he walks with the fireball armed does not change.
-- **On the phone, holding on the floor shows no aim arc** (from the issue's comments). The design and the code have it, so it is a bug. The cause is not yet investigated; it belongs to step 2.
+### The cast (built)
 
-### The default cast
+Kieron changed this on 27 Dec: **only hold, aim and release casts.**
 
-1. The hero stops, faces the target and winds up. **15 ticks (half a second)** to start with; the Warden's is 13.
-2. The ball leaves at the end. At a monster, it goes to where the monster stands then, as the Shade's does. At the floor, it goes to the point aimed at.
-3. Moving during the wind-up cancels it: no ball, and no wait. Being hit does not.
-4. The wait of 45 ticks runs from the start of the wind-up, so the rate of fire stays the same.
-5. For a target beyond the range he walks closer first, as today.
-6. If a wall is in the way, he throws once and stops. Today he keeps throwing at a monster behind a wall.
+1. Each release throws **one ball**. A tap never casts: on an enemy or the floor, it walks there. The sword is unchanged.
+2. The hero stops, faces the target and winds up for **15 ticks (half a second)**; the Warden's is 13.
+3. The ball leaves at the end. At a monster, it goes to where the monster stands then, as the Shade's does. At the floor, it goes to the point aimed at.
+4. Moving during the wind-up cancels it: no ball, and no wait. Being hit does not.
+5. The wait of 45 ticks runs from the start of the wind-up, so the rate of fire stays the same. A release during the wait is remembered and thrown when it is over.
+6. For a target beyond the range he walks closer first.
+7. Splash is 1.6 units (`fire_staff.splash`; it was 1.2).
 
-In the code: the cast is state of `HeroControl`, in the state hash; a new event starts the animation, fitted to the wind-up as the Warden's is; `fire_staff.wind_up_ticks` goes in `balance.cfg`.
+In the code: the cast is state of `HeroControl`, in the state hash; the event `CastStarted` starts the animation, fitted to the wind-up as the Warden's is; `fire_staff.wind_up_ticks` is in `balance.cfg`.
 
 ### The instant cast
 
 - **An item he carries**, found in room 4's chest, in an equipment slot of its own. It lasts for the level.
-- **Tap a monster:** the ball leaves at once, with **4 to 5 damage instead of 6 to 9**. **Hold, aim, release:** the full cast, with its wind-up. Before he finds it, a tap on a monster is the full cast; after, that quick tap is the one thing that does less damage.
+- **Tap a monster:** the ball leaves at once, with **4 to 5 damage instead of 6 to 9**. **Hold, aim, release:** the full cast, with its wind-up. Before he finds it, a tap on a monster only walks there; after, that quick tap is the one thing that does less damage.
 - Same range, splash and wait as the full cast. The damage is in `balance.cfg`.
 - The fireball button shows a mark when he has it.
 
@@ -277,7 +278,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
 | 1. Coffer and Shade numbers | ☑ | [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89) | – | S |
-| 2. Fireball wind-up, and the aim arc on Android (#86); new baselines | ☐ | – | – | M |
+| 2. The aimed cast: one ball a release, wind-up, splash 1.6; the aim arc on Android (#86, not reproduced) | ◐ | [#97](https://github.com/stickleprojects/dungeon-crawler1/pull/97) | – | M |
 | 3. Monsters notice only what no wall hides, on every map | ☐ | – | – | S |
 | 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ☐ | – | – | M |
 | 5. Chests give what the map says: a potion or an item; the hero can start with the sword only. Healing itself is done (D5, [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92)) | ☐ | – | – | M |

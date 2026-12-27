@@ -21,6 +21,12 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - `tools/tiled`: builds the Tiled tileset (`data/levels`) from a manifest of models, and checks sample maps; see its README.
 - `tools/new-map.py`: makes a room-grid map in `data/levels` (`tools/new-map.py NAME --size 20 --seed 2`; `--help` lists the room, monster, chest and torch counts) and a PNG preview drawn by the Tiled snap. Play it with `--map NAME.tmj`, or on Android with `--es map NAME.tmj` (the map must be in the APK, so build after making it). Tests: `python3 -m unittest discover -s tools -p 'test_new_map.py'`. `dungeon-20.tmj` was made with its defaults.
 
+## Controls and weapons
+
+- **Tap the floor** to walk there, a **chest** to open it. The buttons at the bottom choose the sword or the fire staff.
+- **Sword:** tap an enemy to fight it until it dies; hold on the floor to run after your finger.
+- **Fire staff:** hold, aim and release. Each release throws one ball; a tap never casts, so a tap on an enemy walks to where it stands. The hero stands still for half a second (`fire_staff.wind_up_ticks`) before the ball leaves; moving cancels it, being hit does not. Casts are 1.5 s apart, counted from the start of the wind-up; a release before then is remembered and thrown when the wait is over. A ball aimed at an enemy goes where it stands when the ball leaves.
+
 ## Sound and options
 
 A game you play has effects for the sword swing, a monster hit, a fireball (thrown, burst, against a wall), a drunk potion and the Hollow Warden's warning, louder when near and to the side it happens on. There is no music yet.

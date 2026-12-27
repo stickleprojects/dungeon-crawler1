@@ -1,5 +1,7 @@
 using Game.Core.Tests;
 using System;
+using System.Collections.Generic;
+using Game.Core.Balancing;
 using System.Linq;
 using Game.Core;
 using Game.Core.Entities;
@@ -44,6 +46,45 @@ public class StressBotTests
     {
         var ex = Assert.Throws<ArgumentException>(() => new StressBot(Array.Empty<Vec3>()));
         Assert.Equal("patrolPoints", ex.ParamName);
+    }
+
+    static Balance WithFireStaffWait(int ticks) => Balance.Parse(string.Join("\n", TestBalance.Text.Split('\n').Select(line =>
+        line.StartsWith(BalanceKeys.FireballCooldown.Name + " ", StringComparison.Ordinal) ? $"{BalanceKeys.FireballCooldown.Name} = {ticks}" : line)));
+
+    /// <summary>The ticks at which the bot asks for an attack in its first loop, up to the melee part.</summary>
+    static List<int> AttackTicks(Balance balance)
+    {
+        var world = RealStress.World.Create(new StressSpec(1, 1), balance);
+        var bot = new StressBot(RealStress.World.Patrol);
+        var asked = new List<int>();
+        while (world.TickCount <= StressBot.MeleeStartTick)
+        {
+            foreach (var command in bot.Next(world))
+            {
+                if (command is Attack) asked.Add(world.TickCount);
+                world.Submit(command);
+            }
+            world.Tick();
+        }
+        return asked;
+    }
+
+    // Breaks if the second cast does not follow the balance file's wait: it would be refused, or come late.
+    [Fact]
+    public void The_bot_casts_again_when_the_fire_staffs_wait_is_over()
+    {
+        int wait = (StressBot.MeleeStartTick - StressBot.FireballStartTick) / 2;
+
+        Assert.Equal(new[] { StressBot.FireballStartTick, StressBot.FireballStartTick + wait, StressBot.MeleeStartTick }, AttackTicks(WithFireStaffWait(wait)));
+    }
+
+    // Breaks if a wait longer than the fireball part makes the bot take up the staff again during its sword part.
+    [Fact]
+    public void A_wait_longer_than_the_fireball_part_gives_one_cast()
+    {
+        int wait = StressBot.MeleeStartTick - StressBot.FireballStartTick + 1;
+
+        Assert.Equal(new[] { StressBot.FireballStartTick, StressBot.MeleeStartTick }, AttackTicks(WithFireStaffWait(wait)));
     }
 }
 

@@ -96,8 +96,9 @@ public class PlayInputTests
         Assert.Empty(Run(p, 20, WeaponKind.Melee));
     }
 
+    // Breaks if a tap with the fire staff aims or attacks: he would cast when he only meant to walk.
     [Fact]
-    public void Fireball_tap_on_floor_moves_and_on_enemy_attacks_on_release()
+    public void Fireball_tap_walks_and_never_casts_on_floor_or_enemy()
     {
         var p = Make();
         p.OnPointer(PointerPhase.Down, 30, 20);
@@ -108,7 +109,7 @@ public class PlayInputTests
         p.OnPointer(PointerPhase.Down, 105, 10);
         Assert.Empty(Run(p, 6, WeaponKind.Fireball));
         p.OnPointer(PointerPhase.Up, 105, 10);
-        Assert.Equal(7, Assert.IsType<Attack>(Assert.Single(Run(p, 12, WeaponKind.Fireball))).TargetId);
+        Assert.IsType<MoveTo>(Assert.Single(Run(p, 12, WeaponKind.Fireball)));
     }
 
     [Fact]

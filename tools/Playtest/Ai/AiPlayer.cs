@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO.Abstractions;
 using System.Linq;
+using Game.Client.Input;
 using Game.Client;
 
 namespace Playtest.Ai;
@@ -19,11 +20,14 @@ public sealed class AiPlayer
     /// <summary>Turns the player is reminded of. More makes every ask dearer.</summary>
     public const int MemoryTurns = 8;
 
-    internal const string Rules = """
+    /// <summary>Ticks the AI holds beyond <see cref="PlayInput.HoldTicks"/>, so its release is an aimed cast and not a tap.</summary>
+    const int HoldSpareTicks = 2;
+
+    internal static readonly string Rules = $$"""
         You are playing a dungeon game, which you see only as pictures. Each message holds the screen as it is now,
         and after your first look also, before it, the screen as you last saw it, so you can see what changed. Tap places in the newest.
-        You are the knight. Tap the floor to run there. Tap an enemy to attack it, or a chest to open it.
-        One tap is enough: the knight goes to the enemy and keeps attacking until it dies, or goes and opens the chest. So after such a tap,
+        You are the knight. Tap the floor to run there. Tap an enemy to attack it with the sword, or a chest to open it.
+        One tap is enough: with the sword the knight goes to the enemy and keeps attacking until it dies, or goes and opens the chest. So after such a tap,
         wait. A tap that misses lands on the floor, and the knight leaves his fight to run there. A pale ring shows for a moment where he
         was told to run: if one appears when you meant to tap an enemy, you missed it. The view moves with the knight, so find things again
         in the newest picture.
@@ -43,9 +47,13 @@ public sealed class AiPlayer
         badly hurt it goes back there to heal, so stand between it and the lava.
         Fight the enemies you can see, look for more, and open chests. Time stands still while you think.
         When your health is low, back off: tap the floor away from the enemies. Against an enemy at a distance, choose the fireball button and
-        tap the enemy; it is slower than the sword, so choose the sword again for enemies beside you.
+        cast: a fireball is never cast by a tap, which only walks. Answer down on the enemy (or on the floor where the ball should land), then
+        next turn wait {{PlayInput.HoldTicks + HoldSpareTicks}} ticks, then up at the same place; each cast throws one ball, after the knight stands still for a moment.
+        Moving before then cancels it. It is slower than the sword, so choose the sword again for enemies beside you.
         Answer with one line of JSON and nothing else, one of:
         {"type":"tap","x":512,"y":352,"note":"..."}
+        {"type":"down","x":512,"y":352,"note":"..."}
+        {"type":"up","x":512,"y":352,"note":"..."}
         {"type":"wait","ticks":30,"note":"..."}
         {"type":"quit","note":"..."}
         x and y are pixels from the newest picture's top left corner. 30 ticks are one second; a wait ends early if you are hit or an enemy dies.
@@ -139,7 +147,8 @@ public sealed class AiPlayer
     {
         string did = input switch
         {
-            PlayerInput.Pointer pointer => $"tapped {pointer.X},{pointer.Y}",
+            PlayerInput.Pointer { Action: ScriptAction.Tap } tap => $"tapped {tap.X},{tap.Y}",
+            PlayerInput.Pointer pointer => $"pointer {PlayScriptParser.WordOf(pointer.Action)} at {pointer.X},{pointer.Y}",
             PlayerInput.Wait wait => $"waited {wait.Ticks} ticks",
             PlayerInput.Key key => $"pressed {PlayerInputParser.WordOf(key.Pressed)}",
             _ => "quit",
