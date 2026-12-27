@@ -84,8 +84,8 @@ public sealed class StressWorld
             if (++attempts % FullRingAttempts == 0) outerTiles += RingGrowthTiles;
             float angle = rng.NextInt(0, AngleSteps) / (float)AngleSteps * MathF.PI * 2f;
             float distance = RingInnerTiles + rng.NextInt(0, DistanceSteps) / (float)DistanceSteps * (outerTiles - RingInnerTiles);
-            float x = hero.X + MathF.Cos(angle) * distance;
-            float z = hero.Z + MathF.Sin(angle) * distance;
+            float x = hero.X + DeterministicMath.Cos(angle) * distance;
+            float z = hero.Z + DeterministicMath.Sin(angle) * distance;
             int tileX = (int)MathF.Floor(x);
             int tileZ = (int)MathF.Floor(z);
             if (!map.IsFloor(tileX, tileZ) || map.TerrainAt(tileX, tileZ) != TerrainType.Open || !usedTiles.Add((tileX, tileZ))) continue;

@@ -78,7 +78,7 @@ public sealed class Entity
     internal void Face(Vec3 at)
     {
         float dx = at.X - Pos.X, dz = at.Z - Pos.Z;
-        if (dx * dx + dz * dz > NoDirectionDistanceSquared) Facing = System.MathF.Atan2(dx, dz);
+        if (dx * dx + dz * dz > NoDirectionDistanceSquared) Facing = DeterministicMath.Atan2(dx, dz);
     }
 
     /// <summary>Whether a point on the ground lies within <paramref name="halfAngle"/> radians either side of its facing.</summary>
@@ -86,7 +86,7 @@ public sealed class Entity
     {
         float dx = at.X - Pos.X, dz = at.Z - Pos.Z;
         if (dx * dx + dz * dz <= NoDirectionDistanceSquared) return true;
-        float turn = System.MathF.IEEERemainder(System.MathF.Atan2(dx, dz) - Facing, System.MathF.Tau);
+        float turn = System.MathF.IEEERemainder(DeterministicMath.Atan2(dx, dz) - Facing, System.MathF.Tau);
         return System.MathF.Abs(turn) <= halfAngle;
     }
 
