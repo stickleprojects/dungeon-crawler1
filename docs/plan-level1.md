@@ -155,7 +155,7 @@ Nothing in the build order waits for this.
 | Shadows | up to 14 monsters placed within one screen, plus chests | Hero and the 11 nearest | The farthest may have none |
 | Look slots | Hero and 4 kinds | 5 | Full: a fifth kind needs step D1 of plan-monsters first |
 | Path finding | 1.4 times the stress room's tiles | Worst tick about 8 ms on the phone, of 33 | On the built map, laptop, one search is 0.04 ms on average and 0.16 ms at worst (54 steps), and all 18 searching in one tick 2.1 ms. Not measured on the phone |
-| Walls hiding the floor | Inner walls are 3 high | – | They hide about 46% of the floor (worked out from the view angle, not from pixels); see below |
+| Walls hiding the floor | Inner walls are 3 high | – | They hide about 46% of the floor (worked out from the view angle, not from pixels); walls in the way are now faded, see below |
 | Camera | Follows the hero | Shows about 28 x 25 units | Works. Other rooms are in view: there is no fog |
 | Light through walls | First map wide enough | Walls stop a light's ray for 16 tiles only | Look at it: a far torch may lighten a wall |
 
@@ -165,6 +165,8 @@ Nothing in the build order waits for this.
 - **Phone:** one run through all nine rooms with frame times, before Kieron judges the level.
 
 **What the walls hide** (28 Dec, on the built map, worked out from the view angle). With every wall 3 high, 58% of the floor was hidden, the goal chest among it, so the outer front walls are now 1 high; 46% stays hidden behind inner walls. No chest is hidden but a fifth of room 1's. Two Banshees are mostly hidden where they start, in rooms 5 and 8 (the game draws a hidden monster's outline). Whether to lower inner walls too is Kieron's.
+
+**Since then** (Kieron, 28 Dec) a wall that hides a monster, a chest, a potion or floor within the fire staff's range is faded, and taps pass through it ([room 5](../screenshots/wall-fade/room5-after.png), [room 8](../screenshots/wall-fade/room8-after.png), [a throwing spot](../screenshots/wall-fade/throw-2-to-5-after.png)). The floor figures above still say what the walls cover, not what can be seen or tapped. The wall still hides the hero from monsters.
 
 ## 3. The fireball
 

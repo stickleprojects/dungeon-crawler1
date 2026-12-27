@@ -52,6 +52,8 @@ The bar at the top left is the hero's health. The one at the top right names a m
 
 **Level 1** (`data/levels/level-1.tmj`, 40 x 31 units) is the live map: nine rooms, three by three. The hero starts with the sword only; the first room's chest holds the fire staff, the fourth room's the instant cast, and opening the last room's chest wins ([plan](docs/plan-level1.md), [top-down picture](screenshots/level-1-map.png)). Two walls are lower: a fireball can be thrown over them into the next room from the right spot.
 
+**See-through walls.** A wall that hides a monster, a closed chest, a potion or floor within the fire staff's range of the hero is drawn faded, and a tap or aim goes through it to what is behind ([before](screenshots/wall-fade/room5-before.png) and [after](screenshots/wall-fade/room5-after.png)). Only the picture and the pointer change: the wall still hides the hero from sleeping monsters and stops him walking.
+
 **The Proving Hall** (`data/levels/proving-hall.tmj`, 22 x 16 units, `--map proving-hall.tmj`) was the live map before it: open floor, pillars and short walls to run round, and no monster near enough to notice the hero where he starts.
 
 ### Enemies
