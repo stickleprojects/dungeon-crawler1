@@ -11,6 +11,7 @@ More pictures: [full character sheet](../enemy-designs.md).
 
 A pale ghost with trailing cloth. *Theme: any; the first monster a player meets.*
 - **Numbers:** 12 HP, speed 2.2, damage 2 to 4, reach 1.2, every 40, notices at 6.
+- **Element:** spirit; what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** trade blows, or keep moving. It is the plain opponent the others are measured against.
 - **Attack and tell:** strikes at once in reach, with no warning.
 - **Beat it:** three sword hits; do not stand still.

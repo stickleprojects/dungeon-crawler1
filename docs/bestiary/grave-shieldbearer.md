@@ -9,6 +9,7 @@
 
 A broad skeleton behind a tower shield. *Theme: the Barrow.*
 - **Numbers:** 18 HP, speed 1.8, damage 4 to 6, reach 1.3, every 60 (warning 12), notices at 6.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** go round, or make it lower the shield?
 - **Attack and tell:** blows from the front do nothing. It drops the shield to strike.
 - **Beat it:** it turns slowly, so walk round it; or land a fireball behind it.

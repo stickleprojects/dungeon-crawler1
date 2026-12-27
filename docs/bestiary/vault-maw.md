@@ -9,6 +9,7 @@
 
 A chest the size of a cart, in a room of eight chests.
 - **Numbers:** 100 HP, damage 6 to 9, reach 1.6.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Fight:** bites, then hops off in the dark and sits down as a chest again. Three small Coffers hide too.
 - **Lesson:** watch the lids. Lighting the torch shows them, and wakes them.
 - **Build:** the Coffer's behaviour with "go back to sleep", which it does not have today.

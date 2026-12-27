@@ -11,6 +11,7 @@ More pictures: [full character sheet](../enemy-designs.md).
 
 A ghost of embers that lobs fire. *Theme: Cinder Halls.*
 - **Numbers:** 8 HP, speed 2.6, damage 3 to 5 (splash 0.8), throws from 7, every 75 (warning 20), notices at 7.
+- **Element:** fire; what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** dodge the shot, then use the gap to close in.
 - **Attack and tell:** a ball grows in its hands, aimed at where the hero stands.
 - **Beat it:** keep moving; corner it. Two sword hits.

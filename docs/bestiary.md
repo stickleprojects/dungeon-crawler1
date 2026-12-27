@@ -111,7 +111,7 @@ The contents of the Quaternius packs are from their tags and pictures; I did not
 
 ### Rules that several share
 
-- **Flyers** (5 to 9, and the Roost Queen) cross lava, water and pits, but not walls. Today "floating" only changes the drawing height, so they need their own path rule.
+- **What a creature can cross follows its element**, not its height: see [terrain and elements](#terrain-and-elements). The bats and harpies are air, which crosses lava, water and pits (no creature crosses walls). The Ember Wisp is fire, so it crosses lava only.
 - **Things that depend on your torch** (27 to 29) give the torch button a purpose in a fight. Core already knows whether the hero's torch is lit. It does **not** know about wall torches, so rooms for these should have few or none, or Core must learn about them.
 
 ### Cut or merged
@@ -144,17 +144,40 @@ A boss is one of a kind, so under your agreed rule it always appears, at every d
 
 | Feature | Hero | Monsters |
 |---|---|---|
-| **Lava** | Cannot enter; can shoot across | Fire kinds cross or heal; flyers cross; others go round |
+| **Lava** (fire terrain) | Cannot enter; can shoot across | By element: air and fire cross; others go round |
 | **Lava jet** | 4 to 6 damage; the tile glows for 30 ticks first | Hurts all but fire kinds |
-| **Pit** | Cannot enter; can shoot across | Flyers cross |
-| **Deep water** | Cannot enter | Drowned live in it; flyers cross |
-| **Mud, web, ice** | Half speed on it | Slows walkers; home kinds are immune |
+| **Pit** (chasm terrain) | Cannot enter; can shoot across | Only air crosses |
+| **Deep water** (water terrain) | Cannot enter | By element: air, water and spirit cross |
+| **Mud** (mud terrain) | Half speed on it | By element: earth and fire at half speed; others are not slowed |
+| **Web, ice** | Half speed on it | Slows walkers; home kinds are immune |
 | **Spike plate** | 5 damage, 12 ticks after a step | The same, so lure them |
 | **Gas, acid, spores** | 1 damage every 15 ticks | Mire kinds immune, others hurt |
 | **Draught** | Puts out the carried torch | Lets light-shy ones in |
 | **Dirt or paving** | No effect | Worms need dirt |
 | **Fire barrel** | Fireball bursts it, 2 units | The same |
 | **Cracked pillar** | Cover until it breaks | Stuns the Bull |
+
+### Terrain and elements
+
+Built in step D2 (Kieron, 27 Dec 2026). Each creature has one **element**, and a table says how much each **terrain** hinders each element: **0** goes through freely, **1** cannot enter, in between is slowed by that share of its speed. Paths go round slow tiles when that is quicker. Terrain stops walking only, never sight or shots. Elements and the table are settings in `data/levels/balance.cfg`; how a tile looks (lava is one look of fire terrain) is the map's.
+
+| Element | Fire | Chasm | Water | Mud |
+|---|---|---|---|---|
+| **Earth** (the hero too) | 1 | 1 | 1 | 0.5 |
+| **Air** | 0 | 0 | 0 | 0 |
+| **Fire** | 0 | 1 | 1 | 0.5 |
+| **Water** | 1 | 1 | 0 | 0 |
+| **Spirit** | 1 | 1 | 0 | 0 |
+
+Which terrain is crossed or barred is agreed; the mud column is a first proposal.
+
+| Element | Agreed | Proposed, not yet agreed |
+|---|---|---|
+| **Earth** | Hero, Hollow Warden, Gnashing Coffer; knights, worms, ghouls | Cellar Rat, Bone Soldier, Bone Archer, Bone Caller, Grave Shieldbearer, Sentry Skull, Acid Slug, Web Spinner, Spore Cap, Cave Troll, Goblin Sapper, Goblin Thief, Gargoyle, Barrow King, Gate Bull, Vault Maw |
+| **Air** | Harpy and the bats | Candle Moth, Wick Snuffer, Roost Queen |
+| **Fire** | Cinder Shade, Ember Wisp | Ash Hound, Slag Crawler, Cinder Mother |
+| **Water** | Drowned creatures (Drowned Clutcher) | Ooze, Mire Heart |
+| **Spirit** | Banshee, ghosts | Rime Wight, Gloam Stalker, Echo Knight |
 
 **Which monster likes what**
 
@@ -168,15 +191,15 @@ A boss is one of a kind, so under your agreed rule it always appears, at every d
 | Dirt floor | Grave Worm |
 | Pillars and low walls | Bone Archer, Gate Bull |
 
-**What the code needs.** Today a tile is only a wall height, and the map's `floor` layer is for looks: Core ignores it. Five parts cover the whole list:
+**What the code needs.** A tile was only a wall height, and the map's `floor` layer is for looks: Core ignores it. Five parts cover the whole list:
 
-1. **Ground kinds (M).** A new map layer that Core reads, giving each tile a ground: stone, dirt, lava, water, pit, mud. The path finder asks "can this kind of creature stand here?" instead of "is it floor?". Gives lava, pits, water, dirt and flyers. **Do this first.**
+1. **Terrain (M). Built (step D2):** a `terrain` map layer that Core reads, giving a floor tile fire, chasm, water or mud; the [element table](#terrain-and-elements) says who it stops or slows. Gives lava, pits, water and mud. Dirt is still to add.
 2. **Timed tiles (S).** A tile that warns, strikes and rests on a fixed beat, from the tick count, so replays still match. Gives jets and spikes.
 3. **Patches (M).** Things on the floor for a few seconds: web, acid, spores, a fizzing bomb.
 4. **Hero conditions (S to M).** Slowed, held, torch smothered. Each must show on screen.
 5. **Breakable things (M).** Barrels and pillars. The map's walls cannot change during play today, and the light shader holds its own copy.
 
-**Drawing lava.** It should glow by itself, without using light slots: there are only 8, and one a tile is not possible. That needs a small shader change ("this pixel is lit by itself"), which would also give the Warden and Coffer the glowing eyes they lack. Check it on Android. One or two real lights a pool can light the room round it.
+**Drawing lava. Built (step D2):** it glows by itself, without using light slots (there are only 8), through a small shader change ("this pixel is lit by itself"), which could also give the Warden and Coffer the glowing eyes they lack. It casts no light round it; one or two real lights a pool could, later.
 
 ## 5. Themed levels
 

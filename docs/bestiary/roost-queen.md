@@ -9,6 +9,7 @@
 
 A great old harpy.
 - **Numbers:** 80 HP, speed 3.8 (dive 10), damage 7 to 9.
+- **Element:** air (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Fight:** three dives in a row on marked lines, then she lands. She calls six Gloom Bats, twice.
 - **Lesson:** sidestep without walking into a pit.
 - **Build:** Harpy and bat behaviours; the Harpy's model, larger.

@@ -9,6 +9,7 @@
 
 A dusty moth as big as a hand. *Theme: Unlit Vault.*
 - **Numbers:** 2 HP, speed 4.4, damage 1, reach 0.8, every 30, notices a lit torch at 10.
+- **Element:** air (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** put the torch out, and fight the rest in the dark?
 - **Attack and tell:** flutters to the hero's light. With his torch out it forgets him.
 - **Beat it:** douse the torch, or one fireball.

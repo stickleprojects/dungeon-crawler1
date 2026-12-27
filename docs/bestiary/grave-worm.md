@@ -9,6 +9,7 @@
 
 A pale worm, seen as a moving mound. *Theme: Labyrinth.*
 - **Numbers:** 20 HP, speed 3.2 underground, damage 6 to 8 within 1.0, every 110 (warning 20), notices at 8.
+- **Element:** earth; what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** keep moving, or stop on purpose to make it come up?
 - **Attack and tell:** the mound stops and the ground shakes, then it bursts out. It stays up for 40 ticks and only then can be hurt.
 - **Beat it:** stand, step off, then hit it.

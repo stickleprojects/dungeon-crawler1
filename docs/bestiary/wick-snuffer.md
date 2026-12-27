@@ -9,6 +9,7 @@
 
 A long-fingered grey imp with no eyes. *Theme: the Roost, Unlit Vault.*
 - **Numbers:** 6 HP, speed 3.6, no damage, reach 1.0, every 150, notices a lit torch at 9.
+- **Element:** air (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** deal with the harmless one first?
 - **Attack and tell:** cups its hands for 12 ticks, swoops, and puts the torch out for 5 seconds.
 - **Beat it:** two sword hits, or step away from the cupped hands.

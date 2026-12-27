@@ -9,6 +9,7 @@
 
 A tall smear of dark with two thin eyes. *Theme: Unlit Vault.*
 - **Numbers:** 12 HP, speed 4.2, damage 6 to 9, reach 1.2, every 80 (warning 10), notices at 9.
+- **Element:** spirit (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** the opposite of the Gargoyle: do I dare put the light out?
 - **Attack and tell:** with the torch lit it paces 5 units away. In the dark it rushes in; its eyes widen first.
 - **Beat it:** keep the torch lit and shoot it, or bait the rush with a wall at your back.

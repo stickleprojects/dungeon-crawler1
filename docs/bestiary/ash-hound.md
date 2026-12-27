@@ -9,6 +9,7 @@
 
 A lean, burnt dog with ember eyes. *Theme: Cinder Halls.*
 - **Numbers:** 9 HP, speed 4.4, damage 3 to 4, reach 1.0, every 50 (warning 6), notices at 8. Comes in twos and threes.
+- **Element:** fire (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** which one do I turn my back on?
 - **Attack and tell:** circles at 3 units and bites only when the hero faces away or has just swung.
 - **Beat it:** face it and it holds off. Use a wall to cover your back.

@@ -9,6 +9,7 @@
 
 A long slug with a steaming green trail. *Theme: the Mire.*
 - **Numbers:** 14 HP, speed 1.5, damage 3 to 4, reach 1.0, every 60 (warning 10), notices at 6.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** fight it here, or lead it about and ruin the room?
 - **Attack and tell:** rears and spits at its feet. Its trail burns for 1 every 15 ticks, for 5 seconds.
 - **Beat it:** go to it at once.

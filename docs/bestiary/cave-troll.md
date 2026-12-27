@@ -9,6 +9,7 @@
 
 A big, mossy, long-armed troll. *Theme: Labyrinth.*
 - **Numbers:** 40 HP, speed 1.8, damage 6 to 9, reach 1.6, every 70 (warning 16), notices at 6. Heals 2 HP a second.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** commit to the kill, or leave it alone?
 - **Attack and tell:** lifts both fists, then slams.
 - **Beat it:** fire stops the healing for 3 seconds. Alternate sword and fireball.

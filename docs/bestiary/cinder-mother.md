@@ -9,6 +9,7 @@
 
 A huge ember ghost, rooted in the middle of a lava lake.
 - **Numbers:** 90 HP, does not move, three balls at once (4 to 6 each).
+- **Element:** fire (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Fight:** she cannot be reached by sword until she tires and leans over the shore. In between, lava jets close parts of the floor.
 - **Lesson:** dodge, wait, strike.
 - **Build:** the Shade's shape and throw, plus lava jets.

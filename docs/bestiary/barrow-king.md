@@ -9,6 +9,7 @@
 
 A crowned Warden with a two-handed blade.
 - **Numbers:** 120 HP, speed 1.6, damage 8 to 11, reach 2.2.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Fight:** a wide sweep, seen as a long draw back. At two thirds and one third health he kneels and raises four Bone Soldiers.
 - **Lesson:** target order: finish the bones or press the King?
 - **Build:** the easiest boss: the Warden's behaviour, model and animations, plus the Caller's action. A good first one.

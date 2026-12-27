@@ -9,6 +9,7 @@
 
 A small goblin with a sack of clay bombs. *Theme: Labyrinth.*
 - **Numbers:** 7 HP, speed 3.0, damage 5 to 7 (splash 1.5), throws from 6, every 90 (warning 12), notices at 7.
+- **Element:** earth (proposed, not yet agreed); what it can cross is in [terrain and elements](../bestiary.md#terrain-and-elements).
 - **Decision:** which spot do I give up?
 - **Attack and tell:** the bomb lies fizzing for 45 ticks before it bursts.
 - **Beat it:** move off, or lure others over it if bombs hurt monsters ([decision 4](../bestiary.md#8-decisions-for-kieron)).
