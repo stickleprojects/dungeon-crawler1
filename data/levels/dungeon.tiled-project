@@ -21,7 +21,8 @@
    "valuesAsFlags": false,
    "values": [
     "healing_potion",
-    "fire_staff"
+    "fire_staff",
+    "instant_cast"
    ]
   }
  ],
