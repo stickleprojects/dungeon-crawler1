@@ -20,15 +20,19 @@ namespace Game.Client;
 /// <summary>Wires up a <see cref="RunningGame"/>: makes the classes a run needs, in the order they depend on each other, and starts the run mode on them.</summary>
 internal static class RunningGameBuilder
 {
+    /// <summary>Starts the line that says which seed and difficulty a run with a window is played with.</summary>
+    public const string RunStartTag = "RUN_START";
+
     /// <param name="smooth">Live play and the jitter trace: interpolated entity positions, a following camera and the torch flicker applied after the brightness quantisation.</param>
     /// <param name="balance">The numbers every world of the run is played with.</param>
+    /// <param name="seed">The seed of every world of the run.</param>
     /// <param name="stress">The stress run, else null.</param>
     /// <param name="options">The launch options; each class made here is given only its own part.</param>
     /// <param name="safeArea">Read by the HUD, the overlays and the pointer at each use.</param>
     /// <param name="finish">Ends the run.</param>
     /// <param name="stageDone">Told as the sprites and then the shaders have loaded.</param>
     public static RunningGame BuildAndStart(GraphicsDevice graphicsDevice, ContentManager content, DisplaySettings displaySettings, Camera camera, bool smooth, RunMode mode,
-        Level level, Balance balance, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish, Action<LoadStage> stageDone)
+        Level level, Balance balance, ulong seed, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish, Action<LoadStage> stageDone)
     {
         var time = TimeProvider.System;
         var cadence = new StepCadence(time);
@@ -39,8 +43,10 @@ internal static class RunningGameBuilder
         // Before the painter is made: its glow sizes follow the pixels per unit.
         camera.Ppu = sheets.Ppu;
         var anim = new Anim(sheets, balance);
-        var simulation = new Simulation(() => NewWorld(level, balance, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null);
+        var simulation = new Simulation(() => NewWorld(level, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null);
         var session = simulation.Session;
+        // A run with a person in front of it says what a replay of it needs: --seed and --difficulty.
+        if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)}");
         // A stress run plays in its own room, where this level's torches mean nothing.
         IReadOnlyList<Torch> litTorches = stress != null ? [] : level.Torches;
         var drawList = new DrawListBuilder<Sheet>(new SheetSprites(sheets, anim), Anim.DirIndex, camera, session, litTorches, options.Render.TorchDirOffset);
@@ -77,5 +83,6 @@ internal static class RunningGameBuilder
         return game;
     }
 
-    static World NewWorld(Level level, Balance balance, StressRun? stress) => stress == null ? new World(level.Setup(Rooms.Seed, balance)) : stress.NewWorld(balance);
+    static World NewWorld(Level level, Balance balance, ulong seed, StressRun? stress) =>
+        stress == null ? new World(level.Setup(seed, balance)) : stress.NewWorld(balance, seed);
 }

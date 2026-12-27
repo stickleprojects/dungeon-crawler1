@@ -41,6 +41,7 @@ public sealed class RunLog : IDisposable
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectRequiredConstructorParameters = true,
         RespectNullableAnnotations = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) }, // "easy", as everywhere else
     };
 
     readonly TextWriter _writer;

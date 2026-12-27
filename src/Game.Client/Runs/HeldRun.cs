@@ -40,8 +40,11 @@ public sealed class HeldRun : RunMode
     /// <summary>The balance the run is played with.</summary>
     public Balance Balance => _parts.Session.World.Balance;
 
-    /// <summary>What a result of this run is recorded as having run on: the map and its contents, the balance, and the lights and enemies.</summary>
-    public string RanOn => $"{_parts.Level.Keys()} {StressInfo.BalanceKey(Balance.Hash)} lights={_parts.Level.Torches.Count} enemies={_parts.Level.Enemies.Count}";
+    /// <summary>The seed of the run's world.</summary>
+    public ulong Seed => _parts.Session.World.Seed;
+
+    /// <summary>What a result of this run is recorded as having run on: the map and its contents, the balance, difficulty and seed, and the lights and enemies.</summary>
+    public string RanOn => $"{_parts.Level.Keys()} {StressInfo.RunKeys(_parts.Session.World)} lights={_parts.Level.Torches.Count} enemies={_parts.Session.World.EnemyCount}";
 
     /// <summary>The screen the pointer is on and the pictures are of, in pixels.</summary>
     public (int Width, int Height) ScreenSize => (_parts.Painter.InternalWidth * _parts.Painter.Scale, _parts.InternalHeightPx * _parts.Painter.Scale);

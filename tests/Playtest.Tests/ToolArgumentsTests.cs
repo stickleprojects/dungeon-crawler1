@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using Game.Client;
 using Xunit;
 
@@ -93,5 +94,25 @@ public class ToolArgumentsTests
     public void ABadCommandLineThrowsNamingTheWrongValue(string[] args, string property)
     {
         Assert.Equal(property, Assert.Throws<InputFormatException>(() => ToolArguments.Parse(args)).Property);
+    }
+
+    /// <summary>Breaks if a run cannot be asked for on other monsters or at another difficulty.</summary>
+    [Fact]
+    public void TheSeedAndDifficultyAreRead()
+    {
+        var arguments = ToolArguments.Parse(["scripted", ToolArguments.SeedOption, "42", ToolArguments.DifficultyOption, "hard"]);
+
+        Assert.Equal((42ul, Difficulty.Hard), (arguments.Seed, arguments.Difficulty));
+    }
+
+    [Theory]
+    [InlineData(ToolArguments.SeedOption, "-3", "seed")]
+    [InlineData(ToolArguments.DifficultyOption, "brutal", "difficulty")]
+    public void ABadSeedOrDifficultyNamesTheOption(string option, string value, string property)
+    {
+        var error = Assert.Throws<InputFormatException>(() => ToolArguments.Parse(["session", option, value]));
+
+        Assert.Equal(property, error.Property);
+        Assert.Contains(value, error.Message);
     }
 }

@@ -18,9 +18,9 @@ public static class MeasuredRunFactory
         if (stress == null && !diagnostics.LogCommands) return null;
         var build = BuildStamp.Of(typeof(MeasuredRunFactory).Assembly);
         var info = stress == null
-            ? MeasuredRunInfo.ForNormalRun(level, session.World.Balance.Hash, options.WarmupSeconds, options.MeasuredSeconds, internalHeightPx, build)
+            ? MeasuredRunInfo.ForNormalRun(level, session.World, options.WarmupSeconds, options.MeasuredSeconds, internalHeightPx, build)
             : new MeasuredRunInfo(stress.Spec, options.WarmupSeconds, options.MeasuredSeconds, options.Load, internalHeightPx,
-                stress.Room.Level.Keys(), session.World.Balance.Hash, build, IsStress: true);
+                stress.Room.Level.Keys(), session.World.Balance.Hash, session.World.Balance.Difficulty, session.World.Seed, build, IsStress: true);
         return new MeasuredRunRecorder(time, log, session, info, profile, backBuffer);
     }
 }

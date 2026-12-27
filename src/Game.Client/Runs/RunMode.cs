@@ -16,6 +16,9 @@ public abstract class RunMode
     /// <summary>The fixed command list drives the world, on the screenshot map; otherwise a pointer does, on the live map.</summary>
     public abstract bool UsesFixedScene { get; }
 
+    /// <summary>A person plays it, so it need not repeat an earlier run.</summary>
+    public virtual bool IsPlayed => false;
+
     /// <summary>The run has no user in front of it: it steps once per frame, takes no touches, and logs its events and commands.</summary>
     public virtual bool Offscreen => false;
 

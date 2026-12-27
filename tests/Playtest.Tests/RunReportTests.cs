@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using System.Collections.Generic;
 using Game.Client.Runs;
 using Playtest.Playback;
@@ -10,7 +11,7 @@ public class RunReportTests
     const string Commit = "abc123", RanOn = "map=a.tmj lights=2 enemies=3", Clip = "finding-001-jump.png", SampleClip = "sample-1.png";
 
     static RunRecord Record(LogEntry.Stopped? stopped = null) => new(
-        new LogEntry.Header(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, Commit, 3), 8, 30, RanOn),
+        new LogEntry.Header(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, Commit, 3, Difficulty.Easy), 8, 30, RanOn),
         new Dictionary<int, HeldStep>(), new Dictionary<int, ulong>(), 50, stopped);
 
     static PlaybackResult Played(int? firstDifferentTick = null, params ReportedFinding[] findings) =>
@@ -59,4 +60,8 @@ public class RunReportTests
         Assert.DoesNotContain("another way", sound);
         Assert.Contains("another way at tick 30", strayed);
     }
+
+    /// <summary>Breaks if a report leaves out what is needed to play the run again.</summary>
+    [Fact]
+    public void ItSaysTheSeedAndDifficulty() => Assert.Contains("seed: 7; difficulty: easy;", RunReport.Of(Record(), playback: null));
 }

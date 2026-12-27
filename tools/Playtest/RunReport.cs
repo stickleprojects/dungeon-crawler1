@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Game.Core.Balancing;
 using Playtest.Ai;
 using Playtest.Playback;
 using Playtest.Review;
@@ -27,7 +28,7 @@ public static class RunReport
         Line();
         Line($"- build: {identity.Commit}");
         Line($"- {record.Header.RanOn}");
-        Line($"- seed: {identity.Seed}; picture: {identity.Width}x{identity.Height}; input delay: {record.Header.DelayTicks} ticks");
+        Line($"- seed: {identity.Seed}; difficulty: {identity.Difficulty.Name()}; picture: {identity.Width}x{identity.Height}; input delay: {record.Header.DelayTicks} ticks");
         Line();
         Line("## The run");
         Line();

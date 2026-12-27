@@ -13,7 +13,7 @@ using Playtest.Gates;
 namespace Playtest;
 
 /// <summary>Runs what the command line asks for. The protocol and results go to <paramref name="output"/>; the game's own console lines go to the run's game.log.</summary>
-public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, Func<string?, IHeldGame> newGame, Func<string, IModel> newModel)
+public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, Func<GameRequest, IHeldGame> newGame, Func<string, IModel> newModel)
 {
     public const int Passed = 0, Failed = 1;
 
@@ -37,7 +37,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         var folder = RunFolder.Create(fileSystem, arguments.Out ?? RunFolder.DefaultRoot(fileSystem), time);
         using var gameLog = fileSystem.File.CreateText(folder.GameLogPath);
         using var console = new ConsoleTo(gameLog);
-        var game = newGame(arguments.Map);
+        var game = newGame(new GameRequest(arguments.Map, arguments.Seed, arguments.Difficulty));
         using var owned = game as IDisposable;
         var model = arguments.Command == ToolCommand.Ai ? newModel(arguments.Model) : null;
         using var ownedModel = model as IDisposable;
@@ -91,7 +91,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
     {
         var record = RunRecord.Read(fileSystem, fileSystem.Path.Combine(arguments.Folder!, RunFolder.LogName));
         using var console = new ConsoleTo(TextWriter.Null);
-        var game = newGame(record.Header.Identity.Map);
+        var game = newGame(TheGameOf(record));
         using var owned = game as IDisposable;
         var result = Replayer.Replay(game, record);
         bool match = result.FirstDifferentTick == null;
@@ -99,13 +99,15 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         return match ? Passed : Failed;
     }
 
+    static GameRequest TheGameOf(RunRecord record) => new(record.Header.Identity.Map, record.Header.Identity.Seed, record.Header.Identity.Difficulty);
+
     /// <summary>Writes the report and the strips into the run's folder. It fails on any finding, or a replay that went another way.</summary>
     int PlayBack(ToolArguments arguments, TextWriter output)
     {
         string folder = arguments.Folder!;
         var record = RunRecord.Read(fileSystem, fileSystem.Path.Combine(folder, RunFolder.LogName));
         using var console = new ConsoleTo(TextWriter.Null);
-        var game = newGame(record.Header.Identity.Map);
+        var game = newGame(TheGameOf(record));
         using var owned = game as IDisposable;
         string clips = fileSystem.Path.Combine(folder, RunFolder.ClipsName);
         // Strips of an earlier playback would be taken for this one's.

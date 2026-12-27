@@ -21,10 +21,9 @@ public sealed class HeldGame : IHeldGame, IDisposable
     readonly float _density;
     readonly int _internalHeight;
 
-    /// <param name="map">A level name or a map file's path; null = the live map.</param>
-    public HeldGame(string? map, IFileSystem fileSystem, ILevelFiles? levelFiles = null, string? tuneSet = null)
+    public HeldGame(GameRequest request, IFileSystem fileSystem, ILevelFiles? levelFiles = null, string? tuneSet = null)
     {
-        var options = new GameOptions { Run = new RunOptions { MapFile = map, TuneSet = tuneSet } };
+        var options = new GameOptions { Run = new RunOptions { MapFile = request.Map, Seed = request.Seed, Difficulty = request.Difficulty, TuneSet = tuneSet } };
         _fileSystem = fileSystem;
         _density = options.Render.Density;
         _internalHeight = options.Render.InternalHeightPx;
@@ -63,8 +62,8 @@ public sealed class HeldGame : IHeldGame, IDisposable
         texture.SaveAsPng(stream, picture.Width, picture.Height);
     }
 
-    public RunIdentity Identity => new(_run.MapName, _run.MapHash, Rooms.Seed, _run.ScreenSize.Width, _run.ScreenSize.Height, _internalHeight, _density,
-        BuildStamp.Of(typeof(GameShell).Assembly).Commit, _run.Balance.Hash);
+    public RunIdentity Identity => new(_run.MapName, _run.MapHash, _run.Seed, _run.ScreenSize.Width, _run.ScreenSize.Height, _internalHeight, _density,
+        BuildStamp.Of(typeof(GameShell).Assembly).Commit, _run.Balance.Hash, _run.Balance.Difficulty);
 
     public Balance Balance => _run.Balance;
 

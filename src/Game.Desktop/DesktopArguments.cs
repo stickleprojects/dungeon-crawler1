@@ -19,6 +19,8 @@
 //   --map <file>            the Tiled map to play on (a .tmj in data/levels; default: the screenshot map for screenshots and --tune, the live map otherwise)
 //   --load N / --loadadd / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe), drawn additively; measured seconds (60); warm-up seconds (5)
 //   --balance <file>        play with this balance file instead of the shipped one (levels/balance.cfg beside the game; data/levels/balance.cfg in the repo)
+//   --difficulty easy|medium|hard   the difficulty to play at (default: the balance file's for a live game; medium for every other kind of run)
+//   --seed <n>              the world seed, to play a run again (default: a new one for a live game, a fixed one for every other kind of run)
 //   --strict-maps           stop the launch if a map has any validation finding (default: print MAP_WARNING lines and play)
 // An unknown option, a stray word, an option without its value or a value that cannot be read is an error that names it.
 using System;
@@ -26,6 +28,7 @@ using Microsoft.Xna.Framework;
 using Game.Client;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
+using Game.Core.Balancing;
 
 namespace Game.Desktop;
 
@@ -40,7 +43,8 @@ public static class DesktopArguments
         NoFlicker = "--no-flicker", InternalHeight = "--internal-height", Stress = "--stress", Map = "--map", BalancePath = "--balance", LoadAdditive = "--loadadd", Load = "--load",
         StressSeconds = "--stress-seconds", StressWarmup = "--stress-warmup", Density = "--density", Window = "--window", PlayScript = "--play-script",
         Tune = "--tune", TuneFactory = "--tune-factory", TuneTick = "--tune-tick", TuneSet = "--tune-set", TuneValues = "--tune-values",
-        TuneShot = "--tune-shot", TorchDir = "--torch-dir", StrictMaps = "--strict-maps";
+        TuneShot = "--tune-shot", TorchDir = "--torch-dir", StrictMaps = "--strict-maps",
+        DifficultyOption = "--difficulty", Seed = "--seed";
 
     /// <summary>The environment variable that switches command logging on when it is <see cref="LogOn"/>.</summary>
     public const string LogVariable = "DC_LOG", LogOn = "1";
@@ -49,7 +53,7 @@ public static class DesktopArguments
     const char ListSeparator = ',';
 
     static readonly string[] _flags = [DebugPasses, LegacyLook, NoSubpixel, CamLog, Fps, NoFlicker, LoadAdditive, Tune, TuneFactory, StrictMaps];
-    static readonly string[] _values = [BalancePath, Screenshot, Focus, Ticks, JitterTrace, CamTau, Lean, InternalHeight, Stress, Map, Load, StressSeconds,
+    static readonly string[] _values = [DifficultyOption, Seed, BalancePath, Screenshot, Focus, Ticks, JitterTrace, CamTau, Lean, InternalHeight, Stress, Map, Load, StressSeconds,
         StressWarmup, Density, Window, PlayScript, TuneTick, TuneSet, TuneValues, TuneShot, TorchDir];
 
     /// <param name="environment">Returns a variable's value, or null when it is not set.</param>
@@ -75,6 +79,8 @@ public static class DesktopArguments
     {
         MapFile = line.Value(Map),
         BalanceFile = line.Value(BalancePath),
+        Difficulty = ReadDifficulty(line.Value(DifficultyOption)),
+        Seed = Read<ulong?>(line, Seed, null, text => ulong.Parse(text)),
         StrictMaps = line.Has(StrictMaps),
         PlayScript = line.Value(PlayScript),
         ShotTicks = Read<int[]?>(line, Ticks, null, text => Array.ConvertAll(text.Split(ListSeparator), int.Parse)),
@@ -86,6 +92,13 @@ public static class DesktopArguments
         TuneValues = line.Value(TuneValues),
         TuneFactory = line.Has(TuneFactory),
     };
+
+    static Difficulty? ReadDifficulty(string? text)
+    {
+        if (text == null) return null;
+        return Difficulties.TryParse(text, out var difficulty) ? difficulty
+            : throw new InputFormatException(Property(DifficultyOption), $"'{text}' is not {Difficulties.Choices}");
+    }
 
     static RenderOptions ReadRender(ArgumentLine line)
     {

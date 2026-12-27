@@ -9,7 +9,7 @@ var fileSystem = new FileSystem();
 var output = Console.Out; // held before the command points the console at the run's game.log
 try
 {
-    return new PlaytestCommand(fileSystem, TimeProvider.System, map => new HeldGame(map, fileSystem),
+    return new PlaytestCommand(fileSystem, TimeProvider.System, request => new HeldGame(request, fileSystem),
         model => new ClaudeCodeModel(model, fileSystem, (start, input) => ClientProcess.Run(start, input, ClientProcess.AnswerWithin))).Run(args, Console.In, output);
 }
 catch (InputFormatException error)

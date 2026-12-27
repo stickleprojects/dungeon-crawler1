@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using System;
 using System.Globalization;
 using System.IO;
@@ -21,6 +22,7 @@ public class MeasuredRunRecorderTests
     const int StressLoad = 2;
     const int Height = 176;
     const ulong BalanceHash = 0xABCDEF;
+    const ulong Seed = 12345;
     const string MapKeysText = "map=test_room mapWidth=1 mapDepth=1";
     const string StartPrefix = "STRESS_START ";
     const string SummaryPrefix = "STRESS_SUMMARY ";
@@ -68,8 +70,17 @@ public class MeasuredRunRecorderTests
         Assert.Contains(StressInfo.BalanceKey(BalanceHash), _log.ToString());
     }
 
+    // Breaks if a result no longer says what a second run needs to meet the same enemies.
+    [Fact]
+    public void TheStartLineRecordsTheDifficultyAndTheSeed()
+    {
+        Frame(Make());
+
+        Assert.Contains($" difficulty={Difficulty.Hard.Name()} seed={Seed} ", _log.ToString());
+    }
+
     MeasuredRunRecorder Make() => new(_clock, _log, _session,
-        new MeasuredRunInfo(new StressSpec(_lights, _enemies), Warmup, Measured, StressLoad, Height, MapKeysText, BalanceHash, Build, IsStress: true),
+        new MeasuredRunInfo(new StressSpec(_lights, _enemies), Warmup, Measured, StressLoad, Height, MapKeysText, BalanceHash, Difficulty.Hard, Seed, Build, IsStress: true),
         _profile, () => _backBuffer);
 
     RunResult? Frame(MeasuredRunRecorder recorder, double stepMs = 0, double sceneMs = 0, int? casters = null)
