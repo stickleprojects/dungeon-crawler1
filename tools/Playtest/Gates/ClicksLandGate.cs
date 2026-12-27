@@ -43,7 +43,8 @@ public sealed class ClicksLandGate(float density) : IGate
 
     Target? TargetAt(int x, int y, HeldFacts facts, HeldPicture picture)
     {
-        foreach (var weapon in HudLayout.ButtonWeapons)
+        // A weapon he does not carry has no button: a tap there is on whatever is behind.
+        foreach (var weapon in HudLayout.ButtonWeapons.Where(facts.Carried.Contains))
         {
             if (HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), picture.Width, picture.Height, density, 0).Contains(x, y))
                 return new Target($"the {weapon} button", (_, after) => after.Weapon == weapon);

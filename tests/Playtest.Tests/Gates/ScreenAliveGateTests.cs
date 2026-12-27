@@ -13,7 +13,7 @@ public class ScreenAliveGateTests
 
     readonly ScreenAliveGate _gate = new();
 
-    static HeldFacts Facts(int tick, int heroHp) => new(tick, (ulong)tick, WorldOutcome.Playing, heroHp, CommandOrder.None, -1, WeaponKind.Melee, false, []);
+    static HeldFacts Facts(int tick, int heroHp) => new(tick, (ulong)tick, WorldOutcome.Playing, heroHp, CommandOrder.None, -1, WeaponKind.Melee, [WeaponKind.Melee], false, []);
 
     /// <summary>A picture whose first <paramref name="drawnShare"/> is many colours and the rest black.</summary>
     static HeldPicture Picture(double drawnShare, int seed = 0)
