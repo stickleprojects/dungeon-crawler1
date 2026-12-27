@@ -36,7 +36,7 @@ Everything else below is **my proposal**. I read "big Cinder" as the Cinder Shad
 
 ## 1. The level
 
-**Size.** The live map (`sample-room.tmj`) is 14 x 11 tiles, 12 x 9 of them floor. Nine of those with shared walls make **40 x 31 tiles**. The hero crosses a room in about 3 s. The other reading, 20 x 20 rooms, gives 58 x 58 tiles: more walking between fights (question 5).
+**Size.** The live map when this was written (`sample-room.tmj`, since renamed `proving-hall.tmj` and enlarged to 22 x 16) was 14 x 11 tiles, 12 x 9 of them floor. Nine of those with shared walls make **40 x 31 tiles**. The hero crosses a room in about 3 s. The other reading, 20 x 20 rooms, gives 58 x 58 tiles: more walking between fights (question 5).
 
 ### Sketch
 
@@ -156,7 +156,7 @@ Nothing in the build order waits for this.
 
 - **Playtester:** the AI player stops after 40 turns and the scripted player only taps ghosts, so neither will finish nine rooms. Keep them for finding faults, room by room. The bots in section 4 judge the balance.
 - **Baselines:** the level is a new file, `level-1.tmj`, so the reference map and its hash stay. The wind-up does move the scripted fireball, so the **screenshots with a fireball and the stress figures need one new baseline**, in step 2.
-- **Live map:** step 6 makes level 1 what the game opens on. Tests that play the live map today (`FightTests`, `PlantedFaultTests`) should name `sample-room.tmj` first.
+- **Live map:** step 6 makes level 1 what the game opens on. Tests that play the live map today (`FightTests`, `PlantedFaultTests`) should name `proving-hall.tmj` first.
 - **Phone:** one run through all nine rooms with frame times, before Kieron judges the level.
 
 ## 3. The fireball

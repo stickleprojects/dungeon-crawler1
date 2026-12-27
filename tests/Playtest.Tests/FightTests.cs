@@ -92,11 +92,14 @@ public sealed class FightTests
         Assert.Equal(ScreenAliveGate.Name, done.GetProperty("stoppedBy").GetString());
     }
 
-    /// <summary>Breaks if taps that never reach the real game go unnoticed.</summary>
+    /// <summary>
+    /// Breaks if taps that never reach the real game go unnoticed. On the reference map: a hero who cannot move needs a ghost that comes
+    /// to him, which the live map need not have.
+    /// </summary>
     [Fact]
     public void ClicksThatDoNotReachTheRealGameStopTheRun()
     {
-        var (_, done) = Run(map => new DeafToClicks(NewGame(map)), "scripted", "--map", Rooms.LiveMap, "--out", Out);
+        var (_, done) = Run(map => new DeafToClicks(NewGame(map)), "scripted", "--map", Rooms.ScreenshotMap, "--out", Out);
 
         Assert.Equal(ClicksLandGate.Name, done.GetProperty("stoppedBy").GetString());
     }

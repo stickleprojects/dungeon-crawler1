@@ -11,7 +11,7 @@ namespace Game.Client.Maps;
 public static class Rooms
 {
     /// <summary>The map files by purpose (data, not code paths): `ScreenshotMap` is what screenshots and `--tune` play on (its content is pinned, since the reference look and performance runs depend on it); `LiveMap` is what live play uses and is edited freely.</summary>
-    public const string ScreenshotMap = "reference-room.tmj", LiveMap = "sample-room.tmj";
+    public const string ScreenshotMap = "reference-room.tmj", LiveMap = "proving-hall.tmj";
 
     /// <summary>The stress run's room (`--stress L:E`); the spec gives the enemy count.</summary>
     public const string StressMap = "stress-room.tmj";

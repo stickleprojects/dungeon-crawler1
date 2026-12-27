@@ -1,15 +1,13 @@
 """Reads a Tiled .tmj and prints the wall-height grid in the TileMap.FromRows legend, plus the objects in world units.
 
-    python3 tools/tiled/check_map.py data/levels/sample-room.tmj
+    python3 tools/tiled/check_map.py data/levels/proving-hall.tmj
 
 Heights come from each tile's `height` property in the .tsx; the legend comes from tools/tiled/tileset.json.
-Exits 1 if the grid differs from the hard-coded room in src/Game.Client/DemoScript.cs (only checked for the sample room).
 """
 import json, os, sys
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEMO_ROWS = ["HHHHHHHHHHHHHH"] + ["H............m"] * 6 + ["H...lllll....m"] + ["H............m"] * 2 + ["mmmmmmmmmmmmmm"]
 
 
 def main(path):
@@ -41,11 +39,6 @@ def main(path):
             p = dict(props.get(o["gid"], {}))
             p.update({q["name"]: q["value"] for q in o.get("properties", [])})
             print(f'{o["type"]:<11} x={o["x"] / th:5.2f} z={o["y"] / th:5.2f} {p or ""}')
-    if os.path.basename(path) == "sample-room.tmj":
-        ok = rows == DEMO_ROWS
-        print("\nmatches DemoScript room:", ok)
-        return 0 if ok else 1
-    return 0
 
 
-sys.exit(main(sys.argv[1]))
+main(sys.argv[1])
