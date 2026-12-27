@@ -134,9 +134,8 @@ public sealed class SeeThroughWalls
                 if (((s + d) & 1) != 0) continue; // no tile there: x + z and x - z are both odd or both even
                 int x = (s + d) / 2, z = (s - d) / 2;
                 if (!_map.InBounds(x, z) || _map.IsFloor(x, z)) continue;
-                // The diamond is widest in depth straight ahead and a point at its sides.
+                // The diamond is deepest straight ahead and a point at its sides; the range of d keeps the box no further aside than that.
                 float spread = TileHalfSpan - Math.Max(0f, MathF.Abs(across - d) - halfAcross);
-                if (spread < 0f) continue;
                 float centre = s + TileHalfSpan;
                 if (bottom > centre - spread - DepthPerHeightUnit * _map.HeightAt(x, z) && top < centre + spread) _hiding[IndexOf(x, z)] = true;
             }

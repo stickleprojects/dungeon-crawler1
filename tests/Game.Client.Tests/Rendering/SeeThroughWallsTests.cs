@@ -101,9 +101,10 @@ public class SeeThroughWallsTests
     [Fact]
     public void A_wall_off_to_the_side_of_a_monster_is_left_whole()
     {
-        var session = Session(Room(HighWall, (10, 4)), _aside, TinyReach, [Banshee(_behind)]);
+        // Two across from the monster: the nearest place to the side where the wall and it do not overlap.
+        var session = Session(Room(HighWall, (WallX + 1, WallZ - 1)), _aside, TinyReach, [Banshee(_behind)]);
 
-        Assert.False(Chosen(session).Hides(10, 4));
+        Assert.False(Chosen(session).Hides(WallX + 1, WallZ - 1));
     }
 
     // Breaks if a dead monster still thins the walls.
