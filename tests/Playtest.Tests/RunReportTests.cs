@@ -10,9 +10,9 @@ public class RunReportTests
 {
     const string Commit = "abc123", RanOn = "map=a.tmj lights=2 enemies=3", Clip = "finding-001-jump.png", SampleClip = "sample-1.png";
 
-    static RunRecord Record(LogEntry.Stopped? stopped = null) => new(
+    static RunRecord Record(LogEntry.Stopped? stopped = null, LogEntry.Cleared? cleared = null) => new(
         new LogEntry.Header(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, Commit, 3, Difficulty.Easy), 8, 30, RanOn),
-        new Dictionary<int, HeldStep>(), new Dictionary<int, ulong>(), 50, stopped);
+        new Dictionary<int, HeldStep>(), new Dictionary<int, ulong>(), 50, stopped, cleared);
 
     static PlaybackResult Played(int? firstDifferentTick = null, params ReportedFinding[] findings) =>
         new(new ReplayResult(firstDifferentTick, 2, 50), 100, findings, [new Sample(SampleClip, 30, 15, [])]);
@@ -36,6 +36,11 @@ public class RunReportTests
         Assert.Contains("stateVisible", report);
         Assert.Contains("Banshee 4 unseen", report);
     }
+
+    /// <summary>Breaks if a won run reads like one that just ran out.</summary>
+    [Fact]
+    public void ItSaysWhenTheLevelWasCleared() =>
+        Assert.Contains("cleared at tick 40", RunReport.Of(Record(cleared: new LogEntry.Cleared(40)), playback: null));
 
     /// <summary>Breaks if a finding, what was meant to happen or its strip is left out.</summary>
     [Fact]

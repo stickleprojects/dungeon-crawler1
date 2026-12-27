@@ -2,17 +2,18 @@ using System;
 using System.Linq;
 using Game.Client.Input;
 using Game.Client.Runs;
+using Game.Core;
 using Game.Core.Entities;
 using Playtest.Gates;
 
 namespace Playtest;
 
-/// <summary>What the player is given after a turn: the picture and, when a gate failed, why the run is over. No game state.</summary>
-public sealed record TurnReply(int Turn, int Tick, string PicturePath, HeldPicture Picture, GateFailure? Failure);
+/// <summary>What the player is given after a turn: the picture and, when the run is over, why: a failed gate or a cleared level. No other game state.</summary>
+public sealed record TurnReply(int Turn, int Tick, string PicturePath, HeldPicture Picture, GateFailure? Failure, bool LevelCleared = false);
 
 /// <summary>
 /// Plays one run: takes an input, moves the held game on, logs what was done with its tick and the state hashes, asks the referee
-/// and hands back the next picture. After a failed gate or <see cref="End"/> it takes no more.
+/// and hands back the next picture. After a failed gate, a cleared level or <see cref="End"/> it takes no more.
 /// </summary>
 public sealed class PlaySession
 {
@@ -93,7 +94,7 @@ public sealed class PlaySession
         for (int tick = 0; tick < _delayTicks; tick++) Advance(new HeldStep());
     }
 
-    /// <summary>Up to <paramref name="ticks"/> ticks, ending early when the hero is hit or an enemy dies.</summary>
+    /// <summary>Up to <paramref name="ticks"/> ticks, ending early when the hero is hit, an enemy dies or the level is cleared.</summary>
     void Wait(int ticks)
     {
         var start = _game.Facts;
@@ -101,7 +102,7 @@ public sealed class PlaySession
         {
             Advance(new HeldStep());
             var now = _game.Facts;
-            if (now.HeroHp < start.HeroHp || LivingEnemies(now) < LivingEnemies(start)) return;
+            if (now.Outcome == WorldOutcome.LevelCleared || now.HeroHp < start.HeroHp || LivingEnemies(now) < LivingEnemies(start)) return;
         }
     }
 
@@ -125,11 +126,10 @@ public sealed class PlaySession
         var facts = _game.Facts;
         var picture = _game.Picture; // taken now: looking for the enemies draws more frames
         var failure = _referee.Check(new Turn(input, atPress, facts, picture, Sightings.Take(_game, _density)));
-        if (failure != null)
-        {
-            _log.Write(new LogEntry.Stopped(facts.Tick, failure.Gate, failure.Detail));
-            End();
-        }
-        return new TurnReply(turn, facts.Tick, path, picture, failure);
+        bool cleared = facts.Outcome == WorldOutcome.LevelCleared;
+        if (failure != null) _log.Write(new LogEntry.Stopped(facts.Tick, failure.Gate, failure.Detail));
+        if (cleared) _log.Write(new LogEntry.Cleared(facts.Tick));
+        if (failure != null || cleared) End();
+        return new TurnReply(turn, facts.Tick, path, picture, failure, cleared);
     }
 }

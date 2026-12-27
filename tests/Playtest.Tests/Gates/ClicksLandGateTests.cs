@@ -1,3 +1,4 @@
+using Game.Core;
 using Game.Client.Input;
 using Game.Client.Rendering;
 using Game.Client.Runs;
@@ -17,8 +18,8 @@ public class ClicksLandGateTests
     static readonly HeldPicture _picture = new(Width, Height, []);
 
     static HeldFacts Facts(CommandOrder order = CommandOrder.None, int target = -1, WeaponKind weapon = WeaponKind.Melee, bool torch = false,
-        int enemyHp = 12, bool opened = false, bool heroAlive = true, bool enemyAlive = true) =>
-        new(1, 1, heroAlive, 30, order, target, weapon, torch,
+        int enemyHp = 12, bool opened = false, WorldOutcome outcome = WorldOutcome.Playing, bool enemyAlive = true) =>
+        new(1, 1, outcome, 30, order, target, weapon, torch,
         [
             new HeldThing(ChestId, EntityKind.Chest, 1, true, opened, ChestX, ChestY, Radius, Radius),
             new HeldThing(EnemyId, EntityKind.Banshee, enemyHp, enemyAlive, false, EnemyX, EnemyY, Radius, Radius),
@@ -102,7 +103,8 @@ public class ClicksLandGateTests
         Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX + (int)Radius * 2, EnemyY, Facts(), Facts()));
         Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, Facts(enemyAlive: false), Facts()));
         Assert.Null(TapTimes(ClicksLandGate.MissLimit, ChestX, ChestY, Facts(opened: true), Facts()));
-        Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, Facts(heroAlive: false), Facts()));
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, Facts(outcome: WorldOutcome.HeroDead), Facts()));
+        Assert.Null(TapTimes(ClicksLandGate.MissLimit, EnemyX, EnemyY, Facts(outcome: WorldOutcome.LevelCleared), Facts()));
     }
 
     const int TallId = 3, FarTallId = 4;
@@ -112,7 +114,7 @@ public class ClicksLandGateTests
     /// <summary>A tap inside the circle of <paramref name="under"/>, with a second thing whose body covers it from below, outside that thing's circle.</summary>
     static (HeldFacts Before, int X, int Y) Overlap(EntityKind under, EntityKind tall)
     {
-        var facts = new HeldFacts(1, 1, true, 30, CommandOrder.None, -1, WeaponKind.Melee, false,
+        var facts = new HeldFacts(1, 1, WorldOutcome.Playing, 30, CommandOrder.None, -1, WeaponKind.Melee, false,
         [
             new HeldThing(ChestId, under, 1, true, false, ChestX, ChestY, Radius, Radius),
             new HeldThing(TallId, tall, 12, true, false, ChestX, ChestY + TallHalfHeight, Radius, TallHalfHeight),

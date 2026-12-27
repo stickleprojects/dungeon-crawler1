@@ -46,6 +46,19 @@ public class SessionProtocolTests
         Assert.DoesNotContain("Banshee", last.GetProperty("reason").GetString());
     }
 
+    /// <summary>Breaks if the player is asked for more after winning, or a win counts as a failed gate.</summary>
+    [Fact]
+    public void AClearedLevelEndsTheRunWithoutAFailure()
+    {
+        _rig.Game.ClearedAtTick = 3;
+
+        string? gate = Run(TapEnemy, TapEnemy);
+
+        Assert.Null(gate);
+        Assert.Equal("cleared", Replies()[^1].GetProperty("type").GetString());
+        Assert.Equal(2, Replies().Length);
+    }
+
     /// <summary>Breaks if the end of the input leaves the log without an end.</summary>
     [Fact]
     public void TheEndOfInputEndsTheRun()

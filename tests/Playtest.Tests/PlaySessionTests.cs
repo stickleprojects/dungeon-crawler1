@@ -142,4 +142,22 @@ public class PlaySessionTests
 
         Assert.Equal(StateVisibleGate.Name, reply.Failure?.Gate);
     }
+
+    /// <summary>Breaks if a won run is driven on, so that a tap restarts it, or the log does not say it was won.</summary>
+    [Fact]
+    public void AClearedLevelEndsTheRun()
+    {
+        _rig.Game.ClearedAtTick = HitTick;
+        _rig.Session.Start();
+
+        var reply = _rig.Session.Play(new PlayerInput.Wait(WaitTicks));
+
+        Assert.True(reply.LevelCleared);
+        Assert.Equal(HitTick, reply.Tick);
+        Assert.Throws<InvalidOperationException>(() => _rig.Session.Play(TapEnemy));
+        _rig.CloseAndReadLog();
+        var record = RunRecord.Read(_rig.FileSystem, _rig.Folder.LogPath);
+        Assert.Equal(HitTick, record.Cleared?.Tick);
+        Assert.Equal(HitTick, record.EndTick);
+    }
 }

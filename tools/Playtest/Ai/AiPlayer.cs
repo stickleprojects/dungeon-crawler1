@@ -14,7 +14,7 @@ namespace Playtest.Ai;
 /// </summary>
 public sealed class AiPlayer
 {
-    public const string QuitEnd = "the player quit", TurnEnd = "turn limit", CostEnd = "cost limit", ReplyEnd = "no usable reply", ModelEnd = "model failed";
+    public const string QuitEnd = "the player quit", TurnEnd = "turn limit", CostEnd = "cost limit", ReplyEnd = "no usable reply", ModelEnd = "model failed", ClearedEnd = "level cleared";
     /// <summary>Asks for one turn before the run is given up: each costs money.</summary>
     public const int MaxAsksPerTurn = 3;
     /// <summary>Turns the player is reminded of. More makes every ask dearer.</summary>

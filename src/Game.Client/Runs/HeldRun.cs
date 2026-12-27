@@ -63,7 +63,7 @@ public sealed class HeldRun : RunMode
         var world = session.World;
         var hero = world.Hero;
         var control = world.HeroControl;
-        return new HeldFacts(session.ShotClock, world.StateHash(), hero.IsAlive, hero.Hp, control.Order, control.OrderTargetId, control.Weapon, hero.Loadout.TorchLit, Things());
+        return new HeldFacts(session.ShotClock, world.StateHash(), world.Outcome, hero.Hp, control.Order, control.OrderTargetId, control.Weapon, hero.Loadout.TorchLit, Things());
     }
 
     /// <summary>

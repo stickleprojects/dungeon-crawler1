@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO.Abstractions;
 using Game.Client.Input;
 using Game.Client.Runs;
+using Game.Core;
 using Game.Core.Combat;
 using Game.Core.Entities;
 
@@ -31,6 +32,8 @@ sealed class FakeGame : IHeldGame
     public bool BlackScreen, FrozenPicture, ClicksDoNothing, InvisibleEnemy, EnemyBehindWall;
     /// <summary>The tick the enemy hits the hero on, and the tick it dies on; null = never.</summary>
     public int? HitAtTick, DiesAtTick;
+    /// <summary>The tick the level is won on; null = never.</summary>
+    public int? ClearedAtTick;
     public readonly List<(int Tick, HeldStep Step)> Steps = [];
 
     int _tick;
@@ -53,7 +56,7 @@ sealed class FakeGame : IHeldGame
         if (step.PicturePath != null) Pictures?.File.WriteAllBytes(step.PicturePath, PictureFile);
     }
 
-    public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), true, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, false,
+    public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), _tick >= ClearedAtTick ? WorldOutcome.LevelCleared : WorldOutcome.Playing, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, false,
         // The enemy sways, so the state always moves on.
         [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyX + EnemyShift + _tick % 3, EnemyY, EnemyRadius, EnemyRadius)]);
 

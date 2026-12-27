@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Game.Client.Input;
 using Game.Client.Rendering;
+using Game.Core;
 using Game.Client.Runs;
 using Game.Core.Combat;
 using Game.Core.Entities;
@@ -28,8 +29,8 @@ public sealed class ClicksLandGate(float density) : IGate
     {
         if (turn.Input is not PlayerInput.Pointer { Action: ScriptAction.Tap } tap) return null;
         var before = turn.AtPress ?? throw new InvalidOperationException("a tap without the facts of its press");
-        // A dead hero's tap restarts the game or does nothing; neither says anything about hit areas.
-        if (!before.HeroAlive) return null;
+        // Once the hero has died or won, a tap restarts the game or does nothing; neither says anything about hit areas.
+        if (before.Outcome != WorldOutcome.Playing) return null;
         var target = TargetAt(tap.X, tap.Y, before, turn.Picture);
         if (target == null) return null;
         _misses = target.Value.Landed(before, turn.After) ? 0 : _misses + 1;
