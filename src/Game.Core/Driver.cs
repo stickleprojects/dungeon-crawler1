@@ -5,7 +5,7 @@ using Game.Core.Entities;
 
 namespace Game.Core;
 
-public enum DriverOutcome { Done, Rejected, TimedOut, HeroDead }
+public enum DriverOutcome { Done, Rejected, TimedOut, HeroDead, LevelCleared }
 
 /// <summary>
 /// Plays the hero by intent ("go there", "attack the nearest enemy", "wait until ...") on top of the
@@ -61,27 +61,30 @@ public sealed class Driver
         return Run(_ => TicksUsed >= end);
     }
 
-    /// <summary>Tick until the condition holds. Does not stop when the hero dies, so a bot can wait for that too.</summary>
-    public DriverOutcome WaitUntil(Func<World, bool> condition) => Run(condition, stopOnDeath: false);
+    /// <summary>Tick until the condition holds. Does not stop when the game ends (won or lost), so a bot can wait for that too.</summary>
+    public DriverOutcome WaitUntil(Func<World, bool> condition) => Run(condition, stopAtEnd: false);
 
     DriverOutcome Issue(Command command, Func<World, bool> finished)
     {
-        if (!_world.Hero.IsAlive) { LastReason = "hero is dead"; return DriverOutcome.HeroDead; }
+        if (_world.Outcome == WorldOutcome.LevelCleared) { LastReason = "level cleared"; return DriverOutcome.LevelCleared; }
+        if (_world.Outcome == WorldOutcome.HeroDead) { LastReason = "hero is dead"; return DriverOutcome.HeroDead; }
         var result = _world.Submit(command);
         if (!result.Accepted) { LastReason = result.Reason; return DriverOutcome.Rejected; }
         if (command is SelectWeapon) return DriverOutcome.Done;
         return Run(finished);
     }
 
-    DriverOutcome Run(Func<World, bool> finished, bool stopOnDeath = true)
+    /// <param name="stopAtEnd">End with how the game ended. A win is reported even when it is what finished the step.</param>
+    DriverOutcome Run(Func<World, bool> finished, bool stopAtEnd = true)
     {
         if (finished(_world)) return DriverOutcome.Done;
         while (TicksUsed < _tickLimit)
         {
             _world.Tick();
             TicksUsed++;
+            if (stopAtEnd && _world.Outcome == WorldOutcome.LevelCleared) return DriverOutcome.LevelCleared;
             if (finished(_world)) return DriverOutcome.Done;
-            if (stopOnDeath && !_world.Hero.IsAlive) return DriverOutcome.HeroDead;
+            if (stopAtEnd && !_world.Hero.IsAlive) return DriverOutcome.HeroDead;
         }
         return DriverOutcome.TimedOut;
     }

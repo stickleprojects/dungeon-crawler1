@@ -35,6 +35,7 @@ internal static class StateHasher
         }
         foreach (var f in fireballs) { Mix((ulong)f.OwnerId); Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }
         foreach (var item in pickups) { Mix((ulong)item.Id); Mix((ulong)item.Kind); MixF(item.Pos.X); MixF(item.Pos.Z); }
+        if (state.LevelCleared) Mix(1UL); // only once won, so that a game in play hashes as before there was winning
         return hash.Value;
     }
 }

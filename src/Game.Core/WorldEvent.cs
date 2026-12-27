@@ -20,6 +20,8 @@ public enum EventKind
     CastStarted,
     /// <summary>The hero gives up a wind-up: no ball follows.</summary>
     CastCancelled,
+    /// <summary>The hero opened the goal chest and has won. <c>EntityId</c> is the chest, <c>OtherId</c> the hero.</summary>
+    LevelCleared,
 }
 
 /// <summary>Something the client may want to show (a sound, a flash, an animation).</summary>

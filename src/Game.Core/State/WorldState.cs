@@ -22,7 +22,10 @@ internal sealed class WorldState
         Seed = setup.Seed;
         Rng = new Rng(setup.Seed);
         AddHero(setup.HeroStart);
-        foreach (var chest in setup.Chests) AddChest(chest);
+        int chests = 0;
+        foreach (var chest in setup.Chests) AddChest(chest, chests++ == setup.GoalChest);
+        if (setup.GoalChest is int goal && (goal < 0 || goal >= chests))
+            throw new ArgumentOutOfRangeException(nameof(setup), goal, $"{nameof(WorldSetup.GoalChest)} names no chest; there are {chests}");
         foreach (var enemy in setup.Enemies) AddEnemy(enemy.Kind, enemy.Pos);
     }
 
@@ -37,6 +40,14 @@ internal sealed class WorldState
     public IReadOnlyList<Entity> Entities => _entities;
     public Entity Hero => _entities[0];
     public HeroControl HeroControl => Hero.Control ?? throw new InvalidOperationException($"entity {Hero.Id} ({Hero.Kind}) has no hero control");
+
+    /// <summary>The goal chest has been opened.</summary>
+    public bool LevelCleared { get; private set; }
+    public WorldOutcome Outcome => LevelCleared ? WorldOutcome.LevelCleared : Hero.IsAlive ? WorldOutcome.Playing : WorldOutcome.HeroDead;
+    /// <summary>He takes orders and enemies go for him: the game is neither won nor lost.</summary>
+    public bool HeroInPlay => Outcome == WorldOutcome.Playing;
+
+    public void ClearLevel() => LevelCleared = true;
 
     public void NextTick() => TickCount++;
 
@@ -57,8 +68,8 @@ internal sealed class WorldState
         _entities.Add(hero);
     }
 
-    void AddChest(Vec3 pos) =>
-        _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, Balance.MaxHpOf(EntityKind.Chest)) { Openable = new Openable() });
+    void AddChest(Vec3 pos, bool isGoal) =>
+        _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, Balance.MaxHpOf(EntityKind.Chest)) { Openable = new Openable(isGoal) });
 
     void AddEnemy(EntityKind kind, Vec3 pos)
     {

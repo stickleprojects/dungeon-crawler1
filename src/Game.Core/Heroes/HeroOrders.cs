@@ -9,6 +9,9 @@ namespace Game.Core.Heroes;
 /// <summary>Takes the player's commands: checks each one and gives the hero his order.</summary>
 internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach reach, HeroCast cast)
 {
+    /// <summary>Why an order is refused once the game has ended.</summary>
+    CommandResult Over() => CommandResult.Reject(state.Outcome == WorldOutcome.LevelCleared ? "level cleared" : "hero is dead");
+
     /// <summary>
     /// Instant: a walk or a wind-up goes on (so you can swap weapon while running). A change of weapon drops a
     /// waiting attack, and he stops on his way to it.
@@ -23,7 +26,7 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
     public CommandResult ToggleTorch()
     {
         var hero = state.Hero;
-        if (!hero.IsAlive) return CommandResult.Reject("hero is dead");
+        if (!state.HeroInPlay) return Over();
         if (hero.Loadout[EquipSlot.Light] == TypeTables.NoItem) return CommandResult.Reject("no torch");
         hero.Loadout.ToggleTorch();
         return CommandResult.Ok;
@@ -32,7 +35,7 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
     public CommandResult Move(MoveTo mt)
     {
         var hero = state.Hero;
-        if (!hero.IsAlive) return CommandResult.Reject("hero is dead");
+        if (!state.HeroInPlay) return Over();
         int tx = mt.Target.TileX, tz = mt.Target.TileZ;
         if (!footing.HeroGround.IsFloor(tx, tz)) return CommandResult.Reject("target is not floor");
         var path = Pathfinder.FindPath(footing.HeroGround, (hero.Pos.TileX, hero.Pos.TileZ), (tx, tz));
@@ -51,7 +54,7 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
     {
         var hero = state.Hero;
         var control = state.HeroControl;
-        if (!hero.IsAlive) return CommandResult.Reject("hero is dead");
+        if (!state.HeroInPlay) return Over();
         if (at.TargetId.HasValue)
         {
             var t = state.Find(at.TargetId.Value);
@@ -75,7 +78,7 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
     public CommandResult OpenChest(OpenChest oc)
     {
         var hero = state.Hero;
-        if (!hero.IsAlive) return CommandResult.Reject("hero is dead");
+        if (!state.HeroInPlay) return Over();
         var c = state.Find(oc.ChestId);
         if (c is null || !c.LooksLikeChest) return CommandResult.Reject("not a chest");
         if (c.IsOpened) return CommandResult.Reject("already open");

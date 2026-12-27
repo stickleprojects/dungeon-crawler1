@@ -55,7 +55,7 @@ internal sealed class EnemyTurns
     /// <summary>A disguised one is no enemy yet, so it is neither ranked nor in anything's way; it only watches for the hero.</summary>
     void WakeAmbushers()
     {
-        if (!_state.Hero.IsAlive) return;
+        if (!_state.HeroInPlay) return;
         foreach (var e in _state.Entities)
             if (e.IsDisguised && _awareness.Notices(e, _state.Balance.EnemyOf(e.Kind))) _awareness.Wake(e);
     }

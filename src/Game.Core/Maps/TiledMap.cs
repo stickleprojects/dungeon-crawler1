@@ -15,6 +15,7 @@ namespace Game.Core.Maps;
 /// Layer `objects`: tile objects whose x and y are pixels; the world position is the pixel value divided by the map's `tileheight` (see <see cref="PixelsToTiles"/>).
 /// The map property <see cref="AllowedMonstersProperty"/> (text, names separated by commas) lists the monsters the level may place;
 /// a map without it allows whatever it places.
+/// An object's properties: <c>facing</c>; <see cref="GoalProperty"/> on one chest at most; <see cref="AlwaysProperty"/> on a monster.
 /// Core has no file access: the caller passes the map text and a function that returns a tileset (.tsx) by its `source` path.
 /// Every rejection is a <see cref="MapFormatException"/> naming the property that is wrong.
 /// </summary>
@@ -27,6 +28,8 @@ public static class TiledMap
     public const string StyleProperty = "style";
     public const string ObjectsLayerName = "objects";
     public const string AllowedMonstersProperty = "allowed_monsters";
+    /// <summary>The object properties (true or false) that mark the chest that wins the level and a monster that is always there.</summary>
+    public const string GoalProperty = "goal", AlwaysProperty = "always";
     /// <summary>What a <see cref="MapFormatException"/> about that property names.</summary>
     public const string AllowedMonstersPath = "properties." + AllowedMonstersProperty;
     const char MonsterSeparator = ',';
@@ -89,6 +92,7 @@ public static class TiledMap
         if (objectsLayer.HasValue)
         {
             int n = 0;
+            bool hasGoal = false;
             foreach (var o in objectsLayer.Value.GetProperty("objects").EnumerateArray())
             {
                 string at = $"objects[{n++}]";
@@ -101,14 +105,31 @@ public static class TiledMap
                 if (allowed != null && TypeTables.TryEnemyNamed(type, out var monster) && !allowed.Contains(monster))
                     throw new MapFormatException(at + ".type", $"'{type}' is not in the map's {AllowedMonstersProperty} list");
                 var facing = info?.Facing ?? Facing.South;   // the tile's default; an object's own property overrides it
+                bool goal = false, always = false;
                 if (o.TryGetProperty("properties", out var props))
                     foreach (var p in props.EnumerateArray())
-                        if (Str(p, "name", at + ".properties") == "facing")
-                            facing = FacingExtensions.TryParse(p.GetProperty("value").GetString(), out var f) ? f
-                                : throw new MapFormatException(at + ".properties.facing", "use N, E, S or W");
+                        switch (Str(p, "name", at + ".properties"))
+                        {
+                            case "facing":
+                                facing = FacingExtensions.TryParse(p.GetProperty("value").GetString(), out var f) ? f
+                                    : throw new MapFormatException(at + ".properties.facing", "use N, E, S or W");
+                                break;
+                            case GoalProperty:
+                                string goalAt = $"{at}.properties.{GoalProperty}";
+                                if (type != MapObjectTypes.Chest) throw new MapFormatException(goalAt, $"only a {MapObjectTypes.Chest} can be the goal, not a {type}");
+                                goal = Bool(p, goalAt);
+                                if (goal && hasGoal) throw new MapFormatException(goalAt, $"a map has one goal {MapObjectTypes.Chest}; this is the second");
+                                hasGoal |= goal;
+                                break;
+                            case AlwaysProperty:
+                                string alwaysAt = $"{at}.properties.{AlwaysProperty}";
+                                if (!TypeTables.TryEnemyNamed(type, out _)) throw new MapFormatException(alwaysAt, $"only a monster can be always there, not a {type}");
+                                always = Bool(p, alwaysAt);
+                                break;
+                        }
                 // x and y are always written by Tiled for an object (unlike the optional custom `properties`); a file without them is malformed.
                 var position = new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight));
-                placed.Add(new MapObject(type, position, facing));
+                placed.Add(new MapObject(type, position, facing) { Goal = goal, Always = always });
             }
         }
         return new LoadedMap(map, placed) { AllowedMonsters = allowed?.Order().ToList(), StyledTiles = styled };
@@ -161,6 +182,8 @@ public static class TiledMap
         return null;
     }
 
+    static bool Bool(JsonElement property, string path) =>
+        property.TryGetProperty("value", out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : throw new MapFormatException(path, "missing or not true or false");
     static string Str(JsonElement e, string name, string path) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : throw new MapFormatException(path, "missing or not text");
     static int Int(JsonElement e, string name, string path) =>
