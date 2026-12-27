@@ -1,8 +1,8 @@
 # Plan: level 1, a maze of nine rooms
 
-27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 and 2 and chest healing are built, the rest is not.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
+27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 to 3 and chest healing are built, the rest is not.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
 
-**Next:** steps 3 to 5 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
+**Next:** steps 4 and 5 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
 
 ## What Kieron asked for (27 Dec 2026)
 
@@ -27,7 +27,7 @@ The [decisions](#6-decisions) are Kieron's too. Everything else below is **my pr
 | The aim arc on Android (#86) | Not reproduced: the virtual phone draws it | 2 |
 | Instant cast as an add-on | A chest drops only a healing potion; there are no items or upgrades | 5, 7 |
 | Start with the sword only | The hero has both weapons from the start | 5 |
-| A sleeping monster next door | It notices the hero by distance alone, through walls | 3 |
+| A sleeping monster next door | Done in step 3: it notices him only when no wall hides him | 3 |
 | A monster that teaches a room is always there | On easy each has a 60% chance, unless it is the map's only one of its kind | 4 |
 | Bots that play well or badly, and a win rate | `Driver` carries out one order at a time; nothing dodges or counts wins | 8, 9 |
 | Recordings of Kieron's games | Only the playtester keeps a replayable log | 10 |
@@ -124,7 +124,7 @@ So 2 high gives exactly "you have to know where". For the group in room 5 only *
 
 Three things to know:
 
-- **They must be asleep.** The spots are 6 to 7 units from them, and a Banshee notices at 6, through the wall. So today they would often be awake and gone before the throw. Step 3 fixes this: monsters notice only what no wall hides.
+- **They must be asleep.** The spots are 6 to 7 units from them, and a Banshee notices at 6, through the wall. Since step 3 they notice only what no wall hides, so they stay asleep until the ball hits.
 - **Being hurt wakes them**, and they come. From room 5 to room 2 it is about 44 steps, through rooms 6 and 3: 15 to 20 s for a Banshee. That is the reward for knowing the spot.
 - **A 3-high wall is not quite sealed.** A tap on a monster aims at its body, about 1 unit up, and that throw can clear 3 units when both stand about 3 units from the wall. I would leave this in as a secret.
 
@@ -225,7 +225,7 @@ With the instant cast a Shade takes 3 balls on medium.
 
 The three win rates of the regular bot are Kieron's; the bands and the other rows are proposed. The one-weapon row turns "you can't just use sword or fireball" into a number. The expert row shows that hard is hard but fair.
 
-**Won** means the last chest, in room 9, is opened after that room's monsters are dead. **Lost** means the hero dies, or 10 minutes pass; those are counted apart, because a stuck bot is a fault, not a hard level.
+**Won** means the last chest, in room 9, is opened. **Lost** means the hero dies, or 10 minutes pass; those are counted apart, because a stuck bot is a fault, not a hard level.
 
 The file's numbers are medium, and easy and hard are factors on them. So tune **medium first, then the easy factors, then the hard ones**.
 
@@ -279,7 +279,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 |---|---|---|---|---|
 | 1. Coffer and Shade numbers | ☑ | [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89) | – | S |
 | 2. The aimed cast: one ball a release, wind-up, splash 1.6; the aim arc on Android (#86, not reproduced) | ◐ | this PR | – | M |
-| 3. Monsters notice only what no wall hides, on every map | ☐ | – | – | S |
+| 3. Monsters notice only what no wall hides, on every map | ◐ | this PR | – | S |
 | 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ☐ | – | – | M |
 | 5. Chests give what the map says: a potion or an item; the hero can start with the sword only. Healing itself is done (D5, [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92)) | ☐ | – | – | M |
 | 6. The map, `level-1.tmj`, shown to Kieron in Tiled first | ☐ | – | 3, 4, 5 | M |
@@ -301,7 +301,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 Kieron, 27 Dec 2026.
 
 1. **Walking and casting:** a tap on the floor walks and hold, aim and release casts, as today. #86's "a tap on the floor casts" will not be done.
-2. **What wins the level:** opening the last chest, in room 9, after that room's monsters are dead.
+2. **What wins the level:** opening the last chest, in room 9. Its monsters need not be dead ("open the final chest and you win"; this replaces the earlier answer). Locked chests come later ([ROADMAP](../ROADMAP.md)).
 3. **Win rates:** easy 90%, medium 65%, hard 35%.
 4. **The instant cast:** found in room 4. A tap on a monster then throws a quick ball of 4 to 5 damage instead of 6 to 9; hold, aim and release is the full cast.
 5. **Room size:** 14 x 11.
