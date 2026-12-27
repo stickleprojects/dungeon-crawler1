@@ -108,7 +108,7 @@ public sealed class Tune
     {
         foreach (var look in CharacterLooks.All)
         {
-            var character = look.Tune;
+            if (look.Tune is not CharacterTuneNames character) continue;
             Add(character.Gain, 1f, 0.05f, 0f, 4f);
             Add(character.Gamma, 1f, 0.05f, 0.2f, 3f);
             Add(character.Sat, 1f, 0.05f, 0f, 4f);

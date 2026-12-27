@@ -44,7 +44,7 @@ public class DrawListBuilderTests
     const int MaxTicksToKill = 300; // an adjacent banshee dies well inside this
 
     // The rig's level allows these, so the builder knows their slots.
-    static readonly LevelLooks _looks = LevelLooks.For([EntityKind.Banshee, EntityKind.HollowWarden, EntityKind.CinderShade, EntityKind.GnashingCoffer], "test", "test");
+    static readonly LevelLooks _looks = LevelLooks.For([EntityKind.Banshee, EntityKind.HollowWarden, EntityKind.CinderShade, EntityKind.GnashingCoffer, EntityKind.EmberWisp], "test", "test");
     static readonly int _bansheeSlot = _looks.SlotOf(EntityKind.Banshee);
 
     readonly AnyInput _any;
@@ -439,6 +439,20 @@ public class DrawListBuilderTests
 
         rig.Builder.Build(liftedTick, Alpha0);
         Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestLiftedSheet);
+    }
+
+    // Breaks if the wisp is lit like the others: it takes no slot, so it would be shown as the hero's colours in the dark.
+    [Fact]
+    public void AnEmberWispShowsItsOwnColours()
+    {
+        var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f),
+            enemies: [new EnemyPlacement(EntityKind.EmberWisp, new Vec3(7.5f, 0f, 4.5f))]);
+        var wisp = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.EmberWisp);
+
+        rig.Builder.Build(0f, Alpha0);
+
+        Assert.True(rig.Builder.StandingItems.Single(item => item.IsCharacter && item.EntityId == wisp.Id).SelfLit);
+        Assert.False(rig.Builder.StandingItems.Single(item => item.IsCharacter && item.EntityId == rig.Session.World.Hero.Id).SelfLit);
     }
 
     [Fact]

@@ -46,4 +46,22 @@ public class GatheringBallTests
         Assert.False(TryPlace(shade, out _));
         Assert.Single(world.Fireballs);
     }
+
+    // Breaks if a wisp about to burst gives no warning beyond its sprite, or the glow is left in front of it like a thrown ball.
+    [Fact]
+    public void RoundABursterItGrowsPastABallInFlight()
+    {
+        var world = new World(new WorldSetup(Game.Core.Maps.TileMap.FromRows(new[] { "............" }), 1, new Vec3(1.5f, 0f, 0.5f),
+            new[] { new EnemyPlacement(EntityKind.EmberWisp, new Vec3(3.5f, 0f, 0.5f)) }, Array.Empty<Vec3>(), TestBalance.Shipped));
+        var wisp = world.Entities[1];
+        for (int i = 0; i < GameConfig.TickRate * 2 && wisp.Brain!.State != BrainState.WindUp; i++) world.Tick();
+        Assert.False(TryPlace(WorldWithShade().Entities[1], out _));
+        int lastTickOfFuse = TestBalance.Shipped.EnemyOf(EntityKind.EmberWisp).WindUpTicks - 1;
+        for (int i = 0; i < lastTickOfFuse; i++) world.Tick();
+
+        Assert.True(GatheringBall.TryPlace(wisp, TestBalance.Shipped, wisp.Pos, 1f, out var at, out float size));
+
+        Assert.Equal(GatheringBall.BurstSize, size, 3);
+        Assert.Equal((wisp.Pos.X, wisp.Pos.Z), (at.X, at.Z));
+    }
 }

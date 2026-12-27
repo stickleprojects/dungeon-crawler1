@@ -10,17 +10,17 @@
  "tilewidth": 20,
  "tileheight": 10,
  "nextlayerid": 5,
- "nextobjectid": 11,
+ "nextobjectid": 14,
  "properties": [
   {
    "name": "allowed_monsters",
    "type": "string",
-   "value": "banshee,hollow_warden,cinder_shade"
+   "value": "banshee,hollow_warden,cinder_shade,ember_wisp"
   },
   {
    "name": "note",
    "type": "string",
-   "value": "Demo of terrain tiles: a lava river with one stone crossing. Layer terrain: tiles with a terrain and a style; empty = plain floor. The Cinder Shade crosses lava, the others go round."
+   "value": "Demo of terrain tiles: a lava river with one stone crossing. Layer terrain: tiles with a terrain and a style; empty = plain floor. The Cinder Shade and the Ember Wisps cross lava, the others go round."
   }
  ],
  "tilesets": [
@@ -735,6 +735,42 @@
    "opacity": 1,
    "visible": true,
    "objects": [
+    {
+     "id": 11,
+     "name": "",
+     "type": "ember_wisp",
+     "gid": 17,
+     "x": 65,
+     "y": 25,
+     "width": 20,
+     "height": 20,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 12,
+     "name": "",
+     "type": "ember_wisp",
+     "gid": 17,
+     "x": 125,
+     "y": 85,
+     "width": 20,
+     "height": 20,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 13,
+     "name": "",
+     "type": "ember_wisp",
+     "gid": 17,
+     "x": 135,
+     "y": 75,
+     "width": 20,
+     "height": 20,
+     "rotation": 0,
+     "visible": true
+    },
     {
      "id": 1,
      "name": "",

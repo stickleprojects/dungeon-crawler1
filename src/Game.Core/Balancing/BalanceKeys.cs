@@ -75,7 +75,8 @@ public static class BalanceKeys
         KeepFar: Number(name, "keep_far"),
         HopTicks: Whole(name, "hop_ticks"),
         RestTicks: FromZero(name, "rest_ticks"),
-        WakeTicks: FromZero(name, "wake_ticks"));
+        WakeTicks: FromZero(name, "wake_ticks"),
+        BurstRadius: Number(name, "burst_radius"));
 
     /// <summary>Every setting a balance file must give. It holds these and <see cref="DefaultDifficulty"/>, and no other.</summary>
     public static IEnumerable<BalanceKey> All
@@ -133,18 +134,20 @@ public sealed record FactorKeys(BalanceKey Hp, BalanceKey Damage, BalanceKey Spe
 public sealed record EnemyKeys(
     BalanceKey Hp, BalanceKey Speed, BalanceKey AggroRange, BalanceKey AttackRange, BalanceKey DamageMin, BalanceKey DamageMax,
     BalanceKey AttackCooldown, BalanceKey Spacing, BalanceKey LeashFactor, BalanceKey WindUp, BalanceKey StrikeHalfAngle,
-    BalanceKey BallSpeed, BalanceKey BallSplash, BalanceKey KeepNear, BalanceKey KeepFar, BalanceKey HopTicks, BalanceKey RestTicks, BalanceKey WakeTicks)
+    BalanceKey BallSpeed, BalanceKey BallSplash, BalanceKey KeepNear, BalanceKey KeepFar, BalanceKey HopTicks, BalanceKey RestTicks, BalanceKey WakeTicks,
+    BalanceKey BurstRadius)
 {
     /// <summary>The settings an enemy of this behaviour has.</summary>
     public IEnumerable<BalanceKey> All(EnemyBehaviour behaviour)
     {
-        BalanceKey[] common = [Hp, Speed, AggroRange, AttackRange, DamageMin, DamageMax, AttackCooldown, Spacing];
+        BalanceKey[] common = [Hp, Speed, AggroRange, AttackRange, DamageMin, DamageMax, Spacing];
         BalanceKey[] own = behaviour switch
         {
-            EnemyBehaviour.Melee => [LeashFactor],
-            EnemyBehaviour.WindUp => [WindUp, StrikeHalfAngle],
-            EnemyBehaviour.KeepDistance => [WindUp, BallSpeed, BallSplash, KeepNear, KeepFar],
-            EnemyBehaviour.Ambush => [WindUp, HopTicks, RestTicks, WakeTicks],
+            EnemyBehaviour.Melee => [AttackCooldown, LeashFactor],
+            EnemyBehaviour.WindUp => [AttackCooldown, WindUp, StrikeHalfAngle],
+            EnemyBehaviour.KeepDistance => [AttackCooldown, WindUp, BallSpeed, BallSplash, KeepNear, KeepFar],
+            EnemyBehaviour.Ambush => [AttackCooldown, WindUp, HopTicks, RestTicks, WakeTicks],
+            EnemyBehaviour.Burst => [WindUp, BurstRadius], // it attacks once, so it has no time between attacks
             _ => throw new System.ArgumentOutOfRangeException(nameof(behaviour), behaviour, "unknown enemy behaviour"),
         };
         return [.. common, .. own];

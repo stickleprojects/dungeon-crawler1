@@ -30,6 +30,11 @@ public static class GameConfig
     /// <summary>As <see cref="BansheeWallClearance"/>; also the radius of its shadow ellipsoid. Over 0.5 it could not use a corridor one tile wide.</summary>
     public const float CofferWallClearance = 0.42f;
 
+    public const float WispFloatHeight = 0.5f;        // it drifts where the banshee floats
+    public const float WispAimHeight = 0.3f;          // the middle of the coal above its position
+    /// <summary>As <see cref="BansheeWallClearance"/>; a small body.</summary>
+    public const float WispWallClearance = 0.25f;
+
     public const int RepathInterval = 10;
 
     /// <summary>How near the hero's feet must come to an item's middle to take it (units). Under 0.5 a walk across its tile can miss it; 1 or more takes it from the next tile.</summary>
