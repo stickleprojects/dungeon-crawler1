@@ -51,6 +51,9 @@ public sealed class TileMap
     public bool LineClear(float x0, float z0, float x1, float z1) =>
         FireballTrace.Trace(this, new Vec3(x0, 0f, z0), new Vec3(x1, 0f, z1), 0f).Outcome == FireballOutcome.Landed;
 
+    /// <summary>Close enough for a touch-range action, and no wall in between.</summary>
+    internal bool InReach(Vec3 a, Vec3 b, float range) => a.GroundDistanceTo(b) <= range && LineClear(a.X, a.Z, b.X, b.Z);
+
     /// <summary>
     /// The map as something hindered this way finds it: a tile it cannot enter is a wall to it, so paths, room beside walls and
     /// straight walks all keep off it, and a tile that slows it says by how much (<see cref="HindranceAt"/>). Not for sight or shots,

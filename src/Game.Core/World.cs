@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Balancing;
 using Game.Core.Combat;
+using Game.Core.Enemies;
 using Game.Core.Entities;
 using Game.Core.Items;
 using Game.Core.Maps;
@@ -27,7 +28,9 @@ public sealed class World
     readonly WorldState _state;
     readonly Footing _footing;
     readonly Fireballs _fireballs;
-    readonly FloorPickups _pickups = new();
+    readonly Awareness _awareness;
+    readonly ChestRewards _rewards;
+    readonly Damage _damage;
     readonly EventLog _events;
 
     /// <summary>Some enemy in the world is solid.</summary>
@@ -50,7 +53,7 @@ public sealed class World
     public IReadOnlyList<Entity> Entities => _state.Entities;
     public IReadOnlyList<Fireball> Fireballs => _fireballs.Items;
     /// <summary>What lies on the floor for the hero to walk over.</summary>
-    public IReadOnlyList<Pickup> Pickups => _pickups.Items;
+    public IReadOnlyList<Pickup> Pickups => _rewards.Items;
     /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
     public bool Immortal { get => _state.Immortal; set => _state.Immortal = value; }
 
@@ -59,7 +62,10 @@ public sealed class World
         _state = new WorldState(setup);
         _events = new EventLog(() => _state.TickCount);
         _footing = new Footing(setup.Map, setup.Balance);
-        _fireballs = new Fireballs(_state, _events, Damage);
+        _awareness = new Awareness(_state, _events);
+        _rewards = new ChestRewards(_state, _events, _footing);
+        _damage = new Damage(_state, _events, _awareness, _rewards);
+        _fireballs = new Fireballs(_state, _events, _damage);
         // No entity joins a world later, so this is settled at the start.
         _hasSolid = Entities.Any(e => TypeTables.IsEnemy(e.Kind) && Balance.EnemyOf(e.Kind).Solid);
     }
@@ -118,7 +124,7 @@ public sealed class World
         if (!_footing.HeroGround.IsFloor(tx, tz)) return CommandResult.Reject("target is not floor");
         var path = Pathfinder.FindPath(_footing.HeroGround, (Hero.Pos.TileX, Hero.Pos.TileZ), (tx, tz));
         if (!path.Found) return CommandResult.Reject("no path");
-        ClearOrder(Hero);
+        Hero.DropOrder();
         CancelCast();
         HeroControl.OrderMove();
         var wps = path.Waypoints.ToList();
@@ -137,7 +143,7 @@ public sealed class World
             if (t is null || !t.IsEnemy) return CommandResult.Reject("not an enemy");
             if (!t.IsAlive) return CommandResult.Reject("already dead");
             if (!InAttackRange(t.Pos) && !CanGetInRange(t.Pos)) return CommandResult.Reject("no path");
-            ClearOrder(Hero);
+            Hero.DropOrder();
             if (HeroControl.Weapon != WeaponKind.Fireball) CancelCast(); // a release while winding up waits its turn
             HeroControl.OrderAttack(at.TargetId.Value);
             return CommandResult.Ok;
@@ -146,7 +152,7 @@ public sealed class World
         if (HeroControl.Weapon != WeaponKind.Fireball) return CommandResult.Reject("melee needs a target");
         if (!Map.InBounds(p.TileX, p.TileZ)) return CommandResult.Reject("outside the map");
         if (!InAttackRange(p) && !CanGetInRange(p)) return CommandResult.Reject("no path");
-        ClearOrder(Hero);
+        Hero.DropOrder();
         HeroControl.OrderAttackAt(new Vec3(p.X, 0f, p.Z));
         return CommandResult.Ok;
     }
@@ -157,8 +163,8 @@ public sealed class World
         var c = _state.Find(oc.ChestId);
         if (c is null || !c.LooksLikeChest) return CommandResult.Reject("not a chest");
         if (c.IsOpened) return CommandResult.Reject("already open");
-        if (!InReach(Hero.Pos, c.Pos, Balance.Hero.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
-        ClearOrder(Hero);
+        if (!Map.InReach(Hero.Pos, c.Pos, Balance.Hero.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
+        Hero.DropOrder();
         CancelCast();
         HeroControl.OrderOpen(oc.ChestId);
         return CommandResult.Ok;
@@ -180,35 +186,35 @@ public sealed class World
         TickHero();
         TickEnemies();
         _fireballs.Tick();
-        TakePickups(); // after every blow, so one that hurts him while he stands on an item counts
+        _rewards.TakePickups(); // after every blow, so one that hurts him while he stands on an item counts
     }
 
     void TickHero()
     {
         var h = Hero;
         var control = HeroControl;
-        if (!h.IsAlive) { ClearOrder(h); CancelCast(); return; }
+        if (!h.IsAlive) { h.DropOrder(); CancelCast(); return; }
         if (control.IsCasting) { TickCast(h); return; } // he stands and winds up; an order waits
         switch (control.Order)
         {
             case CommandOrder.Move:
                 Follow(h, Balance.Hero.Speed);
-                if (!h.IsMoving) ClearOrder(h);
+                if (!h.IsMoving) h.DropOrder();
                 break;
 
             case CommandOrder.OpenChest:
             {
                 var c = _state.Find(control.OrderTargetId);
-                if (c == null || !c.LooksLikeClosedChest) { ClearOrder(h); break; }
-                if (InReach(h.Pos, c.Pos, Balance.Hero.ChestRange))
+                if (c == null || !c.LooksLikeClosedChest) { h.DropOrder(); break; }
+                if (Map.InReach(h.Pos, c.Pos, Balance.Hero.ChestRange))
                 {
-                    if (c.IsDisguised) Wake(c);
+                    if (c.IsDisguised) _awareness.Wake(c);
                     else
                     {
                         c.Openable!.Open();
-                        GiveReward(c, h.Id);
+                        _rewards.Give(c, h.Id);
                     }
-                    ClearOrder(h);
+                    h.DropOrder();
                 }
                 else Chase(h, c.Pos);
                 break;
@@ -227,12 +233,12 @@ public sealed class World
         if (control.OrderTargetId >= 0)
         {
             var t = _state.Find(control.OrderTargetId);
-            if (t is null || !t.IsAlive) { ClearOrder(h); return; }
+            if (t is null || !t.IsAlive) { h.DropOrder(); return; }
             aim = t.Pos;
         }
         else
         {
-            if (control.Weapon != WeaponKind.Fireball) { ClearOrder(h); return; }
+            if (control.Weapon != WeaponKind.Fireball) { h.DropOrder(); return; }
             aim = control.OrderPoint!.Value;
         }
 
@@ -240,7 +246,7 @@ public sealed class World
         {
             var spot = SpotToAttackFrom(aim);
             if (spot.HasValue) Chase(h, spot.Value);
-            else ClearOrder(h);
+            else h.DropOrder();
             return;
         }
 
@@ -252,7 +258,7 @@ public sealed class World
         {
             var t = _state.Find(control.OrderTargetId)!;
             _events.Emit(EventKind.MeleeSwing, h.Id, t.Id, t.Pos, 0);
-            Damage(t, Balance.Sword.DamageMin + _state.Rng.NextInt(0, Balance.Sword.DamageSpread), h.Id);
+            _damage.Deal(t, Balance.Sword.DamageMin + _state.Rng.NextInt(0, Balance.Sword.DamageSpread), h.Id);
             control.StartCooldown(Balance.Sword.CooldownTicks);
         }
         else StartCast(h);
@@ -269,7 +275,7 @@ public sealed class World
         var control = HeroControl;
         var fireball = Balance.Fireball;
         control.StartCast(control.OrderTargetId, control.OrderPoint, fireball.WindUpTicks, fireball.CooldownTicks);
-        ClearOrder(h);
+        h.DropOrder();
         _events.Emit(EventKind.CastStarted, h.Id, control.CastTargetId, h.Pos, 0);
     }
 
@@ -307,22 +313,8 @@ public sealed class World
     {
         if (!Hero.IsAlive) return;
         foreach (var e in _state.Entities)
-            if (e.IsDisguised && Notices(e, Balance.EnemyOf(e.Kind))) Wake(e);
+            if (e.IsDisguised && _awareness.Notices(e, Balance.EnemyOf(e.Kind))) _awareness.Wake(e);
     }
-
-    /// <summary>The hero is near enough and no wall, however low, hides him. Only for one not yet awake: a chase does not end out of sight.</summary>
-    bool Notices(Entity e, EnemyType type) => InReach(e.Pos, Hero.Pos, type.AggroRange);
-
-    void Wake(Entity e)
-    {
-        var brain = WorldState.BrainOf(e);
-        brain.Become(BrainState.Waking);
-        brain.StartCooldown(HopOf(e, Balance.EnemyOf(e.Kind)).WakeTicks);
-        e.Face(Hero.Pos);
-        _events.Emit(EventKind.EnemyWoke, e.Id, Hero.Id, e.Pos, 0);
-    }
-
-    static HopGait HopOf(Entity e, EnemyType type) => type.Hop ?? throw new InvalidOperationException($"enemy {e.Kind} has no hop");
 
     List<Entity> RankedEnemies()
     {
@@ -432,20 +424,20 @@ public sealed class World
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (Notices(e, type)) brain.Become(BrainState.Approach);
+                if (_awareness.Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
-                if (InReach(e.Pos, hero.Pos, type.AttackRange)) { brain.Become(BrainState.Attack); break; }
+                if (Map.InReach(e.Pos, hero.Pos, type.AttackRange)) { brain.Become(BrainState.Attack); break; }
                 Approach(e, type, hero.Pos, ahead);
                 break;
             case BrainState.Attack:
-                if (!InReach(e.Pos, hero.Pos, type.LeashRange)) { brain.Become(BrainState.Approach); break; }
+                if (!Map.InReach(e.Pos, hero.Pos, type.LeashRange)) { brain.Become(BrainState.Approach); break; }
                 e.Face(hero.Pos);
                 if (brain.Cooldown == 0)
                 {
                     int dmg = type.DamageMin + _state.Rng.NextInt(0, type.DamageSpread);
                     _events.Emit(EventKind.EnemyAttack, e.Id, hero.Id, hero.Pos, dmg);
-                    Damage(hero, dmg, e.Id);
+                    _damage.Deal(hero, dmg, e.Id);
                     brain.StartCooldown(type.AttackCooldown);
                 }
                 break;
@@ -462,7 +454,7 @@ public sealed class World
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (Notices(e, type)) brain.Become(BrainState.Approach);
+                if (_awareness.Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
                 CloseAndBite(e, type, ahead);
@@ -481,7 +473,7 @@ public sealed class World
     /// <summary>Walks up to the hero and, in reach with its cooldown over, winds up.</summary>
     void CloseAndBite(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
     {
-        if (!InReach(e.Pos, Hero.Pos, type.AttackRange)) Approach(e, type, Hero.Pos, ahead);
+        if (!Map.InReach(e.Pos, Hero.Pos, type.AttackRange)) Approach(e, type, Hero.Pos, ahead);
         else if (WorldState.BrainOf(e).Cooldown == 0) StartWindUp(e, type);
     }
 
@@ -513,7 +505,7 @@ public sealed class World
         {
             WorldState.WalkerOf(e).Stop();
             e.Face(Hero.Pos);
-            if (brain.Cooldown == 0 && InReach(e.Pos, Hero.Pos, type.AttackRange)) StartWindUp(e, type);
+            if (brain.Cooldown == 0 && Map.InReach(e.Pos, Hero.Pos, type.AttackRange)) StartWindUp(e, type);
         }
     }
 
@@ -546,7 +538,7 @@ public sealed class World
 
     /// <summary>The hero is in its way: in reach, and nearer to the refuge than it is.</summary>
     bool CutOff(Entity e, EnemyType type, Vec3 refuge) =>
-        InReach(e.Pos, Hero.Pos, type.AttackRange) && Hero.Pos.GroundDistanceTo(refuge) < e.Pos.GroundDistanceTo(refuge);
+        Map.InReach(e.Pos, Hero.Pos, type.AttackRange) && Hero.Pos.GroundDistanceTo(refuge) < e.Pos.GroundDistanceTo(refuge);
 
     /// <summary>
     /// The nearest tile of its home terrain that it has a path to and no other enemy has taken, one with no tile round it (corners
@@ -603,8 +595,8 @@ public sealed class World
     void Strike(Entity e, EnemyType type)
     {
         var hero = Hero;
-        if (!InReach(e.Pos, hero.Pos, type.AttackRange) || !e.IsFacing(hero.Pos, type.StrikeHalfAngle)) return;
-        Damage(hero, type.DamageMin + _state.Rng.NextInt(0, type.DamageSpread), e.Id);
+        if (!Map.InReach(e.Pos, hero.Pos, type.AttackRange) || !e.IsFacing(hero.Pos, type.StrikeHalfAngle)) return;
+        _damage.Deal(hero, type.DamageMin + _state.Rng.NextInt(0, type.DamageSpread), e.Id);
     }
 
     /// <summary>The attack cooldown runs from the start of the gather. It goes on moving while the cooldown runs.</summary>
@@ -618,7 +610,7 @@ public sealed class World
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (Notices(e, type)) brain.Become(BrainState.Approach);
+                if (_awareness.Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
                 if (brain.Cooldown == 0 && HasShot(e, type, ball)) StartWindUp(e, type);
@@ -677,7 +669,7 @@ public sealed class World
     void TickAmbusher(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
     {
         var brain = WorldState.BrainOf(e);
-        var gait = HopOf(e, type);
+        var gait = Awareness.HopOf(e, type);
         bool grounded = brain.HopTick == 0 || brain.HopTick >= gait.AirTicks;
 
         switch (brain.State)
@@ -686,7 +678,7 @@ public sealed class World
                 if (brain.Cooldown == 0) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
-                if (grounded && (!Hero.IsAlive || InReach(e.Pos, Hero.Pos, type.AttackRange)))
+                if (grounded && (!Hero.IsAlive || Map.InReach(e.Pos, Hero.Pos, type.AttackRange)))
                 {
                     brain.SetHopTick(0);
                     if (!Hero.IsAlive) { WorldState.WalkerOf(e).Stop(); break; }
@@ -712,14 +704,12 @@ public sealed class World
         float height = 0f;
         if (tick < gait.AirTicks)
         {
-            if (Hero.IsAlive && !InReach(e.Pos, Hero.Pos, type.AttackRange)) Approach(e, type, Hero.Pos, ahead);
+            if (Hero.IsAlive && !Map.InReach(e.Pos, Hero.Pos, type.AttackRange)) Approach(e, type, Hero.Pos, ahead);
             height = gait.Height * MathF.Max(0f, MathF.Sin(MathF.PI * (tick + 1) / gait.AirTicks));
         }
-        SetHeight(e, height);
+        e.SetHeight(height);
         brain.SetHopTick((tick + 1) % (gait.AirTicks + gait.RestTicks));
     }
-
-    static void SetHeight(Entity e, float height) => e.PlaceAt(new Vec3(e.Pos.X, height, e.Pos.Z));
 
     /// <summary>Its fuse, once lit, runs out whatever the hero does; it stands still meanwhile, so he can leave it behind.</summary>
     void TickBurster(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
@@ -730,114 +720,27 @@ public sealed class World
         switch (brain.State)
         {
             case BrainState.Idle:
-                if (hero.IsAlive && Notices(e, type)) brain.Become(BrainState.Approach);
+                if (hero.IsAlive && _awareness.Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
                 if (!hero.IsAlive) brain.Become(BrainState.Idle);
-                else if (InReach(e.Pos, hero.Pos, type.AttackRange)) StartWindUp(e, type);
+                else if (Map.InReach(e.Pos, hero.Pos, type.AttackRange)) StartWindUp(e, type);
                 else Approach(e, type, hero.Pos, ahead);
                 break;
             case BrainState.WindUp:
                 if (brain.Cooldown > 0) break;
-                if (!Immortal) { Die(e, e.Id); break; }
-                Explode(e, type); // the stress run keeps its enemies, so this one lives to burst again
+                if (!Immortal) { _damage.Die(e, e.Id); break; }
+                _damage.Explode(e, type); // the stress run keeps its enemies, so this one lives to burst again
                 brain.Become(BrainState.Approach);
                 break;
-        }
-    }
-
-    /// <summary>
-    /// Hurts the hero and every other enemy (disguised ones too) within reach of the blast that no wall shields. One it kills that
-    /// also bursts does so at once, so bursts chain.
-    /// </summary>
-    void Explode(Entity burster, EnemyType type)
-    {
-        var at = new Vec3(burster.Pos.X, burster.Pos.Y + type.AimHeight, burster.Pos.Z);
-        _events.Emit(EventKind.Burst, burster.Id, -1, at, 0);
-        foreach (var e in _state.Entities.ToArray())
-            if ((e == Hero || TypeTables.IsEnemy(e.Kind)) && e != burster && e.IsAlive && InReach(burster.Pos, e.Pos, type.BurstRadius))
-                Damage(e, type.DamageMin + _state.Rng.NextInt(0, type.DamageSpread), burster.Id);
-    }
-
-    // ---- damage ----
-
-    void Damage(Entity e, int amount, int sourceId)
-    {
-        if (!e.IsAlive) return;
-        if (e.IsDisguised) Wake(e);
-        else if (e.IsEnemy && e.Brain?.State == BrainState.Idle && Balance.EnemyOf(e.Kind).WakesWhenHurt) e.Brain.Become(BrainState.Approach);
-        if (Immortal) { e.MarkHit(TickCount); _events.Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
-        e.LoseHp(amount);
-        e.MarkHit(TickCount);
-        _events.Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount);
-        if (e.Hp <= 0) Die(e, sourceId);
-    }
-
-    /// <summary>Also how a burster goes when its fuse runs out: no blow is reported, only the death.</summary>
-    void Die(Entity e, int sourceId)
-    {
-        e.LoseHp(e.Hp);
-        e.MarkHit(TickCount); // the corpse's fade counts from here
-        e.Brain?.Become(BrainState.Dead);
-        e.Walker?.Stop();
-        _events.Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
-        if (!TypeTables.IsEnemy(e.Kind)) return;
-        var type = Balance.EnemyOf(e.Kind);
-        if (type.Behaviour == EnemyBehaviour.Ambush) LeaveChest(e, sourceId);
-        if (type.Behaviour == EnemyBehaviour.Burst) Explode(e, type);
-    }
-
-    /// <summary>A dead ambusher drops where it is and lies open: its reward is the one a chest gives.</summary>
-    void LeaveChest(Entity e, int sourceId)
-    {
-        SetHeight(e, 0f);
-        GiveReward(e, sourceId);
-    }
-
-    // ---- chest rewards and floor items ----
-
-    /// <summary>What opening a chest gives: an item on the floor beside it, for the hero to fetch.</summary>
-    void GiveReward(Entity chest, int openerId)
-    {
-        _events.Emit(EventKind.ChestOpened, chest.Id, openerId, chest.Pos, 0);
-        var spot = DropSpot.For(_footing.HeroGround, chest.Pos, Hero.Pos, GameConfig.PickupRange, HoldsSomething);
-        var pickup = _pickups.Drop(PickupKind.HealingPotion, spot);
-        _events.Emit(EventKind.PickupDropped, chest.Id, pickup.Id, pickup.Pos, 0);
-    }
-
-    /// <summary>A tile with a chest (or what passes for one) or an item already on it.</summary>
-    bool HoldsSomething(int tileX, int tileZ) =>
-        _pickups.IsOn(tileX, tileZ) || _state.Entities.Any(e => e.LooksLikeChest && e.Pos.TileX == tileX && e.Pos.TileZ == tileZ);
-
-    void TakePickups()
-    {
-        if (Hero.IsAlive) _pickups.TakeWithin(Hero.Pos, GameConfig.PickupRange, TryTake);
-    }
-
-    /// <summary>False leaves it lying: a healing potion is not wasted on a hero at full health.</summary>
-    bool TryTake(Pickup pickup)
-    {
-        switch (pickup.Kind)
-        {
-            case PickupKind.HealingPotion:
-                if (Hero.Hp >= Hero.MaxHp) return false;
-                int healed = Hero.Heal(Balance.HealingPotion.Heal);
-                _events.Emit(EventKind.PickupTaken, Hero.Id, pickup.Id, pickup.Pos, healed);
-                return true;
-            default:
-                throw new InvalidOperationException($"item {pickup.Id} has unknown kind {pickup.Kind}");
         }
     }
 
     // ---- movement ----
 
     bool InAttackRange(Vec3 p) => HeroControl.Weapon == WeaponKind.Melee
-        ? InReach(Hero.Pos, p, Balance.Sword.Range)
+        ? Map.InReach(Hero.Pos, p, Balance.Sword.Range)
         : Hero.Pos.GroundDistanceTo(p) <= Balance.Fireball.Range;
-
-    /// <summary>Close enough for a touch-range action, and no wall in between.</summary>
-    bool InReach(Vec3 a, Vec3 b, float range) =>
-        a.GroundDistanceTo(b) <= range && Map.LineClear(a.X, a.Z, b.X, b.Z);
 
     /// <summary>Where the hero walks to for a blow or a shot at the target; null when nowhere he can walk to is in range.</summary>
     Vec3? SpotToAttackFrom(Vec3 target) => _footing.HeroGround == Map
@@ -870,17 +773,11 @@ public sealed class World
         if (!p.Found)
         {
             walker.FailToReach(gx, gz);
-            if (e.Control != null) ClearOrder(e);
+            if (e.Control != null) e.DropOrder();
             return false;
         }
         walker.Follow(p.Waypoints.ToList(), gx, gz);
         return true;
-    }
-
-    static void ClearOrder(Entity e)
-    {
-        e.Control?.ClearOrder();
-        e.Walker?.Stop();
     }
 
     void Follow(Entity e, float speed)
@@ -909,5 +806,5 @@ public sealed class World
     // ---- determinism check ----
 
     /// <summary>A hash of the whole state, for the determinism test and for spotting desyncs.</summary>
-    public ulong StateHash() => StateHasher.Hash(_state, _fireballs.Items, _pickups.Items);
+    public ulong StateHash() => StateHasher.Hash(_state, _fireballs.Items, _rewards.Items);
 }

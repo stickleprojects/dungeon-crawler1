@@ -7,7 +7,7 @@ using Game.Core.State;
 namespace Game.Core.Combat;
 
 /// <summary>The fireballs in flight, the hero's and the enemies': launching them and what they do where they come down.</summary>
-internal sealed class Fireballs(WorldState state, EventLog events, Action<Entity, int, int> damage)
+internal sealed class Fireballs(WorldState state, EventLog events, Damage damage)
 {
     readonly List<Fireball> _fireballs = new();
 
@@ -60,6 +60,6 @@ internal sealed class Fireballs(WorldState state, EventLog events, Action<Entity
         bool fromHero = f.OwnerId == state.Hero.Id;
         foreach (var e in state.Entities.ToArray())
             if ((fromHero ? TypeTables.IsEnemy(e.Kind) : e == state.Hero) && e.IsAlive && e.Pos.GroundDistanceTo(f.Result.Impact) <= f.Splash)
-                damage(e, f.DamageMin + state.Rng.NextInt(0, f.DamageSpread), f.OwnerId);
+                damage.Deal(e, f.DamageMin + state.Rng.NextInt(0, f.DamageSpread), f.OwnerId);
     }
 }
