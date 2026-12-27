@@ -156,7 +156,7 @@ checks() {
     echo "A8 Game.Core.Tests"
     (cd "$wt" && "$HEAVY" --timeout "$DOTNET_TIMEOUT_SECONDS" dotnet test tests/Game.Core.Tests 2>&1 | tail -8)
     echo "A8 Game.Client.Tests (coverage)"
-    (cd "$wt" && "$HEAVY" --timeout "$DOTNET_TIMEOUT_SECONDS" dotnet test tests/Game.Client.Tests -p:CollectCoverage=true 2>&1 | tail -20)
+    (cd "$wt" && "$HEAVY" --exclusive --timeout "$DOTNET_TIMEOUT_SECONDS" dotnet test tests/Game.Client.Tests -p:CollectCoverage=true 2>&1 | tail -20)
     echo "A9 dotnet format"
     # the baseline commit is not format-clean (52 whitespace errors in 9 files): compare the error lines, not the exit code
     local fmt_exit=0

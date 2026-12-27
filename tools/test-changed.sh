@@ -24,13 +24,18 @@ if grep -qE '^(src|tests)/Game\.Core' <<< "$files"; then projects=(tests/Game.Co
 if grep -qE '^(tools|tests)/Playtest|^src/Game\.Client' <<< "$files"; then projects+=(tests/Playtest.Tests); fi
 if grep -qE '^(tools|tests)/ShaderCheck' <<< "$files"; then projects+=(tests/ShaderCheck.Tests); fi
 
-# On a shared machine, take a CPU slot if the "heavy" wrapper is installed.
-runner=()
-if [[ -x $HOME/.local/bin/heavy ]]; then runner=("$HOME/.local/bin/heavy"); fi
+# On a shared machine, take a CPU slot if the "heavy" wrapper is installed; the client tests take the whole
+# machine (tests/Directory.Build.targets refuses them otherwise in a Claude session).
+heavy=$HOME/.local/bin/heavy
 
 echo "test-changed: filter $filter"
 status=0
 for project in "${projects[@]}"; do
+  runner=()
+  if [[ -x $heavy ]]; then
+    runner=("$heavy")
+    if [[ $project == tests/Game.Client.Tests ]]; then runner+=(--exclusive); fi
+  fi
   "${runner[@]}" dotnet test "$project" --filter "$filter" || status=$?
 done
 exit "$status"
