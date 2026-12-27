@@ -4,7 +4,7 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
 - `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
-- `sample-room.tmj`: the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
+- `proving-hall.tmj`: the Proving Hall, the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
 - `stress-room.tmj`: the room for `--stress L:E` (walls, hero start, chest, `patrol_point` objects in route order; the stress spec gives the enemy count).
 - `lava-room.tmj`: a lava river with a stone crossing, to look at terrain (`--map lava-room.tmj`).
 - `two-rooms.tmj`: two rooms split by a tall wall, torches in the left one only, to look at wall shadows (`--map two-rooms.tmj`).
@@ -26,7 +26,7 @@ Needs Blender (`blender` on PATH, or set `$BLENDER`) and Pillow. It renders ever
 
 Check a map (prints the wall grid in the FromRows legend, then the objects in world units):
 
-    python3 tools/tiled/check_map.py data/levels/sample-room.tmj
+    python3 tools/tiled/check_map.py data/levels/proving-hall.tmj
 
 ## The manifest: `tileset.json`
 
@@ -35,7 +35,7 @@ One entry per tile: `name`, `id` (stable; it is the tile id in the .tsx, so do n
 - `model`: path to our own `.blend`, `.glb` or `.gltf` (relative to the repo root). Walls and floors are fitted to one tile's footprint and the given height; props use the `render` settings (size, anchor, lift, and so on, as in `tools/sprites/export_sprites.py`).
 - no `model`: wall and floor are drawn procedurally (brick, flagstone); objects with `marker` are drawn glyphs.
 
-To use our own art, change the `model` path. Names, ids and heights do not change, so existing maps keep working. Nothing in the build, the `.tsx` or the sample map refers to a model's file name or structure.
+To use our own art, change the `model` path. Names, ids and heights do not change, so existing maps keep working. Nothing in the build, the `.tsx` or a map refers to a model's file name or structure.
 
 ## Licences
 
@@ -43,4 +43,4 @@ Every tile with a `model` needs an `origin` (for example `ours`, `KayKit Dungeon
 
 ## In the game
 
-`Game.Core/Maps/TiledMap.cs` loads the map. The levels are plain files, not embedded: the desktop build copies every `.tmj` and `.tsx` in this folder to a `levels` folder beside the executable (`src/Levels.props`) and the Android build packs them as assets, so edit in Tiled and rebuild. `--map room.tmj` picks a level by name from that folder; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `sample-room.tmj`; screenshots and `--tune` use `reference-room.tmj`.
+`Game.Core/Maps/TiledMap.cs` loads the map. The levels are plain files, not embedded: the desktop build copies every `.tmj` and `.tsx` in this folder to a `levels` folder beside the executable (`src/Levels.props`) and the Android build packs them as assets, so edit in Tiled and rebuild. `--map room.tmj` picks a level by name from that folder; `--map /path/to/room.tmj` loads a file from disk at start-up (its tilesets are read from the same folder). Live play uses `proving-hall.tmj`; screenshots and `--tune` use `reference-room.tmj`.

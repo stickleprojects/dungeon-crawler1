@@ -7,7 +7,7 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 ## Now
 - v0.1.0 is released (25 Dec 2026), the APK signed with the release key; CI and the version stamp are in. Not yet tried: the three release downloads, and the Windows build on real Windows.
 - Look tuning is closed (Kieron, 23 Dec): the S24 FE build shows the tuned values from `Tune.cs` (hero from `tools/tune/tune-values.txt`, banshee ghost look).
-- Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/sample-room.tmj` (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
+- Tidy step 3 is done: entity and item type tables, the Tiled loader in Core, equipment slots in the state hash, and the live demo now loads `data/levels/proving-hall.tmj` (then called `sample-room.tmj`) (a 50 by 50 room costs 0.12 ms of scene build: `docs/map-size-cost-2026-12-23.md`). Kieron to open `data/levels/` in Tiled and check the sample looks right.
 
 ## Next
 - **Level 1, a maze of nine rooms** (Kieron, 27 Dec 2026), with the fireball's wind-up (#86), the instant cast as an add-on, and balancing by bots that play many games: planned, not built, waiting for his answers. `docs/plan-level1.md`.
