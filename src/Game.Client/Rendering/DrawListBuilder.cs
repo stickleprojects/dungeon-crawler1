@@ -42,12 +42,15 @@ public sealed class DrawListBuilder<TSheet>
     readonly List<DrawItem<TSheet>> _floorItems = new();
     readonly List<DrawItem<TSheet>> _standingItems = new();
     readonly LevelLooks _looks;
+    readonly LevelTerrain _terrain;
 
     /// <param name="directionIndex">The direction (0 to 7) of a map direction given as x and z; the game passes <c>Anim.DirIndex</c>, which lives in a MonoGame file.</param>
     /// <param name="torches">The torches to draw (none in a stress run).</param>
     /// <param name="torchDirectionOffset">Trial aid: turns every torch sprite by this many directions.</param>
-    public DrawListBuilder(ISpriteSource<TSheet> sprites, Func<float, float, int> directionIndex, Camera camera, WorldSession session, IReadOnlyList<Torch> torches, int torchDirectionOffset, LevelLooks looks)
+    /// <param name="terrain">The looks of the blocked tiles; null when there are none.</param>
+    public DrawListBuilder(ISpriteSource<TSheet> sprites, Func<float, float, int> directionIndex, Camera camera, WorldSession session, IReadOnlyList<Torch> torches, int torchDirectionOffset, LevelLooks looks, LevelTerrain? terrain = null)
     {
+        _terrain = terrain ?? LevelTerrain.None;
         _looks = looks;
         _sprites = sprites;
         _directionIndex = directionIndex;
@@ -111,7 +114,9 @@ public sealed class DrawListBuilder<TSheet>
     void AddFloorItem(int x, int z, Vec3 tileCentre)
     {
         int variant = (x * FloorHashXFactor + z * FloorHashZFactor + (x * z)) % _sprites.FloorVariants;
-        var item = MakeItem(_sprites.Floor(variant), tileCentre, 0, false);
+        var look = _terrain.LookAt(x, z);
+        var frame = look == null ? _sprites.Floor(variant) : _sprites.Terrain(look.Style, variant);
+        var item = MakeItem(frame, tileCentre, 0, false) with { SelfLit = look?.SelfLit ?? false };
         if (IsVisible(item.Rect)) _floorItems.Add(item);
     }
 

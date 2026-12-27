@@ -58,6 +58,8 @@ sealed class FramePainter
     static readonly Color _flatNormalColour = new(128, 128, 255);
     internal const int HeroNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * CharacterLooks.HeroSlot;
     internal const int FirstMonsterNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * (CharacterLooks.HeroSlot + 1);
+    /// <summary>The normal picture's alpha for a pixel that shows its own colour, unlit. Lit.fx has the same value; a character's marks are all far below it.</summary>
+    internal const int SelfLitNormalMarkAlpha = 215;
     const byte FullAlpha = 255;
 
     const float TorchLightOutUnits = 0.35f; // how far the light sits out from the wall face, past the mount point
@@ -418,6 +420,7 @@ sealed class FramePainter
         var tint = Color.White;
         // Character mark in the normal pass.
         if (pass == RenderPass.Normal && item.IsCharacter) tint = new Color(FullAlpha, FullAlpha, FullAlpha, (byte)CharacterLooks.MarkAlphaOf(item.LookSlot));
+        if (pass == RenderPass.Normal && item.SelfLit) tint = new Color(FullAlpha, FullAlpha, FullAlpha, (byte)SelfLitNormalMarkAlpha);
         if (pass == RenderPass.Height) tint = HeightTint(item);
         _spriteBatch.Draw(texture, new Vector2(item.TopLeft.X, item.TopLeft.Y), new Rectangle(item.Frame.Source.X, item.Frame.Source.Y, item.Frame.Source.W, item.Frame.Source.H), tint);
     }

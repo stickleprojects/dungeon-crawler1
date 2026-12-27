@@ -20,11 +20,11 @@ sealed class SheetSprites : ISpriteSource<Sheet>
 
     public int FloorVariants => _sheets.FloorVariants;
 
-    public SpriteFrame<Sheet> Floor(int variant)
-    {
-        var floor = _sheets.Floor;
-        return FrameOf(floor, new Rectangle(variant * floor.FrameW, 0, floor.FrameW, floor.FrameH));
-    }
+    public SpriteFrame<Sheet> Floor(int variant) => FloorFrame(_sheets.Floor, variant);
+
+    public SpriteFrame<Sheet> Terrain(TerrainStyle style, int variant) => FloorFrame(_sheets.Terrain(style), variant);
+
+    static SpriteFrame<Sheet> FloorFrame(Sheet floor, int variant) => FrameOf(floor, new Rectangle(variant * floor.FrameW, 0, floor.FrameW, floor.FrameH));
 
     public SpriteFrame<Sheet> Wall(float heightUnits)
     {
