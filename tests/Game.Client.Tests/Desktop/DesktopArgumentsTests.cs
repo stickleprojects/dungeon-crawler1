@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using System;
 using System.Globalization;
 using Microsoft.Xna.Framework;
@@ -144,4 +145,26 @@ public sealed class DesktopArgumentsTests(ITestOutputHelper output)
     [InlineData(DesktopArguments.Window, "800,-1")]
     public void A_value_that_cannot_be_read_is_rejected_by_the_option_name(string option, string value) =>
         Assert.Equal(option.TrimStart('-'), Assert.Throws<InputFormatException>(() => Parse(option, value)).Property);
+
+    [Theory]
+    [InlineData("easy", Difficulty.Easy)]
+    [InlineData("medium", Difficulty.Medium)]
+    [InlineData("hard", Difficulty.Hard)]
+    public void The_difficulty_and_seed_options_are_read(string word, Difficulty difficulty)
+    {
+        ulong seed = _any.AnyWorldSeed();
+        var run = Options(DesktopArguments.DifficultyOption, word, DesktopArguments.Seed, seed.ToString(CultureInfo.InvariantCulture)).Run;
+        Assert.Equal(new RunOptions { Difficulty = difficulty, Seed = seed }, run);
+    }
+
+    [Theory]
+    [InlineData(DesktopArguments.DifficultyOption, "brutal", "difficulty")]
+    [InlineData(DesktopArguments.Seed, "-1", "seed")]
+    [InlineData(DesktopArguments.Seed, "lucky", "seed")]
+    public void A_bad_difficulty_or_seed_names_the_option_and_the_value(string option, string value, string property)
+    {
+        var error = Assert.Throws<InputFormatException>(() => Options(option, value));
+        Assert.Equal(property, error.Property);
+        Assert.Contains(value, error.Message);
+    }
 }

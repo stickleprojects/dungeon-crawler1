@@ -13,6 +13,9 @@ GAME_CONFIG = os.path.join(ROOT, "src", "Game.Core", "GameConfig.cs")
 BALANCE = os.path.join(ROOT, "data", "levels", "balance.cfg")
 
 
+WORD_SETTING = "difficulty"  # the balance file's one setting that is not a number (BalanceKeys.DefaultDifficulty)
+
+
 class GameValues:
     """The numeric constants of GameConfig.cs and the settings of the balance file, by name."""
 
@@ -20,7 +23,7 @@ class GameValues:
         self._values = {}
         for line in balance.splitlines():
             name, separator, value = line.split("#")[0].partition("=")
-            if separator:
+            if separator and name.strip() != WORD_SETTING:
                 self._values[name.strip()] = float(value)
         for declaration in re.findall(r"const\s+(?:int|float)\s+([^;]+);", source):
             for name, value in re.findall(r"(\w+)\s*=\s*(-?[\d.]+)f?\s*(?:,|$)", declaration):

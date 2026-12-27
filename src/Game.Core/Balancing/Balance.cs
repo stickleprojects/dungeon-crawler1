@@ -25,8 +25,11 @@ public sealed class Balance
 {
     readonly IReadOnlyDictionary<EntityKind, (EnemyType Type, int Hp)> _enemies;
 
-    Balance(BalanceSettings settings)
+    Balance(BalanceSettings settings, Difficulty difficulty)
     {
+        Difficulty = difficulty;
+        var scale = DifficultyScale.From(settings, difficulty);
+        SpawnPercent = scale.SpawnPercent;
         Hero = new HeroBalance(settings.Whole(BalanceKeys.HeroHp), settings.Number(BalanceKeys.HeroSpeed), settings.Number(BalanceKeys.HeroChestRange));
         var (swordMin, swordSpread) = Damage(settings, BalanceKeys.SwordDamageMin, BalanceKeys.SwordDamageMax);
         Sword = new SwordBalance(settings.Number(BalanceKeys.SwordRange), swordMin, swordSpread, settings.Whole(BalanceKeys.SwordCooldown));
@@ -34,7 +37,7 @@ public sealed class Balance
         Fireball = new FireballBalance(settings.Number(BalanceKeys.FireballRange), settings.Number(BalanceKeys.FireballSpeed),
             settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown));
         Corpse = new CorpseBalance(settings.Whole(BalanceKeys.CorpseLinger), settings.Whole(BalanceKeys.CorpseFade));
-        _enemies = TypeTables.AllEnemies.ToDictionary(type => type.Kind, type => Enemy(settings, type));
+        _enemies = TypeTables.AllEnemies.ToDictionary(type => type.Kind, type => Enemy(settings, type, scale));
         Hash = settings.Hash();
     }
 
@@ -43,11 +46,22 @@ public sealed class Balance
     public FireballBalance Fireball { get; }
     public CorpseBalance Corpse { get; }
 
-    /// <summary>A fingerprint of every value: runs with the same hash were played with the same numbers.</summary>
+    /// <summary>The difficulty these numbers are for.</summary>
+    public Difficulty Difficulty { get; }
+
+    /// <summary>The chance, in percent, that each placed monster turns up (see <see cref="SpawnRoll"/>).</summary>
+    public int SpawnPercent { get; }
+
+    /// <summary>A fingerprint of every number in the file: runs with the same hash and <see cref="Difficulty"/> were played with the same numbers.</summary>
     public ulong Hash { get; }
 
     /// <summary>Reads the text of a balance file; a <see cref="BalanceFormatException"/> names what is wrong.</summary>
-    public static Balance Parse(string text) => new(BalanceSettings.Parse(text));
+    /// <param name="difficulty">The difficulty to play at; null = the one the file asks for.</param>
+    public static Balance Parse(string text, Difficulty? difficulty = null)
+    {
+        var settings = BalanceSettings.Parse(text);
+        return new Balance(settings, difficulty ?? settings.DefaultDifficulty);
+    }
 
     /// <summary>The enemy numbers of this kind; throws, naming the kind, if it is not an enemy.</summary>
     public EnemyType EnemyOf(EntityKind kind) =>
@@ -68,15 +82,17 @@ public sealed class Balance
         return (min, max - min + 1);
     }
 
-    static (EnemyType Type, int Hp) Enemy(BalanceSettings settings, EntityType entity)
+    static (EnemyType Type, int Hp) Enemy(BalanceSettings settings, EntityType entity, DifficultyScale scale)
     {
         var shape = TypeTables.ShapeOf(entity.Kind);
         var keys = BalanceKeys.Enemy(entity.Name);
-        var (damageMin, damageSpread) = Damage(settings, keys.DamageMin, keys.DamageMax);
+        var (baselineMin, baselineSpread) = Damage(settings, keys.DamageMin, keys.DamageMax);
+        int damageMin = scale.Damage(baselineMin);
+        int damageSpread = scale.Damage(baselineMin + baselineSpread - 1) - damageMin + 1;
         float attackRange = settings.Number(keys.AttackRange);
         int cooldown = settings.Whole(keys.AttackCooldown);
         var type = new EnemyType(
-            shape.Behaviour, settings.Number(keys.Speed), shape.FloatHeight, shape.AimHeight, settings.Number(keys.AggroRange), attackRange, attackRange,
+            shape.Behaviour, scale.Speed(settings.Number(keys.Speed)), shape.FloatHeight, shape.AimHeight, settings.Number(keys.AggroRange), attackRange, attackRange,
             damageMin, damageSpread, cooldown, settings.Number(keys.Spacing), shape.WallClearance)
         {
             Solid = shape.Solid,
@@ -95,7 +111,7 @@ public sealed class Balance
             },
             _ => throw new InvalidOperationException($"enemy {entity.Kind} has unknown behaviour {shape.Behaviour}"),
         };
-        return (type, settings.Whole(keys.Hp));
+        return (type, scale.HitPoints(settings.Whole(keys.Hp)));
     }
 
     static float LeashFactor(BalanceSettings settings, EnemyKeys keys)

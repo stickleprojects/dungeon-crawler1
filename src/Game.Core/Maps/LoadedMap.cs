@@ -12,7 +12,10 @@ public sealed record MapObject(string Type, Vec3 Pos, Facing Facing);
 /// <summary>A loaded Tiled map: the wall grid and the objects placed in it.</summary>
 public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
 {
-    /// <summary>Builds a world setup from the placed objects: first hero start, every chest and every enemy (in file order). Torches are looks only.</summary>
+    /// <summary>
+    /// Builds a world setup from the placed objects: first hero start, every chest and the enemies that turn up (<see cref="SpawnRoll"/>,
+    /// by the balance's difficulty and the seed), in file order. Torches are looks only.
+    /// </summary>
     public WorldSetup ToSetup(ulong seed, Balance balance)
     {
         Vec3? hero = null;
@@ -28,7 +31,7 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
                     break;
             }
         if (hero is null) throw new MapFormatException("objects", $"map has no {MapObjectTypes.HeroStart} object");
-        return new WorldSetup(Map, seed, hero.Value, enemies, chests, balance);
+        return new WorldSetup(Map, seed, hero.Value, SpawnRoll.Choose(enemies, balance.SpawnPercent, seed), chests, balance);
     }
 
     /// <summary>The placed objects that are enemies of any type, in file order.</summary>

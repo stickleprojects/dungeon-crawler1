@@ -178,8 +178,52 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         harness.RunFrames(GameShellHarness.LiveFrames);
         var map = Level.Load(Rooms.LiveMap, harness.FileSystem, new EmbeddedLevelFiles());
         string start = harness.Output.Split('\n').Single(line => line.StartsWith("STRESS_START ", StringComparison.Ordinal));
-        Assert.Contains($"lights={map.Torches.Count} enemies={map.Enemies.Count()} ", start);
+        // At medium some of the placed enemies may not turn up, so the count is the world's: the start line's seed says which.
+        var seed = ulong.Parse(start.Split(" seed=")[1].Split(' ')[0], CultureInfo.InvariantCulture);
+        Assert.Contains($"lights={map.Torches.Count} enemies={map.Setup(seed, TestBalance.Shipped).Enemies.Count()} ", start);
         Assert.Contains($"map={Rooms.LiveMap} ", start);
+    }
+
+    static string RunStartLine(GameShellHarness harness) =>
+        Assert.Single(harness.Output.Split('\n'), line => line.StartsWith($"{RunningGameBuilder.RunStartTag} ", StringComparison.Ordinal)).TrimEnd();
+
+    // Breaks if a game somebody plays does not say which seed and difficulty it got, so it cannot be played again.
+    [Fact]
+    public void A_live_run_says_the_seed_and_difficulty_it_was_given()
+    {
+        using var harness = new GameShellHarness(display);
+        const ulong seed = 4321;
+        harness.Options = new GameOptions { Run = new RunOptions { Seed = seed, Difficulty = Difficulty.Hard } };
+        harness.RunFrames(1);
+        string line = RunStartLine(harness);
+        Assert.Contains($" map={Rooms.LiveMap} ", line);
+        Assert.EndsWith($" difficulty={Difficulty.Hard.Name()} seed={seed}", line);
+    }
+
+    // Breaks if live games all share one seed again.
+    [Fact]
+    public void Two_live_runs_get_different_seeds()
+    {
+        string Seed()
+        {
+            using var harness = new GameShellHarness(display);
+            harness.RunFrames(1);
+            return RunStartLine(harness).Split(" seed=")[1];
+        }
+
+        Assert.NotEqual(Seed(), Seed());
+    }
+
+    // Breaks if a run that is compared with earlier ones takes a new seed, or the difficulty edited into a balance file.
+    [Fact]
+    public void A_play_script_run_keeps_the_fixed_seed_and_medium_whatever_the_file_asks_for()
+    {
+        using var harness = new GameShellHarness(display);
+        const string path = "mine.cfg", medium = "difficulty = medium";
+        harness.FileSystem.File.WriteAllText(path, TestBalance.Text.Replace(medium, "difficulty = hard"));
+        harness.Options = new GameOptions { Run = new RunOptions { BalanceFile = path, PlayScript = PlayScript } };
+        harness.RunFrames(1);
+        Assert.EndsWith($" difficulty={Difficulty.Medium.Name()} seed={Rooms.Seed}", RunStartLine(harness));
     }
 
     // Breaks if the file named at launch is not the one played, or a result does not say so.

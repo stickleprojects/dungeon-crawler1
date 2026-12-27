@@ -24,6 +24,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly Camera _camera;
     readonly Level _level;
     readonly Balance _balance;
+    readonly ulong _seed;
     readonly StressRun? _stress; // stress runs only
     readonly GameOptions _options;
     readonly SafeArea _safeArea;
@@ -49,7 +50,11 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         try
         {
             var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
-            _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, levels);
+            // A stress run has its own seed, so that its ring of enemies stays where earlier results had it.
+            var choice = RunChoice.For(options.Run, playersGame: mode.IsPlayed && options.Run.PlayScript == null && !options.Stress.Spec.HasValue,
+                repeatableSeed: options.Stress.Spec.HasValue ? StressWorld.Seed : Rooms.Seed, freshSeed: () => (ulong)Random.Shared.NextInt64());
+            _seed = choice.Seed;
+            _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, levels, choice.Difficulty);
             _level = mapCheck.Check(Level.Load(mapFile, _fileSystem, levels));
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, levels))));
             _levelShown.StageDone(LoadStage.Level);
@@ -82,7 +87,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     protected override void LoadContent()
     {
         _levelShown.StageDone(LoadStage.Device);
-        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _balance, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone);
+        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone);
         _levelShown.StageDone(LoadStage.Setup);
     }
 

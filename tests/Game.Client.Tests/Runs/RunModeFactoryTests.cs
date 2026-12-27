@@ -46,4 +46,14 @@ public sealed class RunModeFactoryTests
         Assert.False(Make(new RunOptions { JitterTrace = TracePath }, _anyScreenshotSettings).ShowsVersion);
         Assert.False(Make(new RunOptions { TuneMode = true }, null).ShowsVersion);
     }
+
+    // Breaks if a baseline run is taken for a game somebody plays, and so gets a new seed each time.
+    [Fact]
+    public void Only_a_live_run_is_played()
+    {
+        Assert.True(Make(new RunOptions(), null).IsPlayed);
+        Assert.False(Make(new RunOptions(), _anyScreenshotSettings).IsPlayed);
+        Assert.False(Make(new RunOptions { TuneMode = true }, null).IsPlayed);
+        Assert.False(Make(new RunOptions { JitterTrace = TracePath }, _anyScreenshotSettings).IsPlayed);
+    }
 }
