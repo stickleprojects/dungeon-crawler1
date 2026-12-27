@@ -37,11 +37,23 @@ public sealed class LiveRun(bool logActive) : RunMode
             return;
         }
         // R restarts the demo from tick 0: a fresh World from the same setup. T lights the torch or puts it away.
+        // Escape opens and closes the options; M mutes.
         _keyboardPrev = _keyboard;
         _keyboard = Keyboard.GetState();
-        if (WasPressed(Keys.R)) _parts.Restart();
-        if (WasPressed(Keys.T)) _parts.Commands.PressTorchKey();
+        if (WasPressed(Keys.Escape)) _parts.Commands.PressOptionsKey();
+        if (WasPressed(Keys.M)) _parts.Commands.PressMuteKey();
+        if (!_parts.Commands.Paused)
+        {
+            if (WasPressed(Keys.R)) _parts.Restart();
+            if (WasPressed(Keys.T)) _parts.Commands.PressTorchKey();
+        }
         _parts.Commands.PollPointer();
+        // Also when this frame's pointer has just opened the options.
+        if (_parts.Commands.Paused)
+        {
+            _parts.Cadence.HoldAlpha();
+            return;
+        }
         _parts.Cadence.Live(gameTime.ElapsedGameTime.TotalSeconds, _parts.StepWorld);
     }
 

@@ -89,4 +89,19 @@ public class HudLayoutTests
         Assert.Equal(2, HudLayout.Metrics(1f).FontScale);
         Assert.Equal(3, HudLayout.Metrics(2.6f).FontScale);
     }
+
+    // Breaks if the options button covers another button or the version label, or sits under a cutout: phone, desktop, narrow phone.
+    [Theory]
+    [InlineData(2340, 1080, 3f)]
+    [InlineData(1024, 704, 1f)]
+    [InlineData(1600, 720, 2f)]
+    public void TheOptionsButtonCollidesWithNothingAndKeepsClearOfTheInsets(int width, int height, float density)
+    {
+        const int inset = 60;
+        var options = HudLayout.OptionsButtonRect(height, density, inset, inset);
+        Assert.True(options.X >= inset && options.Bottom <= height - inset);
+        Assert.All(Enumerable.Range(0, HudLayout.ButtonCount), i => Assert.False(options.Intersects(HudLayout.ButtonRect(i, width, height, density, inset))));
+        Assert.False(options.Intersects(HudLayout.TorchButtonRect(width, height, density, inset)));
+        Assert.False(options.Intersects(HudLayout.VersionLabel("v1.2.3-preview.45+abcdef0", width, height, density, inset, inset).Bounds));
+    }
 }

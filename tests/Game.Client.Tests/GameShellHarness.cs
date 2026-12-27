@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using Game.Client.Audio;
 using Game.Client.Cameras;
 using Game.Client.Launch;
 using Game.Client.Rendering;
@@ -27,6 +28,8 @@ sealed class GameShellHarness : IDisposable
     public MockFileSystem FileSystem { get; } = new();
     /// <summary>What the launcher asked for; a test sets it before it runs.</summary>
     public GameOptions Options { get; set; } = new();
+    /// <summary>The speakers and saved choices a launcher would hand in; none unless a test sets them.</summary>
+    public PlayerDevices? Devices { get; set; }
     public string Output => _output.ToString();
     /// <summary>A live run opens on the start screen. The harness answers it with the highlighted choice before the first frame, unless a test wants the screen.</summary>
     public bool LeaveStartScreenUp { get; set; }
@@ -131,7 +134,7 @@ sealed class GameShellHarness : IDisposable
 
     public GameShell NewGame(string? shotPrefix, bool debugPasses = false)
     {
-        var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, new EmbeddedLevelFiles());
+        var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, new EmbeddedLevelFiles(), Devices);
         if (!LeaveStartScreenUp) game.StartMenu?.Confirm();
         return game;
     }

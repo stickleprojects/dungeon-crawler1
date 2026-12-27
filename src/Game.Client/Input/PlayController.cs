@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Game.Core;
 using Game.Client.Cameras;
+using Game.Client.Menu;
 using Game.Client.Rendering;
 using Game.Core.Combat;
 using Game.Core.Entities;
@@ -54,6 +55,7 @@ public sealed class PlayController
     readonly bool _logPointer;
     readonly bool _logCommands;
     readonly List<HitBox> _hitBoxes = new();
+    readonly OptionsMenu? _menu; // only where a person plays
     PlayInput _input;
     (int X, int Y)? _scriptPointerPx;
     int _scriptUpTick = NoTick;
@@ -74,9 +76,11 @@ public sealed class PlayController
     /// <param name="log">Where the PTR, SCRIPT and CMD lines go.</param>
     /// <param name="logPointer">Write a PTR line for each pointer phase except Move.</param>
     /// <param name="logCommands">Write a CMD line for each command submitted.</param>
+    /// <param name="menu">The options screen; null where there is none.</param>
     public PlayController(WorldSession session, Camera camera, Func<(int Width, int Height)> viewSize, float density, Func<int> safeBottom, Func<float> alpha,
-        IReadOnlyList<ScriptStep> script, Action restart, TextWriter log, bool logPointer, bool logCommands)
+        IReadOnlyList<ScriptStep> script, Action restart, TextWriter log, bool logPointer, bool logCommands, OptionsMenu? menu = null)
     {
+        _menu = menu;
         _session = session;
         _camera = camera;
         _viewSize = viewSize;
@@ -90,6 +94,9 @@ public sealed class PlayController
         _logCommands = logCommands;
         _input = new PlayInput(ButtonAt, Pick);
     }
+
+    /// <summary>The options screen is open: the game stands still and the pointer is the screen's.</summary>
+    public bool Paused => _menu?.IsOpen ?? false;
 
     public bool HeroDead => !_session.World.Hero.IsAlive;
 
@@ -139,6 +146,7 @@ public sealed class PlayController
     public void CancelPointer()
     {
         if (_touchId >= 0 || _mouseDown) _input.OnPointer(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
+        _menu?.Pointer(PointerPhase.Cancel, _lastTouchX, _lastTouchY);
         _touchId = NoTouchId;
         _mouseDown = false;
     }
@@ -154,6 +162,17 @@ public sealed class PlayController
 
     /// <summary>The torch key was pressed: the torch is lit or put away at the next tick.</summary>
     public void PressTorchKey() => _torchKeyPressed = true;
+
+    /// <summary>The options key: opens the screen, or closes it. Nothing where there is no screen.</summary>
+    public void PressOptionsKey()
+    {
+        if (_menu == null) return;
+        if (_menu.IsOpen) _menu.Close();
+        else OpenMenu(_menu);
+    }
+
+    /// <summary>The mute key: both channels off, or on again.</summary>
+    public void PressMuteKey() => _menu?.ToggleMuteAll();
 
     public void OnWorldEvent(WorldEvent worldEvent)
     {
@@ -229,8 +248,31 @@ public sealed class PlayController
         _mouseDown = down;
     }
 
+    /// <summary>Opens the screen and forgets the press in progress, so that nothing it asked for happens on the way back.</summary>
+    void OpenMenu(OptionsMenu menu)
+    {
+        menu.Open();
+        _input = new PlayInput(ButtonAt, Pick);
+        _torchKeyPressed = false;
+    }
+
     void Feed(PointerPhase phase, int x, int y)
     {
+        if (_menu != null)
+        {
+            if (_menu.IsOpen)
+            {
+                _menu.Pointer(phase, x, y);
+                return;
+            }
+            if (phase == PointerPhase.Down && _menu.IsOnButton(x, y))
+            {
+                OpenMenu(_menu);
+                return;
+            }
+            // A press from elsewhere that ends on the button does nothing there, an aimed fireball included.
+            if (phase == PointerPhase.Up && _menu.IsOnButton(x, y)) phase = PointerPhase.Cancel;
+        }
         if (phase == PointerPhase.Down && HeroDead && _session.World.TickCount - _heroDeadTick >= GameConfig.TickRate)
         {
             _restart();

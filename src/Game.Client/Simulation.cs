@@ -15,13 +15,16 @@ internal sealed class Simulation
 {
     readonly IAnimationState _animation;
     readonly StepCadence _cadence;
+    readonly Action<WorldEvent, World>? _listener;
     CommandSource? _commands; // set by SetCommandSource: a command source is made from the session, so it cannot come first
 
     /// <param name="newWorld">Makes a fresh world; called now, on every restart and on every rebuild.</param>
     /// <param name="smooth">Entities are drawn between their previous and current tick position.</param>
     /// <param name="eventLog">Where the EVENT lines go; null when events are not logged.</param>
-    public Simulation(Func<World> newWorld, bool smooth, IAnimationState animation, StepCadence cadence, TextWriter? eventLog)
+    /// <param name="listener">Also told each event, with the world it happened in: what is heard.</param>
+    public Simulation(Func<World> newWorld, bool smooth, IAnimationState animation, StepCadence cadence, TextWriter? eventLog, Action<WorldEvent, World>? listener = null)
     {
+        _listener = listener;
         _animation = animation;
         _cadence = cadence;
         Session = new WorldSession(newWorld, smooth, HandleWorldEvent, eventLog);
@@ -66,5 +69,6 @@ internal sealed class Simulation
     {
         _animation.OnEvent(worldEvent);
         Commands.OnWorldEvent(worldEvent);
+        _listener?.Invoke(worldEvent, Session.World);
     }
 }

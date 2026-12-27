@@ -4,6 +4,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- No test makes a sound: OpenAL gets a driver that plays nothing. -->
+    <RunSettingsFilePath>$(MSBuildProjectDirectory)/silent.runsettings</RunSettingsFilePath>
     <Include>[Game.Client]*%2c[Game.Desktop]*</Include>
   </PropertyGroup>
   <ItemGroup>
@@ -14,6 +16,7 @@
     <Compile Include="..\Game.Core.Tests\TestBalance.cs" Link="TestBalance.cs" />
     <!-- The real levels, embedded so tests that need them read no disk (see EmbeddedLevelFiles). -->
     <EmbeddedResource Include="..\..\data\levels\*.tmj;..\..\data\levels\*.tsx;..\..\data\levels\balance.cfg" LogicalName="levels/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\audio\**\*.cfg;..\..\data\audio\**\*.wav" LogicalName="audio/%(RecursiveDir)%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\src\Game.Client\Game.Client.csproj" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
     <ProjectReference Include="..\Game.ShaderCases\Game.ShaderCases.csproj" />

@@ -1,0 +1,9 @@
+<Project>
+  <!-- The sound files both launchers ship as plain files, listed once. AudioFolderName matches FolderAudioFiles.FolderName. -->
+  <PropertyGroup>
+    <AudioFolderName>audio</AudioFolderName>
+  </PropertyGroup>
+  <ItemGroup>
+    <AudioFile Include="$(MSBuildThisFileDirectory)..\data\audio\**\*.*" />
+  </ItemGroup>
+</Project>
