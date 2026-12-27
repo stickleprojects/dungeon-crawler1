@@ -20,6 +20,15 @@ public class RunChoiceTests
     public void Any_other_run_gets_the_repeatable_seed_and_medium() =>
         Assert.Equal(new RunChoice(Repeatable, Difficulty.Medium), Choose(new RunOptions(), playersGame: false));
 
+    // Breaks if a player is not asked, or a launch that already names its run, or nobody plays, stops to ask.
+    [Theory]
+    [InlineData(true, null, null, true)]
+    [InlineData(false, null, null, false)]
+    [InlineData(true, Difficulty.Hard, null, false)]
+    [InlineData(true, null, 55UL, false)]
+    public void Only_a_played_game_with_no_difficulty_or_seed_asks_on_the_start_screen(bool playersGame, Difficulty? difficulty, ulong? seed, bool asks) =>
+        Assert.Equal(asks, RunChoice.AsksOnStartScreen(new RunOptions { Difficulty = difficulty, Seed = seed }, playersGame));
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

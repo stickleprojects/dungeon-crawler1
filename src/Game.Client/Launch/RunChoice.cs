@@ -16,4 +16,10 @@ public readonly record struct RunChoice(ulong Seed, Difficulty? Difficulty)
     public static RunChoice For(RunOptions run, bool playersGame, ulong repeatableSeed, Func<ulong> freshSeed) => new(
         run.Seed ?? (playersGame ? freshSeed() : repeatableSeed),
         run.Difficulty ?? (playersGame ? null : Core.Balancing.Difficulty.Medium));
+
+    /// <summary>
+    /// Whether the player is asked for a difficulty on the start screen: only in a game somebody plays, and not when the launch already
+    /// names a difficulty, or a seed (a run being played again, or compared with another).
+    /// </summary>
+    public static bool AsksOnStartScreen(RunOptions run, bool playersGame) => playersGame && run.Difficulty == null && run.Seed == null;
 }
