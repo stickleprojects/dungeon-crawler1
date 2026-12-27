@@ -70,7 +70,7 @@ Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer
 
 A map may mark one chest as the goal (the object property `goal`; `tools/tiled/README.md`). Opening it wins at once, with monsters still alive: he takes no more orders, the monsters stop, "LEVEL CLEARED" shows, and a tap after a second starts the level again, as after dying. Level 1's last chest is one.
 
-A map may also start the hero with the sword only (`sword_only` on the hero start) and say what a chest gives (`gives`: `healing_potion`, the default, or `fire_staff`; `tools/tiled/README.md`). No shipped map does yet.
+A map may also start the hero with the sword only (`sword_only` on the hero start) and say what a chest gives (`gives`: `healing_potion`, the default, or `fire_staff`; `tools/tiled/README.md`). Level 1 does both.
 
 ### Balance
 **Terrain.** A map may have a tile layer `terrain` that makes a floor tile fire, chasm, water or mud, with a look for it (lava is the one drawn look, of fire). It stops walking, never sight or shots. Each creature, the hero too, is one element (earth, air, fire, water or spirit), and the balance file says how much each terrain hinders each element, from 0 (not at all) through a share of its speed to 1 (cannot enter); paths go round slow tiles when that is quicker. The table and the reasons are in [docs/bestiary.md](docs/bestiary.md#terrain-and-elements). A tap on a tile the hero cannot enter does nothing, like a tap on a wall.
