@@ -93,6 +93,13 @@ sealed class TorchRooms(HeadlessDisplay display, char facing, (float X, float Z)
         return pixels;
     }
 
+    /// <summary>What the game wrote to its console while taking the picture, the CMD lines of the play script among it.</summary>
+    public string Log(string[] rows)
+    {
+        using var harness = Run(rows, game => game.RunToEnd(ShotPrefix));
+        return harness.Output;
+    }
+
     /// <summary>The lights the picture of these rooms was lit with.</summary>
     public LightBuffer Lights(string[] rows)
     {
