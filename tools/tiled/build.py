@@ -96,6 +96,12 @@ def marker(kind):
         for x in range(6, w - 7, 4):
             d.polygon([(x, h - 14), (x + 2, h - 18), (x + 3, h - 14)], fill=(240, 230, 190, 255))
         d.point([(9, h - 18), (w - 10, h - 18)], fill=(255, 215, 60, 255))
+    elif kind == "slag_crawler":   # a low grey rock beast with orange cracks
+        d.ellipse((3, h - 20, w - 4, h - 4), fill=(80, 72, 82, 255), outline=(20, 14, 20, 255))
+        d.line((6, h - 14, 10, h - 17, 14, h - 11, w - 6, h - 14), fill=(255, 130, 20, 255), width=2)
+        d.point([(9, h - 7), (w - 10, h - 7)], fill=(255, 220, 90, 255))
+        d.line((3, h - 7, 1, h - 2), fill=(80, 72, 82, 255), width=2)
+        d.line((w - 4, h - 7, w - 2, h - 2), fill=(80, 72, 82, 255), width=2)
     else:                         # a pale blue ghost
         d.ellipse((5, h - 30, w - 6, h - 12), fill=(150, 200, 245, 255), outline=(20, 40, 80, 255))
         d.rectangle((5, h - 21, w - 6, h - 6), fill=(150, 200, 245, 255), outline=(20, 40, 80, 255))

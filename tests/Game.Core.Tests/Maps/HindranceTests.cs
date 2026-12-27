@@ -40,6 +40,7 @@ public class HindranceTests
     [InlineData(EntityKind.HollowWarden, Element.Earth)]
     [InlineData(EntityKind.GnashingCoffer, Element.Earth)]
     [InlineData(EntityKind.EmberWisp, Element.Fire)]
+    [InlineData(EntityKind.SlagCrawler, Element.Fire)]
     public void Each_kind_is_of_the_agreed_element(EntityKind kind, Element element) =>
         Assert.Equal(ShippedWithBanshee(element).HindrancesOf(EntityKind.Banshee), TestBalance.Shipped.HindrancesOf(kind));
 

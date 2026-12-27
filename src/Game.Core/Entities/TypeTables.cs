@@ -29,6 +29,8 @@ public sealed record EnemyShape(EnemyBehaviour Behaviour, float FloatHeight, flo
     public float LaunchHeight { get; init; }
     /// <summary>How high it hops (<see cref="EnemyBehaviour.Ambush"/> only).</summary>
     public float HopHeight { get; init; }
+    /// <summary>The terrain it lives in (<see cref="EnemyBehaviour.HomeGround"/> only).</summary>
+    public TerrainType HomeTerrain { get; init; }
 }
 
 /// <summary>How an enemy acts. A new way of fighting is a new value here and a case in <see cref="World"/>.</summary>
@@ -51,6 +53,9 @@ public enum EnemyBehaviour
     /// everything near it, the hero and other enemies alike.
     /// </summary>
     Burst,
+
+    /// <summary>Fights as <see cref="WindUp"/> does, is faster on its home terrain, and when badly hurt goes back there to heal.</summary>
+    HomeGround,
 }
 
 /// <summary>
@@ -73,6 +78,8 @@ public sealed record EnemyType(
     public bool Solid { get; init; }
     /// <summary>How it moves in hops (<see cref="EnemyBehaviour.Ambush"/> only). <see cref="Speed"/> is its speed in the air.</summary>
     public HopGait? Hop { get; init; }
+    /// <summary>Its life on its home terrain (<see cref="EnemyBehaviour.HomeGround"/> only).</summary>
+    public HomeGround? Home { get; init; }
     /// <summary>Being hurt wakes it, however far off the hero is.</summary>
     public bool WakesWhenHurt { get; init; }
     /// <summary>How far its burst reaches, in units (<see cref="EnemyBehaviour.Burst"/> only).</summary>
@@ -91,6 +98,12 @@ public sealed record ThrownBall(float LaunchHeight, float Speed, float Splash, f
 /// It takes <see cref="WakeTicks"/> to wake before the first one.
 /// </summary>
 public sealed record HopGait(int AirTicks, int RestTicks, float Height, int WakeTicks);
+
+/// <summary>
+/// The home of a creature that lives in a terrain: on it, it moves at <see cref="Speed"/> units a second. Below <see cref="RetreatPercent"/>
+/// of its hit points it goes back there, and gets one hit point back every <see cref="HealIntervalTicks"/> until it is whole.
+/// </summary>
+public sealed record HomeGround(TerrainType Terrain, float Speed, int RetreatPercent, int HealIntervalTicks);
 
 /// <summary>A kind of item. <see cref="Look"/> is the client's layer id.</summary>
 public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot);
@@ -134,6 +147,13 @@ public static class TypeTables
         WakesWhenHurt = true,
     };
 
+    static readonly EnemyShape SlagCrawler = new(EnemyBehaviour.HomeGround, 0f, GameConfig.CrawlerAimHeight, GameConfig.CrawlerWallClearance)
+    {
+        HomeTerrain = TerrainType.Fire,
+        Solid = true,
+        WakesWhenHurt = true,
+    };
+
     static readonly EntityType[] Entities =
     {
         new(EntityKind.Hero, "hero", "hero"),
@@ -143,6 +163,7 @@ public static class TypeTables
         new(EntityKind.CinderShade, MapObjectTypes.CinderShade, "cinder_shade", CinderShade),
         new(EntityKind.GnashingCoffer, MapObjectTypes.GnashingCoffer, "gnashing_coffer", GnashingCoffer),
         new(EntityKind.EmberWisp, MapObjectTypes.EmberWisp, "ember_wisp", EmberWisp),
+        new(EntityKind.SlagCrawler, MapObjectTypes.SlagCrawler, "slag_crawler", SlagCrawler),
     };
 
     static readonly ItemType[] Items =

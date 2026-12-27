@@ -39,6 +39,8 @@ public sealed class AiPlayer
         it, other enemies too. It bursts when killed, so kill it from afar.
         GNASHING COFFER: looks like a chest until it wakes, then shows teeth and eyes and hops after you. While it pretends, its lid
         lifts a little now and then.
+        SLAG CRAWLER: a low, many-legged beast of dark rock with orange cracks, which brighten just before it bites. It lives in lava;
+        badly hurt it goes back there to heal, so stand between it and the lava.
         Fight the enemies you can see, look for more, and open chests. Time stands still while you think.
         When your health is low, back off: tap the floor away from the enemies. Against an enemy at a distance, choose the fireball button and
         tap the enemy; it is slower than the sword, so choose the sword again for enemies beside you.

@@ -3,10 +3,11 @@
 Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in `data/levels/`:
 
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
-- `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`, `hollow_warden`, `cinder_shade`, `gnashing_coffer`, `ember_wisp`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
+- `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`, `hollow_warden`, `cinder_shade`, `gnashing_coffer`, `ember_wisp`, `slag_crawler`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` as an enum; open the folder as a project in Tiled to get a drop-down.
 - `proving-hall.tmj`: the Proving Hall, the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
 - `stress-room.tmj`: the room for `--stress L:E` (walls, hero start, chest, `patrol_point` objects in route order; the stress spec gives the enemy count).
 - `lava-room.tmj`: a lava river with a stone crossing, to look at terrain, with Ember Wisps that cross it (`--map lava-room.tmj`).
+- `slag-pools.tmj`: a lava pool with two Slag Crawlers living in it (`--map slag-pools.tmj`).
 - `two-rooms.tmj`: two rooms split by a tall wall, torches in the left one only, to look at wall shadows (`--map two-rooms.tmj`).
 - `reference-room.tmj`: the screenshot map (`Rooms.ScreenshotMap`): what screenshots, `--tune` and timing runs use, and what particular lighting or enemy-count set-ups go in. Its layout is pinned by a test (it matches the old hard-coded room, so screenshots stay byte-identical); change it only on purpose. Any `.tmj` in this folder is shipped with the game and can be chosen with `--map <file or path>`.
 
