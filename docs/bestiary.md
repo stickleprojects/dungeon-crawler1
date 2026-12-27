@@ -101,7 +101,7 @@ The contents of the Quaternius packs are from their tags and pictures; I did not
 | 21 [Cave Troll](bestiary/cave-troll.md) | commit, and use fire | New, S |
 | 22 [Goblin Sapper](bestiary/goblin-sapper.md) | give up a spot | Variant of 3, S |
 | 23 [Ash Hound](bestiary/ash-hound.md) | mind his back | New, M |
-| 24 [Slag Crawler](bestiary/slag-crawler.md) | cut off its retreat | New, M |
+| 24 [Slag Crawler](bestiary/slag-crawler.md) | cut off its retreat | Built |
 | 25 [Drowned Clutcher](bestiary/drowned-clutcher.md) | stay off the edge | New, M |
 | 26 [Rime Wight](bestiary/rime-wight.md) | kill it from afar | New, S to M |
 | 27 [Gargoyle](bestiary/gargoyle.md) | darken the room | New, M |

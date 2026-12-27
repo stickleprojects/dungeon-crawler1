@@ -137,6 +137,13 @@ public sealed class Balance
                 Hop = new HopGait(settings.Whole(keys.HopTicks), settings.Whole(keys.RestTicks), shape.HopHeight, settings.Whole(keys.WakeTicks)),
             },
             EnemyBehaviour.Burst => type with { WindUpTicks = cooldown, BurstRadius = settings.Number(keys.BurstRadius) },
+            EnemyBehaviour.HomeGround => type with
+            {
+                WindUpTicks = WindUp(settings, keys, cooldown),
+                StrikeHalfAngle = MathF.PI, // it bites at him wherever he has got to within reach
+                Home = new HomeGround(shape.HomeTerrain, scale.Speed(settings.Number(keys.HomeSpeed)),
+                    settings.Whole(keys.RetreatPercent), settings.Whole(keys.HealInterval)),
+            },
             _ => throw new InvalidOperationException($"enemy {entity.Kind} has unknown behaviour {shape.Behaviour}"),
         };
         return (type, scale.HitPoints(settings.Whole(keys.Hp)));

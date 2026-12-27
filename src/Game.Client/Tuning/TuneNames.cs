@@ -82,6 +82,18 @@ public static class TuneNames
     public const string CofferRimSelf = "coffer_rim_self";
     public const string CofferInnerDark = "coffer_inner_dark";
 
+    public const string CrawlerGain = "crawler_gain";
+    public const string CrawlerGamma = "crawler_gamma";
+    public const string CrawlerSat = "crawler_sat";
+    public const string CrawlerContrast = "crawler_contrast";
+    public const string CrawlerWrapScale = "crawler_wrap_scale";
+    public const string CrawlerWrapOff = "crawler_wrap_off";
+    public const string CrawlerMinSelf = "crawler_min_self";
+    public const string CrawlerRimOn = "crawler_rim_on";
+    public const string CrawlerRimGain = "crawler_rim_gain";
+    public const string CrawlerRimSelf = "crawler_rim_self";
+    public const string CrawlerInnerDark = "crawler_inner_dark";
+
     public const string RimHeightThreshold = "rim_hthr";
     public const string InnerHeightThreshold = "inner_hthr";
     public const string InnerNormalThreshold = "inner_nthr";
@@ -113,4 +125,8 @@ public static class TuneNames
     public static readonly CharacterTuneNames Coffer = new(
         Gain: CofferGain, Gamma: CofferGamma, Sat: CofferSat, Contrast: CofferContrast, WrapScale: CofferWrapScale, WrapOff: CofferWrapOff,
         MinSelf: CofferMinSelf, RimOn: CofferRimOn, RimGain: CofferRimGain, RimSelf: CofferRimSelf, InnerDark: CofferInnerDark);
+
+    public static readonly CharacterTuneNames Crawler = new(
+        Gain: CrawlerGain, Gamma: CrawlerGamma, Sat: CrawlerSat, Contrast: CrawlerContrast, WrapScale: CrawlerWrapScale, WrapOff: CrawlerWrapOff,
+        MinSelf: CrawlerMinSelf, RimOn: CrawlerRimOn, RimGain: CrawlerRimGain, RimSelf: CrawlerRimSelf, InnerDark: CrawlerInnerDark);
 }

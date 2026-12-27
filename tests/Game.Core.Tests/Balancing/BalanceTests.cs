@@ -14,6 +14,8 @@ public class BalanceTests
     static readonly EnemyKeys Shade = BalanceKeys.Enemy(MapObjectTypeOf(EntityKind.CinderShade));
     static readonly EnemyKeys Coffer = BalanceKeys.Enemy(MapObjectTypeOf(EntityKind.GnashingCoffer));
 
+    static readonly EnemyKeys Crawler = BalanceKeys.Enemy(MapObjectTypeOf(EntityKind.SlagCrawler));
+
     static string MapObjectTypeOf(EntityKind kind) => TypeTables.Entity(kind).Name;
 
     static string WrongProperty(string text) => Assert.Throws<BalanceFormatException>(() => Balance.Parse(text)).Property;
@@ -95,6 +97,13 @@ public class BalanceTests
     {
         var coffer = Of((Coffer.HopTicks, 7), (Coffer.RestTicks, 2), (Coffer.WakeTicks, 11)).EnemyOf(EntityKind.GnashingCoffer);
         Assert.Equal(new HopGait(7, 2, TypeTables.ShapeOf(EntityKind.GnashingCoffer).HopHeight, 11), coffer.Hop);
+    }
+
+    [Fact]
+    public void A_home_dweller_gets_its_home()
+    {
+        var crawler = Of((Crawler.HomeSpeed, 3.5f), (Crawler.RetreatPercent, 40), (Crawler.HealInterval, 7)).EnemyOf(EntityKind.SlagCrawler);
+        Assert.Equal(new HomeGround(TypeTables.ShapeOf(EntityKind.SlagCrawler).HomeTerrain, 3.5f, 40, 7), crawler.Home);
     }
 
     [Fact]

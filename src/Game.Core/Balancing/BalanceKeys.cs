@@ -77,7 +77,10 @@ public static class BalanceKeys
         HopTicks: Whole(name, "hop_ticks"),
         RestTicks: FromZero(name, "rest_ticks"),
         WakeTicks: FromZero(name, "wake_ticks"),
-        BurstRadius: Number(name, "burst_radius"));
+        BurstRadius: Number(name, "burst_radius"),
+        HomeSpeed: Number(name, "home_speed"),
+        RetreatPercent: Key(name, "retreat_percent", BalanceRule.Percent),
+        HealInterval: Whole(name, "heal_interval_ticks"));
 
     /// <summary>Every setting a balance file must give. It holds these and <see cref="DefaultDifficulty"/>, and no other.</summary>
     public static IEnumerable<BalanceKey> All
@@ -137,7 +140,8 @@ public sealed record EnemyKeys(
     BalanceKey Hp, BalanceKey Speed, BalanceKey AggroRange, BalanceKey AttackRange, BalanceKey DamageMin, BalanceKey DamageMax,
     BalanceKey AttackCooldown, BalanceKey Spacing, BalanceKey LeashFactor, BalanceKey WindUp, BalanceKey StrikeHalfAngle,
     BalanceKey BallSpeed, BalanceKey BallSplash, BalanceKey KeepNear, BalanceKey KeepFar, BalanceKey HopTicks, BalanceKey RestTicks, BalanceKey WakeTicks,
-    BalanceKey BurstRadius)
+    BalanceKey BurstRadius,
+    BalanceKey HomeSpeed, BalanceKey RetreatPercent, BalanceKey HealInterval)
 {
     /// <summary>The settings an enemy of this behaviour has.</summary>
     public IEnumerable<BalanceKey> All(EnemyBehaviour behaviour)
@@ -150,6 +154,7 @@ public sealed record EnemyKeys(
             EnemyBehaviour.KeepDistance => [AttackCooldown, WindUp, BallSpeed, BallSplash, KeepNear, KeepFar],
             EnemyBehaviour.Ambush => [AttackCooldown, WindUp, HopTicks, RestTicks, WakeTicks],
             EnemyBehaviour.Burst => [WindUp, BurstRadius], // it attacks once, so it has no time between attacks
+            EnemyBehaviour.HomeGround => [AttackCooldown, WindUp, HomeSpeed, RetreatPercent, HealInterval],
             _ => throw new System.ArgumentOutOfRangeException(nameof(behaviour), behaviour, "unknown enemy behaviour"),
         };
         return [.. common, .. own];
