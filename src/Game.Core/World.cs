@@ -32,6 +32,7 @@ public sealed class World
     readonly ChestRewards _rewards;
     readonly Damage _damage;
     readonly EventLog _events;
+    readonly MeleeBehaviour _melee;
     readonly Walking _walking;
     readonly Crowd _crowd;
 
@@ -64,6 +65,7 @@ public sealed class World
         _fireballs = new Fireballs(_state, _events, _damage);
         _walking = new Walking(_state, _footing);
         _crowd = new Crowd(_state, _footing, _walking);
+        _melee = new MeleeBehaviour(_state, _events, _awareness, _crowd, _damage);
     }
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
@@ -310,42 +312,13 @@ public sealed class World
         var type = Balance.EnemyOf(e.Kind);
         switch (type.Behaviour)
         {
-            case EnemyBehaviour.Melee: TickMeleeEnemy(e, type, ahead); break;
+            case EnemyBehaviour.Melee: _melee.Tick(e, type, ahead); break;
             case EnemyBehaviour.WindUp: TickWindUpEnemy(e, type, ahead); break;
             case EnemyBehaviour.KeepDistance: TickThrowingEnemy(e, type, ahead); break;
             case EnemyBehaviour.Ambush: TickAmbusher(e, type, ahead); break;
             case EnemyBehaviour.Burst: TickBurster(e, type, ahead); break;
             case EnemyBehaviour.HomeGround: TickHomeDweller(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
-        }
-    }
-
-    void TickMeleeEnemy(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
-    {
-        var hero = Hero;
-        var brain = WorldState.BrainOf(e);
-        if (!hero.IsAlive) { brain.Become(BrainState.Idle); return; }
-
-        switch (brain.State)
-        {
-            case BrainState.Idle:
-                if (_awareness.Notices(e, type)) brain.Become(BrainState.Approach);
-                break;
-            case BrainState.Approach:
-                if (Map.InReach(e.Pos, hero.Pos, type.AttackRange)) { brain.Become(BrainState.Attack); break; }
-                _crowd.Approach(e, type, hero.Pos, ahead);
-                break;
-            case BrainState.Attack:
-                if (!Map.InReach(e.Pos, hero.Pos, type.LeashRange)) { brain.Become(BrainState.Approach); break; }
-                e.Face(hero.Pos);
-                if (brain.Cooldown == 0)
-                {
-                    int dmg = type.DamageMin + _state.Rng.NextInt(0, type.DamageSpread);
-                    _events.Emit(EventKind.EnemyAttack, e.Id, hero.Id, hero.Pos, dmg);
-                    _damage.Deal(hero, dmg, e.Id);
-                    brain.StartCooldown(type.AttackCooldown);
-                }
-                break;
         }
     }
 
