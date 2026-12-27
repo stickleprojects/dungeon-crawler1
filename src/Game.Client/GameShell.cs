@@ -8,6 +8,7 @@ using Game.Client.Cameras;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
 using Game.Client.Maps;
+using Game.Client.Menu;
 using Game.Client.Rendering;
 using Game.Client.Runs;
 
@@ -24,7 +25,10 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly bool _smooth;
     readonly Camera _camera;
     readonly Level _level;
-    readonly Balance _balance;
+    Balance _balance; // at the file's difficulty until one is chosen on the start screen
+    readonly ILevelFiles _levels;
+    readonly float _density;
+    StartScreen? _startScreen; // only while the player is being asked
     readonly ulong _seed;
     readonly StressRun? _stress; // stress runs only
     readonly GameOptions _options;
@@ -47,7 +51,8 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _smooth = cameraSettings.Smooth;
         _camera = CameraFactory.Create(cameraSettings);
         // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
-        ILevelFiles levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
+        _levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
+        _density = options.Render.Density;
         string mapFile = options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
         // Made before the load, which it times. A stress run draws its own room, not the level of the map above.
         _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(), options.Stress.Spec.HasValue ? Rooms.StressMap : mapFile, Console.Out);
@@ -55,12 +60,14 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         {
             var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
             // A stress run has its own seed, so that its ring of enemies stays where earlier results had it.
-            var choice = RunChoice.For(options.Run, playersGame: mode.IsPlayed && options.Run.PlayScript == null && !options.Stress.Spec.HasValue,
+            bool playersGame = mode.IsPlayed && options.Run.PlayScript == null && !options.Stress.Spec.HasValue;
+            var choice = RunChoice.For(options.Run, playersGame,
                 repeatableSeed: options.Stress.Spec.HasValue ? StressWorld.Seed : Rooms.Seed, freshSeed: () => (ulong)Random.Shared.NextInt64());
             _seed = choice.Seed;
-            _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, levels, choice.Difficulty);
-            _level = mapCheck.Check(Level.Load(mapFile, _fileSystem, levels));
-            if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, levels))));
+            _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, _levels, choice.Difficulty);
+            if (RunChoice.AsksOnStartScreen(options.Run, playersGame)) StartMenu = new StartMenu(_balance.Difficulty);
+            _level = mapCheck.Check(Level.Load(mapFile, _fileSystem, _levels));
+            if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, _levels))));
             _levelShown.StageDone(LoadStage.Level);
         }
         catch
@@ -85,25 +92,52 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     /// <summary>True once the run has ended itself (last shot taken, trace finished, tune exit). A test that drives frames by hand stops on it; <c>Run()</c> stops on its own.</summary>
     public bool IsFinished { get; private set; }
 
-    /// <summary>The built game; there is none before <see cref="LoadContent"/>.</summary>
-    internal RunningGame Running => _running ?? throw new InvalidOperationException($"{nameof(LoadContent)} has not run yet");
+    /// <summary>The start screen's choice; null when this run asks for none.</summary>
+    internal StartMenu? StartMenu { get; }
+
+    /// <summary>The built game; there is none before <see cref="LoadContent"/>, or while the start screen is up.</summary>
+    internal RunningGame Running => _running ?? throw new InvalidOperationException("the game is not built yet");
 
     protected override void LoadContent()
     {
         _levelShown.StageDone(LoadStage.Device);
+        if (StartMenu != null && StartMenu.Chosen == null) _startScreen = new StartScreen(GraphicsDevice, StartMenu, _density, Console.Out);
+        else StartGame();
+    }
+
+    /// <summary>Builds the game, at the difficulty chosen on the start screen where the player was asked.</summary>
+    void StartGame()
+    {
+        var chosen = StartMenu?.Chosen;
+        if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen);
         _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices);
         _levelShown.StageDone(LoadStage.Setup);
     }
 
     protected override void Update(GameTime gameTime)
     {
-        Running.Update(gameTime, IsActive);
+        if (_startScreen == null) Running.Update(gameTime, IsActive);
+        else UpdateStartScreen(_startScreen);
         base.Update(gameTime);
+    }
+
+    void UpdateStartScreen(StartScreen startScreen)
+    {
+        if (!startScreen.IsReadyToLoad)
+        {
+            startScreen.Update(IsActive);
+            return;
+        }
+        _levelShown.WaitDone();
+        _startScreen = null;
+        startScreen.Dispose();
+        StartGame();
     }
 
     protected override void Draw(GameTime gameTime)
     {
-        Running.Draw(gameTime);
+        if (_startScreen == null) Running.Draw(gameTime);
+        else _startScreen.Draw(GraphicsDevice.PresentationParameters.BackBufferWidth, GraphicsDevice.PresentationParameters.BackBufferHeight);
         base.Draw(gameTime);
     }
 
@@ -111,12 +145,16 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     protected override void EndDraw()
     {
         base.EndDraw();
-        _levelShown.FramePresented();
+        if (_running != null) _levelShown.FramePresented();
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _running?.Dispose();
+        if (disposing)
+        {
+            _startScreen?.Dispose();
+            _running?.Dispose();
+        }
         base.Dispose(disposing);
     }
 

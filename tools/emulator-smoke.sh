@@ -4,7 +4,9 @@
 #   Without --apk it builds the Android app (Debug, assemblies in the APK; needs MGFXC_WINE_PATH).
 # What it does: boots the AVD, installs the app afresh, then launches it twice (the first launch after the install, then
 # a second one after a force-stop). Each time it waits for the LEVEL_SHOWN line, prints it, and takes a screenshot shortly
-# after. It fails loudly, with the app's log, if the line does not come. The emulator is always shut down at the end.
+# after. Both name the difficulty (medium), so they skip the start screen and time the load alone. A third launch names none:
+# it waits for the start screen, takes a screenshot, taps the hard button and checks that a hard game is what starts.
+# It fails loudly, with the app's log, if a line does not come. The emulator is always shut down at the end.
 # The times are software GL on a PC: compare them with each other, not with a real phone. Output in $OUT (default /tmp/emulator-smoke).
 set -euo pipefail
 # An emulator needs GBs of RAM. On a shared machine with the "heavy" wrapper, run the whole script
@@ -65,19 +67,41 @@ $A install "$APK" >/dev/null
 
 EXTRA=()
 [[ -z $MAP ]] || EXTRA=(--es map "$MAP")
+TIMED_DIFFICULTY=medium TAPPED_DIFFICULTY=hard
 times=()
-launch() { # <label>
+start_app() { # [extra ...]
   $A shell am force-stop $PKG
   $A logcat -c
-  $A shell am start -n $ACT "${EXTRA[@]}" >/dev/null
-  wait_level_shown "$OUT"
+  $A shell am start -n $ACT "${EXTRA[@]}" "$@" >/dev/null
+}
+capture() { # <name>: the screen, once the frame the game presented has reached it
   sleep $SCREENSHOT_DELAY_S
   $A exec-out screencap -p >"$OUT/$1.png"
   $A logcat -d -s "$APP_LOG_TAG" >"$OUT/$1.log"
+}
+launch() { # <label>
+  start_app --es difficulty $TIMED_DIFFICULTY
+  wait_level_shown "$OUT"
+  capture "$1"
   times+=("$1: $LEVEL_SHOWN_LINE")
+}
+launch_from_start_screen() {
+  start_app
+  wait_start_screen "$OUT"
+  capture start-screen
+  local at
+  at=$(sed -n "s/.* $TAPPED_DIFFICULTY=\([0-9]*\),\([0-9]*\).*/\1 \2/p" <<<"$START_SCREEN_LINE")
+  [[ -n $at ]] || { echo "emulator smoke: no $TAPPED_DIFFICULTY button in '$START_SCREEN_LINE'" >&2; exit 1; }
+  $A shell input tap $at
+  wait_level_shown "$OUT"
+  capture after-tap
+  grep -q "RUN_START .* difficulty=$TAPPED_DIFFICULTY " "$OUT/after-tap.log" \
+    || { echo "emulator smoke: tapping $TAPPED_DIFFICULTY did not start a $TAPPED_DIFFICULTY game (see $OUT/after-tap.log)" >&2; exit 1; }
+  times+=("start screen: $START_SCREEN_LINE" "from the start screen (sinceStartMs includes the wait): $LEVEL_SHOWN_LINE")
 }
 launch first-launch
 launch second-launch
+launch_from_start_screen
 $A shell am force-stop $PKG
 
 printf '%s\n' "${times[@]}"

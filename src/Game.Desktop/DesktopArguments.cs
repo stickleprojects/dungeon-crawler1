@@ -19,8 +19,8 @@
 //   --map <file>            the Tiled map to play on (a .tmj in data/levels; default: the screenshot map for screenshots and --tune, the live map otherwise)
 //   --load N / --loadadd / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe), drawn additively; measured seconds (60); warm-up seconds (5)
 //   --balance <file>        play with this balance file instead of the shipped one (levels/balance.cfg beside the game; data/levels/balance.cfg in the repo)
-//   --difficulty easy|medium|hard   the difficulty to play at (default: the balance file's for a live game; medium for every other kind of run)
-//   --seed <n>              the world seed, to play a run again (default: a new one for a live game, a fixed one for every other kind of run)
+//   --difficulty easy|medium|hard   the difficulty to play at (default: a live game asks on the start screen, with the balance file's highlighted; medium for every other kind of run)
+//   --seed <n>              the world seed, to play a run again (default: a new one for a live game, a fixed one for every other kind of run); skips the start screen
 //   --strict-maps           stop the launch if a map has any validation finding (default: print MAP_WARNING lines and play)
 // An unknown option, a stray word, an option without its value or a value that cannot be read is an error that names it.
 using System;

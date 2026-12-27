@@ -139,14 +139,8 @@ public sealed class Hud
         if (!selected) _atlas.Fill(_spriteBatch, button, _buttonIdleShadeColour);
     }
 
-    void DrawButtonBorder(Rectangle button, float density, Color colour)
-    {
-        int thickness = Math.Max(MinButtonBorderPx, (int)MathF.Round(ButtonBorderDp * density));
-        _atlas.Fill(_spriteBatch, new Rectangle(button.X, button.Y, button.Width, thickness), colour);
-        _atlas.Fill(_spriteBatch, new Rectangle(button.X, button.Bottom - thickness, button.Width, thickness), colour);
-        _atlas.Fill(_spriteBatch, new Rectangle(button.X, button.Y, thickness, button.Height), colour);
-        _atlas.Fill(_spriteBatch, new Rectangle(button.Right - thickness, button.Y, thickness, button.Height), colour);
-    }
+    void DrawButtonBorder(Rectangle button, float density, Color colour) =>
+        _atlas.Border(_spriteBatch, button, Math.Max(MinButtonBorderPx, (int)MathF.Round(ButtonBorderDp * density)), colour);
 
     void DrawHeroBar(Entity hero, float density, HudMetrics metrics)
     {

@@ -31,6 +31,8 @@ sealed class GameShellHarness : IDisposable
     /// <summary>The speakers and saved choices a launcher would hand in; none unless a test sets them.</summary>
     public PlayerDevices? Devices { get; set; }
     public string Output => _output.ToString();
+    /// <summary>A live run opens on the start screen. The harness answers it with the highlighted choice before the first frame, unless a test wants the screen.</summary>
+    public bool LeaveStartScreenUp { get; set; }
 
     public GameShellHarness(HeadlessDisplay display)
     {
@@ -130,8 +132,12 @@ sealed class GameShellHarness : IDisposable
         return game.GraphicsDevice.PresentationParameters.Clone();
     }
 
-    GameShell NewGame(string? shotPrefix, bool debugPasses = false) =>
-        new(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, new EmbeddedLevelFiles(), Devices);
+    public GameShell NewGame(string? shotPrefix, bool debugPasses = false)
+    {
+        var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, new EmbeddedLevelFiles(), Devices);
+        if (!LeaveStartScreenUp) game.StartMenu?.Confirm();
+        return game;
+    }
 
     /// <summary>The display a launcher would choose from the <see cref="Options"/>.</summary>
     DisplaySettings DisplaySettingsFor(string? shotPrefix) => DisplaySettingsFactory.Create(Options.Render.InternalHeightPx, shotPrefix != null, Options.Render.WindowSize);

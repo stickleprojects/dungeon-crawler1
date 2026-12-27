@@ -40,7 +40,7 @@ internal class PlayerCommands(PlayController play, WorldSession session, Hud hud
     public override void PollPointer()
     {
         _touches.Clear();
-        foreach (var touch in TouchPanel.GetState()) _touches.Add(new PointerState(touch.Id, PhaseOf(touch.State), (int)touch.Position.X, (int)touch.Position.Y));
+        foreach (var touch in TouchPanel.GetState()) _touches.Add(PointerState.From(touch));
         var mouse = Mouse.GetState();
         play.Poll(_touches, mouse.LeftButton == ButtonState.Pressed, mouse.X, mouse.Y);
     }
@@ -50,12 +50,4 @@ internal class PlayerCommands(PlayController play, WorldSession session, Hud hud
     public override void PressTorchKey() => play.PressTorchKey();
 
     public override void Press(PointerPhase phase, int x, int y) => play.Press(phase, x, y);
-
-    static PointerPhase PhaseOf(TouchLocationState state) => state switch
-    {
-        TouchLocationState.Pressed => PointerPhase.Down,
-        TouchLocationState.Moved => PointerPhase.Move,
-        TouchLocationState.Released => PointerPhase.Up,
-        _ => PointerPhase.Cancel, // Invalid: the touch was cancelled
-    };
 }

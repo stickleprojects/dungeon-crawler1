@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
+using Game.Core.Balancing;
 
 namespace Game.Client;
 
@@ -14,7 +15,7 @@ public static class IntentOptions
 {
     public const string Height = "height", Log = "log", CamTau = "camtau", Lean = "lean", CamLog = "camlog", Fps = "fps", Stress = "stress",
         LoadAdditive = "loadadd", Load = "load", StressDuration = "stressdur", StressWarmup = "stresswarm", NoSubpixel = "nosub", StrictMaps = "strictmaps", Map = "map",
-        Seed = "seed";
+        Seed = "seed", DifficultyChoice = "difficulty";
 
     /// <summary>The values of the <see cref="LoadAdditive"/> extra that switch the additive probe on and off.</summary>
     public const string LoadAdditiveOn = "1", LoadAdditiveOff = "0";
@@ -31,8 +32,13 @@ public static class IntentOptions
         var stress = new StressOptions();
         return new GameOptions
         {
-            // No difficulty extra: the phone plays the bundled balance file's.
-            Run = new RunOptions { StrictMaps = extra(StrictMaps) != null, MapFile = extra(Map), Seed = Number<ulong?>(extra, Seed, null, text => ulong.Parse(text)) },
+            Run = new RunOptions
+            {
+                StrictMaps = extra(StrictMaps) != null,
+                MapFile = extra(Map),
+                Seed = Number<ulong?>(extra, Seed, null, text => ulong.Parse(text)),
+                Difficulty = ReadDifficulty(extra(DifficultyChoice)),
+            },
             Render = render with
             {
                 InternalHeightPx = Number(extra, Height, render.InternalHeightPx, text => RenderOptions.ClampInternalHeight(int.Parse(text))),
@@ -74,6 +80,13 @@ public static class IntentOptions
         string? text = extra(name);
         if (text == null) return fallback;
         return InputNumber.Convert(name, text, convert);
+    }
+
+    static Difficulty? ReadDifficulty(string? text)
+    {
+        if (text == null) return null;
+        return Difficulties.TryParse(text, out var difficulty) ? difficulty
+            : throw new InputFormatException(DifficultyChoice, $"'{text}' is not {Difficulties.Choices}");
     }
 
     static StressSpec? Spec(string? text) => text == null ? null : StressSpec.Parse(Stress, text);
