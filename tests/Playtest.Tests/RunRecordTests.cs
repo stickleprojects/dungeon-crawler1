@@ -9,7 +9,7 @@ namespace Playtest.Tests;
 public class RunRecordTests
 {
     const string Folder = "/run", LogPath = "/run/run.jsonl";
-    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc"), 8, 30, "map=a.tmj");
+    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc", 3), 8, 30, "map=a.tmj");
 
     static MockFileSystem Written(params LogEntry[] entries)
     {

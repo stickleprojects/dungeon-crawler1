@@ -13,11 +13,11 @@ public class HollowWardenTests
 {
     const int RoomSize = 24;
     static readonly Vec3 _hero = new(10.5f, 0f, 10.5f);
-    static EnemyType Type => TypeTables.EnemyOf(EntityKind.HollowWarden);
+    static EnemyType Type => TestBalance.Shipped.EnemyOf(EntityKind.HollowWarden);
 
     static World WorldWith(params (EntityKind Kind, Vec3 Pos)[] enemies) =>
         new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(RoomSize, RoomSize)), 1, _hero,
-            enemies.Select(e => new EnemyPlacement(e.Kind, e.Pos)).ToList(), Array.Empty<Vec3>()));
+            enemies.Select(e => new EnemyPlacement(e.Kind, e.Pos)).ToList(), Array.Empty<Vec3>(), TestBalance.Shipped));
 
     static Vec3 EastOfHero(float units) => new(_hero.X + units, 0f, _hero.Z);
 

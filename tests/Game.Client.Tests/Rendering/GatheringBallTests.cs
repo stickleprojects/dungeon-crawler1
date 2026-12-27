@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System;
 using Game.Client.Rendering;
 using Game.Core;
@@ -11,9 +12,9 @@ public class GatheringBallTests
 {
     static World WorldWithShade() =>
         new(new WorldSetup(Game.Core.Maps.TileMap.FromRows(new[] { "............" }), 1, new Vec3(1.5f, 0f, 0.5f),
-            new[] { new EnemyPlacement(EntityKind.CinderShade, new Vec3(6.5f, 0f, 0.5f)) }, Array.Empty<Vec3>()));
+            new[] { new EnemyPlacement(EntityKind.CinderShade, new Vec3(6.5f, 0f, 0.5f)) }, Array.Empty<Vec3>(), TestBalance.Shipped));
 
-    static bool TryPlace(Entity shade, out float size) => GatheringBall.TryPlace(shade, shade.Pos, 0f, out _, out size);
+    static bool TryPlace(Entity shade, out float size) => GatheringBall.TryPlace(shade, TestBalance.Shipped, shade.Pos, 0f, out _, out size);
 
     [Fact]
     public void ThereIsNoneBeforeTheGather()
@@ -32,7 +33,7 @@ public class GatheringBallTests
 
         Assert.True(TryPlace(shade, out float first));
         float last = first;
-        for (int i = 1; i < GameConfig.ShadeGatherTicks; i++)
+        for (int i = 1; i < TestBalance.Shipped.EnemyOf(EntityKind.CinderShade).WindUpTicks; i++)
         {
             world.Tick();
             Assert.True(TryPlace(shade, out float size));

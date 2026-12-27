@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System;
 using Game.Core;
 using Game.Core.Entities;
@@ -13,7 +14,7 @@ internal static class FoughtWorlds
         var placements = new EnemyPlacement[kinds.Length];
         for (int i = 0; i < kinds.Length; i++) placements[i] = new EnemyPlacement(kinds[i], new Vec3(3.7f, 0f, 1.5f + i * 1.2f));
         var world = new World(new WorldSetup(Game.Core.Maps.TileMap.FromRows(new[] { "........", "........", "........", "........" }),
-            1, new Vec3(2.7f, 0f, 1.8f), placements, Array.Empty<Vec3>()));
+            1, new Vec3(2.7f, 0f, 1.8f), placements, Array.Empty<Vec3>(), TestBalance.Shipped));
         var target = world.Entities[kinds.Length];
         world.Submit(new Attack(target.Id));
         for (int i = 0; i < GameConfig.TickRate && target.LastHitTick < 0; i++) world.Tick();

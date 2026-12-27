@@ -33,7 +33,7 @@ public static class Replayer
         }
     }
 
-    /// <summary>A replay on another map, seed, screen or build proves nothing, so it throws, naming what differs.</summary>
+    /// <summary>A replay on another map, seed, screen, build or balance proves nothing, so it throws, naming what differs.</summary>
     static void RequireSameGame(RunIdentity logged, RunIdentity now)
     {
         Require("map", logged.Map, now.Map);
@@ -44,6 +44,7 @@ public static class Replayer
         Require("internalHeight", logged.InternalHeight, now.InternalHeight);
         Require("density", logged.Density, now.Density);
         Require("commit", logged.Commit, now.Commit);
+        Require("balanceHash", logged.BalanceHash, now.BalanceHash);
     }
 
     static void Require<T>(string property, T logged, T now)

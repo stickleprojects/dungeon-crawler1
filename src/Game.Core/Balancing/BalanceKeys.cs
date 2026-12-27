@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using Game.Core.Entities;
+
+namespace Game.Core.Balancing;
+
+/// <summary>
+/// Every setting a balance file holds, each name defined once. A name is <c>owner.stat</c>: the owner is an entity type's or an
+/// item's name. Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
+/// </summary>
+public static class BalanceKeys
+{
+    const string Hero = "hero", Sword = "sword", FireStaff = "fire_staff";
+    const string Hp = "hp", Speed = "speed", Range = "range", DamageMinStat = "damage_min", DamageMaxStat = "damage_max", Cooldown = "cooldown_ticks";
+
+    public static readonly BalanceKey HeroHp = Whole(Hero, Hp);
+    public static readonly BalanceKey HeroSpeed = Number(Hero, Speed);
+    public static readonly BalanceKey HeroChestRange = Number(Hero, "chest_range");
+
+    public static readonly BalanceKey SwordRange = Number(Sword, Range);
+    public static readonly BalanceKey SwordDamageMin = FromZero(Sword, DamageMinStat);
+    public static readonly BalanceKey SwordDamageMax = FromZero(Sword, DamageMaxStat);
+    public static readonly BalanceKey SwordCooldown = Whole(Sword, Cooldown);
+
+    public static readonly BalanceKey FireballRange = Number(FireStaff, Range);
+    public static readonly BalanceKey FireballSpeed = Number(FireStaff, "ball_speed");
+    public static readonly BalanceKey FireballSplash = Number(FireStaff, "splash");
+    public static readonly BalanceKey FireballDamageMin = FromZero(FireStaff, DamageMinStat);
+    public static readonly BalanceKey FireballDamageMax = FromZero(FireStaff, DamageMaxStat);
+    public static readonly BalanceKey FireballCooldown = Whole(FireStaff, Cooldown);
+
+    /// <summary>The settings of one enemy type, by its name. Only those its behaviour uses are in <see cref="EnemyKeys.All"/>.</summary>
+    public static EnemyKeys Enemy(string name) => new(
+        Hp: Whole(name, Hp),
+        Speed: Number(name, Speed),
+        AggroRange: Number(name, "aggro_range"),
+        AttackRange: Number(name, "attack_range"),
+        DamageMin: FromZero(name, DamageMinStat),
+        DamageMax: FromZero(name, DamageMaxStat),
+        AttackCooldown: Whole(name, "attack_cooldown_ticks"),
+        Spacing: Number(name, "spacing"),
+        LeashFactor: Number(name, "leash_factor"),
+        WindUp: Whole(name, "wind_up_ticks"),
+        StrikeHalfAngle: Number(name, "strike_half_angle_radians"),
+        BallSpeed: Number(name, "ball_speed"),
+        BallSplash: Number(name, "ball_splash"),
+        KeepNear: Number(name, "keep_near"),
+        KeepFar: Number(name, "keep_far"),
+        HopTicks: Whole(name, "hop_ticks"),
+        RestTicks: FromZero(name, "rest_ticks"),
+        WakeTicks: FromZero(name, "wake_ticks"));
+
+    /// <summary>Every setting a balance file must give, and no other.</summary>
+    public static IEnumerable<BalanceKey> All
+    {
+        get
+        {
+            yield return HeroHp;
+            yield return HeroSpeed;
+            yield return HeroChestRange;
+            yield return SwordRange;
+            yield return SwordDamageMin;
+            yield return SwordDamageMax;
+            yield return SwordCooldown;
+            yield return FireballRange;
+            yield return FireballSpeed;
+            yield return FireballSplash;
+            yield return FireballDamageMin;
+            yield return FireballDamageMax;
+            yield return FireballCooldown;
+            foreach (var type in TypeTables.AllEnemies)
+                foreach (var key in Enemy(type.Name).All(TypeTables.ShapeOf(type.Kind).Behaviour)) yield return key;
+        }
+    }
+
+    static BalanceKey Number(string owner, string stat) => Key(owner, stat, BalanceRule.PositiveNumber);
+
+    static BalanceKey Whole(string owner, string stat) => Key(owner, stat, BalanceRule.PositiveWhole);
+
+    static BalanceKey FromZero(string owner, string stat) => Key(owner, stat, BalanceRule.WholeFromZero);
+
+    static BalanceKey Key(string owner, string stat, BalanceRule rule) => new($"{owner}.{stat}", rule);
+}
+
+/// <summary>The settings of one enemy type. See <see cref="EnemyType"/> for what each one does.</summary>
+public sealed record EnemyKeys(
+    BalanceKey Hp, BalanceKey Speed, BalanceKey AggroRange, BalanceKey AttackRange, BalanceKey DamageMin, BalanceKey DamageMax,
+    BalanceKey AttackCooldown, BalanceKey Spacing, BalanceKey LeashFactor, BalanceKey WindUp, BalanceKey StrikeHalfAngle,
+    BalanceKey BallSpeed, BalanceKey BallSplash, BalanceKey KeepNear, BalanceKey KeepFar, BalanceKey HopTicks, BalanceKey RestTicks, BalanceKey WakeTicks)
+{
+    /// <summary>The settings an enemy of this behaviour has.</summary>
+    public IEnumerable<BalanceKey> All(EnemyBehaviour behaviour)
+    {
+        BalanceKey[] common = [Hp, Speed, AggroRange, AttackRange, DamageMin, DamageMax, AttackCooldown, Spacing];
+        BalanceKey[] own = behaviour switch
+        {
+            EnemyBehaviour.Melee => [LeashFactor],
+            EnemyBehaviour.WindUp => [WindUp, StrikeHalfAngle],
+            EnemyBehaviour.KeepDistance => [WindUp, BallSpeed, BallSplash, KeepNear, KeepFar],
+            EnemyBehaviour.Ambush => [WindUp, HopTicks, RestTicks, WakeTicks],
+            _ => throw new System.ArgumentOutOfRangeException(nameof(behaviour), behaviour, "unknown enemy behaviour"),
+        };
+        return [.. common, .. own];
+    }
+}

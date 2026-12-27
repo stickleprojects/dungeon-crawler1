@@ -1,3 +1,5 @@
+using Game.Core.Tests;
+using Game.Client.Diagnostics;
 using System;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
@@ -143,6 +145,13 @@ public sealed class HeldRunTests : IDisposable
     {
         Assert.Equal(Rooms.ScreenshotMap, _run.MapName);
         Assert.Equal(Level.Load(Rooms.ScreenshotMap, _fileSystem, new EmbeddedLevelFiles()).ContentHash(), _run.MapHash);
+    }
+
+    /// <summary>Breaks if a playtester report does not say which balance it was played with.</summary>
+    [Fact]
+    public void WhatItRanOnNamesTheBalance()
+    {
+        Assert.Contains(StressInfo.BalanceKey(TestBalance.Shipped.Hash), _run.RanOn);
     }
 
     /// <summary>Breaks if a looked-at frame does not say which characters it drew, or saves a file nobody asked for.</summary>

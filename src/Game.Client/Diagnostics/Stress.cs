@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Game.Core;
 using Game.Client.Maps;
+using Game.Core.Balancing;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Maps;
@@ -95,9 +96,9 @@ public sealed class StressWorld
         return result;
     }
 
-    public World Create(StressSpec spec)
+    public World Create(StressSpec spec, Balance balance)
     {
-        var setup = Level.Setup(Seed);
+        var setup = Level.Setup(Seed, balance);
         var world = new World(setup with { Enemies = Spawns(setup.Map, setup.HeroStart, setup.Chests, spec.Enemies, Seed).Select(pos => new EnemyPlacement(Enemy, pos)).ToList() });
         world.Immortal = true;
         return world;
@@ -192,7 +193,7 @@ public static class StressLights
     public static (float R, float G, float B) Colour(int index) => _colours[index % _colours.Length];
 }
 
-/// <summary>Which room a stress run used, as key=value pairs for the summary line, computed from the loaded map so old and new runs are never confused when the room changes.</summary>
+/// <summary>Which room and balance a stress run used, as key=value pairs for the summary line, computed from the loaded map so old and new runs are never confused when the room changes.</summary>
 public static class StressInfo
 {
     /// <summary>`map=FILE mapWidth=W mapDepth=D wallTiles=N objects=type:count,... mapHash=16 hex digits`. No spaces inside a value (tools/phone-stress.sh splits on spaces).</summary>
@@ -200,6 +201,9 @@ public static class StressInfo
         "map={0} mapWidth={1} mapDepth={2} wallTiles={3} objects={4} mapHash={5:x16}",
         file, map.Map.Width, map.Map.Depth, map.WallTileCount,
         string.Join(",", map.ObjectCounts().Select(kv => kv.Key + ":" + kv.Value)), map.ContentHash());
+
+    /// <summary>`balanceHash=16 hex digits`: results with the same value were played with the same numbers.</summary>
+    public static string BalanceKey(ulong balanceHash) => string.Format(CultureInfo.InvariantCulture, "balanceHash={0:x16}", balanceHash);
 }
 
 public sealed record RunResult(int Frames, double AvgMs, double WorstMs, double P50Ms, double P95Ms, double P99Ms,

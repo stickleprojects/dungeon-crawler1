@@ -1,3 +1,4 @@
+using Game.Core.Balancing;
 using System;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
@@ -225,6 +226,7 @@ public sealed class PlantedFaultTests
         public DrawnFrame Drawn => _drawn ?? throw new InvalidOperationException("no frame has been looked at yet");
         public RunIdentity Identity => game.Identity;
         public string RanOn => game.RanOn;
+        public Balance Balance => game.Balance;
         public void SavePicture(string path, HeldPicture picture) => game.SavePicture(path, picture);
         public void Dispose() => game.Dispose();
     }

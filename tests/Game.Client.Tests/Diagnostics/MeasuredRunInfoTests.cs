@@ -18,8 +18,9 @@ public class MeasuredRunInfoTests
 
     const double Warmup = 2, Measured = 7;
     const int Height = 176;
+    const ulong BalanceHash = 42;
 
-    static MeasuredRunInfo Normal() => MeasuredRunInfo.ForNormalRun(Map, Warmup, Measured, Height, new BuildStamp("1.2.3", "abc123", "Release"));
+    static MeasuredRunInfo Normal() => MeasuredRunInfo.ForNormalRun(Map, BalanceHash, Warmup, Measured, Height, new BuildStamp("1.2.3", "abc123", "Release"));
 
     [Fact]
     public void A_normal_run_takes_its_lights_and_enemies_from_the_map() => Assert.Equal(new StressSpec(Torches.Length, Banshees.Length), Normal().Spec);
@@ -33,6 +34,10 @@ public class MeasuredRunInfoTests
 
     [Fact]
     public void A_normal_run_reports_the_keys_of_its_map() => Assert.Equal(Map.Keys(), Normal().MapKeys);
+
+    // Breaks if a normal run's result does not carry the balance it was played with.
+    [Fact]
+    public void A_normal_run_keeps_the_balance_hash() => Assert.Equal(BalanceHash, Normal().BalanceHash);
 
     [Fact]
     public void A_normal_run_is_not_a_stress_run() => Assert.False(Normal().IsStress);

@@ -9,7 +9,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 ## Layout
 
-- `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, map checks), `Entities` (the entity, its parts for hero control, the enemy brain, opening and equipment, and the type tables, `TypeTables.cs`, which hold each enemy's behaviour and numbers), `Combat` (weapons and fireballs) and `Movement` (pathfinding and enemy spacing); `World`, the commands, events and settings stay at the top.
+- `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, map checks), `Entities` (the entity, its parts for hero control, the enemy brain, opening and equipment, and the type tables, `TypeTables.cs`, which hold each enemy's behaviour and shape), `Balancing` (the numbers, read from the balance file), `Combat` (weapons and fireballs) and `Movement` (pathfinding and enemy spacing); `World`, the commands, events and settings stay at the top.
 - `tests/Game.Core.Tests`: xUnit tests for Core, in folders and namespaces that match Core's (`Maps`, `Entities`, `Combat`, `Movement`); tests of the top-level types and the shared helpers stay at the top.
 - `tests/Game.ShaderCases`, `tests/Game.Android.ShaderTests`: the shader cases, and the separate test app that runs them on Android.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin.
@@ -36,9 +36,14 @@ The bar at the top left is the hero's health. The one at the top right names a m
 ### Enemies
 
 - **Banshee:** drifts to the hero and touches; no warning. It wakes when you come within 6 units or hurt it from anywhere, as the Warden and the Shade do at their own ranges.
-- **Hollow Warden:** walks slowly to the hero, stops, raises its blade for 18 ticks and strikes where it was facing, so stepping out of reach or round it avoids the blow. It then stands still until 75 ticks after the wind-up began. It never overlaps another enemy. The live map has one. Numbers: `GameConfig.cs`; design: `docs/enemy-designs.md`; how its sprites are made: `tools/sprites/hollow_warden.py`.
+- **Hollow Warden:** walks slowly to the hero, stops, raises its blade for 18 ticks and strikes where it was facing, so stepping out of reach or round it avoids the blow. It then stands still until 75 ticks after the wind-up began. It never overlaps another enemy. The live map has one. Numbers: `data/levels/balance.cfg`; design: `docs/enemy-designs.md`; how its sprites are made: `tools/sprites/hollow_warden.py`.
 - **Cinder Shade:** stays 4 to 6 units off and backs away from a nearer hero. A ball of fire grows in its hands for 20 ticks, then it lobs it at the spot where the hero stands; keep moving. Its fire hurts only the hero. Few hit points and slower than the hero: run it down. The live map has one. Sprites: `tools/sprites/cinder_shade.py`.
 - **Gnashing Coffer:** passes for a chest; watch for a lid that moves. It wakes when you come within 1.5 units, try to open it or hurt it (a fireball on the floor beside a chest tests it safely), then hops after you and bites; step away while it gapes. Killing it counts as opening a chest. The live map has one. Sprites: `tools/sprites/gnashing_coffer.py`.
+
+### Balance
+Health, speed, damage, ranges and timings of the hero, his two weapons and every enemy are in one text file, `data/levels/balance.cfg` (`name = value`, `#` comments, units in the file). It ships as a plain file in the `levels` folder beside the desktop game: edit that copy and restart, or point the game at another with `--balance FILE`. No rebuild is needed (a rebuild from the repo copies the repo's file over an older edited copy, so edit the repo's file there, or use `--balance`). Android ships the file inside the app. Every setting must be given exactly once: a missing, unknown or unusable one stops the launch and names it. Shapes (heights, wall clearance) stay in code, since the sprites are drawn to fit them.
+
+Results record the balance they ran with: `balanceHash=` on `STRESS_START` and `STRESS_SUMMARY` lines and in the playtester's report, and a playtester replay refuses another balance. It is a hash of the values, so editing a comment does not change it.
 
 ### Enemy spacing
 
@@ -76,11 +81,12 @@ A pull request runs only what its own changes (against its base branch) need, as
 |---|---|---|---|---|
 | Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `.gitignore`, the `*.png` and `*.tiled-project` files in `data/levels/`, `tools/` scripts CI does not use | | | | |
 | `screenshots/*.hash` | | yes | | |
+| `data/levels/balance.cfg` | yes | yes | yes | yes |
 | `tests/Game.Core.Tests/` | yes | | | |
 | `tests/Game.Client.Tests/` | | yes | | |
 | `src/Game.Desktop/` | | yes | yes | |
 | `src/Game.Android/` | | | | yes |
-| `src/Game.Client/`, `data/` | | yes | yes | yes |
+| `src/Game.Client/`, the rest of `data/` | | yes | yes | yes |
 | Anything else (`src/Game.Core/`, props and targets, the solution, `.github/`, `tools/ci/`, an unknown path) | yes | yes | yes | yes |
 
 The job `CI gate` always runs, and fails if a job the change needed failed or was cancelled. It is the check to require on `main`; the others may be skipped. Changing only the base branch of a pull request does not start CI again: push to it, or close and reopen it.

@@ -2,6 +2,7 @@ using System;
 using System.IO.Abstractions;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Game.Core.Balancing;
 using Game.Client.Cameras;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
@@ -22,6 +23,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly bool _smooth;
     readonly Camera _camera;
     readonly Level _level;
+    readonly Balance _balance;
     readonly StressRun? _stress; // stress runs only
     readonly GameOptions _options;
     readonly SafeArea _safeArea;
@@ -47,6 +49,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         try
         {
             var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
+            _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, levels);
             _level = mapCheck.Check(Level.Load(mapFile, _fileSystem, levels));
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, levels))));
             _levelShown.StageDone(LoadStage.Level);
@@ -79,7 +82,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     protected override void LoadContent()
     {
         _levelShown.StageDone(LoadStage.Device);
-        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone);
+        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _balance, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone);
         _levelShown.StageDone(LoadStage.Setup);
     }
 

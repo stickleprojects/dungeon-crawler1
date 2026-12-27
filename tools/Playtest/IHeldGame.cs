@@ -1,4 +1,5 @@
 using Game.Client.Runs;
+using Game.Core.Balancing;
 
 namespace Playtest;
 
@@ -21,10 +22,14 @@ public interface IHeldGame
 
     RunIdentity Identity { get; }
 
+    /// <summary>The numbers the game is played with.</summary>
+    Balance Balance { get; }
+
     /// <summary>The map, its contents, lights and enemies, as a report records them.</summary>
     string RanOn { get; }
 }
 
 /// <summary>What must be the same for a run to replay: the game it ran on.</summary>
+/// <param name="BalanceHash">The fingerprint of the balance values (<see cref="Balance.Hash"/>).</param>
 /// <param name="Commit">The commit the game was built from; uncommitted changes do not show.</param>
-public sealed record RunIdentity(string Map, ulong MapHash, ulong Seed, int Width, int Height, int InternalHeight, float Density, string Commit);
+public sealed record RunIdentity(string Map, ulong MapHash, ulong Seed, int Width, int Height, int InternalHeight, float Density, string Commit, ulong BalanceHash);

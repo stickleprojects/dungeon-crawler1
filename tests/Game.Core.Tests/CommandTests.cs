@@ -37,7 +37,7 @@ public class CommandTests
         Assert.True(b.Hp < b.MaxHp, "the banshee should eventually be hit");
         Assert.True(firstHit > 30, "walking ~13 tiles takes a while before the first hit");
         float dx = b.Pos.X - w.Hero.Pos.X, dz = b.Pos.Z - w.Hero.Pos.Z;
-        Assert.True(System.MathF.Sqrt(dx * dx + dz * dz) <= GameConfig.MeleeRange + 0.05f);
+        Assert.True(System.MathF.Sqrt(dx * dx + dz * dz) <= TestBalance.Shipped.Sword.Range + 0.05f);
     }
 
     [Fact]

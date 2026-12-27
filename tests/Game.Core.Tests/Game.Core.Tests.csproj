@@ -7,6 +7,10 @@
     <Include>[Game.Core]*</Include>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The shipped balance, embedded so that tests which fight with it read no disk (see TestBalance). -->
+    <EmbeddedResource Include="..\..\data\levels\balance.cfg" LogicalName="levels/balance.cfg" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />
   </ItemGroup>
 </Project>

@@ -16,14 +16,14 @@ public class WakeWhenHurtTests
     /// <summary>Long enough for the slowest enemy to walk the whole way and strike.</summary>
     const int TicksToArrive = GameConfig.TickRate * 12;
     static readonly Vec3 _hero = new(2.5f, 0f, 10.5f);
-    static readonly Vec3 _far = new(_hero.X + GameConfig.FireballRange - InsideFireballRange, 0f, _hero.Z);
+    static readonly Vec3 _far = new(_hero.X + TestBalance.Shipped.Fireball.Range - InsideFireballRange, 0f, _hero.Z);
 
     public static TheoryData<EntityKind> EnemyKinds => new(TypeTables.AllEnemies.Select(e => e.Kind));
 
     /// <summary>One enemy far off. Nobody loses hit points, so the hit cannot kill it and it cannot kill the hero.</summary>
     static World WorldWithFarEnemy(EntityKind kind) =>
         new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(RoomSize, RoomSize)), 1, _hero,
-            [new EnemyPlacement(kind, _far)], Array.Empty<Vec3>())) { Immortal = true };
+            [new EnemyPlacement(kind, _far)], Array.Empty<Vec3>(), TestBalance.Shipped)) { Immortal = true };
 
     static Entity Enemy(World w) => w.Entities.Single(e => e.Brain != null);
 

@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System;
 using System.Linq;
 using Game.Client.Rendering;
@@ -21,7 +22,7 @@ public class EnemyBarTargetTests
     static World WorldOf(string row, params EnemyPlacement[] enemies) => RoomOf(new[] { row }, enemies);
 
     static World RoomOf(string[] rows, params EnemyPlacement[] enemies) =>
-        new(new WorldSetup(TileMap.FromRows(rows), 1, new Vec3(HeroX, 0f, RowZ), enemies, Array.Empty<Vec3>()));
+        new(new WorldSetup(TileMap.FromRows(rows), 1, new Vec3(HeroX, 0f, RowZ), enemies, Array.Empty<Vec3>(), TestBalance.Shipped));
 
     // Breaks if a monster the hero stands next to goes unnamed before the first blow.
     [Fact]
@@ -63,7 +64,7 @@ public class EnemyBarTargetTests
     [Fact]
     public void ADisguisedCofferIsNotNamed()
     {
-        var world = WorldOf(_open, At(EntityKind.GnashingCoffer, GameConfig.CofferWakeRange + 1f));
+        var world = WorldOf(_open, At(EntityKind.GnashingCoffer, TestBalance.Shipped.EnemyOf(EntityKind.GnashingCoffer).AggroRange + 1f));
 
         Assert.True(world.Entities[1].IsDisguised);
         Assert.Null(EnemyBarTarget.Pick(world));

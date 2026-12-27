@@ -1,3 +1,4 @@
+using Game.Core.Tests;
 using System;
 using Game.Core;
 using Game.Client.Rendering;
@@ -45,7 +46,7 @@ public sealed class AnimTests
         using var release = new TextureRelease(loader);
         loader.RunOneFrame();
         var sheets = loader.Sheets ?? throw new InvalidOperationException("the sheets were not loaded");
-        test(new Anim(sheets), new Anim(sheets));
+        test(new Anim(sheets, TestBalance.Shipped), new Anim(sheets, TestBalance.Shipped));
     }
 
     int AnyEventTick() => MinEventTick + _any.AnyCount(MaxEventTick - MinEventTick);

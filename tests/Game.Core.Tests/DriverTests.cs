@@ -115,7 +115,7 @@ public class ImmortalTests
         d.AttackNearest();
         d.WaitTicks(400);
         Assert.True(w.Hero.IsAlive);
-        Assert.Equal(GameConfig.HeroHp, w.Hero.Hp);
+        Assert.Equal(TestBalance.Shipped.Hero.Hp, w.Hero.Hp);
         Assert.True(w.Entities[1].IsAlive);
         var ev = w.DrainEvents();
         Assert.Contains(ev, e => e.Kind == EventKind.EnemyAttack);
