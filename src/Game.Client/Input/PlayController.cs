@@ -62,6 +62,7 @@ public sealed class PlayController
     int _scriptUpTick = NoTick;
     int _endedTick = NoTick; // when the hero died or won
     int _chestOpenedTick = LongAgoTick;
+    ChestBanner _chestNews; // what the banner says while it shows
     int _touchId = NoTouchId;
     int _lastTouchX;
     int _lastTouchY;
@@ -102,7 +103,8 @@ public sealed class PlayController
     public bool HeroDead => !_session.World.Hero.IsAlive;
 
     /// <summary>The goal chest's own banner is "level cleared", so none for the chest is shown over it.</summary>
-    public bool ChestBanner => _session.World.Outcome != WorldOutcome.LevelCleared && _session.World.TickCount - _chestOpenedTick < ChestBannerTicks;
+    public ChestBanner ChestBanner => _session.World.Outcome != WorldOutcome.LevelCleared && _session.World.TickCount - _chestOpenedTick < ChestBannerTicks
+        ? _chestNews : ChestBanner.None;
 
     public MoveMark MoveMark { get; private set; } = new(0f, 0f, LongAgoTick);
 
@@ -178,9 +180,16 @@ public sealed class PlayController
 
     public void OnWorldEvent(WorldEvent worldEvent)
     {
-        if (worldEvent.Kind == EventKind.ChestOpened) _chestOpenedTick = _session.World.TickCount;
+        if (worldEvent.Kind == EventKind.ChestOpened) ShowChestBanner(ChestBanner.Opened);
+        if (worldEvent.Kind == EventKind.FireStaffFound) ShowChestBanner(ChestBanner.FireStaffFound); // it follows the opening, and says more
         bool heroDied = worldEvent.Kind == EventKind.EntityDied && worldEvent.EntityId == _session.World.Hero.Id;
         if (heroDied || worldEvent.Kind == EventKind.LevelCleared) _endedTick = _session.World.TickCount;
+    }
+
+    void ShowChestBanner(ChestBanner news)
+    {
+        _chestNews = news;
+        _chestOpenedTick = _session.World.TickCount;
     }
 
     /// <summary>Called by the simulation's restart, after the session has a new world: forget the old input, death or win, banner, mark and touch.</summary>
@@ -303,7 +312,8 @@ public sealed class PlayController
         var (width, height) = _viewSize();
         for (int i = 0; i < HudLayout.ButtonCount; i++)
         {
-            if (HudLayout.ButtonRect(i, width, height, _density, _safeBottom()).Contains(px, py)) return new SelectWeapon(HudLayout.ButtonWeapons[i]);
+            var weapon = HudLayout.ButtonWeapons[i];
+            if (_session.World.HeroControl.Carries(weapon) && HudLayout.ButtonRect(i, width, height, _density, _safeBottom()).Contains(px, py)) return new SelectWeapon(weapon);
         }
         if (HudLayout.TorchButtonRect(width, height, _density, _safeBottom()).Contains(px, py)) return new ToggleTorch();
         return null;
@@ -374,7 +384,9 @@ public sealed class PlayController
     (int X, int Y) TargetToScreen(ScriptStep step, int stepIndex, int clock)
     {
         if (step.Target is ScriptTarget.Previous) return _scriptPointerPx ?? throw TargetNotFound(stepIndex, clock, "no earlier step has put the pointer anywhere to repeat");
-        if (step.Target is ScriptTarget.Button button) return ButtonCentre(button.Weapon);
+        if (step.Target is ScriptTarget.Button button)
+            return _session.World.HeroControl.Carries(button.Weapon) ? ButtonCentre(button.Weapon)
+                : throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} button: the hero does not carry that weapon");
         if (step.Target is ScriptTarget.TorchButton) return TorchButtonCentre();
         var world = ScriptPointInWorld(step, stepIndex, clock);
         var (width, height) = _viewSize();

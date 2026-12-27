@@ -1,6 +1,7 @@
 using Game.Core.Tests;
 using System.Linq;
 using Game.Core.Entities;
+using Game.Core.Items;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Core.Maps;
@@ -16,10 +17,18 @@ static class TestWorlds
     public const int RoomMargin = 3;
 
     /// <summary>An open room (all floor) with the hero at <paramref name="hero"/>, and no banshees or chests unless given.</summary>
-    public static World OpenRoom(Vec3 hero, ulong seed, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, int? goalChest = null)
+    /// <param name="swordOnly">The hero has no fire staff.</param>
+    /// <param name="staffChest">The place in <paramref name="chests"/> of one that gives the fire staff.</param>
+    public static World OpenRoom(Vec3 hero, ulong seed, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, int? goalChest = null,
+        bool swordOnly = false, int? staffChest = null)
     {
         var rows = new string[RoomSize];
         for (int z = 0; z < RoomSize; z++) rows[z] = new string('.', RoomSize);
-        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).ToList(), chests ?? new List<Vec3>(), TestBalance.Shipped) { GoalChest = goalChest });
+        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).ToList(), chests ?? new List<Vec3>(), TestBalance.Shipped)
+        {
+            GoalChest = goalChest,
+            SwordOnly = swordOnly,
+            ChestGifts = staffChest is int place ? new Dictionary<int, ChestContents> { [place] = ChestContents.FireStaff } : new Dictionary<int, ChestContents>(),
+        });
     }
 }

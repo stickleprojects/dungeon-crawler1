@@ -12,6 +12,9 @@ using Game.Client.Launch;
 
 namespace Game.Client.Rendering;
 
+/// <summary>What the line at the top of the screen says about the chest just opened.</summary>
+public enum ChestBanner { None, Opened, FireStaffFound }
+
 /// <summary>Weapon, torch and options buttons, HP bars and banners, drawn on the target (the backbuffer or a screenshot) at its own size. Layout maths is in <see cref="HudLayout"/>.</summary>
 public sealed class Hud
 {
@@ -54,6 +57,7 @@ public sealed class Hud
     const int EndBackdropPadTextPixels = 4; // padding above and below the end text, in text pixels
     const int EndBannerHeightDivisor = 3;   // the end banner's text starts a third of the way down
     const string ChestBannerText = "CHEST OPENED";
+    const string FireStaffBannerText = "FIRE STAFF FOUND";
     const string DeathBannerText = "YOU DIED - TAP TO RESTART";
     const string ClearedBannerText = "LEVEL CLEARED - TAP TO RESTART";
     /// <summary>One cached label per character look, by look id, so a frame builds no string while the numbers stay.</summary>
@@ -97,8 +101,8 @@ public sealed class Hud
         _atlas.Fill(_spriteBatch, new Rectangle(bounds.X, bounds.Y, filledWidth, bounds.Height), fill);
     }
 
-    /// <summary>Draw the HUD for this world. <paramref name="chestBanner"/>: show "CHEST OPENED". A game that has ended gets its restart banner.</summary>
-    public void Draw(int bw, int bh, World world, bool chestBanner)
+    /// <summary>Draw the HUD for this world, with the line <paramref name="chestBanner"/> asks for. A game that has ended gets its restart banner.</summary>
+    public void Draw(int bw, int bh, World world, ChestBanner chestBanner)
     {
         float density = _density;
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
@@ -108,7 +112,7 @@ public sealed class Hud
         if (_showsOptionsButton) DrawOptionsButton(bh, density);
         DrawHeroBar(world.Hero, density, metrics);
         DrawEnemyBar(world, bw, density, metrics);
-        if (chestBanner) DrawChestBanner(bw, metrics);
+        DrawChestBanner(chestBanner, bw, metrics);
         DrawEndBanner(world.Outcome, bw, bh, metrics.FontScale);
         _spriteBatch.End();
     }
@@ -118,6 +122,7 @@ public sealed class Hud
         for (int i = 0; i < HudLayout.ButtonCount; i++)
         {
             var buttonWeapon = HudLayout.ButtonWeapons[i];
+            if (!world.HeroControl.Carries(buttonWeapon)) continue; // its place stays empty until he finds it
             bool selected = world.HeroControl.Weapon == buttonWeapon;
             var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
             if (buttonWeapon == WeaponKind.Melee) Button(button, density, selected, UiIcon.Sword, _swordMainColour, _swordSecondColour);
@@ -168,10 +173,18 @@ public sealed class Hud
     int LabelY(HudMetrics metrics) =>
         metrics.Pad + _safeArea.Top + metrics.BarH + metrics.Pad / 2;
 
-    void DrawChestBanner(int bw, HudMetrics metrics)
+    void DrawChestBanner(ChestBanner banner, int bw, HudMetrics metrics)
     {
-        int x = (bw - PixelFont.TextWidth(ChestBannerText, metrics.FontScale)) / 2;
-        Text(ChestBannerText, x, metrics.Pad, metrics.FontScale, _chestBannerColour);
+        string? text = banner switch
+        {
+            ChestBanner.None => null,
+            ChestBanner.Opened => ChestBannerText,
+            ChestBanner.FireStaffFound => FireStaffBannerText,
+            _ => throw new ArgumentOutOfRangeException(nameof(banner), banner, "this banner has no text"),
+        };
+        if (text == null) return;
+        int x = (bw - PixelFont.TextWidth(text, metrics.FontScale)) / 2;
+        Text(text, x, metrics.Pad, metrics.FontScale, _chestBannerColour);
     }
 
     void DrawEndBanner(WorldOutcome outcome, int bw, int bh, int fontScale)
