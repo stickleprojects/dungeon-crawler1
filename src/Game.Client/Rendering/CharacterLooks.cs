@@ -62,6 +62,13 @@ public static class CharacterLooks
     const float CofferWidthUnits = 1.1f;
     const float CofferHeightUnits = 1f;
 
+    /// <summary>The crawler: low and wide; the radius is <see cref="Core.GameConfig.CrawlerWallClearance"/>.</summary>
+    static readonly Vector3 _crawlerShadow = new(Core.GameConfig.CrawlerWallClearance, 0.4f, Core.GameConfig.CrawlerWallClearance);
+    const float CrawlerWidthUnits = 1.3f;
+    const float CrawlerHeightUnits = 0.9f;
+    /// <summary>The attack frame where its head lunges (the attack's frames in tools/sprites/slag_crawler.py).</summary>
+    const int CrawlerStrikeFrame = 5;
+
     static readonly CharacterLook[] _looks =
     {
         new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, TuneNames.Hero),
@@ -73,6 +80,8 @@ public static class CharacterLooks
             TuneNames.Shade),
         new("gnashing_coffer", "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow,
             TuneNames.Coffer),
+        new("slag_crawler", "SLAG CRAWLER", Anim.IdleAnimation, Anim.WalkAnimation, CrawlerWidthUnits, CrawlerHeightUnits, _crawlerShadow,
+            TuneNames.Crawler, StrikeFrame: CrawlerStrikeFrame),
     };
 
     /// <summary>Every look there is, in the order the tune settings are listed. A level loads only its own (<see cref="LevelLooks"/>).</summary>

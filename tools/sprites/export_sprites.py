@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import faces
 import cinder_shade
 import gnashing_coffer
+import slag_crawler
 import hollow_warden
 from mathutils import Vector
 
@@ -93,6 +94,9 @@ JOBS["chest"] = dict(kind="prop", source=A("assets", "dungeon", "chest.gltf"), s
 # Awake, the chest is drawn at the characters' size, so it swells. "tell" above is the lid lifting while it still passes for a chest.
 JOBS["gnashing_coffer"] = dict(kind="coffer", source=JOBS["chest"]["source"], lid=JOBS["chest"]["lid"], width=JOBS["chest"]["width"],
                                size=(44, 44), anchor=(22, 30), directions=8, height_scale=2.4, char_zoom=JOBS["banshee"]["char_zoom"], outline=True)
+# Modelled in slag_crawler.py. cell: fits the legs and the lunging head in every direction with 1 px spare.
+JOBS["slag_crawler"] = dict(kind="crawler", size=(48, 42), anchor=(24, 28), directions=8, height_scale=1.4,
+                            char_zoom=JOBS["banshee"]["char_zoom"], outline=True)
 JOBS["torch"] = dict(kind="prop", source=A("assets", "dungeon", "torch_mounted.gltf"), size=(18, 34), anchor=(9, 27),
                      width=0.0, scale=0.9, lift=1.5, directions=8, height_scale=2.2, states=["lit"], lid=None)
 for _h in (0.5, 1.0, 2.0, 3.0):
@@ -749,6 +753,35 @@ def run_coffer(job, sc, ss, out_dir, name):
         json.dump(meta, fh, indent=2)
 
 
+def run_crawler(job, sc, ss, out_dir, name):
+    model = slag_crawler.build(flat_material)
+    size = job["size"]
+    zoom = job["char_zoom"]
+    add_camera(size, job["anchor"], PPU * zoom)
+    nmat, hmat = normal_material(), height_material(job["height_scale"])
+    tmp = tempfile.mkdtemp()
+    meta = {"name": name, "frame_size": list(size), "anchor": list(job["anchor"]), "ppu": PPU, "render_ppu": PPU * zoom,
+            "elevation_deg": 30.0, "height_scale": job["height_scale"] * zoom, "directions": job["directions"], "animations": {}}
+    for anim, spec in slag_crawler.ANIMATIONS.items():
+        frames = []
+        n = len(spec["frames"])
+        for d in range(job["directions"]):
+            for fi, frame in enumerate(spec["frames"]):
+                slag_crawler.pose(model, *frame, d * 8 / job["directions"])
+                bpy.context.view_layer.update()
+                col, nor, hei, mask = render_frame(sc, ss, tmp, nmat, hmat)
+                col, nor, hei, mask = add_outline(col, nor, hei, mask)
+                if mask[0].any() or mask[-1].any() or mask[:, 0].any() or mask[:, -1].any():
+                    raise SystemExit(f"{name}/{anim} frame {fi} direction {d} touches the edge of its cell")
+                frames.append(dict(colour=col, normal=nor, height=hei, mask=mask, d=d, fi=fi))
+        write_sheets(out_dir, name, anim, frames, job["directions"], n, size)
+        meta["animations"][anim] = {"file_prefix": f"{name}_{anim}", "frames": n, "fps": FPS, "loop": spec["loop"],
+                                    "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"}
+        print(f"exported {name}/{anim}: {n} frames x {job['directions']} directions", flush=True)
+    with open(os.path.join(out_dir, f"{name}.json"), "w") as fh:
+        json.dump(meta, fh, indent=2)
+
+
 def run_prop(job, sc, ss, out_dir, name):
     new = import_static(job["source"])
     meshes = [o for o in new if o.type == "MESH"]
@@ -1060,6 +1093,8 @@ def main():
         run_prop(job, sc, a.ss, a.out, a.job)
     elif job["kind"] == "coffer":
         run_coffer(job, sc, a.ss, a.out, a.job)
+    elif job["kind"] == "crawler":
+        run_crawler(job, sc, a.ss, a.out, a.job)
     elif job["kind"] == "block":
         run_block(job, sc, a.ss, a.out, a.job)
 

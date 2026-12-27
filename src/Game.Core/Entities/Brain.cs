@@ -11,7 +11,12 @@ public sealed class Brain
     /// <summary>How far a hopper is through its hop and the rest after it (ticks); 0 as it takes off, and for anything that does not hop.</summary>
     public int HopTick { get; private set; }
 
+    /// <summary>The spot on its home ground it is making for, or resting at, to heal; null while it is not (<see cref="EnemyBehaviour.HomeGround"/>).</summary>
+    public Vec3? Refuge { get; private set; }
+
     internal void SetHopTick(int tick) => HopTick = tick;
+
+    internal void TakeRefuge(Vec3? spot) => Refuge = spot;
 
     internal void Become(BrainState state) => State = state;
 

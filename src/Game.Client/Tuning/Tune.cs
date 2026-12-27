@@ -101,6 +101,17 @@ public sealed class Tune
         [TuneNames.CofferRimGain] = 1f,
         [TuneNames.CofferRimSelf] = 0f,
         [TuneNames.CofferInnerDark] = 0.15f,
+        [TuneNames.CrawlerGain] = 1.2f,
+        [TuneNames.CrawlerGamma] = 1.2f,
+        [TuneNames.CrawlerSat] = 1.2f,
+        [TuneNames.CrawlerContrast] = 1.15f,
+        [TuneNames.CrawlerWrapScale] = 0.65f,
+        [TuneNames.CrawlerWrapOff] = 0.28f,
+        [TuneNames.CrawlerMinSelf] = 0.6f,
+        [TuneNames.CrawlerRimOn] = 0f,
+        [TuneNames.CrawlerRimGain] = 1f,
+        [TuneNames.CrawlerRimSelf] = 0f,
+        [TuneNames.CrawlerInnerDark] = 0.15f,
     };
 
     /// <param name="factory">Start from the old neutral values instead of the tuned look (--tune-factory).</param>

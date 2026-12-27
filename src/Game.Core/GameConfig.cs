@@ -25,6 +25,10 @@ public static class GameConfig
     /// <summary>As <see cref="BansheeWallClearance"/>; the same body shape.</summary>
     public const float ShadeWallClearance = 0.35f;
 
+    public const float CrawlerAimHeight = 0.4f;       // the middle of a low back
+    /// <summary>As <see cref="BansheeWallClearance"/>; also the radius of its shadow ellipsoid. Over 0.5 it could not use a corridor one tile wide.</summary>
+    public const float CrawlerWallClearance = 0.45f;
+
     public const float CofferHopHeight = 0.4f;
     public const float CofferAimHeight = 0.4f;        // the middle of a low box
     /// <summary>As <see cref="BansheeWallClearance"/>; also the radius of its shadow ellipsoid. Over 0.5 it could not use a corridor one tile wide.</summary>

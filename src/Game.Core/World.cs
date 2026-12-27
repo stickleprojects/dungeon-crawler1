@@ -401,7 +401,7 @@ public sealed class World
         foreach (var b in ranked)
         {
             var type = Balance.EnemyOf(b.Kind);
-            var to = SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, StepOf(b, type.Speed), placed);
+            var to = SpacingFor(b.Kind).Push(b.Id, b.Pos, type.Spacing, StepOf(b, SpeedOf(b, type)), placed);
             if (!BlockedBySolid(b, b.Pos, to)) MoveEnemy(b, to);
             placed.Add(NeighbourOf(b));
         }
@@ -437,11 +437,12 @@ public sealed class World
         if (!Plan(b, target)) return;
         var walker = WalkerOf(b);
         var from = b.Pos;
-        float step = StepOf(b, type.Speed);
+        float speed = SpeedOf(b, type);
+        float step = StepOf(b, speed);
         int pathIndex = walker.Index;
         var waypoint = walker.IsMoving ? walker.Next : target;
         var aim = BodyLineClear(GroundOf(b.Kind), from, target, type.WallClearance) ? target : waypoint;
-        Follow(b, type.Speed);
+        Follow(b, speed);
         var to = b.Pos;
         var kept = SpacingFor(b.Kind).Step(b.Id, from, to, aim, type.Spacing, step, ahead);
         if (BlockedBySolid(b, from, kept)) kept = from;
@@ -470,6 +471,7 @@ public sealed class World
             case EnemyBehaviour.WindUp: TickWindUpEnemy(e, type, ahead); break;
             case EnemyBehaviour.KeepDistance: TickThrowingEnemy(e, type, ahead); break;
             case EnemyBehaviour.Ambush: TickAmbusher(e, type, ahead); break;
+            case EnemyBehaviour.HomeGround: TickHomeDweller(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
         }
     }
@@ -517,8 +519,7 @@ public sealed class World
                 if (e.Pos.GroundDistanceTo(hero.Pos) <= type.AggroRange) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
-                if (brain.Cooldown == 0 && InReach(e.Pos, hero.Pos, type.AttackRange)) StartWindUp(e, type);
-                else if (!InReach(e.Pos, hero.Pos, type.AttackRange)) Approach(e, type, hero.Pos, ahead);
+                CloseAndBite(e, type, ahead);
                 break;
             case BrainState.WindUp:
                 if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) break;
@@ -530,6 +531,90 @@ public sealed class World
                 break;
         }
     }
+
+    /// <summary>Walks up to the hero and, in reach with its cooldown over, winds up.</summary>
+    void CloseAndBite(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
+    {
+        if (!InReach(e.Pos, Hero.Pos, type.AttackRange)) Approach(e, type, Hero.Pos, ahead);
+        else if (BrainOf(e).Cooldown == 0) StartWindUp(e, type);
+    }
+
+    // ---- home ground ----
+
+    /// <summary>
+    /// A <see cref="TickWindUpEnemy"/> with a home: badly hurt, it makes for its refuge and heals there until whole. On the way it
+    /// bites only a hero who has cut it off; at the refuge, any hero in reach.
+    /// </summary>
+    void TickHomeDweller(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
+    {
+        var home = HomeOf(e, type);
+        var brain = BrainOf(e);
+        SeekOrLeaveRefuge(e, home);
+        if (brain.Refuge.HasValue) HealAtHome(e, home);
+        bool fleeing = brain.Refuge.HasValue && Hero.IsAlive && !CutOff(e, type, brain.Refuge.Value);
+        // It does not stand out a bite's cooldown where it is, as one with no home does.
+        if (fleeing && brain.State == BrainState.Recover) brain.Become(BrainState.Approach);
+        if (!fleeing || brain.State != BrainState.Approach)
+        {
+            TickWindUpEnemy(e, type, ahead);
+            return;
+        }
+        var refuge = brain.Refuge!.Value;
+        if (e.Pos.TileX != refuge.TileX || e.Pos.TileZ != refuge.TileZ) Approach(e, type, refuge, ahead);
+        else
+        {
+            WalkerOf(e).Stop();
+            e.Face(Hero.Pos);
+            if (brain.Cooldown == 0 && InReach(e.Pos, Hero.Pos, type.AttackRange)) StartWindUp(e, type);
+        }
+    }
+
+    static HomeGround HomeOf(Entity e, EnemyType type) => type.Home ?? throw new InvalidOperationException($"enemy {e.Kind} has no home ground");
+
+    /// <summary>An awake one below its retreat share of hit points picks a refuge; a whole one leaves it.</summary>
+    void SeekOrLeaveRefuge(Entity e, HomeGround home)
+    {
+        var brain = BrainOf(e);
+        if (e.Hp >= e.MaxHp) brain.TakeRefuge(null);
+        else if (brain.Refuge == null && brain.State != BrainState.Idle && e.Hp * 100 < e.MaxHp * home.RetreatPercent)
+            brain.TakeRefuge(RefugeFor(e, home));
+    }
+
+    void HealAtHome(Entity e, HomeGround home)
+    {
+        if (TickCount % home.HealIntervalTicks == 0 && IsOnHome(e, home)) e.Heal(1);
+    }
+
+    bool IsOnHome(Entity e, HomeGround home) => Map.TerrainAt(e.Pos.TileX, e.Pos.TileZ) == home.Terrain;
+
+    /// <summary>The hero is in its way: in reach, and nearer to the refuge than it is.</summary>
+    bool CutOff(Entity e, EnemyType type, Vec3 refuge) =>
+        InReach(e.Pos, Hero.Pos, type.AttackRange) && Hero.Pos.GroundDistanceTo(refuge) < e.Pos.GroundDistanceTo(refuge);
+
+    /// <summary>
+    /// The nearest tile of its home terrain that it has a path to, one with no tile beside it that the hero can stand on before any
+    /// other: out of a sword's way. Null on a map with no home terrain in its reach.
+    /// </summary>
+    Vec3? RefugeFor(Entity e, HomeGround home)
+    {
+        var ground = GroundOf(e.Kind);
+        var spots =
+            from x in Enumerable.Range(0, Map.Width)
+            from z in Enumerable.Range(0, Map.Depth)
+            where Map.TerrainAt(x, z) == home.Terrain && ground.IsFloor(x, z)
+            let spot = new Vec3(x + TileMap.TileCentre, 0f, z + TileMap.TileCentre)
+            orderby BesideHeroGround(x, z), e.Pos.GroundDistanceTo(spot), x, z
+            select spot;
+        foreach (var spot in spots)
+            if (Pathfinder.FindPath(ground, (e.Pos.TileX, e.Pos.TileZ), (spot.TileX, spot.TileZ)).Found) return spot;
+        return null;
+    }
+
+    bool BesideHeroGround(int x, int z) =>
+        _heroGround.IsFloor(x - 1, z) || _heroGround.IsFloor(x + 1, z) || _heroGround.IsFloor(x, z - 1) || _heroGround.IsFloor(x, z + 1);
+
+    /// <summary>Its speed where it stands: a home dweller is faster at home.</summary>
+    float SpeedOf(Entity e, EnemyType type) => type.Home != null && IsOnHome(e, type.Home) ? type.Home.Speed : type.Speed;
 
     /// <summary>It stops and fixes its facing; from now on it does not turn.</summary>
     void StartWindUp(Entity e, EnemyType type)
@@ -831,6 +916,8 @@ public sealed class World
             Mix((ulong)(control?.Weapon ?? default));
             Mix(e.Loadout.TorchLit ? 1UL : 0UL);
             foreach (var item in e.Loadout.Items) Mix((ulong)item);
+            // Only when there is one, so that worlds without home dwellers hash as before.
+            if (e.Brain?.Refuge is Vec3 refuge) { MixF(refuge.X); MixF(refuge.Z); }
             Mix(e.IsOpened ? 1UL : 0UL); Mix((ulong)(e.Walker?.Index ?? 0)); Mix((ulong)(e.Walker?.Count ?? 0));
         }
         foreach (var f in _fireballs) { Mix((ulong)f.OwnerId); Mix((ulong)f.Age); MixF(f.Result.Impact.X); MixF(f.Result.Impact.Z); }

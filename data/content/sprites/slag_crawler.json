@@ -1,0 +1,53 @@
+{
+  "name": "slag_crawler",
+  "frame_size": [
+    48,
+    42
+  ],
+  "anchor": [
+    24,
+    28
+  ],
+  "ppu": 14.0,
+  "render_ppu": 17.78,
+  "elevation_deg": 30.0,
+  "height_scale": 1.7779999999999998,
+  "directions": 8,
+  "animations": {
+    "idle": {
+      "file_prefix": "slag_crawler_idle",
+      "frames": 6,
+      "fps": 12,
+      "loop": true,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "walk": {
+      "file_prefix": "slag_crawler_walk",
+      "frames": 8,
+      "fps": 12,
+      "loop": true,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "attack": {
+      "file_prefix": "slag_crawler_attack",
+      "frames": 8,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "hit": {
+      "file_prefix": "slag_crawler_hit",
+      "frames": 4,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    },
+    "die": {
+      "file_prefix": "slag_crawler_die",
+      "frames": 6,
+      "fps": 12,
+      "loop": false,
+      "layout": "frame fi of direction d: column fi % cols, row d * rows + fi // cols, cols = min(frames, 12), rows = ceil(frames / cols)"
+    }
+  }
+}

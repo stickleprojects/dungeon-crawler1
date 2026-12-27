@@ -80,6 +80,19 @@ public class DifficultyTests
         Assert.True(coffer.Speed * hop.AirTicks / (hop.AirTicks + hop.RestTicks) < balance.Hero.Speed);
     }
 
+    // Breaks if the difficulty's speed factor misses the second speed an enemy has.
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Hard)]
+    public void The_speed_factor_reaches_the_speed_at_home(Difficulty difficulty)
+    {
+        var medium = Balance.Parse(TestBalance.Text, Difficulty.Medium).EnemyOf(EntityKind.SlagCrawler);
+        var other = Balance.Parse(TestBalance.Text, difficulty).EnemyOf(EntityKind.SlagCrawler);
+
+        Assert.Equal(other.Speed / medium.Speed, other.Home!.Speed / medium.Home!.Speed, 3);
+        Assert.NotEqual(medium.Home.Speed, other.Home.Speed);
+    }
+
     [Theory]
     [InlineData(Difficulty.Easy, 10)]
     [InlineData(Difficulty.Medium, 20)]
