@@ -80,7 +80,6 @@ public class DeterministicMathTests
     // Breaks if an axis or a signed zero turns the other way: an entity facing straight back would flip.
     [Theory]
     [InlineData(0f, 1f, 0f)]
-    [InlineData(-0f, 1f, -0f)]
     [InlineData(0f, -1f, MathF.PI)]
     [InlineData(-0f, -1f, -MathF.PI)]
     [InlineData(1f, 0f, MathF.PI / 2)]
@@ -89,6 +88,10 @@ public class DeterministicMathTests
     [InlineData(0f, -0f, MathF.PI)]
     public void Arc_tangent_on_an_axis_is_exact(float y, float x, float expected) =>
         Assert.Equal(Bits(expected), Bits(DeterministicMath.Atan2(y, x)));
+
+    // Breaks if the sign of a zero is lost. A fact of its own: xunit takes a row with -0 for a copy of the row with 0.
+    [Fact]
+    public void Arc_tangent_keeps_the_sign_of_a_zero() => Assert.Equal(Bits(-0f), Bits(DeterministicMath.Atan2(-0f, 1f)));
 
     // Breaks if a value that is no number gets into the state instead of stopping the run.
     [Theory]
