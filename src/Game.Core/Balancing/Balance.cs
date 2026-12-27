@@ -13,7 +13,7 @@ public sealed record HeroBalance(int Hp, float Speed, float ChestRange);
 public sealed record SwordBalance(float Range, int DamageMin, int DamageSpread, int CooldownTicks);
 
 /// <summary>The fireball's numbers: ranges and splash in units, speed in units a second along the ground.</summary>
-public sealed record FireballBalance(float Range, float Speed, float Splash, int DamageMin, int DamageSpread, int CooldownTicks);
+public sealed record FireballBalance(float Range, float Speed, float Splash, int DamageMin, int DamageSpread, int CooldownTicks, int WindUpTicks);
 
 /// <summary>The hit points a healing potion gives back, up to the hero's full health.</summary>
 public sealed record HealingPotionBalance(int Heal);
@@ -40,7 +40,7 @@ public sealed class Balance
         Sword = new SwordBalance(settings.Number(BalanceKeys.SwordRange), swordMin, swordSpread, settings.Whole(BalanceKeys.SwordCooldown));
         var (ballMin, ballSpread) = Damage(settings, BalanceKeys.FireballDamageMin, BalanceKeys.FireballDamageMax);
         Fireball = new FireballBalance(settings.Number(BalanceKeys.FireballRange), settings.Number(BalanceKeys.FireballSpeed),
-            settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown));
+            settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown), FireballWindUp(settings));
         HealingPotion = new HealingPotionBalance(settings.Whole(BalanceKeys.HealingPotionHeal));
         Corpse = new CorpseBalance(settings.Whole(BalanceKeys.CorpseLinger), settings.Whole(BalanceKeys.CorpseFade));
         _enemies = TypeTables.AllEnemies.ToDictionary(type => type.Kind, type => Enemy(settings, type, scale));
@@ -92,6 +92,13 @@ public sealed class Balance
         EntityKind.Chest => TypeTables.ChestHp,
         _ => _enemies.TryGetValue(kind, out var enemy) ? enemy.Hp : throw new ArgumentOutOfRangeException(nameof(kind), kind, "has no hit points"),
     };
+
+    static int FireballWindUp(BalanceSettings settings)
+    {
+        int windUp = settings.Whole(BalanceKeys.FireballWindUp), cooldown = settings.Whole(BalanceKeys.FireballCooldown);
+        return windUp <= cooldown ? windUp
+            : throw new BalanceFormatException(BalanceKeys.FireballWindUp.Name, $"{windUp} is more than {BalanceKeys.FireballCooldown.Name} ({cooldown})");
+    }
 
     /// <summary>A file gives the least and the most; Core rolls the least plus a number below the spread.</summary>
     static (int Min, int Spread) Damage(BalanceSettings settings, BalanceKey minKey, BalanceKey maxKey)

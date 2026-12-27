@@ -32,9 +32,14 @@ public class BalanceTests
 
     [Fact]
     public void The_fireball_gets_its_numbers() =>
-        Assert.Equal(new FireballBalance(8f, 7f, 2f, 4, 3, 30),
+        Assert.Equal(new FireballBalance(8f, 7f, 2f, 4, 3, 30, 12),
             Of((BalanceKeys.FireballRange, 8), (BalanceKeys.FireballSpeed, 7), (BalanceKeys.FireballSplash, 2), (BalanceKeys.FireballDamageMin, 4),
-                (BalanceKeys.FireballDamageMax, 6), (BalanceKeys.FireballCooldown, 30)).Fireball);
+                (BalanceKeys.FireballDamageMax, 6), (BalanceKeys.FireballCooldown, 30), (BalanceKeys.FireballWindUp, 12)).Fireball);
+
+    // Breaks if a wind-up longer than the wait is accepted: the next cast could begin while this one is still in the hand.
+    [Fact]
+    public void A_fireball_wind_up_longer_than_its_wait_is_named() =>
+        Assert.Equal(BalanceKeys.FireballWindUp.Name, WrongProperty(With((BalanceKeys.FireballCooldown, 10f), (BalanceKeys.FireballWindUp, 11f))));
 
     // Breaks if the potion's heal is not read from its setting.
     [Fact]

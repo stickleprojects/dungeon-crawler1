@@ -55,8 +55,16 @@ public sealed class Anim : IAnimationState
             case EventKind.MeleeSwing:
                 _lastAction[e.EntityId] = (AttackAnimation, e.Tick, false);
                 break;
+            case EventKind.CastStarted:
+                _lastAction[e.EntityId] = (CastAnimation, e.Tick, true);
+                break;
+            case EventKind.CastCancelled:
+                _lastAction.Remove(e.EntityId); // the rest of the cast is not drawn
+                break;
             case EventKind.FireballLaunched:
-                _lastAction[e.EntityId] = (CastAnimation, e.Tick, false);
+                // The hero's ball leaves part way through the cast that began with his wind-up; only an enemy's starts here.
+                if (!_lastAction.TryGetValue(e.EntityId, out var cast) || cast is not { Name: CastAnimation, Warning: true })
+                    _lastAction[e.EntityId] = (CastAnimation, e.Tick, false);
                 break;
             case EventKind.EnemyAttack:
                 _lastAction[e.EntityId] = (CastAnimation, e.Tick, false);
@@ -112,7 +120,7 @@ public sealed class Anim : IAnimationState
             && sheetsOfKind.TryGetValue(action.Name, out var actionSheet))
         {
             WindUpPlayback? warning = action.Warning && look.StrikeFrame is int strikeFrame
-                ? new WindUpPlayback(_balance.EnemyOf(e.Kind).WindUpTicks, strikeFrame, TicksPerFrame)
+                ? new WindUpPlayback(WindUpTicksOf(e), strikeFrame, TicksPerFrame)
                 : null;
             float length = warning?.LengthTicks(actionSheet.Frames) ?? actionSheet.Frames * TicksPerFrame;
             if (tickF - action.StartTick < length) return (action.Name, action.StartTick, warning);
@@ -134,5 +142,8 @@ public sealed class Anim : IAnimationState
     /// <summary>Its blow is still coming, or has just landed.</summary>
     bool IsWarning(Entity e, float tickF) =>
         _lastAction.TryGetValue(e.Id, out var action) && action.Warning
-        && tickF - action.StartTick < _balance.EnemyOf(e.Kind).WindUpTicks + TicksPerFrame;
+        && tickF - action.StartTick < WindUpTicksOf(e) + TicksPerFrame;
+
+    int WindUpTicksOf(Entity e) => TypeTables.IsEnemy(e.Kind) ? _balance.EnemyOf(e.Kind).WindUpTicks : _balance.Fireball.WindUpTicks;
+
 }

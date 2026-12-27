@@ -18,8 +18,8 @@ namespace Game.Client.Rendering;
 /// <param name="ShadowRadius">Radii of the ellipsoid that casts its shadow (scene units; x and z horizontal, y up).</param>
 /// <param name="Tune">The names of its look settings.</param>
 /// <param name="TintTuneName">The name of its cool-tint setting; null for no tint.</param>
-/// <param name="StrikeFrame">The frame of its attack animation where the blow lands. The warning is then played so that this frame is
-/// reached when the wind-up ends, whatever the balance file makes it; null plays it at the sheet's own rate.</param>
+/// <param name="StrikeFrame">The frame of its attack (the hero's: cast) animation where the blow lands or the ball leaves. The warning
+/// is then played so that this frame is reached when the wind-up ends, whatever the balance file makes it; null plays it at the sheet's own rate.</param>
 /// <param name="SelfLit">It shows its own colours, drawn by the game: no light falls on it, so it has no tune settings and takes no
 /// slot in the shader's look arrays.</param>
 public sealed record CharacterLook(
@@ -59,6 +59,9 @@ public static class CharacterLooks
     /// <summary>The attack frame where the great blade comes down (<c>times</c> of its attack in tools/sprites/export_sprites.py).</summary>
     const int WardenStrikeFrame = 7;
 
+    /// <summary>The cast frame where the hand is out and the ball leaves; a later one rushes the start of the cast.</summary>
+    const int HeroCastFrame = 5;
+
     /// <summary>The coffer awake: a low, broad box; the radius is <see cref="Core.GameConfig.CofferWallClearance"/>.</summary>
     static readonly Vector3 _cofferShadow = new(Core.GameConfig.CofferWallClearance, 0.45f, Core.GameConfig.CofferWallClearance);
     const float CofferWidthUnits = 1.1f;
@@ -74,7 +77,7 @@ public static class CharacterLooks
 
     static readonly CharacterLook[] _looks =
     {
-        new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, TuneNames.Hero),
+        new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, TuneNames.Hero, StrikeFrame: HeroCastFrame),
         new("banshee", "BANSHEE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow,
             TuneNames.Banshee, TuneNames.BansheeTint),
         new("hollow_warden", "HOLLOW WARDEN", Anim.IdleAnimation, Anim.WalkAnimation, WardenWidthUnits, WardenHeightUnits, _wardenShadow,

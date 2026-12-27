@@ -126,7 +126,11 @@ public class CommandTests
         var b = w.Entities.First(e => e.Kind == EntityKind.Banshee);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         Assert.True(w.Submit(new Attack(b.Id)).Accepted);
-        Run(w, 600, x => b.Brain!.State == BrainState.Dead);
+        for (int cast = 0; cast < 5 && b.IsAlive; cast++) // one order, one ball
+        {
+            w.Submit(new Attack(b.Id));
+            Run(w, 150, x => !b.IsAlive);
+        }
         Assert.Equal(BrainState.Dead, b.Brain!.State);
         Assert.Contains(w.DrainEvents(), e => e.Kind == EventKind.EntityDied && e.EntityId == b.Id);
     }
