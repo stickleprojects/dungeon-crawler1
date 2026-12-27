@@ -1,0 +1,309 @@
+# Plan: level 1, a maze of nine rooms
+
+27 Dec 2026. **A plan for Kieron to change or approve. Nothing here is built.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
+
+**Next:** Kieron answers the [seven questions](#6-questions-for-kieron). Step 1 can start without them.
+
+## What Kieron asked for (27 Dec 2026)
+
+- Nine rooms, 3 by 3, each the current room size: a maze.
+- The first room is empty apart from a chest. Each new room then introduces monsters and tactics.
+- Sword alone or fireball alone must not be enough: you have to choose.
+- From the right place you can throw a fireball into the next room, but you have to know where.
+- It is easy to get crowded.
+- The Cinder takes 2 fireballs. The big Knight is fine as it is. The chest that chases you should be a bit harder.
+- Throwing instantly at a target becomes an add-on, and it does less damage.
+- **You should win level 1 90% of the time on easy.** Kieron first said this without a difficulty, then: easy, because 90% on medium "would make way too easy to play". Medium and hard must be clearly harder.
+- The AI balances the game by a mechanism we work out.
+
+Everything else below is **my proposal**. I read "big Cinder" as the Cinder Shade, "big Knight" as the Hollow Warden and "the chest that chases you" as the Gnashing Coffer. The Cinder Mother is only a design.
+
+## What the game cannot do yet
+
+| Needed | Today | Step |
+|---|---|---|
+| Win a level | There is no win or ending; only the hero's death is detected | 4 |
+| Fireball wind-up | None: the ball leaves on the tick the order is carried out | 2 |
+| Cast at the floor with a tap (#86) | A tap runs there; only hold, aim and release casts at the floor | 2 |
+| Instant cast as an add-on | There are no pick-ups or upgrades; a chest gives only a banner | 5, 7 |
+| Healing | Nothing heals; chests are agreed to (D5 in [plan-monsters](plan-monsters.md)) | 5 |
+| A sleeping monster next door | It notices the hero by distance alone, through walls | 3 |
+| A monster that teaches a room is always there | On easy each has a 60% chance, unless it is the map's only one of its kind | 4 |
+| Bots that play well or badly, and a win rate | `Driver` carries out one order at a time; nothing dodges or counts wins | 8, 9 |
+| Recordings of Kieron's games | Only the playtester keeps a replayable log | 10 |
+
+**Throwing into the next room already works**, see [below](#throwing-into-the-next-room).
+
+## 1. The level
+
+**Size.** The live map (`sample-room.tmj`) is 14 x 11 tiles, 12 x 9 of them floor. Nine of those with shared walls make **40 x 31 tiles**. The hero crosses a room in about 3 s. The other reading, 20 x 20 rooms, gives 58 x 58 tiles: more walking between fights (question 5).
+
+### Sketch
+
+One character is one tile. The map is drawn from above; in the game it is turned 45 degrees, with the top left corner at the back.
+
+```
+######################t############t####
+#............#............#............#
+#............#............#............#
+t........C...#............#.........s..#
+#..................b......#...#........#
+#..H......................#............#
+#............#...................#.....#
+#............#.........................#
+#............#............#............#
+#............#............#............#
+###################===#t###########..t##
+#............#............#............#
+#.C..........#............#............#
+#............#............#..........m.#
+#....w.......#.....bb.....#............#
+t...................b.....#............#
+#.........................#............#
+#............#...............C.......C.#
+#............#..b......................#
+#............#............#............#
+###..###########..############===#####t#
+#............#............#............#
+#............#......b..................#
+t........b...#.........................#
+#.....#......#....#...#...#....s.......#
+#............#............#............#
+#...b.....................#.......w....#
+#.................#...#...#............#
+#.C.......m..t.s.....b..s.#..b.......C.#
+#............#............#............#
+########################################
+```
+
+`#` wall, 3 high. `=` lower wall, 2 high, that a fireball can clear. `t` torch on a wall. `H` hero start. `C` chest. `b` Banshee. `s` Cinder Shade. `w` Hollow Warden. `m` Gnashing Coffer.
+
+```
+ 1 -- 2 -- 3        1-2-3-6-5 is one way, so the lessons come in order.
+      ~    |        Then a ring of four rooms, 5-4-7-8, to choose a way round or lead a crowd.
+ 4 -- 5 -- 6        8 is the only door into 9.
+ |    |    ~        ~ is a low wall: a fireball passes, nobody walks through.
+ 7 -- 8 -- 9
+```
+
+### Room by room
+
+| Room | Holds | It teaches |
+|---|---|---|
+| **1** | A chest | Moving and opening. Nothing can hurt you |
+| **2** | 1 Banshee | The sword: trade blows or back off. The low wall shows sleeping Banshees next door; nothing says you can throw |
+| **3** | 1 Shade, 2 pillars | Dodge the shot, use the pillars, then close in, or trade two fireballs |
+| **6** | 2 chests, 1 Coffer | Doubt a chest: test it with a fireball. The low wall shows a Shade in the last room |
+| **5** | 4 Banshees, 3 close together | Crowding. Walk in and you are surrounded; from room 2 one ball can hurt three |
+| **4** | 1 Warden, the instant cast in a chest | Step round the blow, or use range. You can skip him, and the add-on |
+| **7** | 2 Banshees, 1 Coffer, 1 chest | A crowd with a trap in it |
+| **8** | 2 Shades, 2 Banshees, 4 pillars | Both weapons: sword for what is on you, fire or cover for the Shades |
+| **9** | 1 Warden, 1 Shade, 1 Banshee, the last chest | Everything at once |
+
+That is 18 monsters: 10 Banshees, 4 Shades, 2 Wardens, 2 Coffers. With one always present in each of rooms 2, 3, 4, 6 and 9 (step 4), about 13 turn up on easy, 15 on medium, 18 on hard.
+
+**Why one weapon is not enough**
+
+- **Fireball only:** one ball every 1.5 s, and a wind-up you must stand still for. Banshees that reach you win that race.
+- **Sword only:** you must walk into room 5's crowd, and chase Shades that back away while they throw.
+- This is measured, not hoped for: bots that use one weapon must do badly (section 4).
+
+**Crowding** comes by itself: an awake monster never gives up the chase, so running past them brings a queue along. The two-tile doors slow a crowd but do not stop it.
+
+### Throwing into the next room
+
+**The current rules allow it.** `FireballTrace` lobs the ball: it leaves at 1.2 units, and longer throws go higher. It passes over a wall if it is above the wall where it crosses. I worked out the numbers with a copy of the formulas, for a throw straight across a wall one tile thick, within the range of 7:
+
+| Wall | Throw at the floor beyond |
+|---|---|
+| 1 high | Works from almost anywhere, so there is nothing to find |
+| **2 high** | **Fails right against the wall. Works from 1 to 4 units back**, if it lands at least 2 to 4 units beyond |
+| 3 high | Never works |
+
+So 2 high gives exactly "you have to know where". For the group in room 5 only **5 of room 2's 108 tiles** work: four in the second row from the wall and one in the third. For the Shade in room 9 it is also 5 tiles, in room 6. The aim line already shows a red cross when a wall is in the way, so a player can find the spot by trying.
+
+Three things to know:
+
+- **They must be asleep.** The spots are 6 to 7 units from them, and a Banshee notices at 6, through the wall. So today they would often be awake and gone before the throw. Step 3 fixes this: monsters notice only what no wall hides.
+- **Being hurt wakes them**, and they come. From room 5 to room 2 it is about 44 steps, through rooms 6 and 3: 15 to 20 s for a Banshee. That is the reward for knowing the spot.
+- **A 3-high wall is not quite sealed.** A tap on a monster aims at its body, about 1 unit up, and that throw can clear 3 units when both stand about 3 units from the wall. I would leave this in as a secret.
+
+The low walls are on the near side of the higher room on the screen, so they do not hide the landing spot.
+
+### Later: an intro and practice rooms
+
+Kieron's idea for the future, not part of level 1 (in [ROADMAP](../ROADMAP.md), "Later"): an intro that plays itself and pauses to explain each mechanic, and a practice room when you learn a new spell. My view of how these rooms could serve it:
+
+- **Rooms 1, 2, 3 and 6** each show one new thing, so an intro could play them in that order: walk and open, sword, dodge and fireball, doubt a chest.
+- **Room 2 with the low wall** is a ready practice scene for the fireball: find the spot, hit the group next door.
+- **Room 4** gives the instant cast, so its practice room would open from there.
+- **The bots** (section 4) could drive the hero in the intro. The game's events (hurt, chest opened, wind-up) could trigger the pop-ups.
+
+Nothing in the build order waits for this.
+
+## 2. Will the engine take it?
+
+| | This level | Limit or measurement | Verdict |
+|---|---|---|---|
+| Map size | 1,240 tiles | 2,500 tiles cost 0.12 ms a frame (laptop) | Fine. 58 x 58 is 3,364: between that and 10,000 at 0.27 ms |
+| Monsters | 18 | 30 at 60 fps on the phone, Banshees only | Fine; mixed kinds not measured on the phone |
+| Torches on one screen | 4 of 9 | 6 | Fine, one a room, if placed as in the sketch; other places gave 7 or 8 |
+| Shadows | up to 14 monsters placed within one screen, plus chests | Hero and the 11 nearest | The farthest may have none |
+| Look slots | Hero and 4 kinds | 5 | Full: a fifth kind needs step D1 of plan-monsters first |
+| Path finding | 1.4 times the stress room's tiles | Worst tick about 8 ms on the phone, of 33 | Measure: a woken monster far away searches much of the map |
+| Camera | Follows the hero | Shows about 28 x 25 units | Works. Other rooms are in view: there is no fog |
+| Light through walls | First map wide enough | Walls stop a light's ray for 16 tiles only | Look at it: a far torch may lighten a wall |
+
+- **Playtester:** the AI player stops after 40 turns and the scripted player only taps ghosts, so neither will finish nine rooms. Keep them for finding faults, room by room. The bots in section 4 judge the balance.
+- **Baselines:** the level is a new file, `level-1.tmj`, so the reference map and its hash stay. The wind-up does move the scripted fireball, so the **screenshots with a fireball and the stress figures need one new baseline**, in step 2.
+- **Live map:** step 6 makes level 1 what the game opens on. Tests that play the live map today (`FightTests`, `PlantedFaultTests`) should name `sample-room.tmj` first.
+- **Phone:** one run through all nine rooms with frame times, before Kieron judges the level.
+
+## 3. The fireball
+
+### What issue #86 is
+
+I read the code; I did not run the phone build.
+
+- **The missing wind-up is not a regression.** The rules never had one: the ball has left on the same tick since the first version. The cast animation starts with the ball, so it plays after it has gone.
+- **Running to the tapped floor was built that way** (22 Dec: tap runs, hold aims). #86 asks for something else, so it is a change, not a repair.
+
+### The default cast
+
+1. The hero stops, faces the target and winds up. **15 ticks (half a second)** to start with; the Warden's is 13.
+2. The ball leaves at the end. At a monster, it goes to where the monster stands then, as the Shade's does. At the floor, it goes to the point tapped.
+3. Moving during the wind-up cancels it: no ball, and no wait. Being hit does not.
+4. The wait of 45 ticks runs from the start of the wind-up, so the rate of fire stays the same.
+5. A tap on floor beyond the range throws as far as he can that way. He does not walk. For a monster beyond the range he still walks closer first, as today.
+6. If a wall is in the way, he throws once and stops. Today he keeps throwing at the wall.
+
+In the code: the cast is state of `HeroControl`, in the state hash; a new event starts the animation, fitted to the wind-up as the Warden's is; `fire_staff.wind_up_ticks` goes in `balance.cfg`.
+
+**The open choice is how he walks with the fireball armed**, now that a tap on the floor casts (question 1).
+
+### The instant cast
+
+- **An item he carries**, found in room 4's chest, in an equipment slot of its own. It lasts for the level.
+- **Tap a monster:** the ball leaves at once, with **4 to 5 damage instead of 6 to 9**. **Hold, aim, release:** the full cast, with its wind-up. So it adds a choice and takes nothing away.
+- Same range, splash and wait as the full cast. The damage is in `balance.cfg`.
+- The fireball button shows a mark when he has it.
+
+### The monsters
+
+| | Today | Start with | Why |
+|---|---|---|---|
+| **Cinder Shade** hit points | 8 | **12** | Half of all single balls kill it today. With 12 it is always 2 on medium. Easy (10): always 2. Hard (15): 2 or 3 |
+| **Hollow Warden** | – | **No change** | Kieron: fine as it is. The balancer may not touch it |
+| **Gnashing Coffer** rest between hops | 3 ticks | **1** | It covers 3.6 units a second, not 3. The hero does 4, and on hard it is 3.96, so he can just get away |
+| **Gnashing Coffer** hit points | 16 | **20** | 3 or 4 balls instead of 2 or 3; about 5 sword blows instead of 4 |
+
+With the instant cast a Shade takes 3 balls on medium.
+
+## 4. Balancing by playing
+
+### The loop
+
+1. **Targets** are written in a file: a win rate for each difficulty, with a band.
+2. **Bots** play the real rules without drawing, hundreds of games each, every game with its own seed.
+3. **A report** scores each target and says where games are lost.
+4. **An AI proposes** changes to `balance.cfg`, inside limits, and runs the same seeds again.
+5. **A pull request** shows before and after. **Kieron plays it and decides.** Nothing merges by itself.
+
+### Targets for level 1
+
+| Target | Easy | Medium | Hard |
+|---|---|---|---|
+| **The regular bot wins** | **90%** (Kieron) | 65% (proposed) | 35% (proposed) |
+| Accepted band | 87 to 93 | 60 to 70 | 30 to 40 |
+| Beginner bot | at least 65% | reported only | reported only |
+| Expert bot | reported only | at least 85% | at least 60% |
+| Sword only, or fireball only | at most 60% | at most 30% | at most 10% |
+
+Only the 90% is Kieron's. The one-weapon row turns "you can't just use sword or fireball" into a number. The expert row shows that hard is hard but fair.
+
+**Won** means the last chest is opened (question 2). **Lost** means the hero dies, or 10 minutes pass; those are counted apart, because a stuck bot is a fault, not a hard level.
+
+The file's numbers are medium, and easy and hard are factors on them. So tune **medium first, then the easy factors, then the hard ones**.
+
+### The bots
+
+All send the same commands a player does. They differ in a few settings, not in code.
+
+| Bot | Reacts after | Aim | Dodges a warned blow | Knows |
+|---|---|---|---|---|
+| **Beginner** | 20 ticks | up to 1 unit off | 30% | Attacks the nearest; seldom swaps |
+| **Regular** | 10 ticks | up to 0.4 off | 65% | Fireball far, sword near; heals when low |
+| **Expert** | 5 ticks | exact | 95% | Also the throwing spots, pillars and leading a crowd |
+| **Sword only, fireball only** | As Regular | As Regular | As Regular | One weapon |
+
+A bot may use only what is on its screen. A sleeping Coffer is a chest to it.
+
+### How many games
+
+| Games | Error on a 90% result | On a 65% result |
+|---|---|---|
+| 200, to try a change | about 4 points either way | about 7 |
+| 1,000, to accept one | about 2 | about 3 |
+
+**Estimated time:** a tick with 30 mixed monsters takes 0.04 ms on the laptop. A 3-minute game is 5,400 ticks, so about 0.2 s. A full check of 5 bots at 3 difficulties, 1,000 games each, is then **about an hour on one core**, before the bots' own thinking. It splits over cores, and belongs in CI at night or behind `heavy`.
+
+### Limits on the AI
+
+- A file gives each setting a **lowest and highest value, or "locked"**. Locked to start with: every Warden number in the file (easy and hard still scale him, like every monster), and the Shade's hit points within "2 fireballs".
+- At most **3 settings a proposal**, each by at most **20%**.
+- Warnings never get shorter than 9 ticks. The Coffer stays slower than the hero at every difficulty.
+- The accepted numbers must also hold on **1,000 seeds it never tuned on**, or it has only learned the seeds.
+- If the targets cannot be met inside the limits, it says so and asks. It does not change the map or the limits.
+
+### The report
+
+For each bot and difficulty: win rate with its error, time, and health left. For each room: deaths, health lost, which monster did it, and share of sword and fireball. It records map hash, balance hash, seeds and commit, as other results here do.
+
+### Checking the bots against Kieron
+
+- The game saves each played game as a small log: map, seed, difficulty, balance hash and every command with its tick. The same rules then replay it exactly. A replay needs the same commit.
+- Logs stay on his device until he copies them, and never go in this public repo.
+- Compare **health lost and time in each room**, weapon share and the win rate, then set the Regular bot's reaction, aim and dodging to match.
+- **Win rate alone says little:** 20 wins out of 20 only shows that he wins more than about 86%. Rooms give nine figures a game, so about 10 to 20 games should do for a first fit.
+- Until then the win rates are the bots', not his.
+
+## 5. Build order
+
+☐ to do · ◐ PR open · ☑ merged · ▶ Kieron plays. Sizes as in [the bestiary](bestiary.md#7-build-order): S, M, L. Each PR updates its row.
+
+| Step | Status | PR | Needs | Size |
+|---|---|---|---|---|
+| 1. Coffer and Shade numbers | ☐ | – | – | S |
+| 2. Fireball wind-up, and a tap on the floor casts (#86); new baselines | ☐ | – | Question 1 | M |
+| 3. Monsters notice only what no wall hides | ☐ | – | Question 6 | S |
+| 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ☐ | – | Question 2 | M |
+| 5. Chests give what the map says: healing (D5), or an item | ☐ | – | Question 7 | M |
+| 6. The map, `level-1.tmj`, shown to Kieron in Tiled first | ☐ | – | 3, 4, 5, question 5 | M |
+| 7. The instant cast | ☐ | – | 2, 5, question 4 | M |
+| **▶ Kieron plays level 1** | ▶ | – | 6, 7 | – |
+| 8. The bots, on `Game.Core` alone | ☐ | – | 2, 4 | L |
+| 9. The balance run: targets, limits, report | ☐ | – | 8, question 3 | M |
+| 10. Save played games, and replay them | ☐ | – | 2 | M |
+| 11. Fit the Regular bot to Kieron's games | ☐ | – | 9, 10, his games | S |
+| 12. First balance PR for level 1 | ☐ | – | 6, 7, 9; better after 11 | S |
+| **▶ Kieron plays it at all three difficulties** | ▶ | – | 12 | – |
+
+- **Steps 8 and 10 can run beside the map work.** Step 10 early means his first games are already saved.
+- **Step 6:** `tools/new-map.py` makes random room grids, so this layout is placed by hand or by a small addition to the tool. The new-map skill says he sees it in Tiled before it is committed.
+- **[plan-monsters](plan-monsters.md):** this level does the job of P1's "is medium fair?" and gives D5 a first use. The bestiary calls the Old Cellars the first level; this maze would take that place.
+
+## 6. Questions for Kieron
+
+1. **With the fireball armed, a tap on the floor now casts. How do you walk?** *I recommend:* the button arms one cast, then the sword is back, so the next tap walks. The other way is that he stands still until you press the sword button.
+2. **What wins the level?** *I recommend:* opening the last chest, in room 9, after that room's monsters are dead. Killing all 18 would mean searching for stragglers.
+3. **Win rates: easy is 90%. Medium 65% and hard 35%?** *I recommend* these to start with.
+4. **The instant cast: tap for the quick, weak ball, and hold to aim for the full one, once you find it in room 4?** *I recommend* yes, at 4 to 5 damage instead of 6 to 9.
+5. **Is "the current room size" the 14 x 11 room you play now, or 20 x 20?** *I recommend* 14 x 11: fights stay close together, and it is easier to get crowded.
+6. **Should monsters stop noticing you through walls?** *I recommend* yes, on every map. Without it the throw into the next room rarely finds anyone asleep.
+7. **What is in the first chest?** *I recommend* the fire staff: you start with the sword only, and learn one weapon at a time. Healing would be wasted there, at full health.
+
+## What was not checked
+
+- Nothing was built, played or run on a phone. The throwing spots, torch counts, doors and distances come from a small script that copies the formulas in `FireballTrace` and the torch rule, not from the game.
+- Win rates, bot settings and every starting number are guesses until the bots and Kieron have played.
+- The simulation time is worked out from a tick measured with other monsters on another map.
