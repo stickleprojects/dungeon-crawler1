@@ -4,6 +4,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
+    <!-- Its headless game runs take too much memory to share the machine (see Directory.Build.targets). -->
+    <TestsNeedExclusiveHeavy>true</TestsNeedExclusiveHeavy>
     <!-- No test makes a sound: OpenAL gets a driver that plays nothing. -->
     <RunSettingsFilePath>$(MSBuildProjectDirectory)/silent.runsettings</RunSettingsFilePath>
     <Include>[Game.Client]*%2c[Game.Desktop]*</Include>
