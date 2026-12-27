@@ -44,6 +44,15 @@ public sealed class UiAtlas : IDisposable
     /// <summary>A filled rectangle.</summary>
     public void Fill(SpriteBatch spriteBatch, Rectangle destination, Color colour) => spriteBatch.Draw(_texture, destination, _white, colour);
 
+    /// <summary>A border of this thickness just inside the rectangle.</summary>
+    public void Border(SpriteBatch spriteBatch, Rectangle bounds, int thickness, Color colour)
+    {
+        Fill(spriteBatch, new Rectangle(bounds.X, bounds.Y, bounds.Width, thickness), colour);
+        Fill(spriteBatch, new Rectangle(bounds.X, bounds.Bottom - thickness, bounds.Width, thickness), colour);
+        Fill(spriteBatch, new Rectangle(bounds.X, bounds.Y, thickness, bounds.Height), colour);
+        Fill(spriteBatch, new Rectangle(bounds.Right - thickness, bounds.Y, thickness, bounds.Height), colour);
+    }
+
     /// <summary>Text with its top left at (x, y), each font pixel <paramref name="scale"/> pixels square. Lower case is shown as upper case; a character with no glyph leaves a gap.</summary>
     public void Text(SpriteBatch spriteBatch, string text, int x, int y, int scale, Color colour)
     {
