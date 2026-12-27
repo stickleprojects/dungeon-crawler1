@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Game.Core.Balancing;
+using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Maps;
 using Xunit;
@@ -43,6 +44,10 @@ public class SlagCrawlerTests
     static World WorldOf(string[] rows, Vec3 hero, Vec3 crawler, Balance? balance = null) =>
         new(new WorldSetup(TestWorlds.Map(rows), 1, hero, new[] { new EnemyPlacement(EntityKind.SlagCrawler, crawler) },
             Array.Empty<Vec3>(), balance ?? TestBalance.Shipped));
+
+    /// <summary>The shipped balance with some settings changed.</summary>
+    static Balance WithSettings(params (BalanceKey Key, int Value)[] changed) => Balance.Parse(changed.Aggregate(TestBalance.Text, (text, setting) =>
+        Regex.Replace(text, $@"^{Regex.Escape(setting.Key.Name)} *= *\d+", $"{setting.Key.Name} = {setting.Value}", RegexOptions.Multiline)));
 
     static Entity Crawler(World w) => w.Entities.Single(e => e.Kind == EntityKind.SlagCrawler);
 
@@ -125,8 +130,7 @@ public class SlagCrawlerTests
     public void Badly_hurt_after_a_bite_it_leaves_at_once()
     {
         // A cooldown far longer than it takes to wound it, so it is still standing after its first bite.
-        var cooldown = BalanceKeys.Enemy(TypeTables.Entity(EntityKind.SlagCrawler).Name).AttackCooldown.Name;
-        var balance = Balance.Parse(Regex.Replace(TestBalance.Text, $@"^{Regex.Escape(cooldown)} *= *\d+", $"{cooldown} = 900", RegexOptions.Multiline));
+        var balance = WithSettings((BalanceKeys.Enemy(TypeTables.Entity(EntityKind.SlagCrawler).Name).AttackCooldown, 900));
         var w = WorldOf(_pool, At(9.5f), At(8.5f), balance);
         var brain = Crawler(w).Brain!;
         for (int i = 0; i < GameConfig.TickRate * 3 && brain.State != BrainState.Recover; i++) w.Tick();
@@ -138,17 +142,56 @@ public class SlagCrawlerTests
         Assert.True(Crawler(w).Pos.X < before.X);
     }
 
+    // Breaks if it rests anywhere a hero on stone can reach it with his sword, a corner of the bank included.
     [Fact]
-    public void Its_refuge_is_out_of_a_swords_way()
+    public void It_rests_out_of_a_swords_way()
     {
         var w = WorldOf(_pool, At(9.5f), At(8.5f));
         Wound(w);
-        w.Tick();
-        var refuge = Crawler(w).Brain!.Refuge ?? throw new InvalidOperationException("no refuge");
-        Assert.True(InLava(w, refuge));
-        int x = refuge.TileX, z = refuge.TileZ;
-        Assert.All(new[] { (x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1) }, side =>
-            Assert.False(w.Map.IsFloor(side.Item1, side.Item2) && w.Map.TerrainAt(side.Item1, side.Item2) == TerrainType.Open));
+        w.Submit(new MoveTo(At(14.5f)));
+        Run(w, GameConfig.TickRate * 3);
+        var rest = Crawler(w).Pos;
+        var stone = from x in Enumerable.Range(0, w.Map.Width)
+                    from z in Enumerable.Range(0, w.Map.Depth)
+                    where w.Map.IsFloor(x, z) && w.Map.TerrainAt(x, z) == TerrainType.Open
+                    select rest.GroundDistanceTo(At(Math.Clamp(rest.X, x, x + 1), Math.Clamp(rest.Z, z, z + 1)));
+        Assert.All(stone, distance => Assert.True(distance > TestBalance.Shipped.Sword.Range));
+    }
+
+    // Breaks if two that are hurt make for the same spot, so that the second is stopped short of the lava.
+    [Fact]
+    public void Two_badly_hurt_ones_both_get_into_the_lava()
+    {
+        var keys = BalanceKeys.Enemy(TypeTables.Entity(EntityKind.SlagCrawler).Name);
+        var balance = WithSettings((keys.RetreatPercent, 100), (keys.HealInterval, 1000));
+        // One column of lava and the two in a line to it: stopped behind the first, the second would be on stone.
+        var rows = new[] { "###############", "#~............#", "#~............#", "#~............#", "#~............#", "#~............#", "###############" };
+        var w = new World(new WorldSetup(TestWorlds.Map(rows), 1, At(8.5f, 1.5f),
+            new[] { new EnemyPlacement(EntityKind.SlagCrawler, At(7.5f, 3.5f)), new EnemyPlacement(EntityKind.SlagCrawler, At(9.5f, 3.5f)) },
+            Array.Empty<Vec3>(), balance));
+        var crawlers = w.Entities.Where(e => e.Kind == EntityKind.SlagCrawler).ToList();
+        w.Submit(new SelectWeapon(WeaponKind.Fireball));
+        foreach (var crawler in crawlers)
+        {
+            w.Submit(new Attack(crawler.Id));
+            for (int i = 0; i < GameConfig.TickRate * 2 && crawler.Hp == crawler.MaxHp; i++) w.Tick();
+        }
+        Assert.All(crawlers, c => Assert.True(c.Hp < c.MaxHp && c.IsAlive));
+        w.Submit(new MoveTo(At(13.5f, 1.5f)));
+        Run(w, GameConfig.TickRate * 6);
+        Assert.All(crawlers, c => Assert.True(InLava(w, c.Pos)));
+    }
+
+    // Breaks if lava it has no way to is taken for a refuge, and it stands there instead of fighting.
+    [Fact]
+    public void With_lava_it_cannot_reach_it_fights_on()
+    {
+        var rows = new[] { "################", "#~#............#", "#~#............#", "################" };
+        var w = WorldOf(rows, At(5.5f, 1.5f), At(6.5f, 1.5f));
+        Wound(w);
+        var events = Run(w, Type.AttackCooldown * 2);
+        Assert.Null(Crawler(w).Brain!.Refuge);
+        Assert.Contains(events, e => e.Kind == EventKind.EnemyWindUp);
     }
 
     [Fact]

@@ -563,13 +563,26 @@ public sealed class World
             return;
         }
         var refuge = brain.Refuge!.Value;
-        if (e.Pos.TileX != refuge.TileX || e.Pos.TileZ != refuge.TileZ) Approach(e, type, refuge, ahead);
+        bool there = e.Pos.TileX == refuge.TileX && e.Pos.TileZ == refuge.TileZ;
+        if (!there) Approach(e, type, refuge, ahead);
+        else if (e.Pos.GroundDistanceTo(refuge) > GameConfig.RefugeArriveRadius) Settle(e, type, refuge);
         else
         {
             WalkerOf(e).Stop();
             e.Face(Hero.Pos);
             if (brain.Cooldown == 0 && InReach(e.Pos, Hero.Pos, type.AttackRange)) StartWindUp(e, type);
         }
+    }
+
+    /// <summary>The last step, to the middle of the refuge tile: a path ends once it is in the tile. It stays in the tile, so crosses no wall.</summary>
+    void Settle(Entity e, EnemyType type, Vec3 spot)
+    {
+        WalkerOf(e).Stop();
+        e.Face(spot);
+        float distance = e.Pos.GroundDistanceTo(spot);
+        float k = MathF.Min(1f, StepOf(e, SpeedOf(e, type)) / distance);
+        var to = new Vec3(e.Pos.X + (spot.X - e.Pos.X) * k, e.Pos.Y, e.Pos.Z + (spot.Z - e.Pos.Z) * k);
+        if (!BlockedBySolid(e, e.Pos, to)) e.PlaceAt(to);
     }
 
     static HomeGround HomeOf(Entity e, EnemyType type) => type.Home ?? throw new InvalidOperationException($"enemy {e.Kind} has no home ground");
@@ -595,8 +608,8 @@ public sealed class World
         InReach(e.Pos, Hero.Pos, type.AttackRange) && Hero.Pos.GroundDistanceTo(refuge) < e.Pos.GroundDistanceTo(refuge);
 
     /// <summary>
-    /// The nearest tile of its home terrain that it has a path to, one with no tile beside it that the hero can stand on before any
-    /// other: out of a sword's way. Null on a map with no home terrain in its reach.
+    /// The nearest tile of its home terrain that it has a path to and no other enemy has taken, one with no tile round it (corners
+    /// too) that the hero can stand on before any other: out of a sword's way. Null when there is none.
     /// </summary>
     Vec3? RefugeFor(Entity e, HomeGround home)
     {
@@ -606,6 +619,7 @@ public sealed class World
             from z in Enumerable.Range(0, Map.Depth)
             where Map.TerrainAt(x, z) == home.Terrain && ground.IsFloor(x, z)
             let spot = new Vec3(x + TileMap.TileCentre, 0f, z + TileMap.TileCentre)
+            where !Taken(e, spot)
             orderby BesideHeroGround(x, z), e.Pos.GroundDistanceTo(spot), x, z
             select spot;
         foreach (var spot in spots)
@@ -613,8 +627,26 @@ public sealed class World
         return null;
     }
 
-    bool BesideHeroGround(int x, int z) =>
-        _heroGround.IsFloor(x - 1, z) || _heroGround.IsFloor(x + 1, z) || _heroGround.IsFloor(x, z - 1) || _heroGround.IsFloor(x, z + 1);
+    bool BesideHeroGround(int x, int z)
+    {
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                if (_heroGround.IsFloor(x + dx, z + dz)) return true;
+        return false;
+    }
+
+    /// <summary>Another enemy rests there, or is making for it: going there too, it would be stopped short.</summary>
+    bool Taken(Entity seeker, Vec3 spot)
+    {
+        float room = Balance.EnemyOf(seeker.Kind).Spacing;
+        foreach (var other in _entities)
+        {
+            if (other == seeker || !other.IsEnemy || !other.IsAlive) continue;
+            var claimed = BrainOf(other).Refuge ?? (other.IsMoving ? null : other.Pos);
+            if (claimed.HasValue && claimed.Value.GroundDistanceTo(spot) < room) return true;
+        }
+        return false;
+    }
 
     /// <summary>Its speed where it stands: a home dweller is faster at home.</summary>
     float SpeedOf(Entity e, EnemyType type) => type.Home != null && IsOnHome(e, type.Home) ? type.Home.Speed : type.Speed;
