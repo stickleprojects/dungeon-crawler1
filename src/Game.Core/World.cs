@@ -1,22 +1,16 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Balancing;
 using Game.Core.Combat;
 using Game.Core.Enemies;
 using Game.Core.Entities;
+using Game.Core.Heroes;
 using Game.Core.Items;
 using Game.Core.Maps;
 using Game.Core.Movement;
 using Game.Core.State;
 
 namespace Game.Core;
-
-/// <summary>Everything needed to build a world. Entity ids: hero 0, then the chests in order (from 1), then the enemies in order.</summary>
-public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumerable<EnemyPlacement> Enemies, IEnumerable<Vec3> Chests, Balance Balance);
-
-/// <summary>An enemy of one type at a place on the ground. The height it stands or floats at comes from its type.</summary>
-public readonly record struct EnemyPlacement(EntityKind Kind, Vec3 Pos);
 
 /// <summary>
 /// The whole simulation. Fixed timestep (one <see cref="Tick"/> is 1/30 s), seeded randomness, no clock.
@@ -26,14 +20,30 @@ public readonly record struct EnemyPlacement(EntityKind Kind, Vec3 Pos);
 public sealed class World
 {
     readonly WorldState _state;
-    readonly Footing _footing;
-    readonly Fireballs _fireballs;
-    readonly Awareness _awareness;
-    readonly ChestRewards _rewards;
-    readonly Damage _damage;
     readonly EventLog _events;
+    readonly HeroOrders _heroOrders;
+    readonly HeroTurn _heroTurn;
     readonly EnemyTurns _enemyTurns;
-    readonly Walking _walking;
+    readonly Fireballs _fireballs;
+    readonly ChestRewards _rewards;
+
+    public World(WorldSetup setup)
+    {
+        _state = new WorldState(setup);
+        _events = new EventLog(() => _state.TickCount);
+        var footing = new Footing(setup.Map, setup.Balance);
+        var awareness = new Awareness(_state, _events);
+        _rewards = new ChestRewards(_state, _events, footing);
+        var damage = new Damage(_state, _events, awareness, _rewards);
+        _fireballs = new Fireballs(_state, _events, damage);
+        var walking = new Walking(_state, footing);
+        var crowd = new Crowd(_state, footing, walking);
+        _enemyTurns = new EnemyTurns(_state, _events, footing, awareness, crowd, damage, _fireballs);
+        var reach = new HeroReach(_state, footing);
+        var cast = new HeroCast(_state, _events, _fireballs);
+        _heroOrders = new HeroOrders(_state, footing, reach, cast);
+        _heroTurn = new HeroTurn(_state, _events, reach, cast, walking, damage, awareness, _rewards);
+    }
 
     public TileMap Map => _state.Map;
     /// <summary>The seed its randomness comes from; with the same setup it plays the same.</summary>
@@ -53,20 +63,6 @@ public sealed class World
     /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
     public bool Immortal { get => _state.Immortal; set => _state.Immortal = value; }
 
-    public World(WorldSetup setup)
-    {
-        _state = new WorldState(setup);
-        _events = new EventLog(() => _state.TickCount);
-        _footing = new Footing(setup.Map, setup.Balance);
-        _awareness = new Awareness(_state, _events);
-        _rewards = new ChestRewards(_state, _events, _footing);
-        _damage = new Damage(_state, _events, _awareness, _rewards);
-        _fireballs = new Fireballs(_state, _events, _damage);
-        _walking = new Walking(_state, _footing);
-        var crowd = new Crowd(_state, _footing, _walking);
-        _enemyTurns = new EnemyTurns(_state, _events, _footing, _awareness, crowd, _damage, _fireballs);
-    }
-
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
     public bool Equip(int entityId, EquipSlot slot, int itemId)
     {
@@ -79,91 +75,18 @@ public sealed class World
 
     public List<WorldEvent> DrainEvents() => _events.Drain();
 
-    // ---- commands ----
-
-    public CommandResult Submit(Command command)
+    public CommandResult Submit(Command command) => command switch
     {
-        switch (command)
-        {
-            case SelectWeapon sw:
-                // Instant: a walk or a wind-up goes on (so you can swap weapon while running). A change of weapon drops a
-                // waiting attack, and he stops on his way to it.
-                if (HeroControl.Select(sw.Weapon)) WorldState.WalkerOf(Hero).Stop();
-                return CommandResult.Ok;
-            case ToggleTorch: return SubmitToggleTorch();
-            case MoveTo mt: return SubmitMove(mt);
-            case Attack at: return SubmitAttack(at);
-            case OpenChest oc: return SubmitOpenChest(oc);
-            default: return CommandResult.Reject("unknown command");
-        }
-    }
-
-    /// <summary>Instant: the current order goes on.</summary>
-    CommandResult SubmitToggleTorch()
-    {
-        if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
-        if (Hero.Loadout[EquipSlot.Light] == TypeTables.NoItem) return CommandResult.Reject("no torch");
-        Hero.Loadout.ToggleTorch();
-        return CommandResult.Ok;
-    }
-
-    CommandResult SubmitMove(MoveTo mt)
-    {
-        if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
-        int tx = mt.Target.TileX, tz = mt.Target.TileZ;
-        if (!_footing.HeroGround.IsFloor(tx, tz)) return CommandResult.Reject("target is not floor");
-        var path = Pathfinder.FindPath(_footing.HeroGround, (Hero.Pos.TileX, Hero.Pos.TileZ), (tx, tz));
-        if (!path.Found) return CommandResult.Reject("no path");
-        Hero.DropOrder();
-        CancelCast();
-        HeroControl.OrderMove();
-        var wps = path.Waypoints.ToList();
-        var end = new Vec3(mt.Target.X, 0f, mt.Target.Z);
-        if (wps.Count == 0) wps.Add(end); else wps[^1] = end;
-        WorldState.WalkerOf(Hero).Follow(wps, tx, tz);
-        return CommandResult.Ok;
-    }
-
-    CommandResult SubmitAttack(Attack at)
-    {
-        if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
-        if (at.TargetId.HasValue)
-        {
-            var t = _state.Find(at.TargetId.Value);
-            if (t is null || !t.IsEnemy) return CommandResult.Reject("not an enemy");
-            if (!t.IsAlive) return CommandResult.Reject("already dead");
-            if (!InAttackRange(t.Pos) && !CanGetInRange(t.Pos)) return CommandResult.Reject("no path");
-            Hero.DropOrder();
-            if (HeroControl.Weapon != WeaponKind.Fireball) CancelCast(); // a release while winding up waits its turn
-            HeroControl.OrderAttack(at.TargetId.Value);
-            return CommandResult.Ok;
-        }
-        var p = at.TargetPoint!.Value;
-        if (HeroControl.Weapon != WeaponKind.Fireball) return CommandResult.Reject("melee needs a target");
-        if (!Map.InBounds(p.TileX, p.TileZ)) return CommandResult.Reject("outside the map");
-        if (!InAttackRange(p) && !CanGetInRange(p)) return CommandResult.Reject("no path");
-        Hero.DropOrder();
-        HeroControl.OrderAttackAt(new Vec3(p.X, 0f, p.Z));
-        return CommandResult.Ok;
-    }
-
-    CommandResult SubmitOpenChest(OpenChest oc)
-    {
-        if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
-        var c = _state.Find(oc.ChestId);
-        if (c is null || !c.LooksLikeChest) return CommandResult.Reject("not a chest");
-        if (c.IsOpened) return CommandResult.Reject("already open");
-        if (!Map.InReach(Hero.Pos, c.Pos, Balance.Hero.ChestRange) && !CanReach(c.Pos)) return CommandResult.Reject("no path");
-        Hero.DropOrder();
-        CancelCast();
-        HeroControl.OrderOpen(oc.ChestId);
-        return CommandResult.Ok;
-    }
+        SelectWeapon sw => _heroOrders.SelectWeapon(sw),
+        ToggleTorch => _heroOrders.ToggleTorch(),
+        MoveTo mt => _heroOrders.Move(mt),
+        Attack at => _heroOrders.Attack(at),
+        OpenChest oc => _heroOrders.OpenChest(oc),
+        _ => CommandResult.Reject("unknown command"),
+    };
 
     /// <summary>For the client's aiming: where a fireball fired now at this point would land or hit.</summary>
     public FireballResult PreviewFireball(Vec3 target) => _fireballs.Preview(target);
-
-    // ---- the tick ----
 
     public void Tick()
     {
@@ -173,134 +96,11 @@ public sealed class World
             e.Control?.CoolDown();
             e.Brain?.CoolDown();
         }
-        TickHero();
+        _heroTurn.Tick();
         _enemyTurns.Tick();
         _fireballs.Tick();
         _rewards.TakePickups(); // after every blow, so one that hurts him while he stands on an item counts
     }
-
-    void TickHero()
-    {
-        var h = Hero;
-        var control = HeroControl;
-        if (!h.IsAlive) { h.DropOrder(); CancelCast(); return; }
-        if (control.IsCasting) { TickCast(h); return; } // he stands and winds up; an order waits
-        switch (control.Order)
-        {
-            case CommandOrder.Move:
-                _walking.Follow(h, Balance.Hero.Speed);
-                if (!h.IsMoving) h.DropOrder();
-                break;
-
-            case CommandOrder.OpenChest:
-            {
-                var c = _state.Find(control.OrderTargetId);
-                if (c == null || !c.LooksLikeClosedChest) { h.DropOrder(); break; }
-                if (Map.InReach(h.Pos, c.Pos, Balance.Hero.ChestRange))
-                {
-                    if (c.IsDisguised) _awareness.Wake(c);
-                    else
-                    {
-                        c.Openable!.Open();
-                        _rewards.Give(c, h.Id);
-                    }
-                    h.DropOrder();
-                }
-                else _walking.Chase(h, c.Pos);
-                break;
-            }
-
-            case CommandOrder.Attack:
-                TickAttack(h);
-                break;
-        }
-    }
-
-    void TickAttack(Entity h)
-    {
-        var control = HeroControl;
-        Vec3 aim;
-        if (control.OrderTargetId >= 0)
-        {
-            var t = _state.Find(control.OrderTargetId);
-            if (t is null || !t.IsAlive) { h.DropOrder(); return; }
-            aim = t.Pos;
-        }
-        else
-        {
-            if (control.Weapon != WeaponKind.Fireball) { h.DropOrder(); return; }
-            aim = control.OrderPoint!.Value;
-        }
-
-        if (!InAttackRange(aim))
-        {
-            var spot = SpotToAttackFrom(aim);
-            if (spot.HasValue) _walking.Chase(h, spot.Value);
-            else h.DropOrder();
-            return;
-        }
-
-        WorldState.WalkerOf(h).Stop(); // stand and act
-        h.Face(aim);
-        if (control.Cooldown > 0) return;
-
-        if (control.Weapon == WeaponKind.Melee)
-        {
-            var t = _state.Find(control.OrderTargetId)!;
-            _events.Emit(EventKind.MeleeSwing, h.Id, t.Id, t.Pos, 0);
-            _damage.Deal(t, Balance.Sword.DamageMin + _state.Rng.NextInt(0, Balance.Sword.DamageSpread), h.Id);
-            control.StartCooldown(Balance.Sword.CooldownTicks);
-        }
-        else StartCast(h);
-    }
-
-    void CancelCast()
-    {
-        if (HeroControl.CancelCast()) _events.Emit(EventKind.CastCancelled, Hero.Id, -1, Hero.Pos, 0);
-    }
-
-    /// <summary>One order, one ball: the order is used up as the wind-up starts.</summary>
-    void StartCast(Entity h)
-    {
-        var control = HeroControl;
-        var fireball = Balance.Fireball;
-        control.StartCast(control.OrderTargetId, control.OrderPoint, fireball.WindUpTicks, fireball.CooldownTicks);
-        h.DropOrder();
-        _events.Emit(EventKind.CastStarted, h.Id, control.CastTargetId, h.Pos, 0);
-    }
-
-    /// <summary>He turns with his target and throws at where it stands when the wind-up ends, dead by then or not.</summary>
-    void TickCast(Entity h)
-    {
-        var control = HeroControl;
-        var target = _state.Find(control.CastTargetId);
-        var at = target?.Pos ?? control.CastPoint!.Value;
-        h.Face(at);
-        if (!control.WindUp()) return;
-        float height = target == null ? 0f : at.Y + Balance.EnemyOf(target.Kind).AimHeight;
-        var fireball = Balance.Fireball;
-        _fireballs.Launch(h, GameConfig.FireballLaunchHeight, new Vec3(at.X, height, at.Z), fireball.Speed, fireball.Splash, fireball.DamageMin, fireball.DamageSpread);
-    }
-
-    bool InAttackRange(Vec3 p) => HeroControl.Weapon == WeaponKind.Melee
-        ? Map.InReach(Hero.Pos, p, Balance.Sword.Range)
-        : Hero.Pos.GroundDistanceTo(p) <= Balance.Fireball.Range;
-
-    /// <summary>Where the hero walks to for a blow or a shot at the target; null when nowhere he can walk to is in range.</summary>
-    Vec3? SpotToAttackFrom(Vec3 target) => _footing.HeroGround == Map
-        ? target // no tile is blocked, so there is nothing to stand beside
-        : StandingSpot.Toward(Map, _footing.HeroGround, Hero.Pos, target, HeroControl.Weapon == WeaponKind.Melee ? Balance.Sword.Range : Balance.Fireball.Range);
-
-    bool CanGetInRange(Vec3 target)
-    {
-        var spot = SpotToAttackFrom(target);
-        return spot.HasValue && CanReach(spot.Value);
-    }
-
-    bool CanReach(Vec3 p) =>
-        _footing.HeroGround.IsFloor(p.TileX, p.TileZ) && Pathfinder.FindPath(_footing.HeroGround, (Hero.Pos.TileX, Hero.Pos.TileZ), (p.TileX, p.TileZ)).Found;
-
-    // ---- determinism check ----
 
     /// <summary>A hash of the whole state, for the determinism test and for spotting desyncs.</summary>
     public ulong StateHash() => StateHasher.Hash(_state, _fireballs.Items, _rewards.Items);
