@@ -22,7 +22,7 @@ How to read the pictures: the large figures are lit nearly white, to judge shape
 
 | | Hero | Banshee | Hollow Warden | Gnashing Coffer | Cinder Shade |
 |---|---|---|---|---|---|
-| Hit points | 30 | 12 | **36** | **16** | **8** |
+| Hit points | 30 | 12 | **36** | **20** | **12** |
 | Speed, units a second | 4.0 | 2.2 | **1.4** | **3.0** (in hops) | **2.6** |
 | Damage | sword 3 to 5, fireball 6 to 9 | 2 to 4 | **7 to 10** | **4 to 6** | **3 to 5**, splash 0.8 |
 | Attack range | sword 1.3, fireball 9 | 1.2 | **1.6** | **1.1** | **7**, stays 4 to 6 away |
@@ -31,8 +31,8 @@ How to read the pictures: the large figures are lit nearly white, to judge shape
 | Notices the hero at | - | 6 | **6** | **1.5** | **7** |
 | Overlap | - | keeps 1 unit from other banshees | **never** | **never** | **soft, like the banshee** |
 | Average damage a second to a hero who stands still | - | 2.3 | **3.4** | **3.3** | **1.6** |
-| Sword hits to kill, on average | - | 3 | **9** | **4** | **2** |
-| Fireballs to kill, on average | - | 2 | **5** | **2 or 3** | **1 or 2** |
+| Sword hits to kill, on average | - | 3 | **9** | **5** | **3** |
+| Fireballs to kill, on average | - | 2 | **5** | **3** | **2** |
 
 The banshee already kills a hero who stands still in about 13 seconds, and `ROADMAP.md` lists that as a balance question. These numbers assume the banshee stays as it is.
 
@@ -76,7 +76,7 @@ Being hit shows the hurt pose but does not interrupt a wind-up. Otherwise the sw
 
 It does not go back to sleep. The hero opens chests from 1.3 units, so with a wake distance of 1.5 he always wakes it before he can open it. Below 1.3, it would wake only when he opens it, which is a nastier surprise.
 
-**How the player reads and beats it.** Watch a chest before walking up to it: a real one never moves its lid. A fireball at the floor beside a chest tests it safely. Once awake, it is quick but weak: four sword hits.
+**How the player reads and beats it.** Watch a chest before walking up to it: a real one never moves its lid. A fireball at the floor beside a chest tests it safely. Once awake, it is quick but weak: five sword hits on average.
 
 At the game's size the tell changes only a few pixels, as the strip shows, so it depends on the movement. If players miss it, let the eyes show in the gap for a moment.
 
@@ -100,7 +100,7 @@ At the game's size the tell changes only a few pixels, as the strip shows, so it
 4. *Throw:* lobs the ball at the spot where the hero stands at that moment. The ball flies at 8 units a second (6 until 27 Dec 2026; the hero's flies at 9) and splashes 0.8 units.
 5. *Dead:* falls and burns out.
 
-**How the player reads and beats it.** The growing ball is the warning, and it aims at a spot rather than following. From 5 units there are about 1.5 seconds between the first glow and the landing, so a hero who keeps moving is not hit. It is slower than he is and backs into walls and corners: chase it and two or three sword hits finish it. Walls stop its shots as they stop his.
+**How the player reads and beats it.** The growing ball is the warning, and it aims at a spot rather than following. From 5 units there are about 1.5 seconds between the first glow and the landing, so a hero who keeps moving is not hit. It is slower than he is and backs into walls and corners: chase it and three or four sword hits finish it. Walls stop its shots as they stop his.
 
 **Art still missing**
 - Nothing new to model. The colours are made in the design script and must move into the exporter as a recolour step.

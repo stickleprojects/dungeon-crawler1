@@ -52,6 +52,19 @@ public class DifficultyTests
         Assert.Equal(medium.Corpse, other.Corpse);
     }
 
+    // Breaks if a retune of the shade, the easy factor or the fireball lets one ball kill it, or makes it need a third (Kieron wants two).
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Medium)]
+    public void The_shipped_shade_takes_exactly_two_fireballs(Difficulty difficulty)
+    {
+        var balance = Balance.Parse(TestBalance.Text, difficulty);
+        var fireball = balance.Fireball;
+        int most = fireball.DamageMin + fireball.DamageSpread - 1;
+
+        Assert.InRange(balance.MaxHpOf(EntityKind.CinderShade), most + 1, 2 * fireball.DamageMin);
+    }
+
     [Theory]
     [InlineData(Difficulty.Easy, 10)]
     [InlineData(Difficulty.Medium, 20)]
