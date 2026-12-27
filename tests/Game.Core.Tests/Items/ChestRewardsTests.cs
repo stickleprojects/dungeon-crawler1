@@ -172,6 +172,41 @@ public class ChestRewardsTests
         Assert.False(new World(setup).HeroControl.HasFireStaff);
     }
 
+    static World InstantChestRoom(bool swordOnly) => new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero,
+        Array.Empty<EnemyPlacement>(), new[] { _chest }, TestBalance.Shipped)
+    {
+        ChestGifts = new Dictionary<int, ChestContents> { [0] = ChestContents.InstantCast },
+        SwordOnly = swordOnly,
+    });
+
+    // Breaks if the instant cast is not put in its slot, drops something, or is lost on a hero who has no staff yet.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Its_chest_gives_the_instant_cast_at_once_with_or_without_the_staff(bool swordOnly)
+    {
+        var w = InstantChestRoom(swordOnly);
+
+        var events = Open(w);
+
+        Assert.True(w.Hero.Loadout.HasInstantCast);
+        Assert.Empty(w.Pickups);
+        Assert.Equal(w.Hero.Id, Assert.Single(events, e => e.Kind == EventKind.InstantCastFound).OtherId);
+    }
+
+    // Breaks if the player is told he found what he already had.
+    [Fact]
+    public void Its_chest_tells_nothing_new_to_a_hero_who_has_it()
+    {
+        var w = InstantChestRoom(swordOnly: false);
+        w.Equip(w.Hero.Id, EquipSlot.Charm, TypeTables.InstantCastItem);
+
+        var events = Open(w);
+
+        Assert.DoesNotContain(events, e => e.Kind == EventKind.InstantCastFound);
+        Assert.Empty(w.Pickups);
+    }
+
     // Breaks if contents given for a chest that does not exist are silently dropped.
     [Theory]
     [InlineData(-1)]

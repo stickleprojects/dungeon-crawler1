@@ -7,7 +7,7 @@ using Game.Core.Maps;
 namespace Game.Core.Entities;
 
 /// <summary>The torch has a slot of its own (<see cref="Light"/>) and takes no hand. New slots go at the end: the numbers index the equipment array.</summary>
-public enum EquipSlot { Weapon, Body, Head, Light }
+public enum EquipSlot { Weapon, Body, Head, Light, Charm }
 
 /// <summary>
 /// A kind of entity: ids and a <see cref="Look"/> id. <see cref="Enemy"/> is the fixed part of an enemy and null for anything else;
@@ -115,6 +115,8 @@ public static class TypeTables
     public const int NoItem = 0;
     /// <summary>The torch the hero carries.</summary>
     public const int TorchItem = 3;
+    /// <summary>What lets a tap on a monster throw a fireball at once.</summary>
+    public const int InstantCastItem = 4;
 
     /// <summary>A chest cannot be hurt, so any hit points above none will do.</summary>
     public const int ChestHp = 1;
@@ -172,6 +174,7 @@ public static class TypeTables
         new(1, "sword", "sword", EquipSlot.Weapon),
         new(2, ItemNames.FireStaff, "fire_staff", EquipSlot.Weapon),
         new(TorchItem, "torch", "torch", EquipSlot.Light),
+        new(InstantCastItem, ItemNames.InstantCast, "instant_cast", EquipSlot.Charm),
     };
 
     public static EntityType Entity(EntityKind kind) => Entities[(int)kind];

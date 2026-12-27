@@ -84,6 +84,7 @@ public sealed class World
         MoveTo mt => _heroOrders.Move(mt),
         Attack at => _heroOrders.Attack(at),
         OpenChest oc => _heroOrders.OpenChest(oc),
+        InstantCast ic => _heroOrders.InstantCast(ic),
         _ => CommandResult.Reject("unknown command"),
     };
 

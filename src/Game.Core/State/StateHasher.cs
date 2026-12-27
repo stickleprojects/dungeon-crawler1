@@ -30,7 +30,10 @@ internal static class StateHasher
             Mix((ulong)(control?.CastTicks ?? 0)); Mix((ulong)((control?.CastTargetId ?? HeroControl.NoTarget) + 1));
             MixF(control?.CastPoint?.X ?? 0f); MixF(control?.CastPoint?.Z ?? 0f);
             Mix(e.Loadout.TorchLit ? 1UL : 0UL);
-            foreach (var item in e.Loadout.Items) Mix((ulong)item);
+            // The instant cast's slot only when filled, so that a world without it hashes as before there was the slot.
+            var items = e.Loadout.Items;
+            for (int slot = 0; slot < items.Count; slot++)
+                if (slot != (int)EquipSlot.Charm || items[slot] != TypeTables.NoItem) Mix((ulong)items[slot]);
             // Only when there is one, so that worlds without home dwellers hash as before.
             if (e.Brain?.Refuge is Vec3 refuge) { MixF(refuge.X); MixF(refuge.Z); }
             Mix(e.IsOpened ? 1UL : 0UL); Mix((ulong)(e.Walker?.Index ?? 0)); Mix((ulong)(e.Walker?.Count ?? 0));
