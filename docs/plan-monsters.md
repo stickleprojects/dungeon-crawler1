@@ -2,7 +2,7 @@
 
 Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommendations and its build order that day. This page tracks the work; the designs and reasons stay in the bestiary.
 
-**Next:** the start screen (B5) and the balance changes (C).
+**Next:** merge the balance changes (C, [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83)), then the start screen (B5).
 
 **Keep it current:** each PR that does a step updates its row here.
 
@@ -47,10 +47,10 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| C1. Fireball range 9 to about 7 units | ☐ | – | A1 | ~S |
-| C2. Shorter Hollow Warden wind-up (18 ticks today) | ☐ | – | A1 | ~S |
-| C3. Cinder Shade: faster shots | ☐ | – | A1 | ~S |
-| C4. Corpses fade | ☐ | – | – | ~S |
+| C1. Fireball range 9 to about 7 units | ◐ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
+| C2. Shorter Hollow Warden wind-up (18 ticks today) | ◐ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
+| C3. Cinder Shade: faster shots | ◐ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | A1 | ~S |
+| C4. Corpses fade | ◐ | [#83](https://github.com/stickleprojects/dungeon-crawler1/pull/83) | – | ~S |
 | **P1. Kieron plays all three difficulties** | ▶ | – | B4, B5, C1 to C4 | – |
 
 - **C3:** faster shots first (Kieron, 27 Dec). Leading its aim is new behaviour; think about it again after P1.

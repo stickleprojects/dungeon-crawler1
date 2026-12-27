@@ -19,9 +19,11 @@ namespace Game.Client.Rendering;
 /// <param name="ShaderSlot">Its slot in the light shader's look arrays; unique, 0 to <see cref="CharacterLooks.ShaderSlots"/> - 1.</param>
 /// <param name="Tune">The names of its look settings.</param>
 /// <param name="TintTuneName">The name of its cool-tint setting; null for no tint.</param>
+/// <param name="StrikeFrame">The frame of its attack animation where the blow lands. The warning is then played so that this frame is
+/// reached when the wind-up ends, whatever the balance file makes it; null plays it at the sheet's own rate.</param>
 public sealed record CharacterLook(
     string Id, string HpName, string RestingAnimation, string MovingAnimation, float BodyWidthUnits, float BodyHeightUnits,
-    Vector3 ShadowRadius, int ShaderSlot, CharacterTuneNames Tune, string? TintTuneName = null)
+    Vector3 ShadowRadius, int ShaderSlot, CharacterTuneNames Tune, string? TintTuneName = null, int? StrikeFrame = null)
 {
     /// <summary>Kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2.</summary>
     public float BodyHalfWidthUnits => BodyWidthUnits / 2f;
@@ -56,6 +58,8 @@ public static class CharacterLooks
     static readonly Vector3 _wardenShadow = new(Core.GameConfig.WardenWallClearance, 1.07f, Core.GameConfig.WardenWallClearance);
     const float WardenWidthUnits = 1.1f;
     const float WardenHeightUnits = 2.15f;
+    /// <summary>The attack frame where the great blade comes down (<c>times</c> of its attack in tools/sprites/export_sprites.py).</summary>
+    const int WardenStrikeFrame = 7;
 
     /// <summary>The coffer awake: a low, broad box; the radius is <see cref="Core.GameConfig.CofferWallClearance"/>.</summary>
     static readonly Vector3 _cofferShadow = new(Core.GameConfig.CofferWallClearance, 0.45f, Core.GameConfig.CofferWallClearance);
@@ -68,7 +72,7 @@ public static class CharacterLooks
         new("banshee", "BANSHEE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, BansheeSlot,
             TuneNames.Banshee, TuneNames.BansheeTint),
         new("hollow_warden", "HOLLOW WARDEN", Anim.IdleAnimation, Anim.WalkAnimation, WardenWidthUnits, WardenHeightUnits, _wardenShadow, WardenSlot,
-            TuneNames.Warden),
+            TuneNames.Warden, StrikeFrame: WardenStrikeFrame),
         new("cinder_shade", "CINDER SHADE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, ShadeSlot,
             TuneNames.Shade),
         new("gnashing_coffer", "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow, CofferSlot,

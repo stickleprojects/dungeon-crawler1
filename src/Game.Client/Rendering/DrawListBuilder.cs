@@ -135,8 +135,20 @@ public sealed class DrawListBuilder<TSheet>
         foreach (var entity in _session.World.Entities)
         {
             if (entity.LooksLikeChest) AddChestItem(entity, fractionalTick);
+            else if (IsCorpse(entity)) AddCorpseItem(entity, fractionalTick, alpha);
             else AddCharacterItem(entity, fractionalTick, alpha);
         }
+    }
+
+    /// <summary>A dead enemy. The dead hero is not one: he stays where he fell.</summary>
+    static bool IsCorpse(Entity entity) => entity.IsEnemy && !entity.IsAlive;
+
+    /// <summary>A corpse fades and then leaves the list. Nothing hurts the dead, so its last hit is the tick it died.</summary>
+    void AddCorpseItem(Entity corpse, float fractionalTick, float alpha)
+    {
+        float gone = CorpseFade.GoneShare(fractionalTick - corpse.LastHitTick, _session.World.Balance.Corpse);
+        if (gone >= CorpseFade.Gone) return;
+        AddCharacterItem(corpse, fractionalTick, alpha, gone);
     }
 
     void AddChestItem(Entity chest, float fractionalTick)
@@ -147,13 +159,13 @@ public sealed class DrawListBuilder<TSheet>
         _standingItems.Add(MakeItem(_sprites.Chest(lid), chest.Pos, chest.Pos.X + chest.Pos.Z + StandingSortOffset, false));
     }
 
-    void AddCharacterItem(Entity character, float fractionalTick, float alpha)
+    void AddCharacterItem(Entity character, float fractionalTick, float alpha, float dissolved = CorpseFade.Whole)
     {
         var frame = _sprites.Character(character, fractionalTick);
         var renderPos = _session.RenderPos(character, alpha);
         // Feet at the entity's height (some enemies float).
         var item = MakeItem(frame, renderPos, renderPos.X + renderPos.Z + StandingSortOffset, false);
-        _standingItems.Add(item with { IsCharacter = true, LookSlot = CharacterLooks.Of(character.Kind).ShaderSlot, Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos });
+        _standingItems.Add(item with { IsCharacter = true, LookSlot = CharacterLooks.Of(character.Kind).ShaderSlot, Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos, Dissolved = dissolved });
     }
 
     /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>

@@ -11,12 +11,13 @@ namespace Game.Core.Tests.Combat;
 public class WakeWhenHurtTests
 {
     const int RoomSize = 24;
-    /// <summary>How far inside fireball range the enemy stands (units): past every notice range, and still a shot the hero can take from where he is.</summary>
-    const float InsideFireballRange = 0.5f;
+    /// <summary>How far past every notice range the enemy stands (units); within the splash of the hero's longest cast.</summary>
+    const float PastNotice = 0.5f;
     /// <summary>Long enough for the slowest enemy to walk the whole way and strike.</summary>
     const int TicksToArrive = GameConfig.TickRate * 12;
     static readonly Vec3 _hero = new(2.5f, 0f, 10.5f);
-    static readonly Vec3 _far = new(_hero.X + TestBalance.Shipped.Fireball.Range - InsideFireballRange, 0f, _hero.Z);
+    static readonly float _farthestNotice = TypeTables.AllEnemies.Max(e => TestBalance.Shipped.EnemyOf(e.Kind).AggroRange);
+    static readonly Vec3 _far = new(_hero.X + _farthestNotice + PastNotice, 0f, _hero.Z);
 
     public static TheoryData<EntityKind> EnemyKinds => new(TypeTables.AllEnemies.Select(e => e.Kind));
 
@@ -33,11 +34,12 @@ public class WakeWhenHurtTests
         return w.DrainEvents();
     }
 
-    /// <summary>A shot at the floor under it: a disguised one cannot be targeted.</summary>
+    /// <summary>A shot at the floor as near it as the fireball goes: its splash does the rest, and a disguised one cannot be targeted.</summary>
     static void HitWithFireball(World w)
     {
         Assert.True(w.Submit(new SelectWeapon(WeaponKind.Fireball)).Accepted);
-        Assert.True(w.Submit(new Attack(Enemy(w).Pos)).Accepted);
+        float reach = MathF.Min(_far.X - _hero.X, w.Balance.Fireball.Range);
+        Assert.True(w.Submit(new Attack(new Vec3(_hero.X + reach, 0f, _hero.Z))).Accepted);
         for (int i = 0; i < GameConfig.TickRate * 2; i++)
             if (Tick(w).Any(e => e.Kind == EventKind.EntityDamaged && e.EntityId == Enemy(w).Id)) return;
         Assert.Fail("the fireball never hurt it");
