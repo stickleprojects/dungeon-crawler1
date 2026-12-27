@@ -43,6 +43,8 @@ The bar at the top left is the hero's health. The one at the top right names a m
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --ticks 0,6   # fixed command list, saves PNGs
     dotnet src/Game.Desktop/bin/Debug/net10.0/Game.Desktop.dll --screenshot <prefix> --play-script "5,tap,banshee" --ticks 20   # drive the pointer headless (options at the top of src/Game.Desktop/DesktopArguments.cs)
 
+**The Proving Hall** (`data/levels/proving-hall.tmj`, 22 x 16 units) is the live map: open floor, pillars and short walls to run round, and no monster near enough to notice the hero where he starts.
+
 ### Enemies
 
 - **Banshee:** drifts to the hero and touches; no warning. It wakes when you come within 6 units or hurt it from anywhere, as the Warden and the Shade do at their own ranges.

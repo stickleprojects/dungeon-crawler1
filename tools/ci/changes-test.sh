@@ -30,7 +30,7 @@ expect "android" pull_request src/Game.Android/MainActivity.cs
 expect "client_tests desktop android" pull_request src/Game.Desktop/Program.cs src/Game.Android/MainActivity.cs
 # Breaks if shared code or data skips something that depends on it.
 expect "client_tests desktop android" pull_request src/Game.Client/GameShell.cs
-expect "client_tests desktop android" pull_request data/levels/sample-room.tmj
+expect "client_tests desktop android" pull_request data/levels/proving-hall.tmj
 expect "client_tests desktop android" pull_request data/levels/dungeon-tiles.tsx
 expect "$all" pull_request data/levels/balance.cfg
 expect "$all" pull_request src/Game.Core/World.cs
