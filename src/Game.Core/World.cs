@@ -32,6 +32,8 @@ public sealed class World
     readonly ChestRewards _rewards;
     readonly Damage _damage;
     readonly EventLog _events;
+    readonly WindUpBehaviour _windUp;
+    readonly Blows _blows;
     readonly MeleeBehaviour _melee;
     readonly Walking _walking;
     readonly Crowd _crowd;
@@ -66,6 +68,8 @@ public sealed class World
         _walking = new Walking(_state, _footing);
         _crowd = new Crowd(_state, _footing, _walking);
         _melee = new MeleeBehaviour(_state, _events, _awareness, _crowd, _damage);
+        _blows = new Blows(_state, _events, _damage);
+        _windUp = new WindUpBehaviour(_state, _awareness, _crowd, _blows);
     }
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
@@ -313,7 +317,7 @@ public sealed class World
         switch (type.Behaviour)
         {
             case EnemyBehaviour.Melee: _melee.Tick(e, type, ahead); break;
-            case EnemyBehaviour.WindUp: TickWindUpEnemy(e, type, ahead); break;
+            case EnemyBehaviour.WindUp: _windUp.Tick(e, type, ahead); break;
             case EnemyBehaviour.KeepDistance: TickThrowingEnemy(e, type, ahead); break;
             case EnemyBehaviour.Ambush: TickAmbusher(e, type, ahead); break;
             case EnemyBehaviour.Burst: TickBurster(e, type, ahead); break;
@@ -322,43 +326,10 @@ public sealed class World
         }
     }
 
-    /// <summary>The attack cooldown runs from the start of the wind-up, so it also times the blow.</summary>
-    void TickWindUpEnemy(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
-    {
-        var hero = Hero;
-        var brain = WorldState.BrainOf(e);
-        if (!hero.IsAlive) { brain.Become(BrainState.Idle); return; }
-
-        switch (brain.State)
-        {
-            case BrainState.Idle:
-                if (_awareness.Notices(e, type)) brain.Become(BrainState.Approach);
-                break;
-            case BrainState.Approach:
-                CloseAndBite(e, type, ahead);
-                break;
-            case BrainState.WindUp:
-                if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) break;
-                Strike(e, type);
-                brain.Become(BrainState.Recover);
-                break;
-            case BrainState.Recover:
-                if (brain.Cooldown == 0) brain.Become(BrainState.Approach);
-                break;
-        }
-    }
-
-    /// <summary>Walks up to the hero and, in reach with its cooldown over, winds up.</summary>
-    void CloseAndBite(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
-    {
-        if (!Map.InReach(e.Pos, Hero.Pos, type.AttackRange)) _crowd.Approach(e, type, Hero.Pos, ahead);
-        else if (WorldState.BrainOf(e).Cooldown == 0) StartWindUp(e, type);
-    }
-
     // ---- home ground ----
 
     /// <summary>
-    /// A <see cref="TickWindUpEnemy"/> with a home: badly hurt, it makes for its refuge and heals there until whole. On the way it
+    /// A <see cref="_windUp"/> with a home: badly hurt, it makes for its refuge and heals there until whole. On the way it
     /// bites only a hero who has cut it off; at the refuge, any hero in reach.
     /// </summary>
     void TickHomeDweller(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
@@ -372,7 +343,7 @@ public sealed class World
         if (fleeing && brain.State == BrainState.Recover) brain.Become(BrainState.Approach);
         if (!fleeing || brain.State != BrainState.Approach)
         {
-            TickWindUpEnemy(e, type, ahead);
+            _windUp.Tick(e, type, ahead);
             return;
         }
         var refuge = brain.Refuge!.Value;
@@ -383,7 +354,7 @@ public sealed class World
         {
             WorldState.WalkerOf(e).Stop();
             e.Face(Hero.Pos);
-            if (brain.Cooldown == 0 && Map.InReach(e.Pos, Hero.Pos, type.AttackRange)) StartWindUp(e, type);
+            if (brain.Cooldown == 0 && Map.InReach(e.Pos, Hero.Pos, type.AttackRange)) _blows.StartWindUp(e, type);
         }
     }
 
@@ -459,24 +430,6 @@ public sealed class World
         return false;
     }
 
-    /// <summary>It stops and fixes its facing; from now on it does not turn.</summary>
-    void StartWindUp(Entity e, EnemyType type)
-    {
-        WorldState.WalkerOf(e).Stop();
-        e.Face(Hero.Pos);
-        WorldState.BrainOf(e).Become(BrainState.WindUp);
-        WorldState.BrainOf(e).StartCooldown(type.AttackCooldown);
-        _events.Emit(EventKind.EnemyWindUp, e.Id, Hero.Id, e.Pos, 0);
-    }
-
-    /// <summary>Hurts the hero only if he is still in reach and in front.</summary>
-    void Strike(Entity e, EnemyType type)
-    {
-        var hero = Hero;
-        if (!Map.InReach(e.Pos, hero.Pos, type.AttackRange) || !e.IsFacing(hero.Pos, type.StrikeHalfAngle)) return;
-        _damage.Deal(hero, type.DamageMin + _state.Rng.NextInt(0, type.DamageSpread), e.Id);
-    }
-
     /// <summary>The attack cooldown runs from the start of the gather. It goes on moving while the cooldown runs.</summary>
     void TickThrowingEnemy(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
     {
@@ -491,7 +444,7 @@ public sealed class World
                 if (_awareness.Notices(e, type)) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
-                if (brain.Cooldown == 0 && HasShot(e, type, ball)) StartWindUp(e, type);
+                if (brain.Cooldown == 0 && HasShot(e, type, ball)) _blows.StartWindUp(e, type);
                 else KeepDistance(e, type, ball, ahead);
                 break;
             case BrainState.WindUp:
@@ -561,14 +514,14 @@ public sealed class World
                     brain.SetHopTick(0);
                     if (!Hero.IsAlive) { WorldState.WalkerOf(e).Stop(); break; }
                     e.Face(Hero.Pos);
-                    if (brain.Cooldown == 0) StartWindUp(e, type);
+                    if (brain.Cooldown == 0) _blows.StartWindUp(e, type);
                     else WorldState.WalkerOf(e).Stop();
                 }
                 else Hop(e, type, gait, ahead);
                 break;
             case BrainState.WindUp:
                 if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) { e.Face(Hero.Pos); break; }
-                Strike(e, type);
+                _blows.Strike(e, type);
                 brain.Become(BrainState.Approach);
                 break;
         }
@@ -602,7 +555,7 @@ public sealed class World
                 break;
             case BrainState.Approach:
                 if (!hero.IsAlive) brain.Become(BrainState.Idle);
-                else if (Map.InReach(e.Pos, hero.Pos, type.AttackRange)) StartWindUp(e, type);
+                else if (Map.InReach(e.Pos, hero.Pos, type.AttackRange)) _blows.StartWindUp(e, type);
                 else _crowd.Approach(e, type, hero.Pos, ahead);
                 break;
             case BrainState.WindUp:
