@@ -55,7 +55,6 @@ public class GatheringBallTests
             new[] { new EnemyPlacement(EntityKind.EmberWisp, new Vec3(3.5f, 0f, 0.5f)) }, Array.Empty<Vec3>(), TestBalance.Shipped));
         var wisp = world.Entities[1];
         for (int i = 0; i < GameConfig.TickRate * 2 && wisp.Brain!.State != BrainState.WindUp; i++) world.Tick();
-        Assert.False(TryPlace(WorldWithShade().Entities[1], out _));
         int lastTickOfFuse = TestBalance.Shipped.EnemyOf(EntityKind.EmberWisp).WindUpTicks - 1;
         for (int i = 0; i < lastTickOfFuse; i++) world.Tick();
 

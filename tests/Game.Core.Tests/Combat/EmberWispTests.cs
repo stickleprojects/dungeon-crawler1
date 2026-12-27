@@ -135,8 +135,8 @@ public class EmberWispTests
     public void Its_burst_hurts_the_monsters_in_reach_and_no_others()
     {
         var w = WorldWith(WispAt(StartUnits), (EntityKind.GnashingCoffer, EastOfHero(2f)), (EntityKind.GnashingCoffer, EastOfHero(-2f)));
-        var near = w.Entities[2];
-        var far = w.Entities[3];
+        var coffers = w.Entities.Where(e => e.Kind == EntityKind.GnashingCoffer).ToList();
+        var (near, far) = (coffers[0], coffers[1]); // in the order placed
         RunToSwell(w);
 
         var events = Run(w, Type.WindUpTicks);
@@ -153,7 +153,7 @@ public class EmberWispTests
         // Placed within its fuse range, so it does not walk off the spot.
         var w = WorldOf(rows, new Vec3(10.55f, 0f, 10.9f), TestBalance.Shipped,
             (EntityKind.EmberWisp, new Vec3(11.5f, 0f, 10.9f)), (EntityKind.GnashingCoffer, new Vec3(11.5f, 0f, 12.1f)));
-        var shielded = w.Entities[2];
+        var shielded = w.Entities.Single(e => e.Kind == EntityKind.GnashingCoffer);
         RunToSwell(w);
         Assert.True(Wisp(w).Pos.GroundDistanceTo(shielded.Pos) <= Type.BurstRadius, "the setup must put the coffer in reach");
 
