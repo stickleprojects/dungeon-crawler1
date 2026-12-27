@@ -35,11 +35,13 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | B2. Allowed monster kinds for each level | ☐ | – | – | ~S |
 | B3. Easy, medium, hard | ☐ | – | A1 | ~M |
 | B4. Spawn chance | ☐ | – | B1, B3 | ~S |
+| B5. Start screen with the difficulty choice | ☐ | – | B3 | ~M |
 
 - **B1:** the live seed is always 7 today, so the same monsters would appear every time. Log the seed, so a run can be repeated. Screenshots, stress runs and the playtester keep a fixed seed.
 - **B2:** a map property. A placed monster that is not on the list is a load error that names it.
-- **B3:** modifiers on top of the config file; medium is the balanced baseline. Chosen without a rebuild, and recorded with each result.
+- **B3:** modifiers on top of the config file; medium is the balanced baseline. Chosen without a rebuild (a launch option on the desktop), and recorded with each result.
 - **B4:** each placed monster appears at 60% on easy, 80% on medium and 100% on hard. A map's only monster of a kind always appears.
+- **B5:** how the difficulty is picked on the phone (Kieron, 27 Dec). The game has no start screen today.
 
 ## C. Balance changes
 
@@ -47,9 +49,11 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 |---|---|---|---|---|
 | C1. Fireball range 9 to about 7 units | ☐ | – | A1 | ~S |
 | C2. Shorter Hollow Warden wind-up (18 ticks today) | ☐ | – | A1 | ~S |
-| C3. Cinder Shade: faster shots, or leads its aim | ☐ | – | A1 | ~S |
+| C3. Cinder Shade: faster shots | ☐ | – | A1 | ~S |
 | C4. Corpses fade | ☐ | – | – | ~S |
-| **P1. Kieron plays all three difficulties** | ▶ | – | B4, C1 to C4 | – |
+| **P1. Kieron plays all three difficulties** | ▶ | – | B4, B5, C1 to C4 | – |
+
+- **C3:** faster shots first (Kieron, 27 Dec). Leading its aim is new behaviour; think about it again after P1.
 
 ## D. Batch 1: Cinder Halls
 
@@ -133,8 +137,3 @@ G1 and G2 are built together.
 
 - **Generated monster variants:** after A1 and more hand-made families. [Bestiary section 6](bestiary.md#6-generated-monsters).
 - **Theme packs,** each with an optional DLL of monster behaviours: saved for the future, roadmap entry in [#79](https://github.com/stickleprojects/dungeon-crawler1/pull/79).
-
-## Open questions for Kieron
-
-1. **B3:** how do you want to pick the difficulty on the phone? The desktop can take a launch option; the phone needs something on screen, such as a choice at the start.
-2. **C3:** faster shots or leading shots? I suggest trying faster shots first: it is a number in the config file, and leading is new behaviour.
