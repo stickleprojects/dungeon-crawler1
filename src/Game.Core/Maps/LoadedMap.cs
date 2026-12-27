@@ -28,6 +28,7 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
     /// </summary>
     public WorldSetup ToSetup(ulong seed, Balance balance)
     {
+        CheckNotBarred(balance);
         Vec3? hero = null;
         var chests = new List<Vec3>();
         var enemies = new List<EnemyPlacement>();
@@ -42,6 +43,24 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
             }
         if (hero is null) throw new MapFormatException("objects", $"map has no {MapObjectTypes.HeroStart} object");
         return new WorldSetup(Map, seed, hero.Value, SpawnRoll.Choose(enemies, balance.SpawnPercent, seed), chests, balance);
+    }
+
+    /// <summary>
+    /// Nothing may be placed on a tile it cannot cross, spawned or not. It is checked here, not at load, because what crosses what is
+    /// the balance's. Torches hang on walls, so they are not bodies.
+    /// </summary>
+    void CheckNotBarred(Balance balance)
+    {
+        for (int i = 0; i < Objects.Count; i++)
+        {
+            var o = Objects[i];
+            if (o.Type == MapObjectTypes.Torch) continue;
+            var crossed = TypeTables.TryEnemyNamed(o.Type, out var kind) ? balance.CrossedBy(kind)
+                : o.Type == MapObjectTypes.HeroStart ? balance.CrossedBy(EntityKind.Hero)
+                : Blocker.None;
+            var barrier = Map.BlockerAt(o.Pos.TileX, o.Pos.TileZ) & ~crossed;
+            if (barrier != Blocker.None) throw new MapFormatException($"objects[{i}]", $"a {o.Type} cannot stand on a {barrier.ToString().ToLowerInvariant()} tile");
+        }
     }
 
     /// <summary>The placed objects that are enemies of any type, in file order.</summary>

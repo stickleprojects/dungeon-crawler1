@@ -33,8 +33,8 @@ public sealed class World
     /// <summary>One per enemy type in the world, since each keeps its own room from walls.</summary>
     readonly Dictionary<EntityKind, EnemySpacing> _spacing = new();
 
-    /// <summary>The map as the hero finds it: blocked tiles are walls to his feet, though not to his eyes or his shots.</summary>
-    readonly TileMap _onFoot;
+    /// <summary>The map as the hero finds it: what he cannot cross is a wall to his feet, though not to his eyes or his shots.</summary>
+    readonly TileMap _heroGround;
 
     public TileMap Map { get; }
     /// <summary>The seed its randomness comes from; with the same setup it plays the same.</summary>
@@ -55,8 +55,8 @@ public sealed class World
     public World(WorldSetup setup)
     {
         Map = setup.Map;
-        _onFoot = Map.For(Blocker.None);
         Balance = setup.Balance;
+        _heroGround = GroundOf(EntityKind.Hero);
         Seed = setup.Seed;
         _rng = new Rng(setup.Seed);
         AddHero(setup.HeroStart);
@@ -93,7 +93,7 @@ public sealed class World
     }
 
     /// <summary>The map as this kind of entity finds it underfoot.</summary>
-    TileMap GroundOf(EntityKind kind) => Map.For(Crossing.CrossedBy(TypeTables.Entity(kind).Enemy?.Traits ?? CreatureTraits.None));
+    TileMap GroundOf(EntityKind kind) => Map.For(Balance.CrossedBy(kind));
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
     public bool Equip(int entityId, EquipSlot slot, int itemId)
@@ -143,8 +143,8 @@ public sealed class World
     {
         if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");
         int tx = mt.Target.TileX, tz = mt.Target.TileZ;
-        if (!_onFoot.IsFloor(tx, tz)) return CommandResult.Reject("target is not floor");
-        var path = Pathfinder.FindPath(_onFoot, (Hero.Pos.TileX, Hero.Pos.TileZ), (tx, tz));
+        if (!_heroGround.IsFloor(tx, tz)) return CommandResult.Reject("target is not floor");
+        var path = Pathfinder.FindPath(_heroGround, (Hero.Pos.TileX, Hero.Pos.TileZ), (tx, tz));
         if (!path.Found) return CommandResult.Reject("no path");
         ClearOrder(Hero);
         HeroControl.OrderMove();
@@ -690,9 +690,9 @@ public sealed class World
         a.GroundDistanceTo(b) <= range && Map.LineClear(a.X, a.Z, b.X, b.Z);
 
     /// <summary>Where the hero walks to for a blow or a shot at the target; null when nowhere he can walk to is in range.</summary>
-    Vec3? SpotToAttackFrom(Vec3 target) => _onFoot == Map
+    Vec3? SpotToAttackFrom(Vec3 target) => _heroGround == Map
         ? target // no tile is blocked, so there is nothing to stand beside
-        : StandingSpot.Toward(Map, _onFoot, Hero.Pos, target, HeroControl.Weapon == WeaponKind.Melee ? Balance.Sword.Range : Balance.Fireball.Range);
+        : StandingSpot.Toward(Map, _heroGround, Hero.Pos, target, HeroControl.Weapon == WeaponKind.Melee ? Balance.Sword.Range : Balance.Fireball.Range);
 
     bool CanGetInRange(Vec3 target)
     {
@@ -701,7 +701,7 @@ public sealed class World
     }
 
     bool CanReach(Vec3 p) =>
-        _onFoot.IsFloor(p.TileX, p.TileZ) && Pathfinder.FindPath(_onFoot, (Hero.Pos.TileX, Hero.Pos.TileZ), (p.TileX, p.TileZ)).Found;
+        _heroGround.IsFloor(p.TileX, p.TileZ) && Pathfinder.FindPath(_heroGround, (Hero.Pos.TileX, Hero.Pos.TileZ), (p.TileX, p.TileZ)).Found;
 
     /// <summary>Walk towards a moving or fixed target.</summary>
     void Chase(Entity e, Vec3 target)

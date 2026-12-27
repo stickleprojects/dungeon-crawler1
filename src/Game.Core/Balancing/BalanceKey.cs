@@ -14,6 +14,12 @@ public enum BalanceRule
 
     /// <summary>A whole number from 0 to 100.</summary>
     Percent,
+
+    /// <summary>Words naming <see cref="Maps.Blocker"/> values, separated by commas, or `none`.</summary>
+    Blockers,
+
+    /// <summary>A word naming one <see cref="Maps.Element"/>.</summary>
+    Element,
 }
 
 /// <summary>One setting of the balance file: the name it has there and what its value must be.</summary>

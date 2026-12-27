@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Text.Json.Nodes;
+using Game.Core.Balancing;
 using Game.Core.Maps;
 using Xunit;
 using Xunit.Abstractions;
@@ -100,7 +101,8 @@ public class TerrainLayerTests
     [InlineData(MapObjectTypes.CinderShade, MapBuilder.ChasmTile)]
     public void An_object_that_cannot_cross_the_blocker_under_it_is_rejected(string type, string tile)
     {
-        Assert.Equal("objects[0]", Rejected(NewMap().Terrain(1, 1, tile).Placed(type, 1, 1)).Property);
+        var map = NewMap().Terrain(1, 1, tile).Placed(type, 1, 1).Load();
+        Assert.Equal("objects[0]", Assert.Throws<MapFormatException>(() => map.ToSetup(1, TestBalance.Shipped)).Property);
     }
 
     // Breaks if a creature cannot be placed on what it can cross.
@@ -109,8 +111,8 @@ public class TerrainLayerTests
     [InlineData(MapObjectTypes.Banshee, MapBuilder.WaterTile)]
     public void A_creature_may_be_placed_on_a_blocker_it_crosses(string type, string tile)
     {
-        var map = NewMap().Terrain(1, 1, tile).Placed(type, 1, 1).Load();
-        Assert.Equal(type, map.Objects.Single().Type);
+        var map = NewMap().Object(MapObjectTypes.HeroStart, 0, 0).Terrain(1, 1, tile).Placed(type, 1, 1).Load();
+        Assert.Single(map.ToSetup(1, Balance.Parse(TestBalance.Text, Difficulty.Hard)).Enemies);
     }
 
     // Breaks if blockers stop changing the hash, so results from two different maps look the same.

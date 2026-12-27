@@ -20,7 +20,7 @@ public class BlockedTileWorldTests
 
     static Blocker Under(World w, Entity e) => w.Map.BlockerAt(e.Pos.TileX, e.Pos.TileZ);
 
-    static Blocker Crosses(Entity e) => TypeTables.IsEnemy(e.Kind) ? Crossing.CrossedBy(TypeTables.ShapeOf(e.Kind).Traits) : Blocker.None;
+    static Blocker Crosses(World w, Entity e) => w.Balance.CrossedBy(e.Kind);
 
     /// <summary>Ticks the world, checking after every tick that no body stands on a blocker it cannot cross.</summary>
     static void Run(World w, int ticks)
@@ -29,7 +29,7 @@ public class BlockedTileWorldTests
         {
             w.Tick();
             foreach (var e in w.Entities)
-                Assert.True((Under(w, e) & ~Crosses(e)) == Blocker.None, $"tick {w.TickCount}: {e.Kind} {e.Id} on {Under(w, e)} at {e.Pos.X},{e.Pos.Z}");
+                Assert.True((Under(w, e) & ~Crosses(w, e)) == Blocker.None, $"tick {w.TickCount}: {e.Kind} {e.Id} on {Under(w, e)} at {e.Pos.X},{e.Pos.Z}");
         }
     }
 

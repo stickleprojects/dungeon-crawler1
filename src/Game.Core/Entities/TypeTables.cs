@@ -25,8 +25,6 @@ public sealed record EnemyShape(EnemyBehaviour Behaviour, float FloatHeight, flo
     public bool Solid { get; init; }
     /// <summary>Being hurt wakes it, however far off the hero is.</summary>
     public bool WakesWhenHurt { get; init; }
-    /// <summary>What it is that lets it cross blockers (<see cref="Crossing"/>).</summary>
-    public CreatureTraits Traits { get; init; }
     /// <summary>The height its ball leaves at (<see cref="EnemyBehaviour.KeepDistance"/> only).</summary>
     public float LaunchHeight { get; init; }
     /// <summary>How high it hops (<see cref="EnemyBehaviour.Ambush"/> only).</summary>
@@ -101,7 +99,6 @@ public static class TypeTables
 
     static readonly EnemyShape Banshee = new(EnemyBehaviour.Melee, GameConfig.BansheeFloatHeight, GameConfig.BansheeAimHeight, GameConfig.BansheeWallClearance)
     {
-        Traits = CreatureTraits.Spirit,
         WakesWhenHurt = true,
     };
 
@@ -113,7 +110,6 @@ public static class TypeTables
 
     static readonly EnemyShape CinderShade = new(EnemyBehaviour.KeepDistance, GameConfig.BansheeFloatHeight, GameConfig.ShadeAimHeight, GameConfig.ShadeWallClearance)
     {
-        Traits = CreatureTraits.Flame,
         LaunchHeight = GameConfig.ShadeLaunchHeight,
         WakesWhenHurt = true,
     };

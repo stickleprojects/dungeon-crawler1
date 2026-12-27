@@ -1,11 +1,12 @@
 using System.Collections.Generic;
 using Game.Core.Entities;
+using Game.Core.Maps;
 
 namespace Game.Core.Balancing;
 
 /// <summary>
 /// Every setting a balance file holds, each name defined once. A name is <c>owner.stat</c>: the owner is an entity type's or an
-/// item's name, <c>corpse</c>, or a difficulty's (<c>easy.enemy_hp_factor</c>). Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
+/// item's name, an element's, <c>corpse</c>, or a difficulty's (<c>easy.enemy_hp_factor</c>). Which stats an enemy has follows from how it fights, so a new enemy type asks for its settings by itself.
 /// </summary>
 public static class BalanceKeys
 {
@@ -31,7 +32,13 @@ public static class BalanceKeys
     public static readonly BalanceKey CorpseLinger = FromZero(Corpse, "linger_ticks");
     public static readonly BalanceKey CorpseFade = Whole(Corpse, "fade_ticks");
 
-    /// <summary>The one setting whose value is a word: the difficulty played when none is asked for.</summary>
+    /// <summary>The blockers a creature of this element can cross.</summary>
+    public static BalanceKey Crosses(Element element) => Key(element.ToString().ToLowerInvariant(), "crosses", BalanceRule.Blockers);
+
+    /// <summary>The element of the creature of this name (the hero or an enemy).</summary>
+    public static BalanceKey ElementOf(string creatureName) => Key(creatureName, "element", BalanceRule.Element);
+
+    /// <summary>The one setting whose value is a single word: the difficulty played when none is asked for.</summary>
     public const string DefaultDifficulty = "difficulty";
 
     /// <summary>The chance, in percent, that each placed monster turns up at this difficulty.</summary>
@@ -66,7 +73,7 @@ public static class BalanceKeys
         RestTicks: FromZero(name, "rest_ticks"),
         WakeTicks: FromZero(name, "wake_ticks"));
 
-    /// <summary>Every number a balance file must give. It holds these and <see cref="DefaultDifficulty"/>, and no other.</summary>
+    /// <summary>Every setting a balance file must give. It holds these and <see cref="DefaultDifficulty"/>, and no other.</summary>
     public static IEnumerable<BalanceKey> All
     {
         get
@@ -95,6 +102,9 @@ public static class BalanceKeys
                 yield return factors.Damage;
                 yield return factors.Speed;
             }
+            foreach (var element in System.Enum.GetValues<Element>()) yield return Crosses(element);
+            yield return ElementOf(Hero);
+            foreach (var type in TypeTables.AllEnemies) yield return ElementOf(type.Name);
             foreach (var type in TypeTables.AllEnemies)
                 foreach (var key in Enemy(type.Name).All(TypeTables.ShapeOf(type.Kind).Behaviour)) yield return key;
         }

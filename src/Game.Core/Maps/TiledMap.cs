@@ -111,7 +111,6 @@ public static class TiledMap
                                 : throw new MapFormatException(at + ".properties.facing", "use N, E, S or W");
                 // x and y are always written by Tiled for an object (unlike the optional custom `properties`); a file without them is malformed.
                 var position = new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight));
-                CheckNotBarred(type, position, map, at);
                 placed.Add(new MapObject(type, position, facing));
             }
         }
@@ -139,15 +138,6 @@ public static class TiledMap
             }
             i++;
         }
-    }
-
-    /// <summary>Nothing may be placed on a tile it cannot cross. Torches hang on walls, so they are not bodies.</summary>
-    static void CheckNotBarred(string type, Vec3 position, TileMap map, string at)
-    {
-        if (type == MapObjectTypes.Torch) return;
-        var crossed = TypeTables.TryEnemyNamed(type, out var kind) ? Crossing.CrossedBy(TypeTables.ShapeOf(kind).Traits) : Blocker.None;
-        var barrier = map.BlockerAt(position.TileX, position.TileZ) & ~crossed;
-        if (barrier != Blocker.None) throw new MapFormatException(at, $"a {type} cannot stand on a {barrier.ToString().ToLowerInvariant()} tile");
     }
 
     /// <summary>The kinds the map's property lists; null when the map has no such property.</summary>

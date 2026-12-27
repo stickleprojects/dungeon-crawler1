@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Entities;
+using Game.Core.Maps;
 
 namespace Game.Core.Balancing;
 
@@ -24,6 +25,7 @@ public sealed record CorpseBalance(int LingerTicks, int FadeTicks);
 public sealed class Balance
 {
     readonly IReadOnlyDictionary<EntityKind, (EnemyType Type, int Hp)> _enemies;
+    readonly IReadOnlyDictionary<EntityKind, Blocker> _crossed;
 
     Balance(BalanceSettings settings, Difficulty difficulty)
     {
@@ -38,6 +40,7 @@ public sealed class Balance
             settings.Number(BalanceKeys.FireballSplash), ballMin, ballSpread, settings.Whole(BalanceKeys.FireballCooldown));
         Corpse = new CorpseBalance(settings.Whole(BalanceKeys.CorpseLinger), settings.Whole(BalanceKeys.CorpseFade));
         _enemies = TypeTables.AllEnemies.ToDictionary(type => type.Kind, type => Enemy(settings, type, scale));
+        _crossed = TypeTables.AllEnemies.Append(TypeTables.Entity(EntityKind.Hero)).ToDictionary(type => type.Kind, type => Crossed(settings, type));
         Hash = settings.Hash();
     }
 
@@ -66,6 +69,12 @@ public sealed class Balance
     /// <summary>The enemy numbers of this kind; throws, naming the kind, if it is not an enemy.</summary>
     public EnemyType EnemyOf(EntityKind kind) =>
         _enemies.TryGetValue(kind, out var enemy) ? enemy.Type : throw new ArgumentOutOfRangeException(nameof(kind), kind, "not an enemy type");
+
+    /// <summary>The blockers this kind can cross, by its element; none for anything that is no creature.</summary>
+    public Blocker CrossedBy(EntityKind kind) => _crossed.GetValueOrDefault(kind);
+
+    static Blocker Crossed(BalanceSettings settings, EntityType creature) =>
+        (Blocker)settings.Whole(BalanceKeys.Crosses((Element)settings.Whole(BalanceKeys.ElementOf(creature.Name))));
 
     public int MaxHpOf(EntityKind kind) => kind switch
     {
