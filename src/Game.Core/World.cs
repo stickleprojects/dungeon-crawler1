@@ -26,7 +26,7 @@ public sealed class World
 {
     readonly WorldState _state;
     readonly Footing _footing;
-    readonly List<Fireball> _fireballs = new();
+    readonly Fireballs _fireballs;
     readonly FloorPickups _pickups = new();
     readonly EventLog _events;
 
@@ -48,7 +48,7 @@ public sealed class World
     /// <summary>The hero's orders, weapon and cooldown.</summary>
     public HeroControl HeroControl => _state.HeroControl;
     public IReadOnlyList<Entity> Entities => _state.Entities;
-    public IReadOnlyList<Fireball> Fireballs => _fireballs;
+    public IReadOnlyList<Fireball> Fireballs => _fireballs.Items;
     /// <summary>What lies on the floor for the hero to walk over.</summary>
     public IReadOnlyList<Pickup> Pickups => _pickups.Items;
     /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
@@ -59,6 +59,7 @@ public sealed class World
         _state = new WorldState(setup);
         _events = new EventLog(() => _state.TickCount);
         _footing = new Footing(setup.Map, setup.Balance);
+        _fireballs = new Fireballs(_state, _events, Damage);
         // No entity joins a world later, so this is settled at the start.
         _hasSolid = Entities.Any(e => TypeTables.IsEnemy(e.Kind) && Balance.EnemyOf(e.Kind).Solid);
     }
@@ -164,13 +165,7 @@ public sealed class World
     }
 
     /// <summary>For the client's aiming: where a fireball fired now at this point would land or hit.</summary>
-    public FireballResult PreviewFireball(Vec3 target)
-    {
-        var to = new Vec3(target.X, target.Y, target.Z);
-        float d = Hero.Pos.GroundDistanceTo(to);
-        var from = new Vec3(Hero.Pos.X, GameConfig.FireballLaunchHeight, Hero.Pos.Z);
-        return FireballTrace.Trace(Map, from, to, GameConfig.FireballApex(d));
-    }
+    public FireballResult PreviewFireball(Vec3 target) => _fireballs.Preview(target);
 
     // ---- the tick ----
 
@@ -184,7 +179,7 @@ public sealed class World
         }
         TickHero();
         TickEnemies();
-        TickFireballs();
+        _fireballs.Tick();
         TakePickups(); // after every blow, so one that hurts him while he stands on an item counts
     }
 
@@ -288,48 +283,7 @@ public sealed class World
         if (!control.WindUp()) return;
         float height = target == null ? 0f : at.Y + Balance.EnemyOf(target.Kind).AimHeight;
         var fireball = Balance.Fireball;
-        Launch(h, GameConfig.FireballLaunchHeight, new Vec3(at.X, height, at.Z), fireball.Speed, fireball.Splash, fireball.DamageMin, fireball.DamageSpread);
-    }
-
-    void Launch(Entity thrower, float launchHeight, Vec3 target, float speed, float splash, int damageMin, int damageSpread)
-    {
-        var from = new Vec3(thrower.Pos.X, launchHeight, thrower.Pos.Z);
-        float apex = GameConfig.FireballApex(from.GroundDistanceTo(target));
-        var result = FireballTrace.Trace(Map, from, target, apex);
-        int duration = Math.Max(1, (int)MathF.Ceiling(result.GroundLength * result.S / speed * GameConfig.TickRate));
-        _fireballs.Add(new Fireball
-        {
-            OwnerId = thrower.Id, Splash = splash, DamageMin = damageMin, DamageSpread = damageSpread,
-            Start = from, Target = target, Apex = apex, Result = result, Duration = duration,
-        });
-        _events.Emit(EventKind.FireballLaunched, thrower.Id, -1, from, 0);
-    }
-
-    void TickFireballs()
-    {
-        for (int i = _fireballs.Count - 1; i >= 0; i--)
-        {
-            var f = _fireballs[i];
-            f.Age++;
-            if (f.Age < f.Duration) continue;
-            _fireballs.RemoveAt(i);
-            if (f.Result.Outcome == FireballOutcome.HitWall)
-            {
-                _events.Emit(EventKind.FireballHitWall, f.OwnerId, -1, f.Result.Impact, 0);
-                continue;
-            }
-            _events.Emit(EventKind.FireballLanded, f.OwnerId, -1, f.Result.Impact, 0);
-            Splash(f);
-        }
-    }
-
-    /// <summary>The hero's ball hurts the enemies round the impact, disguised ones too; an enemy's hurts only the hero.</summary>
-    void Splash(Fireball f)
-    {
-        bool fromHero = f.OwnerId == Hero.Id;
-        foreach (var e in _state.Entities.ToArray())
-            if ((fromHero ? TypeTables.IsEnemy(e.Kind) : e == Hero) && e.IsAlive && e.Pos.GroundDistanceTo(f.Result.Impact) <= f.Splash)
-                Damage(e, f.DamageMin + _state.Rng.NextInt(0, f.DamageSpread), f.OwnerId);
+        _fireballs.Launch(h, GameConfig.FireballLaunchHeight, new Vec3(at.X, height, at.Z), fireball.Speed, fireball.Splash, fireball.DamageMin, fireball.DamageSpread);
     }
 
     /// <summary>Living enemies act in rank order (front first), each keeping its distance from those ahead; then leftover overlap is pushed out.</summary>
@@ -674,7 +628,7 @@ public sealed class World
                 e.Face(hero.Pos);
                 if (brain.Cooldown > type.AttackCooldown - type.WindUpTicks) break;
                 // At the spot where the hero stands now: the ball does not follow him.
-                Launch(e, ball.LaunchHeight, new Vec3(hero.Pos.X, 0f, hero.Pos.Z), ball.Speed, ball.Splash, type.DamageMin, type.DamageSpread);
+                _fireballs.Launch(e, ball.LaunchHeight, new Vec3(hero.Pos.X, 0f, hero.Pos.Z), ball.Speed, ball.Splash, type.DamageMin, type.DamageSpread);
                 brain.Become(BrainState.Approach);
                 break;
         }
@@ -955,5 +909,5 @@ public sealed class World
     // ---- determinism check ----
 
     /// <summary>A hash of the whole state, for the determinism test and for spotting desyncs.</summary>
-    public ulong StateHash() => StateHasher.Hash(_state, _fireballs, _pickups.Items);
+    public ulong StateHash() => StateHasher.Hash(_state, _fireballs.Items, _pickups.Items);
 }
