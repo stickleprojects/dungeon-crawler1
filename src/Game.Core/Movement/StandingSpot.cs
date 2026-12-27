@@ -3,7 +3,7 @@ using Game.Core.Maps;
 
 namespace Game.Core.Movement;
 
-/// <summary>Where to walk to when the target itself is somewhere the walker cannot go, such as on or across a blocker.</summary>
+/// <summary>Where to walk to when the target itself is somewhere the walker cannot go, such as on or across terrain that bars it.</summary>
 public static class StandingSpot
 {
     /// <summary>
