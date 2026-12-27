@@ -4,7 +4,10 @@ using Xunit;
 
 namespace Game.Core.Tests.State;
 
-/// <summary>What <see cref="World.StateHash"/> tells apart.</summary>
+/// <summary>
+/// What <see cref="World.StateHash"/> tells apart: only where floor items lie, where later chests stand and whether the torch is lit.
+/// The full list of what it mixes, and the order, is checked by <see cref="PinnedRunTests"/>.
+/// </summary>
 public class StateHasherTests
 {
     static readonly Vec3 _hero = new(2.5f, 0f, 4.5f);
