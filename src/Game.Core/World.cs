@@ -32,6 +32,7 @@ public sealed class World
     readonly ChestRewards _rewards;
     readonly Damage _damage;
     readonly EventLog _events;
+    readonly HomeGroundBehaviour _homeGround;
     readonly BurstBehaviour _burst;
     readonly AmbushBehaviour _ambush;
     readonly ThrowerBehaviour _thrower;
@@ -76,6 +77,7 @@ public sealed class World
         _thrower = new ThrowerBehaviour(_state, _footing, _awareness, _crowd, _blows, _fireballs);
         _ambush = new AmbushBehaviour(_state, _crowd, _blows);
         _burst = new BurstBehaviour(_state, _awareness, _crowd, _blows, _damage);
+        _homeGround = new HomeGroundBehaviour(_state, _footing, _crowd, _blows, _windUp, new Refuges(_state, _footing));
     }
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
@@ -327,113 +329,9 @@ public sealed class World
             case EnemyBehaviour.KeepDistance: _thrower.Tick(e, type, ahead); break;
             case EnemyBehaviour.Ambush: _ambush.Tick(e, type, ahead); break;
             case EnemyBehaviour.Burst: _burst.Tick(e, type, ahead); break;
-            case EnemyBehaviour.HomeGround: TickHomeDweller(e, type, ahead); break;
+            case EnemyBehaviour.HomeGround: _homeGround.Tick(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
         }
-    }
-
-    // ---- home ground ----
-
-    /// <summary>
-    /// A <see cref="_windUp"/> with a home: badly hurt, it makes for its refuge and heals there until whole. On the way it
-    /// bites only a hero who has cut it off; at the refuge, any hero in reach.
-    /// </summary>
-    void TickHomeDweller(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
-    {
-        var home = HomeOf(e, type);
-        var brain = WorldState.BrainOf(e);
-        SeekOrLeaveRefuge(e, home);
-        if (brain.Refuge.HasValue) HealAtHome(e, home);
-        bool fleeing = brain.Refuge.HasValue && Hero.IsAlive && !CutOff(e, type, brain.Refuge.Value);
-        // It does not stand out a bite's cooldown where it is, as one with no home does.
-        if (fleeing && brain.State == BrainState.Recover) brain.Become(BrainState.Approach);
-        if (!fleeing || brain.State != BrainState.Approach)
-        {
-            _windUp.Tick(e, type, ahead);
-            return;
-        }
-        var refuge = brain.Refuge!.Value;
-        bool there = e.Pos.TileX == refuge.TileX && e.Pos.TileZ == refuge.TileZ;
-        if (!there) _crowd.Approach(e, type, refuge, ahead);
-        else if (e.Pos.GroundDistanceTo(refuge) > GameConfig.RefugeArriveRadius) Settle(e, type, refuge);
-        else
-        {
-            WorldState.WalkerOf(e).Stop();
-            e.Face(Hero.Pos);
-            if (brain.Cooldown == 0 && Map.InReach(e.Pos, Hero.Pos, type.AttackRange)) _blows.StartWindUp(e, type);
-        }
-    }
-
-    /// <summary>The last step, to the middle of the refuge tile: a path ends once it is in the tile. It stays in the tile, so crosses no wall.</summary>
-    void Settle(Entity e, EnemyType type, Vec3 spot)
-    {
-        WorldState.WalkerOf(e).Stop();
-        e.Face(spot);
-        float distance = e.Pos.GroundDistanceTo(spot);
-        float k = MathF.Min(1f, _footing.StepOf(e, _footing.SpeedOf(e, type)) / distance);
-        var to = new Vec3(e.Pos.X + (spot.X - e.Pos.X) * k, e.Pos.Y, e.Pos.Z + (spot.Z - e.Pos.Z) * k);
-        if (!_crowd.BlockedBySolid(e, e.Pos, to)) e.PlaceAt(to);
-    }
-
-    static HomeGround HomeOf(Entity e, EnemyType type) => type.Home ?? throw new InvalidOperationException($"enemy {e.Kind} has no home ground");
-
-    /// <summary>An awake one below its retreat share of hit points picks a refuge; a whole one leaves it.</summary>
-    void SeekOrLeaveRefuge(Entity e, HomeGround home)
-    {
-        var brain = WorldState.BrainOf(e);
-        if (e.Hp >= e.MaxHp) brain.TakeRefuge(null);
-        else if (brain.Refuge == null && brain.State != BrainState.Idle && e.Hp * 100 < e.MaxHp * home.RetreatPercent)
-            brain.TakeRefuge(RefugeFor(e, home));
-    }
-
-    void HealAtHome(Entity e, HomeGround home)
-    {
-        if (TickCount % home.HealIntervalTicks == 0 && _footing.IsOnHome(e, home)) e.Heal(1);
-    }
-
-    /// <summary>The hero is in its way: in reach, and nearer to the refuge than it is.</summary>
-    bool CutOff(Entity e, EnemyType type, Vec3 refuge) =>
-        Map.InReach(e.Pos, Hero.Pos, type.AttackRange) && Hero.Pos.GroundDistanceTo(refuge) < e.Pos.GroundDistanceTo(refuge);
-
-    /// <summary>
-    /// The nearest tile of its home terrain that it has a path to and no other enemy has taken, one with no tile round it (corners
-    /// too) that the hero can stand on before any other: out of a sword's way. Null when there is none.
-    /// </summary>
-    Vec3? RefugeFor(Entity e, HomeGround home)
-    {
-        var ground = _footing.GroundOf(e.Kind);
-        var spots =
-            from x in Enumerable.Range(0, Map.Width)
-            from z in Enumerable.Range(0, Map.Depth)
-            where Map.TerrainAt(x, z) == home.Terrain && ground.IsFloor(x, z)
-            let spot = new Vec3(x + TileMap.TileCentre, 0f, z + TileMap.TileCentre)
-            where !Taken(e, spot)
-            orderby BesideHeroGround(x, z), e.Pos.GroundDistanceTo(spot), x, z
-            select spot;
-        foreach (var spot in spots)
-            if (Pathfinder.FindPath(ground, (e.Pos.TileX, e.Pos.TileZ), (spot.TileX, spot.TileZ)).Found) return spot;
-        return null;
-    }
-
-    bool BesideHeroGround(int x, int z)
-    {
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dz = -1; dz <= 1; dz++)
-                if (_footing.HeroGround.IsFloor(x + dx, z + dz)) return true;
-        return false;
-    }
-
-    /// <summary>Another enemy rests there, or is making for it: going there too, it would be stopped short.</summary>
-    bool Taken(Entity seeker, Vec3 spot)
-    {
-        float room = Balance.EnemyOf(seeker.Kind).Spacing;
-        foreach (var other in _state.Entities)
-        {
-            if (other == seeker || !other.IsEnemy || !other.IsAlive) continue;
-            var claimed = WorldState.BrainOf(other).Refuge ?? (other.IsMoving ? null : other.Pos);
-            if (claimed.HasValue && claimed.Value.GroundDistanceTo(spot) < room) return true;
-        }
-        return false;
     }
 
     bool InAttackRange(Vec3 p) => HeroControl.Weapon == WeaponKind.Melee
