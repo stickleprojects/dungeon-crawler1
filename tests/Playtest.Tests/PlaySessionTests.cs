@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Game.Client.Input;
 using Game.Client.Runs;
+using Game.Core;
 using Playtest.Gates;
 using Xunit;
 
@@ -159,5 +160,28 @@ public class PlaySessionTests
         var record = RunRecord.Read(_rig.FileSystem, _rig.Folder.LogPath);
         Assert.Equal(HitTick, record.Cleared?.Tick);
         Assert.Equal(HitTick, record.EndTick);
+    }
+
+    /// <summary>A delay long enough that a press after it counts as the tap that restarts a won game.</summary>
+    const int LongDelayTicks = 2 * GameConfig.TickRate;
+
+    /// <summary>Breaks if an input still on its way when the level is won reaches the game: it restarts it, and the win is lost.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AWinDuringTheInputDelayEndsTheRunBeforeTheInput(bool tap)
+    {
+        var rig = new SessionRig(LongDelayTicks);
+        rig.Game.ClearedAtTick = HitTick;
+        rig.Session.Start();
+
+        var reply = rig.Session.Play(tap ? TapEnemy : new PlayerInput.Key(HeldKey.Restart));
+
+        Assert.True(reply.LevelCleared);
+        Assert.Equal(HitTick, reply.Tick);
+        rig.CloseAndReadLog();
+        var record = RunRecord.Read(rig.FileSystem, rig.Folder.LogPath);
+        Assert.Equal(HitTick, record.Cleared?.Tick);
+        Assert.Empty(record.Inputs);
     }
 }

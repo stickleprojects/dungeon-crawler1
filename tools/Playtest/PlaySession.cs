@@ -102,14 +102,18 @@ public sealed class PlaySession
         {
             Advance(new HeldStep());
             var now = _game.Facts;
-            if (now.Outcome == WorldOutcome.LevelCleared || now.HeroHp < start.HeroHp || LivingEnemies(now) < LivingEnemies(start)) return;
+            if (Cleared || now.HeroHp < start.HeroHp || LivingEnemies(now) < LivingEnemies(start)) return;
         }
     }
 
     static int LivingEnemies(HeldFacts facts) => facts.Things.Count(thing => TypeTables.IsEnemy(thing.Kind) && thing.Alive);
 
+    bool Cleared => _game.Facts.Outcome == WorldOutcome.LevelCleared;
+
+    /// <summary>One tick, unless the level is cleared: what is left of the turn is dropped, as its input could restart the game.</summary>
     void Advance(HeldStep step, LogEntry? entry = null)
     {
+        if (Cleared) return;
         if (entry != null) _log.Write(entry);
         _game.Frame(step with { Advance = true });
         var facts = _game.Facts;
@@ -126,7 +130,7 @@ public sealed class PlaySession
         var facts = _game.Facts;
         var picture = _game.Picture; // taken now: looking for the enemies draws more frames
         var failure = _referee.Check(new Turn(input, atPress, facts, picture, Sightings.Take(_game, _density)));
-        bool cleared = facts.Outcome == WorldOutcome.LevelCleared;
+        bool cleared = Cleared;
         if (failure != null) _log.Write(new LogEntry.Stopped(facts.Tick, failure.Gate, failure.Detail));
         if (cleared) _log.Write(new LogEntry.Cleared(facts.Tick));
         if (failure != null || cleared) End();
