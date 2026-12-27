@@ -2,7 +2,7 @@
 
 Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommendations and its build order that day. This page tracks the work; the designs and reasons stay in the bestiary.
 
-**Next:** the start screen (B5) and the balance changes (C).
+**Next:** the balance changes (C).
 
 **Keep it current:** each PR that does a step updates its row here.
 
@@ -35,7 +35,7 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | B2. Allowed monster kinds for each level | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | ~S |
 | B3. Easy, medium, hard | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | A1 | ~M |
 | B4. Spawn chance | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | B1, B3 | ~S |
-| B5. Start screen with the difficulty choice | ☐ | – | B3 | ~M |
+| B5. Start screen with the difficulty choice | ◐ | PRLINK | B3 | ~M |
 
 - **B1:** the live seed is always 7 today, so the same monsters would appear every time. Log the seed, so a run can be repeated. Screenshots, stress runs and the playtester keep a fixed seed.
 - **B2:** a map property. A placed monster that is not on the list is a load error that names it. A map without the property allows whatever it places.
