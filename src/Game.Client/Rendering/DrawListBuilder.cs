@@ -41,12 +41,14 @@ public sealed class DrawListBuilder<TSheet>
     readonly int _torchDirectionOffset;
     readonly List<DrawItem<TSheet>> _floorItems = new();
     readonly List<DrawItem<TSheet>> _standingItems = new();
+    readonly LevelLooks _looks;
 
     /// <param name="directionIndex">The direction (0 to 7) of a map direction given as x and z; the game passes <c>Anim.DirIndex</c>, which lives in a MonoGame file.</param>
     /// <param name="torches">The torches to draw (none in a stress run).</param>
     /// <param name="torchDirectionOffset">Trial aid: turns every torch sprite by this many directions.</param>
-    public DrawListBuilder(ISpriteSource<TSheet> sprites, Func<float, float, int> directionIndex, Camera camera, WorldSession session, IReadOnlyList<Torch> torches, int torchDirectionOffset)
+    public DrawListBuilder(ISpriteSource<TSheet> sprites, Func<float, float, int> directionIndex, Camera camera, WorldSession session, IReadOnlyList<Torch> torches, int torchDirectionOffset, LevelLooks looks)
     {
+        _looks = looks;
         _sprites = sprites;
         _directionIndex = directionIndex;
         _camera = camera;
@@ -165,7 +167,7 @@ public sealed class DrawListBuilder<TSheet>
         var renderPos = _session.RenderPos(character, alpha);
         // Feet at the entity's height (some enemies float).
         var item = MakeItem(frame, renderPos, renderPos.X + renderPos.Z + StandingSortOffset, false);
-        _standingItems.Add(item with { IsCharacter = true, LookSlot = CharacterLooks.Of(character.Kind).ShaderSlot, Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos, Dissolved = dissolved });
+        _standingItems.Add(item with { IsCharacter = true, LookSlot = _looks.SlotOf(character.Kind), Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos, Dissolved = dissolved });
     }
 
     /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>

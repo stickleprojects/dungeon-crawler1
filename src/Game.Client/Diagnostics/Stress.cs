@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Game.Core;
 using Game.Client.Maps;
+using Game.Client.Rendering;
 using Game.Core.Balancing;
 using Game.Core.Combat;
 using Game.Core.Entities;
@@ -60,6 +61,9 @@ public sealed class StressWorld
     public StressWorld(Level level) => Level = level;
 
     public Level Level { get; }
+
+    /// <summary>The characters a stress run shows: they come from its spec, not from what the room's map allows.</summary>
+    public LevelLooks Looks => LevelLooks.For([Enemy], nameof(StressSpec), Level.FileName);
 
     public TileMap Map => Level.Map;
     public Vec3 HeroStart => Level.PositionOf(MapObjectTypes.HeroStart);

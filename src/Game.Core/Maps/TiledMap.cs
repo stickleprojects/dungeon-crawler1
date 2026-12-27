@@ -19,8 +19,11 @@ namespace Game.Core.Maps;
 public static class TiledMap
 {
     const uint GidMask = 0x1FFFFFFF;   // the top bits are flip flags
-    const string WallsLayerName = "walls", ObjectsLayerName = "objects";
+    const string WallsLayerName = "walls";
+    public const string ObjectsLayerName = "objects";
     public const string AllowedMonstersProperty = "allowed_monsters";
+    /// <summary>What a <see cref="MapFormatException"/> about that property names.</summary>
+    public const string AllowedMonstersPath = "properties." + AllowedMonstersProperty;
     const char MonsterSeparator = ',';
 
     sealed record TileInfo(float Height, string? Type, Facing Facing);
@@ -92,21 +95,20 @@ public static class TiledMap
                 placed.Add(new MapObject(type, new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight)), facing));
             }
         }
-        return new LoadedMap(new TileMap(width, depth, heights), placed);
+        return new LoadedMap(new TileMap(width, depth, heights), placed) { AllowedMonsters = allowed?.Order().ToList() };
     }
 
     /// <summary>The kinds the map's property lists; null when the map has no such property.</summary>
     static HashSet<EntityKind>? AllowedMonsters(JsonElement root)
     {
-        const string path = "properties." + AllowedMonstersProperty;
         if (!root.TryGetProperty("properties", out var properties)) return null;
         foreach (var property in properties.EnumerateArray())
         {
             if (Str(property, "name", "properties") != AllowedMonstersProperty) continue;
             var allowed = new HashSet<EntityKind>();
-            foreach (string name in Str(property, "value", path).Split(MonsterSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (string name in Str(property, "value", AllowedMonstersPath).Split(MonsterSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 allowed.Add(TypeTables.TryEnemyNamed(name, out var kind) ? kind
-                    : throw new MapFormatException(path, $"'{name}' is not a monster (expected one of {string.Join(", ", TypeTables.AllEnemies.Select(enemy => enemy.Name))})"));
+                    : throw new MapFormatException(AllowedMonstersPath, $"'{name}' is not a monster (expected one of {string.Join(", ", TypeTables.AllEnemies.Select(enemy => enemy.Name))})"));
             return allowed;
         }
         return null;

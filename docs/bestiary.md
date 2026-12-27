@@ -49,7 +49,7 @@ What gives way first above 30:
 
 **Loading.** On the software-drawn emulator, with only the hero and banshee, the sprite stage took 0.8 s and 1.4 s for 40 MiB. The 9 to 15 s simply scales that up. The real phone is not measured.
 
-**Look slots.** A slot holds one character's brightness, contrast and rim settings. If slots are given out when a level loads, today's 5 cover **the hero and 4 kinds a level, with no shader change**. A level with 5 kinds and a boss needs 7, so go to 8 slots then: a small shader change that must be checked on Android.
+**Look slots.** A slot holds one character's brightness, contrast and rim settings. Slots are given out when a level loads (built, step D1; only that level's sprite sheets load), so today's 5 cover **the hero and 4 kinds a level, with no shader change**. A level with 5 kinds and a boss needs 7, so go to 8 slots then: a small shader change that must be checked on Android.
 
 **Your level rule solves most of this.** "A level limits which kinds are allowed" is also the list of what to load.
 

@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Core;
+using Game.Core.Entities;
 using Game.Core.Maps;
 using Xunit;
 using Game.Client.Maps;
@@ -21,6 +22,17 @@ public sealed class LevelTests
         new MapObject(MapObjectTypes.Torch, new Vec3(TorchTileX + 0.9f, 0f, TorchTileZ + 0.1f), Facing.East),
         new MapObject(MapObjectTypes.PatrolPoint, SecondPatrolPoint, Facing.South),
     }));
+
+    // Breaks if a level loads by what it places instead of what it allows: a monster a Caller raises would have no sprites.
+    [Fact]
+    public void A_level_shows_the_kinds_its_map_allows()
+    {
+        var map = new LoadedMap(TileMap.FromRows("#...#"), []) { AllowedMonsters = [EntityKind.CinderShade] };
+
+        var looks = new Level(FileName, map).Looks;
+
+        Assert.Equal(new[] { EntityKind.Hero, EntityKind.CinderShade }.Select(kind => TypeTables.Entity(kind).Look), looks.All.ToArray().Select(slotted => slotted.Look.Id));
+    }
 
     [Fact]
     public void A_torch_object_becomes_a_torch_on_its_tile_facing_the_way_it_was_placed()

@@ -59,7 +59,7 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| D1. Look slots by level; load only its kinds | ☐ | – | B2 | M |
+| D1. Look slots by level; load only its kinds | ◐ | [#87](https://github.com/stickleprojects/dungeon-crawler1/pull/87) | B2 | M |
 | D2. Ground kinds, and lava that glows | ☐ | – | – | M to L |
 | D3. Ember Wisp | ☐ | – | D1, D2 | S to M |
 | D4. Slag Crawler | ☐ | – | D1, D2 | M |

@@ -16,14 +16,13 @@ namespace Game.Client.Rendering;
 /// <param name="BodyWidthUnits">Width of the box taps and script targets use (world units).</param>
 /// <param name="BodyHeightUnits">Its height.</param>
 /// <param name="ShadowRadius">Radii of the ellipsoid that casts its shadow (scene units; x and z horizontal, y up).</param>
-/// <param name="ShaderSlot">Its slot in the light shader's look arrays; unique, 0 to <see cref="CharacterLooks.ShaderSlots"/> - 1.</param>
 /// <param name="Tune">The names of its look settings.</param>
 /// <param name="TintTuneName">The name of its cool-tint setting; null for no tint.</param>
 /// <param name="StrikeFrame">The frame of its attack animation where the blow lands. The warning is then played so that this frame is
 /// reached when the wind-up ends, whatever the balance file makes it; null plays it at the sheet's own rate.</param>
 public sealed record CharacterLook(
     string Id, string HpName, string RestingAnimation, string MovingAnimation, float BodyWidthUnits, float BodyHeightUnits,
-    Vector3 ShadowRadius, int ShaderSlot, CharacterTuneNames Tune, string? TintTuneName = null, int? StrikeFrame = null)
+    Vector3 ShadowRadius, CharacterTuneNames Tune, string? TintTuneName = null, int? StrikeFrame = null)
 {
     /// <summary>Kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2.</summary>
     public float BodyHalfWidthUnits => BodyWidthUnits / 2f;
@@ -44,11 +43,8 @@ public static class CharacterLooks
     public const int FirstMarkAlpha = 128;
     public const int MarkAlphaStep = 26;
 
+    /// <summary>The hero's slot on every level; <see cref="LevelLooks"/> gives out the others.</summary>
     public const int HeroSlot = 0;
-    public const int BansheeSlot = 1;
-    public const int WardenSlot = 2;
-    public const int ShadeSlot = 3;
-    public const int CofferSlot = 4;
 
     static readonly Vector3 _humanShadow = new(0.35f, 0.9f, 0.35f);
     const float HumanWidthUnits = 0.9f;
@@ -68,18 +64,18 @@ public static class CharacterLooks
 
     static readonly CharacterLook[] _looks =
     {
-        new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, HeroSlot, TuneNames.Hero),
-        new("banshee", "BANSHEE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, BansheeSlot,
+        new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, TuneNames.Hero),
+        new("banshee", "BANSHEE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow,
             TuneNames.Banshee, TuneNames.BansheeTint),
-        new("hollow_warden", "HOLLOW WARDEN", Anim.IdleAnimation, Anim.WalkAnimation, WardenWidthUnits, WardenHeightUnits, _wardenShadow, WardenSlot,
+        new("hollow_warden", "HOLLOW WARDEN", Anim.IdleAnimation, Anim.WalkAnimation, WardenWidthUnits, WardenHeightUnits, _wardenShadow,
             TuneNames.Warden, StrikeFrame: WardenStrikeFrame),
-        new("cinder_shade", "CINDER SHADE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, ShadeSlot,
+        new("cinder_shade", "CINDER SHADE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow,
             TuneNames.Shade),
-        new("gnashing_coffer", "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow, CofferSlot,
+        new("gnashing_coffer", "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow,
             TuneNames.Coffer),
     };
 
-    /// <summary>Every look, in the order the sheets load and the tune settings are listed.</summary>
+    /// <summary>Every look there is, in the order the tune settings are listed. A level loads only its own (<see cref="LevelLooks"/>).</summary>
     public static ReadOnlySpan<CharacterLook> All => _looks;
 
     public static int MarkAlphaOf(int shaderSlot) => FirstMarkAlpha - MarkAlphaStep * shaderSlot;

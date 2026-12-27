@@ -41,7 +41,9 @@ internal static class RunningGameBuilder
         var cadence = new StepCadence(time);
         var profile = new DrawProfile(time);
         var spriteBatch = new SpriteBatch(graphicsDevice);
-        var sheets = new Sheets(content);
+        // A stress run plays in its own room with its own monsters.
+        var looks = stress != null ? stress.Room.Looks : level.Looks;
+        var sheets = new Sheets(content, looks);
         stageDone(LoadStage.Sprites);
         // Before the painter is made: its glow sizes follow the pixels per unit.
         camera.Ppu = sheets.Ppu;
@@ -54,14 +56,14 @@ internal static class RunningGameBuilder
         var session = simulation.Session;
         // A run with a person in front of it says what a replay of it needs: --seed and --difficulty.
         if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)}");
-        // A stress run plays in its own room, where this level's torches mean nothing.
+        // This level's torches mean nothing in the stress room.
         IReadOnlyList<Torch> litTorches = stress != null ? [] : level.Torches;
-        var drawList = new DrawListBuilder<Sheet>(new SheetSprites(sheets, anim), Anim.DirIndex, camera, session, litTorches, options.Render.TorchDirOffset);
+        var drawList = new DrawListBuilder<Sheet>(new SheetSprites(sheets, anim), Anim.DirIndex, camera, session, litTorches, options.Render.TorchDirOffset, looks);
 
         // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
         var tune = new Tune(options.Run.TuneFactory);
         var painter = new FramePainter(graphicsDevice, content, spriteBatch, camera, session, tune, litTorches, fileSystem, displaySettings.InternalHeightPx, smooth,
-            stress?.Spec, options.Stress.Load, options.Stress.LoadAdditive, options.Render.NoFlicker, profile.Parts);
+            stress?.Spec, options.Stress.Load, options.Stress.LoadAdditive, options.Render.NoFlicker, profile.Parts, looks);
         stageDone(LoadStage.Shaders);
 
         (int Width, int Height) ViewSize()

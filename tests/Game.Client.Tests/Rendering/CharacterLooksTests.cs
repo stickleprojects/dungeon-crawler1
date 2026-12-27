@@ -23,16 +23,6 @@ public class CharacterLooksTests
         Assert.Contains(TypeTables.Entity(EntityKind.Chest).Look, error.Message);
     }
 
-    // Breaks if two characters share a slot of the light shader, or a slot is outside its arrays.
-    [Fact]
-    public void Every_look_has_a_shader_slot_of_its_own()
-    {
-        var slots = CharacterLooks.All.ToArray().Select(look => look.ShaderSlot).ToList();
-
-        Assert.Equal(slots.Count, slots.Distinct().Count());
-        Assert.All(slots, slot => Assert.InRange(slot, 0, CharacterLooks.ShaderSlots - 1));
-    }
-
     // Breaks if the last slot's mark runs out of the range Lit.fx takes for a character: above 0 and below 0.75 of full alpha.
     [Fact]
     public void Every_slots_mark_is_a_characters_alpha()
