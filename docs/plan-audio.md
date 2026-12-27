@@ -104,13 +104,14 @@ A new monster, a boss or a difficulty setting needs no music rule: its damage nu
 | **Warning before a blow** | `EnemyWindUp` | **Rising scrape: the most useful one** |
 | Coffer wakes | `EnemyWoke` | Creak, teeth |
 | Chest opens | `ChestOpened` | Creak, chime |
+| Potion drunk | `PickupTaken` | Three gulps (built) |
 
 **No event today:**
 
 - A Warden's or Coffer's blow that **misses** (one small new event in Core).
 - Torch lit or put away, weapon changed, a tap refused: the client can see these itself.
 - Coffer hops, footsteps: from the drawn movement. Footsteps last, if at all; with tap-to-move they may only annoy.
-- Lava, jets, pits, chests that heal: add the sound with the feature.
+- Lava, jets, pits: add the sound with the feature.
 
 **Rules for all of them:** left or right by place on screen, quieter with distance, small random changes of pitch (never from the fight's random numbers, or replays would break), and at most 3 of the same sound in a tick (one fireball can hurt six).
 

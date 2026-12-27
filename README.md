@@ -23,7 +23,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 ## Sound and options
 
-A game you play has effects for the sword swing, a monster hit, a fireball (thrown, burst, against a wall) and the Hollow Warden's warning, louder when near and to the side it happens on. There is no music yet.
+A game you play has effects for the sword swing, a monster hit, a fireball (thrown, burst, against a wall), a drunk potion and the Hollow Warden's warning, louder when near and to the side it happens on. There is no music yet.
 
 The cog button, bottom left (desktop: also Escape), opens the options screen and pauses the game: volume and mute for music and for sound, and Back. (A phone's own Back button leaves the game, as before.) M mutes or unmutes both. The choices are saved in `settings.cfg` in the user's application data (Linux: `~/.local/share/dungeon-crawler1/`; Android: the app's private files).
 
@@ -48,7 +48,11 @@ The bar at the top left is the hero's health. The one at the top right names a m
 - **Banshee:** drifts to the hero and touches; no warning. It wakes when you come within 6 units or hurt it from anywhere, as the Warden and the Shade do at their own ranges.
 - **Hollow Warden:** walks slowly to the hero, stops, raises its blade for 13 ticks and strikes where it was facing, so stepping out of reach or round it avoids the blow. It then stands still until 75 ticks after the wind-up began. It never overlaps another enemy. The live map has one. Numbers: `data/levels/balance.cfg`; design: `docs/enemy-designs.md`; how its sprites are made: `tools/sprites/hollow_warden.py`.
 - **Cinder Shade:** stays 4 to 6 units off and backs away from a nearer hero. A ball of fire grows in its hands for 20 ticks, then it lobs it, at 8 units a second, at the spot where the hero stands; keep moving. Its fire hurts only the hero. Few hit points and slower than the hero: run it down. The live map has one. Sprites: `tools/sprites/cinder_shade.py`.
-- **Gnashing Coffer:** passes for a chest; watch for a lid that moves. It wakes when you come within 1.5 units, try to open it or hurt it (a fireball on the floor beside a chest tests it safely), then hops after you and bites; step away while it gapes. Killing it counts as opening a chest. The live map has one. Sprites: `tools/sprites/gnashing_coffer.py`.
+- **Gnashing Coffer:** passes for a chest; watch for a lid that moves. It wakes when you come within 1.5 units, try to open it or hurt it (a fireball on the floor beside a chest tests it safely), then hops after you and bites; step away while it gapes. Killing it counts as opening a chest, potion and all. The live map has one. Sprites: `tools/sprites/gnashing_coffer.py`.
+
+### Chests and potions
+
+Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer drops one when it dies, and nothing before. The potion lies there until the hero walks over it while hurt, and then gives back `healing_potion.heal` hit points (10 of his 30), never past full. At full health he leaves it where it is, so remember where it was. There is no inventory. Its picture is drawn by the game (`Rendering/PotionTexels.cs`).
 
 ### Balance
 **Terrain.** A map may have a tile layer `terrain` that makes a floor tile fire, chasm, water or mud, with a look for it (lava is the one drawn look, of fire). It stops walking, never sight or shots. Each creature, the hero too, is one element (earth, air, fire, water or spirit), and the balance file says how much each terrain hinders each element, from 0 (not at all) through a share of its speed to 1 (cannot enter); paths go round slow tiles when that is quicker. The table and the reasons are in [docs/bestiary.md](docs/bestiary.md#terrain-and-elements). A tap on a tile the hero cannot enter does nothing, like a tap on a wall.
