@@ -12,6 +12,8 @@ namespace Playtest.Gates;
 /// Fails when taps on something visible (a living enemy, a closed chest, a HUD button) have no effect several times running.
 /// Where things are comes from the camera and the HUD layout, not from the game's own hit test, which is what is being checked.
 /// Taps on nothing neither count nor forgive; only taps are judged (a held finger can aim for as long as it likes).
+/// Where bodies overlap the screen does not say which one a finger is on, so an order for another body under the tap lands too: an
+/// enemy for a tap on an enemy or a chest (an enemy beats a chest, as in the game), a chest only for a tap on a chest.
 /// </summary>
 /// <param name="density">Pixels per dp, for the HUD buttons.</param>
 public sealed class ClicksLandGate(float density) : IGate
@@ -50,10 +52,19 @@ public sealed class ClicksLandGate(float density) : IGate
         // An enemy beats a chest, as it does in the game.
         foreach (var thing in facts.Things.Where(thing => Visible(thing, x, y)).OrderByDescending(thing => TypeTables.IsEnemy(thing.Kind)))
         {
-            return new Target($"{thing.Kind} {thing.Id}", (_, after) => Reached(thing, after));
+            var others = Overlapping(thing, x, y, facts);
+            return new Target($"{thing.Kind} {thing.Id}", (_, after) => Reached(thing, after) || others.Any(other => Ordered(other, after)));
         }
         return null;
     }
+
+    /// <summary>The other bodies under the tap that may rightly have taken it instead of <paramref name="target"/>.</summary>
+    static HeldThing[] Overlapping(HeldThing target, int x, int y, HeldFacts facts) =>
+        facts.Things.Where(other => other.Id != target.Id && other.Alive && !other.Opened && Covers(other, x, y)
+            && (TypeTables.IsEnemy(other.Kind) || !TypeTables.IsEnemy(target.Kind))).ToArray();
+
+    /// <summary>The body is as wide as the tap circle but has its own height.</summary>
+    static bool Covers(HeldThing thing, int x, int y) => Math.Abs(x - thing.ScreenX) <= thing.RadiusPx && Math.Abs(y - thing.ScreenY) <= thing.HalfHeightPx;
 
     static bool Visible(HeldThing thing, int x, int y)
     {
@@ -63,10 +74,12 @@ public sealed class ClicksLandGate(float density) : IGate
     }
 
     /// <summary>The hero was ordered to it, or something already happened to it.</summary>
-    static bool Reached(HeldThing thing, HeldFacts after)
+    static bool Reached(HeldThing thing, HeldFacts after) =>
+        Ordered(thing, after) || after.Things.Any(now => now.Id == thing.Id && (now.Hp < thing.Hp || now.Opened));
+
+    static bool Ordered(HeldThing thing, HeldFacts after)
     {
-        var order = TypeTables.IsEnemy(thing.Kind) ? Game.Core.Entities.CommandOrder.Attack : Game.Core.Entities.CommandOrder.OpenChest;
-        if (after.Order == order && after.OrderTargetId == thing.Id) return true;
-        return after.Things.Any(now => now.Id == thing.Id && (now.Hp < thing.Hp || now.Opened));
+        var order = TypeTables.IsEnemy(thing.Kind) ? CommandOrder.Attack : CommandOrder.OpenChest;
+        return after.Order == order && after.OrderTargetId == thing.Id;
     }
 }

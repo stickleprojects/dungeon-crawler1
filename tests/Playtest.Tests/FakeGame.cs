@@ -55,7 +55,7 @@ sealed class FakeGame : IHeldGame
 
     public HeldFacts Facts => new(_tick, (ulong)(_tick * 31 + _heroHp), true, _heroHp, _order, _order == CommandOrder.Attack ? EnemyId : -1, WeaponKind.Melee, false,
         // The enemy sways, so the state always moves on.
-        [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyX + EnemyShift + _tick % 3, EnemyY, EnemyRadius)]);
+        [new HeldThing(EnemyId, EntityKind.Banshee, EnemyHp, _enemyAlive, false, EnemyX + EnemyShift + _tick % 3, EnemyY, EnemyRadius, EnemyRadius)]);
 
     public HeldPicture Picture => _picture ?? throw new InvalidOperationException("no picture was asked for");
 
