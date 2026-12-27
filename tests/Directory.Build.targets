@@ -1,0 +1,16 @@
+<Project>
+  <!-- A Claude session (CLAUDECODE set) on a machine with the CPU guard ~/.local/bin/heavy must run tests through it.
+       Anyone else, including an IDE or CI, is unaffected: with CLAUDECODE or HOME unset, or no heavy there, this does
+       nothing. A test project that needs the whole machine sets TestsNeedExclusiveHeavy. `dotnet test` on a built
+       .dll skips MSBuild, so it is not covered. -->
+  <PropertyGroup>
+    <HeavyIsRequired Condition="'$(CLAUDECODE)' != '' And '$(HOME)' != '' And Exists('$(HOME)/.local/bin/heavy')">true</HeavyIsRequired>
+    <HeavyFlag Condition="'$(TestsNeedExclusiveHeavy)' == 'true'">--exclusive </HeavyFlag>
+    <HeavyIsHeld Condition="'$(HEAVY_EXCLUSIVE_HELD)' != '' Or ('$(TestsNeedExclusiveHeavy)' != 'true' And '$(HEAVY_SHARED_HELD)' != '')">true</HeavyIsHeld>
+  </PropertyGroup>
+
+  <Target Name="RequireHeavy" BeforeTargets="VSTest"
+          Condition="'$(IsTestProject)' == 'true' And '$(HeavyIsRequired)' == 'true' And '$(HeavyIsHeld)' != 'true'">
+    <Error Text="Tests must run through the CPU guard on this machine. Run (adding your own test options): ~/.local/bin/heavy $(HeavyFlag)dotnet test tests/$(MSBuildProjectName) -- for the whole solution: ~/.local/bin/heavy --exclusive dotnet test" />
+  </Target>
+</Project>
