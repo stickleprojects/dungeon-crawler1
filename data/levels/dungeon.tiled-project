@@ -12,6 +12,17 @@
     "S",
     "W"
    ]
+  },
+  {
+   "id": 2,
+   "name": "ChestContents",
+   "type": "enum",
+   "storageType": "string",
+   "valuesAsFlags": false,
+   "values": [
+    "healing_potion",
+    "fire_staff"
+   ]
   }
  ],
  "folders": [
