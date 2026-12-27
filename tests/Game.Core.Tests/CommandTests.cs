@@ -10,6 +10,8 @@ public class CommandTests
 {
     static TileMap Room() => TestWorlds.Map(TestWorlds.OpenRoom(24, 6));
     static readonly Vec3 Hero = new(1.5f, 0f, 2.5f);
+    /// <summary>Long enough to be on the way, far too short to arrive.</summary>
+    const int TicksUnderWay = 5;
 
     static int Run(World w, int ticks, System.Func<World, bool>? until = null)
     {
@@ -91,15 +93,49 @@ public class CommandTests
         Assert.Equal(CommandOrder.Move, w.HeroControl.Order);
     }
 
+    // Breaks if a change of weapon stops a walk.
     [Fact]
     public void Selecting_a_weapon_keeps_the_current_order()
     {
         var w = TestWorlds.World(Room(), Hero);
         w.Submit(new MoveTo(new Vec3(20.5f, 0f, 2.5f)));
-        Run(w, 5);
+        Run(w, TicksUnderWay);
         Assert.True(w.Submit(new SelectWeapon(WeaponKind.Fireball)).Accepted);
         Assert.Equal(WeaponKind.Fireball, w.HeroControl.Weapon);
+        float atSwap = w.Hero.Pos.X;
+        Run(w, TicksUnderWay);
         Assert.Equal(CommandOrder.Move, w.HeroControl.Order);
+        Assert.True(w.Hero.Pos.X > atSwap, "he should still be walking");
+    }
+
+    /// <summary>A sword attack on a banshee so far off that the hero is still on his way to it.</summary>
+    static World WalkingToAttack()
+    {
+        var w = TestWorlds.World(Room(), Hero, banshees: new[] { new Vec3(15.5f, 0.5f, 2.5f) });
+        w.Submit(new Attack(w.Entities.Single(e => e.IsEnemy).Id));
+        Run(w, TicksUnderWay);
+        Assert.True(w.Hero.IsMoving, "he should be walking to it");
+        return w;
+    }
+
+    // Breaks if the dropped attack leaves the walker running: he stands still and the walk animation plays on.
+    [Fact]
+    public void Changing_weapon_on_the_way_to_an_attack_stops_the_hero()
+    {
+        var w = WalkingToAttack();
+        w.Submit(new SelectWeapon(WeaponKind.Fireball));
+        Assert.Equal(CommandOrder.None, w.HeroControl.Order);
+        Assert.False(w.Hero.IsMoving);
+    }
+
+    // Breaks if pressing the button of the weapon already in hand drops the attack.
+    [Fact]
+    public void Selecting_the_weapon_in_hand_leaves_the_attack_going()
+    {
+        var w = WalkingToAttack();
+        w.Submit(new SelectWeapon(WeaponKind.Melee));
+        Assert.Equal(CommandOrder.Attack, w.HeroControl.Order);
+        Assert.True(w.Hero.IsMoving);
     }
 
     [Fact]
@@ -126,10 +162,12 @@ public class CommandTests
         var b = w.Entities.First(e => e.Kind == EntityKind.Banshee);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         Assert.True(w.Submit(new Attack(b.Id)).Accepted);
-        for (int cast = 0; cast < 5 && b.IsAlive; cast++) // one order, one ball
+        const int mostCasts = 5; // one order, one ball
+        const int ticksPerCast = 5 * GameConfig.TickRate; // past the wait, the wind-up and the ball's flight
+        for (int cast = 0; cast < mostCasts && b.IsAlive; cast++)
         {
             w.Submit(new Attack(b.Id));
-            Run(w, 150, x => !b.IsAlive);
+            Run(w, ticksPerCast, x => !b.IsAlive);
         }
         Assert.Equal(BrainState.Dead, b.Brain!.State);
         Assert.Contains(w.DrainEvents(), e => e.Kind == EventKind.EntityDied && e.EntityId == b.Id);

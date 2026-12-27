@@ -126,8 +126,9 @@ public sealed class World
         switch (command)
         {
             case SelectWeapon sw:
-                // Instant: it does not replace the current order (so you can swap weapon while running).
-                HeroControl.Select(sw.Weapon);
+                // Instant: a walk or a wind-up goes on (so you can swap weapon while running). A change of weapon drops a
+                // waiting attack, and he stops on his way to it.
+                if (HeroControl.Select(sw.Weapon)) WalkerOf(Hero).Stop();
                 return CommandResult.Ok;
             case ToggleTorch: return SubmitToggleTorch();
             case MoveTo mt: return SubmitMove(mt);
@@ -137,7 +138,7 @@ public sealed class World
         }
     }
 
-    /// <summary>Instant, like a weapon swap: the current order goes on.</summary>
+    /// <summary>Instant: the current order goes on.</summary>
     CommandResult SubmitToggleTorch()
     {
         if (!Hero.IsAlive) return CommandResult.Reject("hero is dead");

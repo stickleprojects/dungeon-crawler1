@@ -13,7 +13,7 @@ public sealed class Anim : IAnimationState
 {
     // Animation names: the keys of the sprite JSON files written by the exporter (tools/sprites). A name missing there fails at load or at the first frame.
     internal const string AttackAnimation = "attack";
-    const string CastAnimation = "cast";
+    public const string CastAnimation = "cast";
     const string WakeAnimation = "wake";
     internal const string HitAnimation = "hit";
     internal const string DieAnimation = "die";
@@ -63,7 +63,7 @@ public sealed class Anim : IAnimationState
                 break;
             case EventKind.FireballLaunched:
                 // The hero's ball leaves part way through the cast that began with his wind-up; only an enemy's starts here.
-                if (!_lastAction.TryGetValue(e.EntityId, out var cast) || cast is not { Name: CastAnimation, Warning: true })
+                if (!_lastAction.TryGetValue(e.EntityId, out var cast) || cast.Name != CastAnimation || !cast.Warning)
                     _lastAction[e.EntityId] = (CastAnimation, e.Tick, false);
                 break;
             case EventKind.EnemyAttack:
@@ -145,5 +145,4 @@ public sealed class Anim : IAnimationState
         && tickF - action.StartTick < WindUpTicksOf(e) + TicksPerFrame;
 
     int WindUpTicksOf(Entity e) => TypeTables.IsEnemy(e.Kind) ? _balance.EnemyOf(e.Kind).WindUpTicks : _balance.Fireball.WindUpTicks;
-
 }

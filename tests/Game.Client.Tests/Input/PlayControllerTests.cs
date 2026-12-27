@@ -518,12 +518,14 @@ public class PlayControllerTests
         rig.Script.AddRange(PlayScriptParser.Parse("0,tap,btn:fire;1,tap,banshee"));
         rig.Play.BuildHitBoxes();
 
-        for (int i = 0; i < 3; i++) rig.Tick();
+        const int scriptTicks = 3; // the two script steps, and one for the walk order to be taken
+        const float markSlackUnits = 0.2f; // she floats a little way in those ticks
+        for (int i = 0; i < scriptTicks; i++) rig.Tick();
 
         Assert.False(rig.Session.World.HeroControl.IsCasting);
         Assert.Empty(rig.Session.World.Fireballs);
-        Assert.Equal(stood.X, rig.Play.MoveMark.X, 0.2f);
-        Assert.Equal(stood.Z, rig.Play.MoveMark.Z, 0.2f);
+        Assert.Equal(stood.X, rig.Play.MoveMark.X, markSlackUnits);
+        Assert.Equal(stood.Z, rig.Play.MoveMark.Z, markSlackUnits);
     }
 
     [Fact]

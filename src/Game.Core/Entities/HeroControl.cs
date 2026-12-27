@@ -23,11 +23,14 @@ public sealed class HeroControl
     public Vec3? CastPoint { get; private set; }
     public bool IsCasting => CastTicks > 0;
 
-    /// <summary>A waiting attack was meant for the other weapon, so a change of weapon drops it. A cast already wound up goes on.</summary>
-    internal void Select(WeaponKind weapon)
+    /// <summary>A waiting attack was meant for the other weapon, so a change of weapon drops it. A cast already wound up goes on.
+    /// True when an attack was dropped: the walk towards it is the caller's to stop.</summary>
+    internal bool Select(WeaponKind weapon)
     {
-        if (weapon != Weapon && Order == CommandOrder.Attack) ClearOrder();
+        bool drops = weapon != Weapon && Order == CommandOrder.Attack;
+        if (drops) ClearOrder();
         Weapon = weapon;
+        return drops;
     }
 
     internal void OrderMove() => Give(CommandOrder.Move, NoTarget, null);

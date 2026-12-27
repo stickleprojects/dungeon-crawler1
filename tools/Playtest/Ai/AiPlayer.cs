@@ -20,7 +20,10 @@ public sealed class AiPlayer
     /// <summary>Turns the player is reminded of. More makes every ask dearer.</summary>
     public const int MemoryTurns = 8;
 
-    internal const string Rules = """
+    /// <summary>Ticks the AI holds beyond <see cref="PlayInput.HoldTicks"/>, so its release is an aimed cast and not a tap.</summary>
+    const int HoldSpareTicks = 2;
+
+    internal static readonly string Rules = $$"""
         You are playing a dungeon game, which you see only as pictures. Each message holds the screen as it is now,
         and after your first look also, before it, the screen as you last saw it, so you can see what changed. Tap places in the newest.
         You are the knight. Tap the floor to run there. Tap an enemy to attack it with the sword, or a chest to open it.
@@ -45,7 +48,7 @@ public sealed class AiPlayer
         Fight the enemies you can see, look for more, and open chests. Time stands still while you think.
         When your health is low, back off: tap the floor away from the enemies. Against an enemy at a distance, choose the fireball button and
         cast: a fireball is never cast by a tap, which only walks. Answer down on the enemy (or on the floor where the ball should land), then
-        next turn wait 10 ticks, then up at the same place; each cast throws one ball, after the knight stands still for half a second.
+        next turn wait {{PlayInput.HoldTicks + HoldSpareTicks}} ticks, then up at the same place; each cast throws one ball, after the knight stands still for a moment.
         Moving before then cancels it. It is slower than the sword, so choose the sword again for enemies beside you.
         Answer with one line of JSON and nothing else, one of:
         {"type":"tap","x":512,"y":352,"note":"..."}

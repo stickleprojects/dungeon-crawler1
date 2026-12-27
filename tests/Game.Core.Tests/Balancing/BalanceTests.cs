@@ -32,6 +32,7 @@ public class BalanceTests
         Assert.Equal(new SwordBalance(1.5f, 3, 5, 12),
             Of((BalanceKeys.SwordRange, 1.5f), (BalanceKeys.SwordDamageMin, 3), (BalanceKeys.SwordDamageMax, 7), (BalanceKeys.SwordCooldown, 12)).Sword);
 
+    // Breaks if one of the fire staff's settings is not read, or two are swapped.
     [Fact]
     public void The_fireball_gets_its_numbers() =>
         Assert.Equal(new FireballBalance(8f, 7f, 2f, 4, 3, 30, 12),
@@ -42,6 +43,16 @@ public class BalanceTests
     [Fact]
     public void A_fireball_wind_up_longer_than_its_wait_is_named() =>
         Assert.Equal(BalanceKeys.FireballWindUp.Name, WrongProperty(With((BalanceKeys.FireballCooldown, 10f), (BalanceKeys.FireballWindUp, 11f))));
+
+    // Breaks if the check also refuses a wind-up exactly as long as the wait.
+    [Fact]
+    public void A_fireball_wind_up_as_long_as_its_wait_is_accepted() =>
+        Assert.Equal(10, Of((BalanceKeys.FireballCooldown, 10), (BalanceKeys.FireballWindUp, 10)).Fireball.WindUpTicks);
+
+    // Breaks if no wind-up is accepted: the countdown would start at none and the ball would never leave.
+    [Fact]
+    public void A_fireball_wind_up_of_no_length_is_named() =>
+        Assert.Equal(BalanceKeys.FireballWindUp.Name, WrongProperty(With((BalanceKeys.FireballWindUp, 0f))));
 
     // Breaks if the potion's heal is not read from its setting.
     [Fact]
