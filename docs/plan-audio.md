@@ -1,6 +1,6 @@
 # Plan: music and sound effects
 
-27 Dec 2026, asked for by Kieron. A plan: nothing here is built. Every number is a first proposal. "Checked" means read in the source or measured today; the rest is marked as an estimate or judgement.
+27 Dec 2026, asked for by Kieron. A plan: of it, only step 1 is built ([build order](#7-build-order)). Every number is a first proposal. "Checked" means read in the source or measured today; the rest is marked as an estimate or judgement.
 
 **In short**
 
@@ -15,14 +15,14 @@
 
 | Part | State |
 |---|---|
-| Any sound | None. `ROADMAP.md`: "not started" |
+| Any sound | Step 1 effects (27 Dec); no music |
 | Events to hang effects on | Yes: 10 kinds of `WorldEvent` |
 | Main menu | None: the game opens in the level |
 | Loading screen | None: nothing is drawn until the level is ready |
 | Level themes | A design ([bestiary](bestiary.md#5-themed-levels)); no map names its theme |
 | Boss, end of a fight | Not built |
 | Hero death | Yes, then a restart |
-| Saved settings | None |
+| Saved settings | Sound volume and mute (27 Dec) |
 
 So menu, loading, boss and victory music wait for those features. Effects, level music and danger can start now.
 
@@ -198,13 +198,13 @@ Sizes as in [bestiary section 7](bestiary.md#7-build-order): S 15 to 20 min, M 2
 | Step | Size |
 |---|---|
 | **▶ L0. You listen to the three clips (now)** | – |
-| 1. Three effects in live play: swing and hit, fireball, the Warden's warning. Mute key and mute button | M |
+| 1. **Built, 27 Dec.** Three effects in live play: swing and hit, fireball, the Warden's warning. Mute key; volume and mute on an options screen | M |
 | 2. The other effects; the "missed blow" event | S to M |
 | **▶ L1. You play on the phone: do the warnings help? Is anything annoying?** | – |
 | 3. Sequencer, and the calm layer of one level. Measure rendering on the phone | M |
 | 4. Danger grades and layers | M |
 | **▶ L2. You play: does the danger music rise and fall at the right moments?** | – |
-| 5. Volume settings, saved | S to M |
+| 5. Volume settings, saved (**built with step 1**; the music step only has to read `MusicGain`) | S to M |
 | 6. Cinder Halls music, with its map | S |
 | 7. Menu, loading, boss and victory music, each with its feature | S each |
 
@@ -248,6 +248,8 @@ data/audio/danger.cfg        limits, distances, fade times
 - Playback: OpenAL can record to a file instead of a speaker (used today), so one test can check that layers are in step.
 
 ## 9. Decisions for Kieron
+
+**Answered, 27 Dec 2026:** the recommendations are approved: our own sequencer (2), CC0 packs for effects only and no AI music (3), music may warn of a monster behind a wall (4). The options screen with separate volume and mute for music and sound is added to step 1.
 
 1. **Is the style of the clips right?** If not, say which game or film is closer. I recommend judging mood and danger steps now, and polish later.
 2. **Our own sequencer (D)?** I recommend yes: tiny download, no new package, and you can ask for "slower" or "darker" as a text change.
