@@ -121,6 +121,18 @@ public class CastTests
         Assert.Empty(Launches(w, SeveralWaits));
     }
 
+    // Breaks if the sword button alone, with no blow ordered, gives up a wind-up.
+    [Fact]
+    public void Changing_weapon_alone_does_not_stop_the_wind_up()
+    {
+        var w = Room();
+        w.Submit(new Attack(Spot));
+        w.Tick();
+        w.Submit(new SelectWeapon(WeaponKind.Melee));
+
+        Assert.Single(Launches(w, SeveralWaits));
+    }
+
     // Breaks if a blow stops the wind-up.
     [Fact]
     public void Being_hurt_does_not_stop_the_wind_up()
