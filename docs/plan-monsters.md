@@ -60,7 +60,7 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
 | D1. Look slots by level; load only its kinds | ◐ | [#87](https://github.com/stickleprojects/dungeon-crawler1/pull/87) | B2 | M |
-| D2. Terrain and elements, and lava that glows | ◐ | – | – | M to L |
+| D2. Terrain and elements, and lava that glows | ◐ | [#90](https://github.com/stickleprojects/dungeon-crawler1/pull/90) | – | M to L |
 | D3. Ember Wisp | ☐ | – | D1, D2 | S to M |
 | D4. Slag Crawler | ☐ | – | D1, D2 | M |
 | D5. Chests heal | ☐ | – | A1 | ~S |
