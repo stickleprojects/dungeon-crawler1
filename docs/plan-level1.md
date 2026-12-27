@@ -1,8 +1,8 @@
 # Plan: level 1, a maze of nine rooms
 
-27 Dec 2026. **A plan for Kieron to change or approve. Nothing here is built.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
+27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; step 1 and chest healing are built, the rest is not.** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
 
-**Next:** Kieron answers the [seven questions](#6-questions-for-kieron). Step 1 can start without them.
+**Next:** steps 2 to 5 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
 
 ## What Kieron asked for (27 Dec 2026)
 
@@ -16,7 +16,7 @@
 - **You should win level 1 90% of the time on easy.** Kieron first said this without a difficulty, then: easy, because 90% on medium "would make way too easy to play". Medium and hard must be clearly harder.
 - The AI balances the game by a mechanism we work out.
 
-Everything else below is **my proposal**. I read "big Cinder" as the Cinder Shade, "big Knight" as the Hollow Warden and "the chest that chases you" as the Gnashing Coffer. The Cinder Mother is only a design.
+The [decisions](#6-decisions) are Kieron's too. Everything else below is **my proposal**. I read "big Cinder" as the Cinder Shade, "big Knight" as the Hollow Warden and "the chest that chases you" as the Gnashing Coffer. The Cinder Mother is only a design.
 
 ## What the game cannot do yet
 
@@ -24,9 +24,9 @@ Everything else below is **my proposal**. I read "big Cinder" as the Cinder Shad
 |---|---|---|
 | Win a level | There is no win or ending; only the hero's death is detected | 4 |
 | Fireball wind-up | None: the ball leaves on the tick the order is carried out | 2 |
-| Cast at the floor with a tap (#86) | A tap runs there; only hold, aim and release casts at the floor | 2 |
-| Instant cast as an add-on | There are no pick-ups or upgrades; a chest gives only a banner | 5, 7 |
-| Healing | Nothing heals; chests are agreed to (D5 in [plan-monsters](plan-monsters.md)) | 5 |
+| The aim arc on Android (#86) | Holding on the floor shows no arc on the phone; cause not yet investigated | 2 |
+| Instant cast as an add-on | A chest drops only a healing potion; there are no items or upgrades | 5, 7 |
+| Start with the sword only | The hero has both weapons from the start | 5 |
 | A sleeping monster next door | It notices the hero by distance alone, through walls | 3 |
 | A monster that teaches a room is always there | On easy each has a 60% chance, unless it is the map's only one of its kind | 4 |
 | Bots that play well or badly, and a win rate | `Driver` carries out one order at a time; nothing dodges or counts wins | 8, 9 |
@@ -36,7 +36,7 @@ Everything else below is **my proposal**. I read "big Cinder" as the Cinder Shad
 
 ## 1. The level
 
-**Size.** The live map when this was written (`sample-room.tmj`, since renamed `proving-hall.tmj` and enlarged to 22 x 16) was 14 x 11 tiles, 12 x 9 of them floor. Nine of those with shared walls make **40 x 31 tiles**. The hero crosses a room in about 3 s. The other reading, 20 x 20 rooms, gives 58 x 58 tiles: more walking between fights (question 5).
+**Size.** The live map when this was written (`sample-room.tmj`, since renamed `proving-hall.tmj` and enlarged to 22 x 16) was 14 x 11 tiles, 12 x 9 of them floor. Nine of those with shared walls make **40 x 31 tiles**. The hero crosses a room in about 3 s. The other reading, 20 x 20 rooms, gives 58 x 58 tiles; the rooms are 14 x 11 ([decisions](#6-decisions)).
 
 ### Sketch
 
@@ -90,7 +90,7 @@ t........b...#.........................#
 
 | Room | Holds | It teaches |
 |---|---|---|
-| **1** | A chest | Moving and opening. Nothing can hurt you |
+| **1** | A chest with the fire staff | Moving and opening, with the sword only so far. Nothing can hurt you |
 | **2** | 1 Banshee | The sword: trade blows or back off. The low wall shows sleeping Banshees next door; nothing says you can throw |
 | **3** | 1 Shade, 2 pillars | Dodge the shot, use the pillars, then close in, or trade two fireballs |
 | **6** | 2 chests, 1 Coffer | Doubt a chest: test it with a fireball. The low wall shows a Shade in the last room |
@@ -163,36 +163,37 @@ Nothing in the build order waits for this.
 
 ### What issue #86 is
 
-I read the code; I did not run the phone build.
+From reading the code and the issue; I did not run the phone build.
 
-- **The missing wind-up is not a regression.** The rules never had one: the ball has left on the same tick since the first version. The cast animation starts with the ball, so it plays after it has gone.
-- **Running to the tapped floor was built that way** (22 Dec: tap runs, hold aims). #86 asks for something else, so it is a change, not a repair.
+- **The missing wind-up is not a regression.** The rules never had one: the ball has left on the same tick since the first version. The cast animation starts with the ball, so it plays after it has gone. Step 2 adds it.
+- **A tap on the floor still walks** (Kieron, 27 Dec). #86 asks for it to cast; that part will not be done. Hold, aim and release casts at the floor, as today, so how he walks with the fireball armed does not change.
+- **On the phone, holding on the floor shows no aim arc** (from the issue's comments). The design and the code have it, so it is a bug. The cause is not yet investigated; it belongs to step 2.
 
 ### The default cast
 
 1. The hero stops, faces the target and winds up. **15 ticks (half a second)** to start with; the Warden's is 13.
-2. The ball leaves at the end. At a monster, it goes to where the monster stands then, as the Shade's does. At the floor, it goes to the point tapped.
+2. The ball leaves at the end. At a monster, it goes to where the monster stands then, as the Shade's does. At the floor, it goes to the point aimed at.
 3. Moving during the wind-up cancels it: no ball, and no wait. Being hit does not.
 4. The wait of 45 ticks runs from the start of the wind-up, so the rate of fire stays the same.
-5. A tap on floor beyond the range throws as far as he can that way. He does not walk. For a monster beyond the range he still walks closer first, as today.
-6. If a wall is in the way, he throws once and stops. Today he keeps throwing at the wall.
+5. For a target beyond the range he walks closer first, as today.
+6. If a wall is in the way, he throws once and stops. Today he keeps throwing at a monster behind a wall.
 
 In the code: the cast is state of `HeroControl`, in the state hash; a new event starts the animation, fitted to the wind-up as the Warden's is; `fire_staff.wind_up_ticks` goes in `balance.cfg`.
-
-**The open choice is how he walks with the fireball armed**, now that a tap on the floor casts (question 1).
 
 ### The instant cast
 
 - **An item he carries**, found in room 4's chest, in an equipment slot of its own. It lasts for the level.
-- **Tap a monster:** the ball leaves at once, with **4 to 5 damage instead of 6 to 9**. **Hold, aim, release:** the full cast, with its wind-up. So it adds a choice and takes nothing away.
+- **Tap a monster:** the ball leaves at once, with **4 to 5 damage instead of 6 to 9**. **Hold, aim, release:** the full cast, with its wind-up. Before he finds it, a tap on a monster is the full cast; after, that quick tap is the one thing that does less damage.
 - Same range, splash and wait as the full cast. The damage is in `balance.cfg`.
 - The fireball button shows a mark when he has it.
 
 ### The monsters
 
-| | Today | Start with | Why |
+Step 1, merged in [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89):
+
+| | Before | Now | Why |
 |---|---|---|---|
-| **Cinder Shade** hit points | 8 | **12** | Half of all single balls kill it today. With 12 it is always 2 on medium. Easy (10): always 2. Hard (15): 2 or 3 |
+| **Cinder Shade** hit points | 8 | **12** | Half of all single balls killed it at 8. With 12 it is always 2 on medium. Easy (10): always 2. Hard (15): 2 or 3 |
 | **Hollow Warden** | – | **No change** | Kieron: fine as it is. The balancer may not touch it |
 | **Gnashing Coffer** rest between hops | 3 ticks | **1** | It covers 3.6 units a second, not 3. The hero does 4, and on hard it is 3.96, so he can just get away |
 | **Gnashing Coffer** hit points | 16 | **20** | 3 or 4 balls instead of 2 or 3; about 5 sword blows instead of 4 |
@@ -213,15 +214,15 @@ With the instant cast a Shade takes 3 balls on medium.
 
 | Target | Easy | Medium | Hard |
 |---|---|---|---|
-| **The regular bot wins** | **90%** (Kieron) | 65% (proposed) | 35% (proposed) |
+| **The regular bot wins** | **90%** (Kieron) | **65%** (Kieron) | **35%** (Kieron) |
 | Accepted band | 87 to 93 | 60 to 70 | 30 to 40 |
 | Beginner bot | at least 65% | reported only | reported only |
 | Expert bot | reported only | at least 85% | at least 60% |
 | Sword only, or fireball only | at most 60% | at most 30% | at most 10% |
 
-Only the 90% is Kieron's. The one-weapon row turns "you can't just use sword or fireball" into a number. The expert row shows that hard is hard but fair.
+The three win rates of the regular bot are Kieron's; the bands and the other rows are proposed. The one-weapon row turns "you can't just use sword or fireball" into a number. The expert row shows that hard is hard but fair.
 
-**Won** means the last chest is opened (question 2). **Lost** means the hero dies, or 10 minutes pass; those are counted apart, because a stuck bot is a fault, not a hard level.
+**Won** means the last chest, in room 9, is opened after that room's monsters are dead. **Lost** means the hero dies, or 10 minutes pass; those are counted apart, because a stuck bot is a fault, not a hard level.
 
 The file's numbers are medium, and easy and hard are factors on them. So tune **medium first, then the easy factors, then the hard ones**.
 
@@ -232,7 +233,7 @@ All send the same commands a player does. They differ in a few settings, not in 
 | Bot | Reacts after | Aim | Dodges a warned blow | Knows |
 |---|---|---|---|---|
 | **Beginner** | 20 ticks | up to 1 unit off | 30% | Attacks the nearest; seldom swaps |
-| **Regular** | 10 ticks | up to 0.4 off | 65% | Fireball far, sword near; heals when low |
+| **Regular** | 10 ticks | up to 0.4 off | 65% | Fireball far, sword near; fetches a potion when low |
 | **Expert** | 5 ticks | exact | 95% | Also the throwing spots, pillars and leading a crowd |
 | **Sword only, fireball only** | As Regular | As Regular | As Regular | One weapon |
 
@@ -273,16 +274,16 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| 1. Coffer and Shade numbers | ◐ | [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89) | – | S |
-| 2. Fireball wind-up, and a tap on the floor casts (#86); new baselines | ☐ | – | Question 1 | M |
-| 3. Monsters notice only what no wall hides | ☐ | – | Question 6 | S |
-| 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ☐ | – | Question 2 | M |
-| 5. Chests give what the map says: healing (D5), or an item | ☐ | – | Question 7 | M |
-| 6. The map, `level-1.tmj`, shown to Kieron in Tiled first | ☐ | – | 3, 4, 5, question 5 | M |
-| 7. The instant cast | ☐ | – | 2, 5, question 4 | M |
+| 1. Coffer and Shade numbers | ☑ | [#89](https://github.com/stickleprojects/dungeon-crawler1/pull/89) | – | S |
+| 2. Fireball wind-up, and the aim arc on Android (#86); new baselines | ☐ | – | – | M |
+| 3. Monsters notice only what no wall hides, on every map | ☐ | – | – | S |
+| 4. Winning: a goal chest and a "level cleared" screen; an "always there" mark for a placed monster | ☐ | – | – | M |
+| 5. Chests give what the map says: a potion or an item; the hero can start with the sword only. Healing itself is done (D5, [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92)) | ☐ | – | – | M |
+| 6. The map, `level-1.tmj`, shown to Kieron in Tiled first | ☐ | – | 3, 4, 5 | M |
+| 7. The instant cast | ☐ | – | 2, 5 | M |
 | **▶ Kieron plays level 1** | ▶ | – | 6, 7 | – |
 | 8. The bots, on `Game.Core` alone | ☐ | – | 2, 4 | L |
-| 9. The balance run: targets, limits, report | ☐ | – | 8, question 3 | M |
+| 9. The balance run: targets, limits, report | ☐ | – | 8 | M |
 | 10. Save played games, and replay them | ☐ | – | 2 | M |
 | 11. Fit the Regular bot to Kieron's games | ☐ | – | 9, 10, his games | S |
 | 12. First balance PR for level 1 | ☐ | – | 6, 7, 9; better after 11 | S |
@@ -290,17 +291,19 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 
 - **Steps 8 and 10 can run beside the map work.** Step 10 early means his first games are already saved.
 - **Step 6:** `tools/new-map.py` makes random room grids, so this layout is placed by hand or by a small addition to the tool. The new-map skill says he sees it in Tiled before it is committed.
-- **[plan-monsters](plan-monsters.md):** this level does the job of P1's "is medium fair?" and gives D5 a first use. The bestiary calls the Old Cellars the first level; this maze would take that place.
+- **[plan-monsters](plan-monsters.md):** this level does the job of P1's "is medium fair?" and uses D5's healing. The bestiary calls the Old Cellars the first level; this maze would take that place.
 
-## 6. Questions for Kieron
+## 6. Decisions
 
-1. **With the fireball armed, a tap on the floor now casts. How do you walk?** *I recommend:* the button arms one cast, then the sword is back, so the next tap walks. The other way is that he stands still until you press the sword button.
-2. **What wins the level?** *I recommend:* opening the last chest, in room 9, after that room's monsters are dead. Killing all 18 would mean searching for stragglers.
-3. **Win rates: easy is 90%. Medium 65% and hard 35%?** *I recommend* these to start with.
-4. **The instant cast: tap for the quick, weak ball, and hold to aim for the full one, once you find it in room 4?** *I recommend* yes, at 4 to 5 damage instead of 6 to 9.
-5. **Is "the current room size" the 14 x 11 room you play now, or 20 x 20?** *I recommend* 14 x 11: fights stay close together, and it is easier to get crowded.
-6. **Should monsters stop noticing you through walls?** *I recommend* yes, on every map. Without it the throw into the next room rarely finds anyone asleep.
-7. **What is in the first chest?** *I recommend* the fire staff: you start with the sword only, and learn one weapon at a time. Healing would be wasted there, at full health.
+Kieron, 27 Dec 2026.
+
+1. **Walking and casting:** a tap on the floor walks and hold, aim and release casts, as today. #86's "a tap on the floor casts" will not be done.
+2. **What wins the level:** opening the last chest, in room 9, after that room's monsters are dead.
+3. **Win rates:** easy 90%, medium 65%, hard 35%.
+4. **The instant cast:** found in room 4. A tap on a monster then throws a quick ball of 4 to 5 damage instead of 6 to 9; hold, aim and release is the full cast.
+5. **Room size:** 14 x 11.
+6. **Walls:** monsters stop noticing the hero through them, on every map.
+7. **The first chest** holds the fire staff; the hero starts with the sword only.
 
 ## What was not checked
 
