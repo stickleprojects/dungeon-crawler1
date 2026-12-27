@@ -32,15 +32,8 @@ public sealed class World
     readonly ChestRewards _rewards;
     readonly Damage _damage;
     readonly EventLog _events;
-    readonly HomeGroundBehaviour _homeGround;
-    readonly BurstBehaviour _burst;
-    readonly AmbushBehaviour _ambush;
-    readonly ThrowerBehaviour _thrower;
-    readonly WindUpBehaviour _windUp;
-    readonly Blows _blows;
-    readonly MeleeBehaviour _melee;
+    readonly EnemyTurns _enemyTurns;
     readonly Walking _walking;
-    readonly Crowd _crowd;
 
     public TileMap Map => _state.Map;
     /// <summary>The seed its randomness comes from; with the same setup it plays the same.</summary>
@@ -70,14 +63,8 @@ public sealed class World
         _damage = new Damage(_state, _events, _awareness, _rewards);
         _fireballs = new Fireballs(_state, _events, _damage);
         _walking = new Walking(_state, _footing);
-        _crowd = new Crowd(_state, _footing, _walking);
-        _melee = new MeleeBehaviour(_state, _events, _awareness, _crowd, _damage);
-        _blows = new Blows(_state, _events, _damage);
-        _windUp = new WindUpBehaviour(_state, _awareness, _crowd, _blows);
-        _thrower = new ThrowerBehaviour(_state, _footing, _awareness, _crowd, _blows, _fireballs);
-        _ambush = new AmbushBehaviour(_state, _crowd, _blows);
-        _burst = new BurstBehaviour(_state, _awareness, _crowd, _blows, _damage);
-        _homeGround = new HomeGroundBehaviour(_state, _footing, _crowd, _blows, _windUp, new Refuges(_state, _footing));
+        var crowd = new Crowd(_state, _footing, _walking);
+        _enemyTurns = new EnemyTurns(_state, _events, _footing, _awareness, crowd, _damage, _fireballs);
     }
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
@@ -187,7 +174,7 @@ public sealed class World
             e.Brain?.CoolDown();
         }
         TickHero();
-        TickEnemies();
+        _enemyTurns.Tick();
         _fireballs.Tick();
         _rewards.TakePickups(); // after every blow, so one that hurts him while he stands on an item counts
     }
@@ -293,45 +280,6 @@ public sealed class World
         float height = target == null ? 0f : at.Y + Balance.EnemyOf(target.Kind).AimHeight;
         var fireball = Balance.Fireball;
         _fireballs.Launch(h, GameConfig.FireballLaunchHeight, new Vec3(at.X, height, at.Z), fireball.Speed, fireball.Splash, fireball.DamageMin, fireball.DamageSpread);
-    }
-
-    /// <summary>Living enemies act in rank order (front first), each keeping its distance from those ahead; then leftover overlap is pushed out.</summary>
-    void TickEnemies()
-    {
-        WakeAmbushers();
-        var ranked = _crowd.RankedEnemies();
-        var ahead = new List<Neighbour>(ranked.Count);
-        foreach (var b in ranked)
-        {
-            if (!b.IsAlive) continue; // a burst earlier in this tick can have killed it
-            TickEnemy(b, ahead);
-            if (b.IsAlive) ahead.Add(_crowd.NeighbourOf(b));
-        }
-        ranked.RemoveAll(e => !e.IsAlive);
-        _crowd.PushApart(ranked);
-    }
-
-    /// <summary>A disguised one is no enemy yet, so it is neither ranked nor in anything's way; it only watches for the hero.</summary>
-    void WakeAmbushers()
-    {
-        if (!Hero.IsAlive) return;
-        foreach (var e in _state.Entities)
-            if (e.IsDisguised && _awareness.Notices(e, Balance.EnemyOf(e.Kind))) _awareness.Wake(e);
-    }
-
-    void TickEnemy(Entity e, IReadOnlyList<Neighbour> ahead)
-    {
-        var type = Balance.EnemyOf(e.Kind);
-        switch (type.Behaviour)
-        {
-            case EnemyBehaviour.Melee: _melee.Tick(e, type, ahead); break;
-            case EnemyBehaviour.WindUp: _windUp.Tick(e, type, ahead); break;
-            case EnemyBehaviour.KeepDistance: _thrower.Tick(e, type, ahead); break;
-            case EnemyBehaviour.Ambush: _ambush.Tick(e, type, ahead); break;
-            case EnemyBehaviour.Burst: _burst.Tick(e, type, ahead); break;
-            case EnemyBehaviour.HomeGround: _homeGround.Tick(e, type, ahead); break;
-            default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
-        }
     }
 
     bool InAttackRange(Vec3 p) => HeroControl.Weapon == WeaponKind.Melee

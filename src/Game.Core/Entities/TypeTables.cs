@@ -33,7 +33,7 @@ public sealed record EnemyShape(EnemyBehaviour Behaviour, float FloatHeight, flo
     public TerrainType HomeTerrain { get; init; }
 }
 
-/// <summary>How an enemy acts. A new way of fighting is a new value here and a case in <see cref="World"/>.</summary>
+/// <summary>How an enemy acts. A new way of fighting is a new value here with its class in Game.Core.Enemies and a case in EnemyTurns.</summary>
 public enum EnemyBehaviour
 {
     /// <summary>Waits until the hero is near, walks to him and strikes at close range.</summary>
