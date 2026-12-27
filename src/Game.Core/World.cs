@@ -32,6 +32,7 @@ public sealed class World
     readonly ChestRewards _rewards;
     readonly Damage _damage;
     readonly EventLog _events;
+    readonly BurstBehaviour _burst;
     readonly AmbushBehaviour _ambush;
     readonly ThrowerBehaviour _thrower;
     readonly WindUpBehaviour _windUp;
@@ -74,6 +75,7 @@ public sealed class World
         _windUp = new WindUpBehaviour(_state, _awareness, _crowd, _blows);
         _thrower = new ThrowerBehaviour(_state, _footing, _awareness, _crowd, _blows, _fireballs);
         _ambush = new AmbushBehaviour(_state, _crowd, _blows);
+        _burst = new BurstBehaviour(_state, _awareness, _crowd, _blows, _damage);
     }
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
@@ -324,7 +326,7 @@ public sealed class World
             case EnemyBehaviour.WindUp: _windUp.Tick(e, type, ahead); break;
             case EnemyBehaviour.KeepDistance: _thrower.Tick(e, type, ahead); break;
             case EnemyBehaviour.Ambush: _ambush.Tick(e, type, ahead); break;
-            case EnemyBehaviour.Burst: TickBurster(e, type, ahead); break;
+            case EnemyBehaviour.Burst: _burst.Tick(e, type, ahead); break;
             case EnemyBehaviour.HomeGround: TickHomeDweller(e, type, ahead); break;
             default: throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}");
         }
@@ -432,31 +434,6 @@ public sealed class World
             if (claimed.HasValue && claimed.Value.GroundDistanceTo(spot) < room) return true;
         }
         return false;
-    }
-
-    /// <summary>Its fuse, once lit, runs out whatever the hero does; it stands still meanwhile, so he can leave it behind.</summary>
-    void TickBurster(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
-    {
-        var hero = Hero;
-        var brain = WorldState.BrainOf(e);
-
-        switch (brain.State)
-        {
-            case BrainState.Idle:
-                if (hero.IsAlive && _awareness.Notices(e, type)) brain.Become(BrainState.Approach);
-                break;
-            case BrainState.Approach:
-                if (!hero.IsAlive) brain.Become(BrainState.Idle);
-                else if (Map.InReach(e.Pos, hero.Pos, type.AttackRange)) _blows.StartWindUp(e, type);
-                else _crowd.Approach(e, type, hero.Pos, ahead);
-                break;
-            case BrainState.WindUp:
-                if (brain.Cooldown > 0) break;
-                if (!Immortal) { _damage.Die(e, e.Id); break; }
-                _damage.Explode(e, type); // the stress run keeps its enemies, so this one lives to burst again
-                brain.Become(BrainState.Approach);
-                break;
-        }
     }
 
     bool InAttackRange(Vec3 p) => HeroControl.Weapon == WeaponKind.Melee
