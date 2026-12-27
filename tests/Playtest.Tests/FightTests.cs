@@ -39,7 +39,7 @@ public sealed class FightTests
 
     /// <summary>
     /// Breaks if a fight cannot be played through the session, or its replay goes another way. On the reference map: the fights here need
-    /// ghosts only, which the scripted player can see and finish; with others in the live map the run lasts to its turn limit.
+    /// ghosts only, which the scripted player can see and finish; with others on the map the run lasts to its turn limit.
     /// </summary>
     [Fact]
     public void AScriptedFightReplaysWithTheSameStateHashes()
@@ -77,7 +77,7 @@ public sealed class FightTests
     [Fact]
     public void TheRealGameIsHeldOnTheSeedAndDifficultyAskedFor()
     {
-        using var game = NewGame(new GameRequest(null, Seed: 42, Difficulty.Hard));
+        using var game = NewGame(new GameRequest(TestMaps.ProvingHall, Seed: 42, Difficulty.Hard));
 
         Assert.Equal((42ul, Difficulty.Hard), (game.Identity.Seed, game.Identity.Difficulty));
     }
@@ -86,7 +86,7 @@ public sealed class FightTests
     [Fact]
     public void ABlackSceneInTheRealGameStopsTheRun()
     {
-        var (exit, done) = Run(map => NewGame(map, DarkTuning), "scripted", "--out", Out);
+        var (exit, done) = Run(map => NewGame(map, DarkTuning), "scripted", "--map", TestMaps.ProvingHall, "--out", Out);
 
         Assert.Equal(PlaytestCommand.Failed, exit);
         Assert.Equal(ScreenAliveGate.Name, done.GetProperty("stoppedBy").GetString());
@@ -94,7 +94,7 @@ public sealed class FightTests
 
     /// <summary>
     /// Breaks if taps that never reach the real game go unnoticed. On the reference map: a hero who cannot move needs a ghost that comes
-    /// to him, which the live map need not have.
+    /// to him, which another map need not have.
     /// </summary>
     [Fact]
     public void ClicksThatDoNotReachTheRealGameStopTheRun()

@@ -16,11 +16,11 @@ sealed class SessionRig
     public readonly PlaySession Session;
     readonly RunLog _log;
 
-    public SessionRig()
+    public SessionRig(int delayTicks = DelayTicks)
     {
         Folder = RunFolder.Create(FileSystem, Root, TimeProvider.System);
         _log = new RunLog(FileSystem, Folder.LogPath);
-        Session = new PlaySession(Game, _log, Referee.Standard(1f), Folder, DelayTicks, HashInterval);
+        Session = new PlaySession(Game, _log, Referee.Standard(1f), Folder, delayTicks, HashInterval);
     }
 
     /// <summary>Closes the log and reads it: nothing more can be written after.</summary>

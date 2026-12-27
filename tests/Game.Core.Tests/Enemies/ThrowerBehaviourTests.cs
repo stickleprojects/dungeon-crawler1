@@ -4,11 +4,12 @@ using System.Linq;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Xunit;
+using static Game.Core.Tests.TestWorlds;
 
-namespace Game.Core.Tests.Combat;
+namespace Game.Core.Tests.Enemies;
 
 /// <summary>The enemy that keeps its distance and throws fire. The hero is placed by hand, so each test controls where he is.</summary>
-public class CinderShadeTests
+public class ThrowerBehaviourTests
 {
     const int RoomSize = 24;
     static readonly Vec3 _hero = new(10.5f, 0f, 10.5f);
@@ -25,13 +26,6 @@ public class CinderShadeTests
     static World WorldWithShadeAt(float units) => WorldWith((EntityKind.CinderShade, EastOfHero(units)));
 
     static Entity Shade(World w) => w.Entities.First(e => e.Kind == EntityKind.CinderShade);
-
-    static List<WorldEvent> Run(World w, int ticks)
-    {
-        var events = new List<WorldEvent>();
-        for (int i = 0; i < ticks; i++) { w.Tick(); events.AddRange(w.DrainEvents()); }
-        return events;
-    }
 
     static void RunToGather(World w)
     {
@@ -187,8 +181,10 @@ public class CinderShadeTests
     public void Behind_a_wall_it_does_not_throw_but_comes_round()
     {
         var rows = new[] { "#########", "#...#...#", "#...#...#", "#.......#", "#########" };
-        var w = WorldOf(rows, new Vec3(2.5f, 0f, 1.5f), (EntityKind.CinderShade, new Vec3(6.5f, 0f, 1.5f)));
+        var w = WorldOf(rows, new Vec3(5.5f, 0f, 1.5f), (EntityKind.CinderShade, new Vec3(6.5f, 0f, 1.5f)));
         w.Immortal = true;
+        Run(w, 1); // it has to see the hero to wake
+        w.Hero.PlaceAt(new Vec3(2.5f, 0f, 1.5f));
         var start = Shade(w).Pos;
         var events = Run(w, 5);
         Assert.DoesNotContain(events, e => e.Kind == EventKind.EnemyWindUp);

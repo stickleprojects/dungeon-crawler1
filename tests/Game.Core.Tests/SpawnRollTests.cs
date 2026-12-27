@@ -32,6 +32,15 @@ public class SpawnRollTests
         Assert.All(Seeds, seed => Assert.Equal(placed.Skip(3), SpawnRoll.Choose(placed, None, seed)));
     }
 
+    // Breaks if a monster marked always there is left to chance.
+    [Fact]
+    public void A_monster_marked_always_is_there_whatever_the_chance()
+    {
+        var marked = new EnemyPlacement(EntityKind.Banshee, new Vec3(3, 0, 0), Always: true);
+        EnemyPlacement[] placed = [.. Crowd(EntityKind.Banshee, 2), marked];
+        Assert.All(Seeds, seed => Assert.Equal([marked], SpawnRoll.Choose(placed, None, seed)));
+    }
+
     [Fact]
     public void The_same_seed_gives_the_same_monsters()
     {

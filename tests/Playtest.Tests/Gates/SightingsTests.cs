@@ -1,4 +1,6 @@
+using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Core.Combat;
 using Playtest.Gates;
 using Xunit;
 
@@ -51,6 +53,19 @@ public class SightingsTests
         _game.EnemyShift = FakeGame.Width;
 
         Assert.Empty(Take());
+    }
+
+    /// <summary>Breaks if an enemy under a weapon button is expected to show, or one where a button is not drawn is not looked for.</summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void AWeaponButtonHidesAnEnemyOnlyWhileTheWeaponIsCarried(bool hasStaff, int lookedFor)
+    {
+        var button = HudLayout.ButtonRect(HudLayout.ButtonOf(WeaponKind.Fireball), FakeGame.Width, FakeGame.Height, Density, 0);
+        _game.EnemyAt = (button.CenterX, button.CenterY);
+        _game.Carried = hasStaff ? [WeaponKind.Melee, WeaponKind.Fireball] : [WeaponKind.Melee];
+
+        Assert.Equal(lookedFor, Take().Count);
     }
 
     /// <summary>Breaks if the frames drawn to compare move time on, or leave the enemy out of the last one.</summary>

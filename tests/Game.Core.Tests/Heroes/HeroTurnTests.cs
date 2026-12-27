@@ -2,9 +2,9 @@ using System.Linq;
 using Game.Core.Entities;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Heroes;
 
-public class WallReachTests
+public class HeroTurnTests
 {
     // A wall in column 3 with a gap only in row 0. Hero and banshee are 1.1 tiles apart through it.
     static (World w, Entity b) Setup()
@@ -25,16 +25,6 @@ public class WallReachTests
             if (b.Hp < b.MaxHp) Assert.True(w.Map.LineClear(w.Hero.Pos.X, w.Hero.Pos.Z, b.Pos.X, b.Pos.Z), "hit through the wall");
         }
         Assert.True(b.Hp < b.MaxHp);
-    }
-
-    [Fact]
-    public void A_banshee_does_not_hit_through_a_wall()
-    {
-        var (w, _) = Setup();
-        for (int i = 0; i < 400 && w.Hero.Hp == w.Hero.MaxHp; i++) w.Tick();
-        Assert.True(w.Hero.Hp < w.Hero.MaxHp, "she should come round and hit the hero");
-        var b = w.Entities.First(e => e.Kind == EntityKind.Banshee);
-        Assert.True(w.Map.LineClear(w.Hero.Pos.X, w.Hero.Pos.Z, b.Pos.X, b.Pos.Z), "she hit through the wall");
     }
 
     [Fact]

@@ -12,7 +12,11 @@ namespace Game.Client.Input;
 public enum PickKind { Floor, Enemy, Chest }
 
 /// <summary>What is under a pixel: an enemy or chest (with its id), else the floor. X and Z are the floor point under the pixel.</summary>
-public readonly record struct PickResult(PickKind Kind, int Id, float X, float Z);
+public readonly record struct PickResult(PickKind Kind, int Id, float X, float Z)
+{
+    /// <summary>For an enemy: where it stands, which is where a tap that does not attack it walks to. The floor under the pixel is behind it.</summary>
+    public Vec3? Feet { get; init; }
+}
 
 /// <summary>A tappable box in internal pixels (character or chest), before the minimum-size inflation.</summary>
 public readonly record struct HitBox(PickKind Kind, int Id, float X, float Y, float W, float H);
@@ -103,20 +107,21 @@ public sealed class PlayInput
 
     public void OnPointer(PointerPhase phase, int x, int y) => _events.Enqueue((phase, x, y));
 
-    public List<Command> Process(int tick, WeaponKind weapon)
+    /// <param name="instantCast">The hero has the instant cast: with the fire staff chosen, a tap on an enemy throws at it.</param>
+    public List<Command> Process(int tick, WeaponKind weapon, bool instantCast = false)
     {
         var commands = new List<Command>();
         while (_events.Count > 0)
         {
             var (phase, x, y) = _events.Dequeue();
-            HandleEvent(phase, x, y, tick, ref weapon, commands);
+            HandleEvent(phase, x, y, tick, instantCast, ref weapon, commands);
         }
         if (_mode == Mode.MeleeRun) HoldRun(tick, commands);
         if (_mode == Mode.FireballPending) UpdateAim(tick);
         return commands;
     }
 
-    void HandleEvent(PointerPhase phase, int x, int y, int tick, ref WeaponKind weapon, List<Command> commands)
+    void HandleEvent(PointerPhase phase, int x, int y, int tick, bool instantCast, ref WeaponKind weapon, List<Command> commands)
     {
         switch (phase)
         {
@@ -135,7 +140,7 @@ public sealed class PlayInput
             case PointerPhase.Up:
                 _x = x;
                 _y = y;
-                Up(tick, commands);
+                Up(tick, instantCast, commands);
                 break;
         }
     }
@@ -200,14 +205,14 @@ public sealed class PlayInput
         commands.Add(new MoveTo(new Vec3(picked.X, 0f, picked.Z)));
     }
 
-    void Up(int tick, List<Command> commands)
+    void Up(int tick, bool instantCast, List<Command> commands)
     {
-        if (_mode == Mode.FireballPending) ReleaseFireball(tick, commands);
+        if (_mode == Mode.FireballPending) ReleaseFireball(tick, instantCast, commands);
         _mode = Mode.None;
         Aiming = false;
     }
 
-    void ReleaseFireball(int tick, List<Command> commands)
+    void ReleaseFireball(int tick, bool instantCast, List<Command> commands)
     {
         bool wasAiming = Aiming || tick - _downTick >= HoldTicks;
         if (wasAiming)
@@ -216,7 +221,8 @@ public sealed class PlayInput
             var picked = _pick(_x, _y);
             commands.Add(picked.Kind == PickKind.Enemy ? new Attack(picked.Id) : new Attack(new Vec3(picked.X, 0f, picked.Z)));
         }
-        else if (_downPick.Kind == PickKind.Enemy) commands.Add(new Attack(_downPick.Id));
-        else commands.Add(new MoveTo(new Vec3(_downPick.X, 0f, _downPick.Z)));
+        else if (instantCast && _downPick.Kind == PickKind.Enemy) commands.Add(new InstantCast(_downPick.Id));
+        // Otherwise a tap never casts: on an enemy as on the floor, he walks there.
+        else commands.Add(new MoveTo(_downPick.Feet ?? new Vec3(_downPick.X, 0f, _downPick.Z)));
     }
 }

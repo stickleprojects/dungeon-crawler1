@@ -51,7 +51,7 @@ public sealed class PlantedFaultTests
         var previous = Console.Out;
         using var gameLog = _fileSystem.File.CreateText(folder.GameLogPath);
         Console.SetOut(gameLog);
-        using var game = NewGame(Rooms.LiveMap);
+        using var game = NewGame(TestMaps.ProvingHall);
         using var log = new RunLog(_fileSystem, folder.LogPath);
         var session = new PlaySession(game, log, Referee.Standard(game.Identity.Density), folder, delayTicks: 8, hashIntervalTicks: 30);
         var picture = session.Start().Picture;
@@ -95,7 +95,7 @@ public sealed class PlantedFaultTests
     [Fact]
     public void APlaybackClearsTheStripsOfTheOneBefore()
     {
-        string folder = Scripted(Rooms.LiveMap, turns: 4);
+        string folder = Scripted(TestMaps.ProvingHall, turns: 4);
         string stale = _fileSystem.Path.Combine(folder, RunFolder.ClipsName, "finding-009-old.png");
         _fileSystem.AddFile(stale, new MockFileData("old"));
 
@@ -136,7 +136,7 @@ public sealed class PlantedFaultTests
     [Fact]
     public void AShakingCameraIsFound()
     {
-        string folder = Scripted(Rooms.LiveMap, turns: 4);
+        string folder = Scripted(TestMaps.ProvingHall, turns: 4);
         int frame = 0;
 
         var faults = FaultsOf(folder, game => new Faulty(game, drawn: drawn => drawn with { CameraX = drawn.CameraX + frame++ % 2 * ShakePx }));
@@ -148,7 +148,7 @@ public sealed class PlantedFaultTests
     [Fact]
     public void ASkippedAnimationFrameIsFound()
     {
-        string folder = Scripted(Rooms.LiveMap, turns: 4);
+        string folder = Scripted(TestMaps.ProvingHall, turns: 4);
         var faults = FaultsOf(folder, game => new Faulty(game, drawn: drawn => drawn with
         {
             // From the tenth tick on, the hero's animation is one frame further along.
@@ -191,7 +191,7 @@ public sealed class PlantedFaultTests
                 .MinBy(thing => MathF.Abs(thing.ScreenX - middleX) + MathF.Abs(thing.ScreenY - middleY)).Id;
             // Every frame that would draw the whole scene leaves the ghost out.
             return new Faulty(game, step => step.Omit == null ? step with { Omit = ghost } : step);
-        }, "scripted", "--map", Rooms.LiveMap, "--out", Out);
+        }, "scripted", "--map", TestMaps.ProvingHall, "--out", Out);
 
         string folder = _fileSystem.Directory.GetDirectories(Out).Single();
         var record = RunRecord.Read(_fileSystem, _fileSystem.Path.Combine(folder, RunFolder.LogName));
@@ -203,7 +203,7 @@ public sealed class PlantedFaultTests
     [Fact]
     public void ASoundRunPassesEveryGateAndIsReported()
     {
-        string folder = Scripted(Rooms.LiveMap, turns: 20);
+        string folder = Scripted(TestMaps.ProvingHall, turns: 20);
 
         Assert.Null(RunRecord.Read(_fileSystem, _fileSystem.Path.Combine(folder, RunFolder.LogName)).Stopped);
         FaultsOf(folder, game => game);

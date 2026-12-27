@@ -32,11 +32,40 @@ public class BalanceTests
         Assert.Equal(new SwordBalance(1.5f, 3, 5, 12),
             Of((BalanceKeys.SwordRange, 1.5f), (BalanceKeys.SwordDamageMin, 3), (BalanceKeys.SwordDamageMax, 7), (BalanceKeys.SwordCooldown, 12)).Sword);
 
+    // Breaks if one of the fire staff's settings is not read, or two are swapped.
     [Fact]
     public void The_fireball_gets_its_numbers() =>
-        Assert.Equal(new FireballBalance(8f, 7f, 2f, 4, 3, 30),
+        Assert.Equal(new FireballBalance(8f, 7f, 2f, 4, 3, 30, 12, 2, 4),
             Of((BalanceKeys.FireballRange, 8), (BalanceKeys.FireballSpeed, 7), (BalanceKeys.FireballSplash, 2), (BalanceKeys.FireballDamageMin, 4),
-                (BalanceKeys.FireballDamageMax, 6), (BalanceKeys.FireballCooldown, 30)).Fireball);
+                (BalanceKeys.FireballDamageMax, 6), (BalanceKeys.FireballCooldown, 30), (BalanceKeys.FireballWindUp, 12),
+                (BalanceKeys.FireballInstantDamageMin, 2), (BalanceKeys.FireballInstantDamageMax, 5)).Fireball);
+
+    [Fact]
+    public void An_instant_cast_most_damage_below_its_least_is_named() =>
+        Assert.Equal(BalanceKeys.FireballInstantDamageMax.Name,
+            WrongProperty(With((BalanceKeys.FireballInstantDamageMin, 3f), (BalanceKeys.FireballInstantDamageMax, 2f))));
+
+    // Breaks if a difficulty's enemy factor is applied to the hero's ball.
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Hard)]
+    public void The_hero_does_the_same_damage_with_either_cast_at_every_difficulty(Difficulty difficulty) =>
+        Assert.Equal(Balance.Parse(TestBalance.Text, Difficulty.Medium).Fireball, Balance.Parse(TestBalance.Text, difficulty).Fireball);
+
+    // Breaks if a wind-up longer than the wait is accepted: the next cast could begin while this one is still in the hand.
+    [Fact]
+    public void A_fireball_wind_up_longer_than_its_wait_is_named() =>
+        Assert.Equal(BalanceKeys.FireballWindUp.Name, WrongProperty(With((BalanceKeys.FireballCooldown, 10f), (BalanceKeys.FireballWindUp, 11f))));
+
+    // Breaks if the check also refuses a wind-up exactly as long as the wait.
+    [Fact]
+    public void A_fireball_wind_up_as_long_as_its_wait_is_accepted() =>
+        Assert.Equal(10, Of((BalanceKeys.FireballCooldown, 10), (BalanceKeys.FireballWindUp, 10)).Fireball.WindUpTicks);
+
+    // Breaks if no wind-up is accepted: the countdown would start at none and the ball would never leave.
+    [Fact]
+    public void A_fireball_wind_up_of_no_length_is_named() =>
+        Assert.Equal(BalanceKeys.FireballWindUp.Name, WrongProperty(With((BalanceKeys.FireballWindUp, 0f))));
 
     // Breaks if the potion's heal is not read from its setting.
     [Fact]

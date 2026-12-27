@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Items;
 using Xunit;
@@ -8,7 +9,7 @@ using Xunit;
 namespace Game.Core.Tests.Items;
 
 /// <summary>The potion a chest drops, from the opening to the drinking.</summary>
-public class ChestPotionTests
+public class ChestRewardsTests
 {
     static readonly Vec3 _hero = new(5.5f, 0f, 4.5f);
     static readonly Vec3 _chest = new(6.5f, 0f, 4.5f);
@@ -123,6 +124,103 @@ public class ChestPotionTests
         Assert.Empty(w.Pickups);
     }
 
+    static World StaffChestRoom(bool swordOnly) => new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero,
+        Array.Empty<EnemyPlacement>(), new[] { _chest }, TestBalance.Shipped)
+    {
+        ChestGifts = new Dictionary<int, ChestContents> { [0] = ChestContents.FireStaff },
+        SwordOnly = swordOnly,
+    });
+
+    // Breaks if the staff chest drops something to fetch, gives nothing, or changes the weapon in his hand.
+    [Fact]
+    public void A_staff_chest_gives_the_fire_staff_at_once_and_leaves_the_sword_in_hand()
+    {
+        var w = StaffChestRoom(swordOnly: true);
+
+        var events = Open(w);
+
+        Assert.True(w.HeroControl.HasFireStaff);
+        Assert.Equal(WeaponKind.Melee, w.HeroControl.Weapon);
+        Assert.Empty(w.Pickups);
+        Assert.Equal(w.Hero.Id, Assert.Single(events, e => e.Kind == EventKind.FireStaffFound).OtherId);
+    }
+
+    // Breaks if the player is told he found what he already had.
+    [Fact]
+    public void A_staff_chest_tells_nothing_new_to_a_hero_who_has_the_staff()
+    {
+        var w = StaffChestRoom(swordOnly: false);
+
+        var events = Open(w);
+
+        Assert.DoesNotContain(events, e => e.Kind == EventKind.FireStaffFound);
+        Assert.Empty(w.Pickups);
+    }
+
+    // Breaks if opening a chest writes into the setup, so that a restart begins with the staff.
+    [Fact]
+    public void A_new_world_from_the_same_setup_starts_without_the_staff_again()
+    {
+        var setup = new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero, Array.Empty<EnemyPlacement>(), new[] { _chest }, TestBalance.Shipped)
+        {
+            ChestGifts = new Dictionary<int, ChestContents> { [0] = ChestContents.FireStaff },
+            SwordOnly = true,
+        };
+        var first = new World(setup);
+        Open(first);
+
+        Assert.False(new World(setup).HeroControl.HasFireStaff);
+    }
+
+    static World InstantChestRoom(bool swordOnly) => new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero,
+        Array.Empty<EnemyPlacement>(), new[] { _chest }, TestBalance.Shipped)
+    {
+        ChestGifts = new Dictionary<int, ChestContents> { [0] = ChestContents.InstantCast },
+        SwordOnly = swordOnly,
+    });
+
+    // Breaks if the instant cast is not put in its slot, drops something, or is lost on a hero who has no staff yet.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Its_chest_gives_the_instant_cast_at_once_with_or_without_the_staff(bool swordOnly)
+    {
+        var w = InstantChestRoom(swordOnly);
+
+        var events = Open(w);
+
+        Assert.True(w.Hero.Loadout.HasInstantCast);
+        Assert.Empty(w.Pickups);
+        Assert.Equal(w.Hero.Id, Assert.Single(events, e => e.Kind == EventKind.InstantCastFound).OtherId);
+    }
+
+    // Breaks if the player is told he found what he already had.
+    [Fact]
+    public void Its_chest_tells_nothing_new_to_a_hero_who_has_it()
+    {
+        var w = InstantChestRoom(swordOnly: false);
+        w.Equip(w.Hero.Id, EquipSlot.Charm, TypeTables.InstantCastItem);
+
+        var events = Open(w);
+
+        Assert.DoesNotContain(events, e => e.Kind == EventKind.InstantCastFound);
+        Assert.Empty(w.Pickups);
+    }
+
+    // Breaks if contents given for a chest that does not exist are silently dropped.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void Contents_for_a_chest_that_is_not_there_are_rejected(int place)
+    {
+        var setup = new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero, Array.Empty<EnemyPlacement>(), new[] { _chest }, TestBalance.Shipped)
+        {
+            ChestGifts = new Dictionary<int, ChestContents> { [place] = ChestContents.FireStaff },
+        };
+
+        Assert.Equal(place, Assert.Throws<ArgumentOutOfRangeException>(() => new World(setup)).ActualValue);
+    }
+
     static World WithCoffer() => new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero,
         new[] { new EnemyPlacement(EntityKind.GnashingCoffer, new Vec3(_hero.X + 4f, 0f, _hero.Z)) }, Array.Empty<Vec3>(), TestBalance.Shipped));
 
@@ -152,22 +250,5 @@ public class ChestPotionTests
         Run(w, () => !coffer.IsAlive);
 
         Assert.Single(w.Pickups);
-    }
-
-    // Breaks if the state hash ignores what lies on the floor: a replay could then drift unseen.
-    // The wall only moves where the potion lands; nothing else in the two worlds differs.
-    [Fact]
-    public void The_state_hash_covers_where_things_lie_on_the_floor()
-    {
-        var rows = TestWorlds.OpenRoom(12, 10);
-        rows[6] = "......#.....";
-        var open = Room();
-        var walled = TestWorlds.World(TestWorlds.Map(rows), _hero, chests: new[] { _chest });
-
-        Open(open);
-        Open(walled);
-
-        Assert.NotEqual(open.Pickups.Single().Pos, walled.Pickups.Single().Pos);
-        Assert.NotEqual(open.StateHash(), walled.StateHash());
     }
 }

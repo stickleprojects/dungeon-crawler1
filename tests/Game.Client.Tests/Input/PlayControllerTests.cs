@@ -1,3 +1,4 @@
+using Game.Core.Items;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -61,7 +62,8 @@ public class PlayControllerTests
         public string[] Lines(string prefix) => Log.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith(prefix, StringComparison.Ordinal)).ToArray();
     }
 
-    Rig Make(bool banshee = false, IEnumerable<Vec3>? chests = null, bool logPointer = true, bool logCommands = true, Vec3? heroAt = null)
+    Rig Make(bool banshee = false, IEnumerable<Vec3>? chests = null, bool logPointer = true, bool logCommands = true, Vec3? heroAt = null, int? goalChest = null,
+        bool swordOnly = false, int? staffChest = null, ChestContents gift = ChestContents.FireStaff)
     {
         var rig = new Rig();
         var hero = heroAt ?? _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
@@ -71,7 +73,7 @@ public class PlayControllerTests
         rig.Camera.Configure(TestPpu, InternalWidth, InternalHeight, Scale, 0);
         rig.Session = new WorldSession(() =>
         {
-            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests);
+            var world = TestWorlds.OpenRoom(hero, seed, banshees, chests, goalChest, swordOnly, staffChest, gift);
             rig.Worlds.Add(world);
             return world;
         }, smooth: false, worldEvent => rig.Play.OnWorldEvent(worldEvent), eventLog: null);
@@ -152,12 +154,12 @@ public class PlayControllerTests
         rig.Tick();
         rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, _any.AnyCount(5), 0, default, 0));
         Assert.True(rig.Play.MoveMark.Tick >= 0, "the tap must have set a mark for this test to mean anything");
-        Assert.True(rig.Play.ChestBanner);
+        Assert.Equal(ChestBanner.Opened, rig.Play.ChestBanner);
 
         rig.Session.Restart();
         rig.Play.ResetAfterRestart();
 
-        Assert.False(rig.Play.ChestBanner);
+        Assert.Equal(ChestBanner.None, rig.Play.ChestBanner);
         Assert.True(rig.Play.MoveMark.Tick < 0);
     }
 
@@ -178,7 +180,7 @@ public class PlayControllerTests
         Assert.True(rig.Session.World.Hero.IsAlive);
         Assert.Equal(start, rig.Session.World.Hero.Pos);
         Assert.Equal(0, rig.Session.World.TickCount);
-        Assert.False(rig.Play.ChestBanner);
+        Assert.Equal(ChestBanner.None, rig.Play.ChestBanner);
         Assert.True(rig.Play.MoveMark.Tick < 0);
     }
 
@@ -197,19 +199,55 @@ public class PlayControllerTests
         Assert.Equal(1, rig.Restarts);
     }
 
+    // ---- the end of a won game ----
+
+    /// <summary>A rig whose hero has just opened the goal chest beside him.</summary>
+    Rig Won()
+    {
+        var hero = _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
+        var rig = Make(chests: new[] { new Vec3(hero.X + 1f, 0f, hero.Z) }, heroAt: hero, goalChest: 0);
+        Assert.True(rig.Session.World.Submit(new OpenChest(rig.Session.World.Entities.Single(e => e.Kind == EntityKind.Chest).Id)).Accepted);
+        for (int i = 0; i < GameConfig.TickRate * 10 && rig.Session.World.Outcome == WorldOutcome.Playing; i++) rig.Tick();
+        Assert.Equal(WorldOutcome.LevelCleared, rig.Session.World.Outcome);
+        return rig;
+    }
+
+    // Breaks if a won game cannot be left, or not by the same tap as a lost one.
+    [Theory]
+    [InlineData(GameConfig.TickRate, 1)]
+    [InlineData(GameConfig.TickRate - 1, 0)]
+    public void ADownRestartsAWonGameOnlyOneSecondAfterTheWin(int ticks, int restarts)
+    {
+        var rig = Won();
+        Step(rig, ticks);
+
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 0, 0);
+
+        Assert.Equal(restarts, rig.Restarts);
+    }
+
+    // Breaks if "chest opened" is shown on top of the win.
+    [Fact]
+    public void TheGoalChestShowsNoChestBanner()
+    {
+        var rig = Won();
+
+        Assert.Equal(ChestBanner.None, rig.Play.ChestBanner);
+    }
+
     // ---- chest banner ----
 
     [Fact]
     public void TheChestBannerShowsAfterAChestOpensAndGoesAway()
     {
         var rig = Make();
-        Assert.False(rig.Play.ChestBanner);
+        Assert.Equal(ChestBanner.None, rig.Play.ChestBanner);
 
         rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, _any.AnyCount(5), 0, default, 0));
-        Assert.True(rig.Play.ChestBanner);
+        Assert.Equal(ChestBanner.Opened, rig.Play.ChestBanner);
 
         Step(rig, SecondsAfterDeathToTestBanner * GameConfig.TickRate);
-        Assert.False(rig.Play.ChestBanner);
+        Assert.Equal(ChestBanner.None, rig.Play.ChestBanner);
     }
 
     // ---- chest banner, the real chain: command, hero walks, Core opens, event, banner ----
@@ -230,10 +268,10 @@ public class PlayControllerTests
             rig.Tick();
             if (!chest.IsOpened)
             {
-                Assert.False(rig.Play.ChestBanner, "the banner showed before the chest opened");
+                Assert.True(rig.Play.ChestBanner == ChestBanner.None, "the banner showed before the chest opened");
                 continue;
             }
-            if (!rig.Play.ChestBanner) return bannerTicks;
+            if (rig.Play.ChestBanner == ChestBanner.None) return bannerTicks;
             bannerTicks++;
         }
         throw new Xunit.Sdk.XunitException("the banner did not go away in time");
@@ -278,13 +316,86 @@ public class PlayControllerTests
         rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, firstEntity + 1, 0, default, 0));
 
         int bannerTicksAfterSecond = 0;
-        while (rig.Play.ChestBanner && bannerTicksAfterSecond < 2 * PlayController.ChestBannerTicks)
+        while (rig.Play.ChestBanner != ChestBanner.None && bannerTicksAfterSecond < 2 * PlayController.ChestBannerTicks)
         {
             bannerTicksAfterSecond++;
             rig.Tick();
         }
 
         Assert.Equal(PlayController.ChestBannerTicks, bannerTicksAfterSecond);
+    }
+
+    // ---- a hero without the fire staff ----
+
+    static (int X, int Y) FireballButton(Rig rig)
+    {
+        var button = HudLayout.ButtonRect(HudLayout.ButtonOf(WeaponKind.Fireball), rig.ViewSize.Width, rig.ViewSize.Height, TestDensity, rig.SafeBottom);
+        return (button.CenterX, button.CenterY);
+    }
+
+    static void Press(Rig rig, (int X, int Y) at)
+    {
+        rig.Play.Press(PointerPhase.Down, at.X, at.Y);
+        rig.Play.Press(PointerPhase.Up, at.X, at.Y);
+        rig.Tick();
+    }
+
+    // Breaks if the button he cannot see still takes the press.
+    [Fact]
+    public void WithoutTheStaffThereIsNoFireballButtonToPress()
+    {
+        var rig = Make(swordOnly: true);
+
+        Press(rig, FireballButton(rig));
+
+        Assert.DoesNotContain(rig.Lines("CMD"), line => line.Contains(nameof(SelectWeapon), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AScriptPressOnTheMissingFireballButtonThrowsNamingTheStepsTarget()
+    {
+        var rig = Make(swordOnly: true);
+        rig.Script.AddRange(PlayScriptParser.Parse("0,tap,btn:fire"));
+
+        var thrown = Assert.Throws<InputFormatException>(() => rig.Tick());
+
+        Assert.Equal(PlayScriptParser.TargetProperty(0), thrown.Property);
+    }
+
+    // Breaks if the find is not said, or the button stays missing after it.
+    [Fact]
+    public void OpeningTheStaffChestSaysSoAndTheFireballButtonThenWorks()
+    {
+        var hero = _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
+        var rig = Make(chests: [new Vec3(hero.X, 0f, hero.Z + ChestDistanceUnits)], heroAt: hero, swordOnly: true, staffChest: 0);
+        var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
+        Assert.True(rig.Session.World.Submit(new OpenChest(chest.Id)).Accepted);
+        for (int i = 0; i < MaxTicksToKill && !chest.IsOpened; i++) rig.Tick();
+
+        Assert.Equal(ChestBanner.FireStaffFound, rig.Play.ChestBanner);
+        Press(rig, FireballButton(rig));
+        Assert.Equal(WeaponKind.Fireball, rig.Session.World.HeroControl.Weapon);
+    }
+
+    // Breaks if the find is not said, or a tap on an enemy does not then throw at it.
+    [Fact]
+    public void OpeningTheInstantCastChestSaysSoAndAFireballTapOnAnEnemyThenThrows()
+    {
+        var hero = _any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin);
+        var rig = Make(banshee: true, chests: [new Vec3(hero.X, 0f, hero.Z + ChestDistanceUnits)], heroAt: hero, staffChest: 0, gift: ChestContents.InstantCast);
+        rig.Session.World.Immortal = true;
+        var chest = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Chest);
+        Assert.True(rig.Session.World.Submit(new OpenChest(chest.Id)).Accepted);
+        for (int i = 0; i < MaxTicksToKill && !chest.IsOpened; i++) rig.Tick();
+        Assert.Equal(ChestBanner.InstantCastFound, rig.Play.ChestBanner);
+
+        Press(rig, FireballButton(rig));
+        rig.Script.AddRange(PlayScriptParser.Parse($"{rig.Session.ShotClock},tap,banshee"));
+        rig.Play.BuildHitBoxes();
+        rig.Tick();
+        rig.Tick();
+
+        Assert.Contains(rig.Lines("CMD"), line => line.Contains(nameof(InstantCast), StringComparison.Ordinal) && line.EndsWith("ok", StringComparison.Ordinal));
     }
 
     // ---- touch ownership ----
@@ -506,6 +617,26 @@ public class PlayControllerTests
         rig.Tick();
 
         Assert.Equal(banshee.Id, rig.Session.World.HeroControl.OrderTargetId);
+    }
+
+    // Breaks if a tap casts, or walks to the floor under the finger, which is behind her, instead of to where she stands.
+    [Fact]
+    public void WithTheFireballATapOnABansheeWalksToHer()
+    {
+        var rig = Make(banshee: true);
+        var banshee = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.Banshee);
+        var stood = banshee.Pos;
+        rig.Script.AddRange(PlayScriptParser.Parse("0,tap,btn:fire;1,tap,banshee"));
+        rig.Play.BuildHitBoxes();
+
+        const int scriptTicks = 3; // the two script steps, and one for the walk order to be taken
+        const float markSlackUnits = 0.2f; // she floats a little way in those ticks
+        for (int i = 0; i < scriptTicks; i++) rig.Tick();
+
+        Assert.False(rig.Session.World.HeroControl.IsCasting);
+        Assert.Empty(rig.Session.World.Fireballs);
+        Assert.Equal(stood.X, rig.Play.MoveMark.X, markSlackUnits);
+        Assert.Equal(stood.Z, rig.Play.MoveMark.Z, markSlackUnits);
     }
 
     [Fact]

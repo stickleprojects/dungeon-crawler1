@@ -64,6 +64,16 @@ public sealed class Entity
 
     internal void PlaceAt(Vec3 pos) => Pos = pos;
 
+    /// <summary>Lifts it to, or sets it down at, this height where it stands.</summary>
+    internal void SetHeight(float height) => Pos = new Vec3(Pos.X, height, Pos.Z);
+
+    /// <summary>Drops what it was told to do and stands where it is.</summary>
+    internal void DropOrder()
+    {
+        Control?.ClearOrder();
+        Walker?.Stop();
+    }
+
     /// <summary>Turns towards a point on the ground; a point where it stands leaves the facing as it was.</summary>
     internal void Face(Vec3 at)
     {

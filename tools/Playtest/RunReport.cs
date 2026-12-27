@@ -36,6 +36,7 @@ public static class RunReport
         Line(record.Stopped == null
             ? "- no referee gate failed"
             : $"- **stopped by the {record.Stopped.Gate} gate** at tick {record.Stopped.Tick}: {record.Stopped.Detail}");
+        if (record.Cleared != null) Line($"- the level was cleared at tick {record.Cleared.Tick}");
         if (ai != null) AiSection(line => Line(line), ai);
         Line();
         Line("## Playback");

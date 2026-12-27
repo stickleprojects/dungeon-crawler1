@@ -32,7 +32,7 @@ $A shell wm size 1080x2340 >/dev/null; $A shell wm density 480 >/dev/null
 $A install -r "$APK" >/dev/null || exit 1
 $A shell am force-stop $PKG; $A logcat -c
 # A fixed seed, so that the same monsters turn up every time and runs can be compared.
-EXTRA=(--es log 1 --es seed 7 --es camlog 1 --es fps 1); [ "$MODE" = nosub ] && EXTRA+=(--es nosub 1)
+EXTRA=(--es log 1 --es seed 7 --es camlog 1 --es fps 1 --es map proving-hall.tmj); [ "$MODE" = nosub ] && EXTRA+=(--es nosub 1)
 $A shell am start -n $ACT "${EXTRA[@]}" >/dev/null
 wait_level_shown "$OUT" || exit 1
 # slow drag: the hero walks while the finger moves (hold-to-run), 10 s, across open floor in landscape (x 600..1700, y 700..800)

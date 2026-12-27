@@ -16,6 +16,9 @@ public sealed record Attack : Command
     public Attack(Vec3 targetPoint) { TargetPoint = targetPoint; }
 }
 
+/// <summary>Throw a fireball at an enemy (by id) at once, with no wind-up and less damage. Needs the instant cast and the fire staff chosen.</summary>
+public sealed record InstantCast(int TargetId) : Command;
+
 public sealed record OpenChest(int ChestId) : Command;
 
 public sealed record SelectWeapon(WeaponKind Weapon) : Command;

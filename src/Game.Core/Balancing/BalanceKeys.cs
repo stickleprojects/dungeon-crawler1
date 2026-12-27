@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core.Entities;
+using Game.Core.Items;
 using Game.Core.Maps;
 
 namespace Game.Core.Balancing;
@@ -10,7 +11,7 @@ namespace Game.Core.Balancing;
 /// </summary>
 public static class BalanceKeys
 {
-    const string Hero = "hero", Sword = "sword", FireStaff = "fire_staff", Corpse = "corpse", HealingPotion = "healing_potion";
+    const string Hero = "hero", Sword = "sword", FireStaff = ItemNames.FireStaff, Corpse = "corpse", HealingPotion = ItemNames.HealingPotion;
     const string Hp = "hp", Speed = "speed", Range = "range", DamageMinStat = "damage_min", DamageMaxStat = "damage_max", Cooldown = "cooldown_ticks";
 
     public static readonly BalanceKey HeroHp = Whole(Hero, Hp);
@@ -28,6 +29,9 @@ public static class BalanceKeys
     public static readonly BalanceKey FireballDamageMin = FromZero(FireStaff, DamageMinStat);
     public static readonly BalanceKey FireballDamageMax = FromZero(FireStaff, DamageMaxStat);
     public static readonly BalanceKey FireballCooldown = Whole(FireStaff, Cooldown);
+    public static readonly BalanceKey FireballWindUp = Whole(FireStaff, "wind_up_ticks");
+    public static readonly BalanceKey FireballInstantDamageMin = FromZero(FireStaff, "instant_" + DamageMinStat);
+    public static readonly BalanceKey FireballInstantDamageMax = FromZero(FireStaff, "instant_" + DamageMaxStat);
 
     public static readonly BalanceKey HealingPotionHeal = Whole(HealingPotion, "heal");
 
@@ -99,6 +103,9 @@ public static class BalanceKeys
             yield return FireballDamageMin;
             yield return FireballDamageMax;
             yield return FireballCooldown;
+            yield return FireballWindUp;
+            yield return FireballInstantDamageMin;
+            yield return FireballInstantDamageMax;
             yield return CorpseLinger;
             yield return CorpseFade;
             yield return HealingPotionHeal;
