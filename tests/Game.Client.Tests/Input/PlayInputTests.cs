@@ -96,6 +96,7 @@ public class PlayInputTests
         Assert.Empty(Run(p, 20, WeaponKind.Melee));
     }
 
+    // Breaks if a tap with the fire staff aims or attacks: he would cast when he only meant to walk.
     [Fact]
     public void Fireball_tap_walks_and_never_casts_on_floor_or_enemy()
     {

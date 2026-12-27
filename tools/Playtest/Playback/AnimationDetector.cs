@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Client.Rendering;
 using Game.Core;
 
 namespace Playtest.Playback;
@@ -18,13 +19,16 @@ public sealed class AnimationDetector : IDetector
     static readonly Dictionary<string, EventKind[]> Causes = new()
     {
         ["attack"] = [EventKind.MeleeSwing, EventKind.EnemyWindUp],
-        ["cast"] = [EventKind.CastStarted, EventKind.FireballLaunched, EventKind.EnemyAttack],
+        [Anim.CastAnimation] = [EventKind.CastStarted, EventKind.FireballLaunched, EventKind.EnemyAttack],
         ["hit"] = [EventKind.EntityDamaged],
         ["die"] = [EventKind.EntityDied],
     };
     /// <summary>The actions that play to their end unless a hit or death takes over.</summary>
-    static readonly string[] Actions = ["attack", "cast"];
+    static readonly string[] Actions = ["attack", Anim.CastAnimation];
     static readonly string[] Resting = ["idle", "walk", "float"];
+
+    /// <summary>An event this many world ticks old or less has only just happened; more would excuse a later, unrelated change.</summary>
+    const int JustHappenedTicks = 1;
 
     sealed record Shown(string Animation, int Frame, int FrameCount, int Held);
 
@@ -33,7 +37,7 @@ public sealed class AnimationDetector : IDetector
     int _lastWorldTick;
 
     /// <summary>The hero gave the cast up just now, so it rightly stops short.</summary>
-    bool CastGivenUp(int entity, int worldTick) => _lastEvent.TryGetValue((entity, EventKind.CastCancelled), out int at) && worldTick - at <= 1;
+    bool CastGivenUp(int entity, int worldTick) => _lastEvent.TryGetValue((entity, EventKind.CastCancelled), out int at) && worldTick - at <= JustHappenedTicks;
 
     public void Look(PlaybackFrame frame, ICollection<Finding> found)
     {
@@ -68,13 +72,13 @@ public sealed class AnimationDetector : IDetector
             if (same)
             {
                 int advanced = character.Loops ? (character.Frame - before.Frame + character.FrameCount) % character.FrameCount : character.Frame - before.Frame;
-                bool newCause = caused && causes!.Any(kind => _lastEvent.TryGetValue((character.Id, kind), out int at) && drawn.WorldTick - at <= 1);
+                bool newCause = caused && causes!.Any(kind => _lastEvent.TryGetValue((character.Id, kind), out int at) && drawn.WorldTick - at <= JustHappenedTicks);
                 if (advanced < 0 && !newCause) Report(Restarted, $"'{character.Animation}' went back from frame {before.Frame} to {character.Frame}");
                 else if (advanced > 1) Report(Skipped, $"'{character.Animation}' went from frame {before.Frame} to {character.Frame}");
                 if (character.Loops && character.Alive && held == longest + 1) Report(Stuck, $"'{character.Animation}' stayed on frame {character.Frame} for {held} frames");
             }
             else if (Actions.Contains(before.Animation) && Resting.Contains(character.Animation) && before.Frame < before.FrameCount - 2
-                && !(before.Animation == "cast" && CastGivenUp(character.Id, drawn.WorldTick)))
+                && !(before.Animation == Anim.CastAnimation && CastGivenUp(character.Id, drawn.WorldTick)))
             {
                 Report(CutOff, $"'{before.Animation}' gave way to '{character.Animation}' at frame {before.Frame} of {before.FrameCount}");
             }
