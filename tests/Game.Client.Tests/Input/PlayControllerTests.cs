@@ -78,7 +78,7 @@ public class PlayControllerTests
             return world;
         }, smooth: false, worldEvent => rig.Play.OnWorldEvent(worldEvent), eventLog: null);
         rig.Camera.Place(hero.X, hero.Z, false);
-        rig.Play = new PlayController(rig.Session, rig.Camera, () => rig.ViewSize, TestDensity, () => rig.SafeBottom, () => 0f, rig.Script, () =>
+        rig.Play = new PlayController(rig.Session, rig.Camera, () => rig.ViewSize, TestDensity, () => rig.SafeBottom, () => 0f, (_, _) => false, rig.Script, () =>
         {
             rig.Restarts++;
             rig.Session.Restart();

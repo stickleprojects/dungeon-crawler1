@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
+using Game.Core.Balancing;
 using Game.Core.Entities;
 using Game.Core.Items;
 using Game.Core.Maps;
@@ -94,12 +95,12 @@ public class DrawListBuilderTests
         public List<(float X, float Z)> DirectionArguments = new();
     }
 
-    Rig Make(string[] rows, Vec3 hero, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, IReadOnlyList<Torch>? torches = null, int torchOffset = 0, int directionResult = 0, bool smooth = false, FakeSprites? sprites = null, IEnumerable<EnemyPlacement>? enemies = null)
+    Rig Make(string[] rows, Vec3 hero, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, IReadOnlyList<Torch>? torches = null, int torchOffset = 0, int directionResult = 0, bool smooth = false, FakeSprites? sprites = null, IEnumerable<EnemyPlacement>? enemies = null, Balance? balance = null)
     {
         var rig = new Rig();
         if (sprites != null) rig.Sprites = sprites;
         ulong seed = _any.AnyWorldSeed();
-        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).Concat(enemies ?? []).ToList(), chests?.ToList() ?? new List<Vec3>(), TestBalance.Shipped)), smooth, _ => { }, null);
+        rig.Session = new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).Concat(enemies ?? []).ToList(), chests?.ToList() ?? new List<Vec3>(), balance ?? TestBalance.Shipped)), smooth, _ => { }, null);
         rig.Camera = new Camera();
         rig.Camera.Configure(TestPpu, ViewWidth, ViewHeight, ViewScale, ViewMargin);
         rig.Camera.Place(hero.X, hero.Z, false);
@@ -183,10 +184,58 @@ public class DrawListBuilderTests
 
     // ---- wall fade ----
 
+    // A staff that reaches no tile's centre from a hero who stands off one, so that only the fade round him is left.
+    const float TinyReach = 0.01f;
+    static readonly Vec3 _offCentre = new(6.2f, 0f, 6.2f);
+
+    static Balance ShortReach => Balance.Parse(System.Text.RegularExpressions.Regex.Replace(TestBalance.Text, @"fire_staff\.range\s*=\s*[\d.]+", FormattableString.Invariant($"fire_staff.range = {TinyReach}")));
+
+    // Breaks if a wall that hides something is not drawn faded all over.
+    [Fact]
+    public void AWallThatHidesFloorInReachIsSeenThroughAndNotHoledRoundTheHero()
+    {
+        var rig = Make(RowsWithWalls(TestWorlds.RoomSize, (7, 7)), new Vec3(6.5f, 0f, 6.5f));
+
+        rig.Builder.Build(0f, Alpha0);
+
+        var wall = rig.Builder.StandingItems.Single(item => item.IsWall);
+        Assert.True(wall.IsSeeThrough);
+        Assert.False(wall.IsFaded);
+    }
+
+    // Breaks if nothing is drawn under a faded wall: its gaps then show black.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ThereIsFloorUnderAWallOnlyWhenItIsSeenThrough(bool hidesSomething)
+    {
+        var rows = RowsWithWalls(TestWorlds.RoomSize, (7, 7));
+        var rig = hidesSomething ? Make(rows, new Vec3(6.5f, 0f, 6.5f)) : Make(rows, _offCentre, balance: ShortReach);
+
+        rig.Builder.Build(0f, Alpha0);
+
+        var under = rig.Camera.ProjI(7.5f, 0f, 7.5f);
+        var there = rig.Builder.FloorItems.Where(item => item.TopLeft == (under.X - item.Frame.AnchorX, under.Y - item.Frame.AnchorY)).ToList();
+        Assert.Equal(hidesSomething, there.Count == 1);
+        Assert.All(there, item => Assert.True(item.IsUnderWall));
+    }
+
+    // Breaks if a tap does not pass the wall holed round the hero.
+    [Fact]
+    public void ATapPassesTheWallHoledRoundTheHero()
+    {
+        var rig = Make(RowsWithWalls(TestWorlds.RoomSize, (8, 7)), _offCentre, balance: ShortReach);
+
+        rig.Builder.Build(0f, Alpha0);
+
+        Assert.True(rig.Builder.StandingItems.Single(item => item.IsWall).IsFaded);
+        Assert.True(rig.Builder.SeeThrough.Contains(8, 7));
+    }
+
     [Fact]
     public void AWallBehindTheHeroIsNotFadedEvenWhenItOverlapsHim()
     {
-        var rig = Make(RowsWithWalls(TestWorlds.RoomSize, (5, 5)), new Vec3(6.5f, 0f, 6.5f));
+        var rig = Make(RowsWithWalls(TestWorlds.RoomSize, (5, 5)), new Vec3(6.5f, 0f, 6.5f), balance: ShortReach);
 
         rig.Builder.Build(0f, Alpha0);
 
@@ -198,7 +247,7 @@ public class DrawListBuilderTests
     [Fact]
     public void AWallInFrontOfTheHeroThatOverlapsHimIsFadedAroundHim()
     {
-        var rig = Make(RowsWithWalls(TestWorlds.RoomSize, (7, 7)), new Vec3(6.5f, 0f, 6.5f));
+        var rig = Make(RowsWithWalls(TestWorlds.RoomSize, (8, 7)), _offCentre, balance: ShortReach);
 
         rig.Builder.Build(0f, Alpha0);
 

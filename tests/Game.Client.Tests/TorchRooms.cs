@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System;
 using System.Linq;
+using System.Text.RegularExpressions;
+using Game.Core.Tests;
 using Game.Client.Launch;
 using Game.Client.Rendering;
 using Game.Client.Runs;
@@ -27,6 +30,15 @@ sealed class TorchRooms(HeadlessDisplay display, char facing, (float X, float Z)
     /// <summary>The screenshot tick of the picture.</summary>
     public int Tick { get; init; }
 
+    /// <summary>
+    /// True when no wall may fade: for tests of what light a wall stops, which a wall seen through would spoil. The rooms are then
+    /// played with a fire staff that reaches no floor (<see cref="SeeThroughWalls"/>).
+    /// </summary>
+    public bool SolidWalls { get; init; }
+
+    const string BalanceFile = "balance.cfg";
+    const float NoReach = 0.01f; // reaches only the tile the hero stands on the centre of
+
     /// <summary>The square window, and so the picture, in pixels; the view inside it stays <see cref="ViewPx"/> pixels.</summary>
     public int WindowPx { get; init; } = ViewPx;
 
@@ -37,6 +49,9 @@ sealed class TorchRooms(HeadlessDisplay display, char facing, (float X, float Z)
           <tile id="{TorchGid - 1}" type="{MapObjectTypes.Torch}"><properties><property name="facing" value="{facing}"/></properties></tile>
         </tileset>
         """;
+
+    static string WithStaffReach(float units) =>
+        Regex.Replace(TestBalance.Text, @"fire_staff\.range\s*=\s*[\d.]+", FormattableString.Invariant($"fire_staff.range = {units}"));
 
     static string MapOf(string[] rows)
     {
@@ -92,9 +107,10 @@ sealed class TorchRooms(HeadlessDisplay display, char facing, (float X, float Z)
         var harness = new GameShellHarness(display);
         harness.FileSystem.AddFile(MapFile, new(MapOf(rows)));
         harness.FileSystem.AddFile(MapFolder + "/" + TilesetFile, new(Tileset));
+        if (SolidWalls) harness.FileSystem.AddFile(BalanceFile, new(WithStaffReach(NoReach)));
         harness.Options = new GameOptions
         {
-            Run = new RunOptions { MapFile = MapFile, ShotTicks = [Tick], PlayScript = PlayScript },
+            Run = new RunOptions { MapFile = MapFile, BalanceFile = SolidWalls ? BalanceFile : null, ShotTicks = [Tick], PlayScript = PlayScript },
             Render = new RenderOptions { InternalHeightPx = ViewPx, WindowSize = new Point(WindowPx, WindowPx), Focus = focus },
         };
         run(harness);

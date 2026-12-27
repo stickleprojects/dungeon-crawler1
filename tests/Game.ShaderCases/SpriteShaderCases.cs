@@ -35,7 +35,8 @@ sealed class SpriteShaderCases(ShaderCanvas canvas)
     // Breaks if the colour pass changes the sprite's colour, or lets the tint reach it.
     public void The_colour_pass_writes_the_texel_as_it_is_whatever_the_tint()
     {
-        var scene = new SpriteScene(RenderPass.Colour) { Texel = (_, _) => _texel, Tint = new Color(10, 20, 30, 40) };
+        const int Whole = 255; // the tint's blue marks a faded wall (WallFadeTint); 255 and 0 mark none
+        var scene = new SpriteScene(RenderPass.Colour) { Texel = (_, _) => _texel, Tint = new Color(10, 20, Whole, 40) };
 
         Assert.Equal(_texel, Draw(scene)[0].Centre);
     }
@@ -114,6 +115,49 @@ sealed class SpriteShaderCases(ShaderCanvas canvas)
         var dropped = pictures.Select(picture => picture.Pixels.Select(pixel => pixel == SpriteScene.Background).ToArray()).ToArray();
         Assert.Equal(dropped[0], dropped[1]);
         Assert.Equal(dropped[0], dropped[2]);
+    }
+
+    static SpriteScene SeeThrough(RenderPass pass) => new(pass) { SeeThrough = true };
+
+    static bool[] Dropped(ShaderPicture picture) => picture.Pixels.Select(pixel => pixel == SpriteScene.Background).ToArray();
+
+    // Breaks if a wall that hides something is not thinned, or not by three pixels in four, in any pass.
+    [CaseSource(nameof(Passes))]
+    public void A_see_through_wall_keeps_one_pixel_in_four(string technique)
+    {
+        var picture = Draw(SeeThrough(PassNamed(technique)))[0];
+
+        Assert.Equal(SpriteScene.SizePx * SpriteScene.SizePx / 4, Drawn(picture));
+    }
+
+    // Breaks if the passes drop different pixels of a see-through wall.
+    public void Every_pass_drops_the_same_pixels_of_a_see_through_wall()
+    {
+        var pictures = Draw(SeeThrough(RenderPass.Colour), SeeThrough(RenderPass.Normal), SeeThrough(RenderPass.Height));
+
+        Assert.Equal(Dropped(pictures[0]), Dropped(pictures[1]));
+        Assert.Equal(Dropped(pictures[0]), Dropped(pictures[2]));
+    }
+
+    // Breaks if the dither follows the sprite rather than the screen: walls in a row would then drop different pixels and add up.
+    public void A_see_through_wall_keeps_the_same_screen_pixels_wherever_it_stands()
+    {
+        var pictures = Draw(SeeThrough(RenderPass.Colour), SeeThrough(RenderPass.Colour) with { Left = 1 });
+
+        var overlap = Enumerable.Range(0, SpriteScene.SizePx * SpriteScene.SizePx).Where(i => i % SpriteScene.SizePx > 0).ToArray();
+        var first = Dropped(pictures[0]);
+        var moved = Dropped(pictures[1]);
+        Assert.Equal(overlap.Select(i => first[i]), overlap.Select(i => moved[i]));
+    }
+
+    // Breaks if the floor under a faded wall takes light: a light on the far side of the wall then shows through it.
+    public void The_floor_under_a_faded_wall_faces_down_and_is_drawn_whole()
+    {
+        var pictures = Draw(new SpriteScene(RenderPass.Normal) { Texel = (_, _) => _texel, UnderWall = true }, SeeThrough(RenderPass.Colour) with { SeeThrough = false, UnderWall = true });
+
+        Assert.InRange(pictures[0].Centre.G, 0, 1);
+        Assert.InRange(pictures[0].Centre.R, 127, 128);
+        Assert.Equal(SpriteScene.SizePx * SpriteScene.SizePx, Drawn(pictures[1]));
     }
 
     static SpriteScene Dissolving(RenderPass pass, float share) => new(pass) { Dissolve = share };

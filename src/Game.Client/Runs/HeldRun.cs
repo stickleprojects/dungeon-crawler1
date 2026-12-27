@@ -70,13 +70,14 @@ public sealed class HeldRun : RunMode
     }
 
     /// <summary>
-    /// A frame drawn between two ticks leaves the camera and the hit boxes there, and picking reads both: put them back at the tick before
-    /// anything is done, so that a playback with such frames picks what the run without them picked.
+    /// A frame drawn between two ticks leaves the camera, the hit boxes and the see-through walls there, and picking reads all three: put
+    /// them back at the tick before anything is done, so that a playback with such frames picks what the run without them picked.
     /// </summary>
     void LookAtTheTick()
     {
         var world = _parts.Session.World;
         _parts.Camera.Follow(world.Hero, world.Entities, entity => _parts.Session.RenderPos(entity, 0f), 0f);
+        _parts.DrawList.Build(world.TickCount, 0f);
         _parts.Commands.SceneBuilt();
         _betweenTicks = false;
     }
@@ -146,9 +147,9 @@ public sealed class HeldRun : RunMode
             bool enemy = entity.IsEnemy;
             var position = enemy ? _parts.Session.RenderPos(entity, 0f) : entity.Pos;
             var look = enemy ? CharacterLooks.Of(entity.Kind) : null;
-            float centreHeight = look?.BodyHalfHeightUnits ?? PlayController.ChestCentreHeightUnits;
+            float centreHeight = look?.BodyHalfHeightUnits ?? ChestShape.CentreHeightUnits;
             var (x, y) = camera.WorldToScreen(position.X, position.Y + centreHeight, position.Z, width, height);
-            float radius = (look?.BodyHalfWidthUnits ?? PlayController.ChestHalfWidthUnits) * pixelsPerUnit;
+            float radius = (look?.BodyHalfWidthUnits ?? ChestShape.HalfWidthUnits) * pixelsPerUnit;
             // Up is foreshortened by the camera's 30 degrees, as in the body the taps are picked against.
             float halfHeight = centreHeight * Camera.Cos30 * pixelsPerUnit;
             things.Add(new HeldThing(entity.Id, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius, halfHeight));

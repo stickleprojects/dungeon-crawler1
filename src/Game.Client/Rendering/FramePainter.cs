@@ -359,6 +359,7 @@ sealed class FramePainter
     const string FadeOnParameter = "FadeOn";
     const string DissolveParameter = "Dissolve";
     const string TexSizeParameter = "TexSize";
+    const string WallTexWidthParameter = "WallTexWidth";
 
     void DrawPass(RenderTarget2D target, RenderPass pass, DrawListBuilder<Sheet> drawList)
     {
@@ -367,6 +368,7 @@ sealed class FramePainter
         _spriteEffect.CurrentTechnique = _spriteEffect.Techniques[pass.TechniqueName];
         _spriteEffect.Parameters[FadeOnParameter]?.SetValue(0f);
         _spriteEffect.Parameters[DissolveParameter]?.SetValue(CorpseFade.Whole);
+        _spriteEffect.Parameters[WallTexWidthParameter]?.SetValue((float)SeeThroughWallWidth(drawList.StandingItems));
         BeginSprites();
         // By index: foreach over the interface would allocate an enumerator every pass.
         var floor = drawList.FloorItems;
@@ -382,7 +384,21 @@ sealed class FramePainter
         _spriteBatch.End();
     }
 
-    /// <summary>A faded wall is drawn in its own batch, because the fade parameters belong to that one sprite.</summary>
+    /// <summary>The texture width the see-through walls share, 0 when there are none: they stay in one batch, so it is set once for all.</summary>
+    static int SeeThroughWallWidth(IReadOnlyList<DrawItem<Sheet>> standing)
+    {
+        int width = 0;
+        for (int i = 0; i < standing.Count; i++)
+        {
+            if (!standing[i].IsSeeThrough) continue;
+            int next = standing[i].Frame.Source.W;
+            if (width != 0 && next != width) throw new InvalidOperationException($"wall sprites of different widths cannot fade together: {width} and {next} px");
+            width = next;
+        }
+        return width;
+    }
+
+    /// <summary>A wall faded round the hero is drawn in its own batch, because the fade parameters belong to that one sprite.</summary>
     void DrawFadedItem(DrawItem<Sheet> item, RenderPass pass)
     {
         _spriteBatch.End();
@@ -422,6 +438,8 @@ sealed class FramePainter
         if (pass == RenderPass.Normal && item.IsCharacter) tint = new Color(FullAlpha, FullAlpha, FullAlpha, (byte)CharacterLooks.MarkAlphaOf(item.LookSlot));
         if (pass == RenderPass.Normal && item.SelfLit) tint = new Color(FullAlpha, FullAlpha, FullAlpha, (byte)SelfLitNormalMarkAlpha);
         if (pass == RenderPass.Height) tint = HeightTint(item);
+        if (item.IsSeeThrough) tint.B = WallFadeTint.Of(item.TopLeft.X, item.TopLeft.Y, item.Frame.Source.H);
+        if (item.IsUnderWall) tint.B = WallFadeTint.UnderWall;
         _spriteBatch.Draw(texture, new Vector2(item.TopLeft.X, item.TopLeft.Y), new Rectangle(item.Frame.Source.X, item.Frame.Source.Y, item.Frame.Source.W, item.Frame.Source.H), tint);
     }
 
