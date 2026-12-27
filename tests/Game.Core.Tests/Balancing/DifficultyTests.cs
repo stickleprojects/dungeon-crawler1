@@ -65,6 +65,21 @@ public class DifficultyTests
         Assert.InRange(balance.MaxHpOf(EntityKind.CinderShade), most + 1, 2 * fireball.DamageMin);
     }
 
+    // Breaks if a retune lets the coffer outrun the hero, so that he can no longer get away from it.
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Medium)]
+    [InlineData(Difficulty.Hard)]
+    public void The_shipped_coffer_is_slower_than_the_hero(Difficulty difficulty)
+    {
+        var balance = Balance.Parse(TestBalance.Text, difficulty);
+        var coffer = balance.EnemyOf(EntityKind.GnashingCoffer);
+        var hop = coffer.Hop!;
+
+        // It moves only while in the air, so its pace over a whole hop and rest is what the hero has to beat.
+        Assert.True(coffer.Speed * hop.AirTicks / (hop.AirTicks + hop.RestTicks) < balance.Hero.Speed);
+    }
+
     [Theory]
     [InlineData(Difficulty.Easy, 10)]
     [InlineData(Difficulty.Medium, 20)]

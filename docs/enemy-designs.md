@@ -23,7 +23,7 @@ How to read the pictures: the large figures are lit nearly white, to judge shape
 | | Hero | Banshee | Hollow Warden | Gnashing Coffer | Cinder Shade |
 |---|---|---|---|---|---|
 | Hit points | 30 | 12 | **36** | **20** | **12** |
-| Speed, units a second | 4.0 | 2.2 | **1.4** | **3.0** (in hops) | **2.6** |
+| Speed, units a second | 4.0 | 2.2 | **1.4** | **3.6** (in hops) | **2.6** |
 | Damage | sword 3 to 5, fireball 6 to 9 | 2 to 4 | **7 to 10** | **4 to 6** | **3 to 5**, splash 0.8 |
 | Attack range | sword 1.3, fireball 9 | 1.2 | **1.6** | **1.1** | **7**, stays 4 to 6 away |
 | Ticks between attacks | sword 12, fireball 45 | 40 | **75** | **45** | **75** |

@@ -242,12 +242,14 @@ def hollow_warden(v, time):
 def gnashing_coffer(v, time):
     bite, cooldown, warning, reach, wake = (4, 6), 45, 9, 1.1, 1.5
     hp = v["gnashing_coffer.hp"]
+    hop, rest = v["gnashing_coffer.hop_ticks"], v["gnashing_coffer.rest_ticks"]
+    average_speed = v["gnashing_coffer.speed"] * hop / (hop + rest)
     return Character(
         "gnashing-coffer", "gnashing-coffer", "Gnashing Coffer", "A chest until the hero comes near. Then it hops and bites.", True,
         CloseUp("", "awake", THREE_QUARTER), views("awake"),
         (Shot("disguised", "disguised", THREE_QUARTER), Shot("hop", "hop", THREE_QUARTER), Shot("gape", "gape", THREE_QUARTER),
          Shot("bite", "bite", THREE_QUARTER), Shot("dead", "dead", THREE_QUARTER)),
-        (("Hit points", number(hp)), ("Speed", "3 units a second, in hops"), ("Notices the hero at", f"{number(wake)} units"),
+        (("Hit points", number(hp)), ("Speed", f"{number(average_speed)} units a second, in hops"), ("Notices the hero at", f"{number(wake)} units"),
          ("Attack range", f"{number(reach)} units"), ("Damage a second", time.per_second(*bite, cooldown)),
          ("Body", "0.85 units wide shut, about 1.1 awake; never overlaps"),
          ("Sword hits to kill", f"{hits_to_kill(hp, *damage(v, 'sword'))} on average"),
