@@ -43,7 +43,24 @@ The bar at the top left is the hero's health. The one at the top right names a m
 ### Balance
 Health, speed, damage, ranges and timings of the hero, his two weapons and every enemy are in one text file, `data/levels/balance.cfg` (`name = value`, `#` comments, units in the file). It ships as a plain file in the `levels` folder beside the desktop game: edit that copy and restart, or point the game at another with `--balance FILE`. No rebuild is needed (a rebuild from the repo copies the repo's file over an older edited copy, so edit the repo's file there, or use `--balance`). Android ships the file inside the app. Every setting must be given exactly once: a missing, unknown or unusable one stops the launch and names it. Shapes (heights, wall clearance) stay in code, since the sprites are drawn to fit them.
 
-Results record the balance they ran with: `balanceHash=` on `STRESS_START` and `STRESS_SUMMARY` lines and in the playtester's report, and a playtester replay refuses another balance. It is a hash of the values, so editing a comment does not change it.
+Results record the balance they ran with: `balanceHash=`, `difficulty=` and `seed=` on `STRESS_START` and `STRESS_SUMMARY` lines and in the playtester's report, and a playtester replay refuses another balance or difficulty. The hash is of the numbers, so editing a comment or the `difficulty` line does not change it.
+
+### Difficulty
+
+Three difficulties: `easy`, `medium` and `hard`. Medium is the balanced baseline: the file's numbers as written. Easy and hard multiply every enemy's hit points, damage and speed by their factors in the balance file (`easy.enemy_hp_factor` and so on); the hero and his weapons are the same at all three. The easy and hard values are first choices, not yet played.
+
+| | easy | medium | hard |
+|---|---|---|---|
+| Chance that each placed monster is there | 60% | 80% | 100% |
+| Enemy hit points | x 0.8 | as written | x 1.25 |
+| Enemy damage | x 0.75 | as written | x 1.25 |
+| Enemy speed | x 0.9 | as written | x 1.1 |
+
+A map's only monster of a kind is always there. A level never adds a monster: its monsters are those placed on the map, and the map property `allowed_monsters` (text, type names separated by commas) says which kinds it may place; a placed monster not in the list stops the load and is named. A map without the property allows whatever it places.
+
+A live game plays the balance file's `difficulty` (`medium`) unless the desktop is started with `--difficulty easy|medium|hard`. Android plays the bundled file's; there is no menu yet.
+
+Which monsters turn up comes from the world seed. A live game gets a new seed each launch and prints it (`RUN_START map=... balanceHash=... difficulty=... seed=...`; on Android `adb logcat -s DOTNET`); R restarts with the same one. `--seed N` (Android `--es seed N`) plays it again. Every other run (screenshots, `--tune`, the jitter trace, `--play-script`, stress and the playtester) uses a fixed seed and medium, whatever the file says, unless asked otherwise, so it repeats and compares with earlier results. A stress run has every enemy its spec asks for.
 
 ### Enemy spacing
 
@@ -122,7 +139,7 @@ tools/Playtest/run.sh playback <run folder>  # draw every frame and look for fau
 tools/Playtest/run.sh review <run folder>    # after playback: a stronger model looks at the strips
 ```
 
-Options for `session` and `scripted`: `--map <file>`, `--delay-ticks` (default 8), `--hash-interval` (30), `--out <folder>` (default `~/.local/share/dungeon-crawler1/playtests/`), `--max-turns` (scripted 200, ai 40). For `ai` also `--model` (default `haiku`) and `--max-cost-usd` (default 0.10, at the list price Claude Code reports; checked before each ask, so a run goes over by one ask at most).
+Options for `session` and `scripted`: `--map <file>`, `--seed` (default 7), `--difficulty` (default medium), `--delay-ticks` (default 8), `--hash-interval` (30), `--out <folder>` (default `~/.local/share/dungeon-crawler1/playtests/`), `--max-turns` (scripted 200, ai 40). For `ai` also `--model` (default `haiku`) and `--max-cost-usd` (default 0.10, at the list price Claude Code reports; checked before each ask, so a run goes over by one ask at most).
 
 The AI player is sent each picture, the picture of the turn before it, and a short note of its last 8 turns, besides fixed rules (how taps work, what the enemies look like, two tactics); nothing of the game's state. Every ask is a new `claude -p` with no tools, no MCP servers and no customisations, in an empty folder, so it cannot read the run's log or report; the run is refused if the session says otherwise, or would bill an API key. What it was asked, answered and cost, and the full ID of the model that answered, is in `ai.json` in the run folder. Measured on the sample room with haiku (26 Dec 2026): about 2,240 tokens in and $0.0006 a look; 40 looks took about 3 minutes and cost $0.024.
 

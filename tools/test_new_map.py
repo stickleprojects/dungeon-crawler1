@@ -41,6 +41,13 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(new_map.build(seed=7), new_map.build(seed=7))
         self.assertNotEqual(new_map.build(seed=7), new_map.build(seed=8))
 
+    def test_the_map_allows_the_monsters_it_places(self):
+        # breaks if the game would refuse a generated map, or allow monsters the map does not have
+        for monsters, allowed in ((3, "banshee"), (0, "")):
+            walls, objects = new_map.build(monsters=monsters)
+            properties = {p["name"]: p["value"] for p in new_map.to_tmj(walls, objects, "note")["properties"]}
+            self.assertEqual(properties["allowed_monsters"], allowed)
+
     def test_bad_input_is_rejected(self):
         for args in (dict(size=8, rooms=3), dict(rooms=0), dict(torches=8), dict(chests=-1), dict(size=9, rooms=2, monsters=500)):
             with self.assertRaises(ValueError, msg=args):

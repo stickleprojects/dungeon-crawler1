@@ -25,7 +25,8 @@ echo "$FOCUS" | grep -qi "keyguard\|bouncer\|lockscreen" && { echo "STOP: lock s
 temps() { echo "$1 $($A shell dumpsys battery | grep -m1 temperature | tr -d '\r') thermal: $($A shell dumpsys thermalservice | grep -m1 'Thermal Status' | tr -d '\r')" >> "$OUT/temps.txt"; }
 : > "$OUT/temps.txt"; temps before
 $A shell am force-stop $PKG; $A logcat -c
-EXTRA=(--es log 1)
+# A fixed seed, so that the same monsters turn up every time and runs can be compared.
+EXTRA=(--es log 1 --es seed 7)
 [ "${TIMING:-0}" = 1 ] || EXTRA+=(--es camlog 1 --es fps 1)
 for kv in "$@"; do EXTRA+=(--es "${kv%%=*}" "${kv#*=}"); done
 # recording starts first, so it has the whole route and the encoder's start-up does not land on the first leg
