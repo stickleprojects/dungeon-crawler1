@@ -1,6 +1,6 @@
 # Plan: a repo that checks itself
 
-29 Dec 2026. Kieron asked how to make this self-policing: scripts do the checking where they can, and anything that takes developers ages, or could be better, gets voted on and then fixed. He should not be the check, and should not see the same mistake twice. Nothing here is built yet. He answered three of the four questions the same day; [one is still open](#still-open-which-docs-may-merge-without-his-approval).
+29 Dec 2026. Kieron asked how to make this self-policing: scripts do the checking where they can, and anything that takes developers ages, or could be better, gets voted on and then fixed. He should not be the check, and should not see the same mistake twice. Nothing here is built yet. He has [answered all the questions](#what-kieron-decided-29-dec); each build step still waits for his approval.
 
 ## In short
 
@@ -245,7 +245,8 @@ A missing figure is shown as "not measured", never as zero. GitHub's build machi
 - **At most 20 open items.** When full, an agent can only vote. An item with no vote for 30 days closes.
 - **No breeding:** work on an item cannot add new items. It may note one in its report.
 - **No self-approval:** the agent that built it does not review it, and no agent approves a PR, a cost, or a change to these limits. Agents never react or reply as Kieron.
-- **A cost approval is not a PR approval.** The finished PR still needs his click, and it says in its first line if it touches a check.
+- **A cost approval is not a PR approval.** The finished PR still needs his click, and it says in its first line if it touches a check. The agent turns auto-merge on when it opens the PR (`gh pr merge <n> --auto --merge`), so it merges by itself once he approves and CI is green.
+- **Not for stacked or ordered PRs.** If a PR builds on another one, or must wait for it, auto-merge stays off, because GitHub does not know the order. The PR says what it waits for.
 
 ### Is it helping?
 
@@ -270,9 +271,9 @@ After four weeks, or ten finished items: if the measures have not moved, stop th
 | AI reviews that go through the whole guidance | The checks do it. The review asks only the questions in [section 1](#1-which-rules-a-script-can-check) that a script cannot answer |
 | Second and third full rounds | One round. After the fixes, look only at the fixes |
 | Reviewing PRs that only move or rename code | The build, the tests and the before-and-after picture comparison (`tools/verify/lookgame-artefacts.sh`) |
-| An AI review of a docs-only PR | None. Kieron still approves it, unless the [open question](#still-open-which-docs-may-merge-without-his-approval) changes that |
+| An AI review of a docs-only PR | None. Kieron still approves every document |
 | Big "assess everything" reviews | The size limit and checks on every PR. Do one only if the measures get worse |
-| Asking Kieron before the work is finished | Ask when CI is green and the review is done, then do not push again |
+| Asking Kieron before the work is finished | Ask when CI is green and the review is done, then do not push again. Auto-merge is on, so his approval is the last step |
 | Kieron reading code | The PR starts with what changes for the player, a picture if it shows, and any choice for him. His click means "I want this", not "I checked the code" |
 | Ticking the guidance boxes in the PR template | Remove each box that a check covers. Keep "Not verified, and why" |
 
@@ -295,31 +296,12 @@ Steps 1 to 3 help on their own, even if the queue is never built. Step 4 does no
 
 **Later, through the queue:** try mutation testing on Core. It breaks the code on purpose and sees whether a test notices, which is the only automatic way to find tests that cannot fail. It is slow, so perhaps weekly.
 
-## Still open: which docs may merge without his approval?
-
-Kieron asked: "What docs are covered by this?" **Until he decides, every PR waits for him, as now.** This is the list we suggest.
-
-| Could merge once CI is green | Always waits for Kieron |
-|---|---|
-| `README.md`, `tools/tiled/README.md`, `tools/ci/fxccs/README.md` | `CLAUDE.md`, `PROMPT.md` and everything in `.claude/` and `.github/`: they steer the agents and the checks |
-| `ROADMAP.md` | `DECISIONS.md` and `docs/archive/`: the record of what he decided |
-| How-to: `docs/testing-shaders.md` | Guidance: `docs/coding-guidance.md`, `docs/game-guidance.md`, `docs/testing-guidance.md` |
-| Finished reports and measurements: `docs/report-*.md`, `docs/performance-*.md`, `docs/map-size-cost-*.md`, `docs/playtest-*.md`, `docs/spike-*.md`, `docs/pr1-new-throws.md` | Every plan: `docs/plan-*.md` |
-| The pictures those reports use: `docs/spike-evidence/`, `docs/shader-loops-before-after.png`, `docs/wall-shadows-before-after.png` | Game design: `docs/bestiary.md`, `docs/bestiary/`, `docs/enemy-designs.md`, `docs/enemy-designs/`, `docs/to-check-next-playtest.md` |
-| | Licence files, all code, and **any file not in the left column**, new ones included |
-
-If a PR touches even one file on the right, all of it waits.
-
-**How much it saves:** 18 of 112 merged PRs were docs-only. With this list 7 of them could have merged alone, and 6 of those changed only `ROADMAP.md`. Without `ROADMAP.md` it is just 1.
-
-**Recommended: yes, with `ROADMAP.md` in the list.** A line in the roadmap starts no work and spends nothing, because he approves both separately. If he would rather keep the roadmap, drop the whole idea: one PR is not worth a new rule.
-
-It needs a change to `CODEOWNERS`, and his word that agents may turn on auto-merge for these files. We would try it on one PR first.
-
 ## What Kieron decided (29 Dec)
 
 | Question | His answer | In the plan |
 |---|---|---|
+| May some documents merge without his approval? | No: every document still comes to him | No auto-approval and no change to `CODEOWNERS` |
+| May agents turn on auto-merge? | Yes, on every PR they open, with his approval still required; not on stacked or ordered PRs | In [the limits](#limits) |
 | May a voted item start without asking? | "No expenditure without approval" | Votes only get an item assessed. Design, build and review wait for his approval |
 | Which model designs? | "Agreed, but can we get an assessment before all the tokens are used in the wrong level?" | Opus designs, Fable only after an Opus design has failed. A cheap assessment comes first, and work stops if the level was wrong |
 | Is 3 items and $15 a week the right limit? | Read as "Everything gets approval, keep track of costs approved so far" | No allowance. Approval per item, and a ledger |
