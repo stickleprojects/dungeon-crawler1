@@ -1,0 +1,99 @@
+using System;
+using Xunit;
+
+namespace Game.Bots.Tests;
+
+public class BotSettingsTests
+{
+    // Breaks if a kind gets another kind's numbers: the plan's table is the source.
+    [Theory]
+    [InlineData(BotKind.Beginner, 20, 1f, 30)]
+    [InlineData(BotKind.Regular, 10, 0.4f, 65)]
+    [InlineData(BotKind.Expert, 5, 0f, 95)]
+    public void Each_kind_reacts_aims_and_dodges_as_the_plan_says(BotKind kind, int reaction, float aimError, int dodge)
+    {
+        var settings = BotSettings.For(kind);
+
+        Assert.Equal(reaction, settings.ReactionTicks);
+        Assert.Equal(aimError, settings.AimError);
+        Assert.Equal(dodge, settings.DodgePercent);
+    }
+
+    // Breaks if a one-weapon bot stops being the Regular bot with one weapon, so that it would measure skill and not the weapon.
+    [Theory]
+    [InlineData(BotKind.SwordOnly, BotWeapons.SwordOnly)]
+    [InlineData(BotKind.FireballOnly, BotWeapons.FireballOnly)]
+    public void A_one_weapon_bot_is_the_regular_bot_with_one_weapon(BotKind kind, BotWeapons weapons)
+    {
+        Assert.Equal(BotSettings.For(BotKind.Regular) with { Weapons = weapons }, BotSettings.For(kind));
+    }
+
+    // Breaks if Regular starts using the Expert's knowledge, or the Expert loses it.
+    [Theory]
+    [InlineData(BotKind.Beginner, false)]
+    [InlineData(BotKind.Regular, false)]
+    [InlineData(BotKind.Expert, true)]
+    public void Only_the_expert_knows_the_tricks(BotKind kind, bool knows)
+    {
+        var settings = BotSettings.For(kind);
+
+        Assert.Equal((knows, knows, knows), (settings.ThrowsFromSpots, settings.UsesCover, settings.LeadsCrowds));
+    }
+
+    // Breaks if "seldom swaps" or "fetches a potion" are lost: they are what set the Beginner apart besides its numbers.
+    [Fact]
+    public void The_beginner_seldom_swaps_and_fetches_no_potions()
+    {
+        var beginner = BotSettings.For(BotKind.Beginner);
+        var regular = BotSettings.For(BotKind.Regular);
+
+        Assert.True(beginner.SwapWaitTicks > regular.SwapWaitTicks);
+        Assert.False(beginner.FetchesPotions);
+        Assert.True(regular.FetchesPotions);
+    }
+
+    // Each breaks if a bad value is taken and the game played with it; the error must name the value.
+    [Theory]
+    [InlineData(nameof(BotSettings.ReactionTicks))]
+    [InlineData(nameof(BotSettings.AimError))]
+    [InlineData(nameof(BotSettings.DodgePercent))]
+    [InlineData(nameof(BotSettings.SwapWaitTicks))]
+    public void A_negative_value_is_refused_by_name(string property)
+    {
+        var good = BotSettings.For(BotKind.Regular);
+
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => property switch
+        {
+            nameof(BotSettings.ReactionTicks) => good with { ReactionTicks = -1 },
+            nameof(BotSettings.AimError) => good with { AimError = -1f },
+            nameof(BotSettings.DodgePercent) => good with { DodgePercent = -1 },
+            _ => good with { SwapWaitTicks = -1 },
+        });
+
+        Assert.Equal(property, error.ParamName);
+    }
+
+    [Fact]
+    public void A_dodge_chance_over_a_hundred_is_refused_by_name()
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => BotSettings.For(BotKind.Regular) with { DodgePercent = 101 });
+
+        Assert.Equal(nameof(BotSettings.DodgePercent), error.ParamName);
+    }
+
+    [Fact]
+    public void A_weapon_choice_that_does_not_exist_is_refused_by_name()
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => BotSettings.For(BotKind.Regular) with { Weapons = (BotWeapons)99 });
+
+        Assert.Equal(nameof(BotSettings.Weapons), error.ParamName);
+    }
+
+    [Fact]
+    public void A_kind_that_does_not_exist_is_refused_by_name()
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => BotSettings.For((BotKind)99));
+
+        Assert.Equal("kind", error.ParamName);
+    }
+}

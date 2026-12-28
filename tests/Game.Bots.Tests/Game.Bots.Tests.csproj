@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- PlatformMathGuard reads the assemblies' metadata from memory. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Include>[Game.Bots]*</Include>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\data\levels\balance.cfg" LogicalName="levels/balance.cfg" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Shared with the Core tests: the check that a simulation assembly calls no platform maths. -->
+    <Compile Include="..\Game.Core.Tests\PlatformMathRefusals.cs" Link="PlatformMathRefusals.cs" />
+    <Compile Include="..\Game.Core.Tests\TestBalance.cs" Link="TestBalance.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Game.Bots\Game.Bots.csproj" />
+  </ItemGroup>
+</Project>
