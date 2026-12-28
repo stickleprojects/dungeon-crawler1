@@ -18,6 +18,13 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     const int LeftOfMiddle = Middle - 1; // the last pixel of the left half, so it has a neighbour in the right half
     const int FarFromMiddle = Middle / 2;
 
+    // Attribute arguments must be constants, so these are put together from the constant parts.
+    const string HeroGain = TuneNames.HeroPrefix + CharacterTuneNames.GainSuffix;
+    const string HeroGamma = TuneNames.HeroPrefix + CharacterTuneNames.GammaSuffix;
+    const string HeroMinSelf = TuneNames.HeroPrefix + CharacterTuneNames.MinSelfSuffix;
+    const string HeroRimGain = TuneNames.HeroPrefix + CharacterTuneNames.RimGainSuffix;
+    const string HeroRimSelf = TuneNames.HeroPrefix + CharacterTuneNames.RimSelfSuffix;
+    const string BansheeGain = TuneNames.BansheePrefix + CharacterTuneNames.GainSuffix;
     static readonly Color _midGrey = new(128, 128, 128);
     // Over the middle pixel, so it grazes a surface that faces sideways.
     static readonly Vector3 _overhead = LitScene.MiddleOfTheFloor + Vector3.Up;
@@ -33,7 +40,7 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
 
     ShaderPicture[] Draw(params LitScene[] scenes) => canvas.DrawLit(scenes);
 
-    static LitScene Grazed(int markAlpha, float wrapOffset) => Surface(markAlpha, new TuneSetting(TuneNames.HeroWrapOff, wrapOffset)) with
+    static LitScene Grazed(int markAlpha, float wrapOffset) => Surface(markAlpha, new TuneSetting(TuneNames.Hero.WrapOff, wrapOffset)) with
     {
         Normal = (_, _) => LitScene.NormalTexel(_sideways, markAlpha),
         Lights = LitScene.LightsOf((_overhead, Vector3.One)),
@@ -56,9 +63,9 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     }
 
     // Breaks if the named tune value no longer reaches the character's pixels, or works the other way round.
-    [CaseData(TuneNames.HeroGain, 1f, 1.5f)]
-    [CaseData(TuneNames.HeroMinSelf, 0f, 1f)]
-    [CaseData(TuneNames.HeroGamma, 2f, 1f)]
+    [CaseData(HeroGain, 1f, 1.5f)]
+    [CaseData(HeroMinSelf, 0f, 1f)]
+    [CaseData(HeroGamma, 2f, 1f)]
     public void Changing_a_hero_setting_brightens_the_hero(string name, float darker, float brighter)
     {
         var pictures = Draw(Surface(Hero, new TuneSetting(name, brighter)), Surface(Hero, new TuneSetting(name, darker)));
@@ -69,7 +76,7 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     // Breaks if the wrap scale stops multiplying the angle of the light.
     public void A_larger_wrap_scale_lights_a_facing_character_more()
     {
-        LitScene Lit(float scale) => Surface(Hero, new TuneSetting(TuneNames.HeroWrapScale, scale), new TuneSetting(TuneNames.HeroWrapOff, 0f))
+        LitScene Lit(float scale) => Surface(Hero, new TuneSetting(TuneNames.Hero.WrapScale, scale), new TuneSetting(TuneNames.Hero.WrapOff, 0f))
             with { Lights = LitScene.LightsOf((_overhead, Vector3.One)) };
 
         var pictures = Draw(Lit(1f), Lit(0.2f));
@@ -82,7 +89,7 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     [CaseData(60, -1)]
     public void Contrast_pushes_a_colour_away_from_the_middle(int grey, int expectedSign)
     {
-        LitScene With(float contrast) => Surface(Hero, new TuneSetting(TuneNames.HeroContrast, contrast))
+        LitScene With(float contrast) => Surface(Hero, new TuneSetting(TuneNames.Hero.Contrast, contrast))
             with { Colour = (_, _) => new Color(grey, grey, grey) };
 
         var pictures = Draw(With(1.8f), With(1f));
@@ -93,7 +100,7 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     // Breaks if a character's saturation setting no longer drains its colour.
     public void No_hero_saturation_draws_the_hero_grey()
     {
-        var coloured = Surface(Hero, new TuneSetting(TuneNames.HeroSat, 0f)) with { Colour = (_, _) => new Color(200, 80, 40) };
+        var coloured = Surface(Hero, new TuneSetting(TuneNames.Hero.Sat, 0f)) with { Colour = (_, _) => new Color(200, 80, 40) };
 
         var centre = Draw(coloured)[0].Centre;
 
@@ -101,9 +108,9 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     }
 
     // Breaks if the hero's and the banshee's settings are swapped or shared.
-    [CaseData(TuneNames.HeroGain, Hero, Banshee)]
-    [CaseData(TuneNames.BansheeGain, Banshee, Hero)]
-    [CaseData(TuneNames.HeroGain, Hero, Scenery)]
+    [CaseData(HeroGain, Hero, Banshee)]
+    [CaseData(BansheeGain, Banshee, Hero)]
+    [CaseData(HeroGain, Hero, Scenery)]
     public void A_character_setting_changes_only_its_own_pixels(string name, int changed, int unchanged)
     {
         var brighter = new TuneSetting(name, 1.5f);
@@ -122,7 +129,7 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     [CaseData(4)]
     public void A_mark_reads_the_settings_of_its_own_slot(int slot)
     {
-        LitScene With(float gain) => Surface(CharacterLooks.MarkAlphaOf(slot), new TuneSetting(TuneNames.HeroGain, gain)) with { HeroLookSlot = slot };
+        LitScene With(float gain) => Surface(CharacterLooks.MarkAlphaOf(slot), new TuneSetting(HeroGain, gain)) with { HeroLookSlot = slot };
 
         var pictures = Draw(With(1.5f), With(1f));
 
@@ -148,9 +155,9 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     static LitScene Ledge(params TuneSetting[] look) => Surface(Hero, look) with { HeightUnits = (x, _) => x < Middle ? 1f : 0f };
 
     // Breaks if the rim is not found, or is not limited to the outline.
-    [CaseData(TuneNames.HeroRimGain, 1f, 2f, false)]
-    [CaseData(TuneNames.HeroRimSelf, 0f, 0.5f, false)]
-    [CaseData(TuneNames.HeroRimGain, 1f, 2f, true)]
+    [CaseData(HeroRimGain, 1f, 2f, false)]
+    [CaseData(HeroRimSelf, 0f, 0.5f, false)]
+    [CaseData(HeroRimGain, 1f, 2f, true)]
     public void A_rim_setting_brightens_the_outline_and_not_the_inside(string name, float off, float on, bool againstLowerNeighbour)
     {
         Func<TuneSetting[], LitScene> shape = againstLowerNeighbour ? Ledge : Outline;
@@ -164,9 +171,9 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     // Breaks if the rim cannot be turned off.
     public void With_the_rim_off_the_rim_gain_changes_nothing()
     {
-        var off = new TuneSetting(TuneNames.HeroRimOn, 0f);
+        var off = new TuneSetting(TuneNames.Hero.RimOn, 0f);
 
-        var pictures = Draw(Outline(off, new(TuneNames.HeroRimGain, 2f)), Outline(off, new(TuneNames.HeroRimGain, 1f)));
+        var pictures = Draw(Outline(off, new(HeroRimGain, 2f)), Outline(off, new(HeroRimGain, 1f)));
 
         Assert.Equal(pictures[1].Pixels, pictures[0].Pixels);
     }
@@ -179,7 +186,7 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
         const float SmallStepUnits = 0.3f; // above the inner threshold, below the rim threshold
         LitScene Edged(float darken)
         {
-            var scene = Surface(Hero, new TuneSetting(TuneNames.HeroInnerDark, darken));
+            var scene = Surface(Hero, new TuneSetting(TuneNames.Hero.InnerDark, darken));
             return turns
                 ? scene with { Normal = (x, _) => LitScene.NormalTexel(x < Middle ? LitScene.Up : _sideways, Hero) }
                 : scene with { HeightUnits = (x, _) => x < Middle ? 0f : SmallStepUnits };
