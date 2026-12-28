@@ -4,7 +4,7 @@ Authoring rooms in [Tiled](https://www.mapeditor.org/). The editor files live in
 
 - `dungeon-tiles.png` + `.tsx`: floor variants and wall heights. Each tile has custom properties `height` (float, in tiles; floor is 0) and `kind` (`floor` or `wall`). The tile class (`type`) is the tile's name from the manifest.
 - `dungeon-objects.png` + `.tsx`: object tiles `hero_start`, `banshee`, `chest`, `torch`, `hollow_warden`, `cinder_shade`, `gnashing_coffer`, `ember_wisp`, `slag_crawler`. The torch has a `facing` property: `N`, `E`, `S` or `W` (default `S`). `dungeon.tiled-project` defines `Facing` and `ChestContents` as enums; open the folder as a project in Tiled to get a drop-down.
-- `level-1.tmj`: level 1, nine rooms (`docs/plan-level1.md`), the live map (`Rooms.LiveMap`): what the game plays on. Edit it freely.
+- `level-1.tmj`: level 1, nine rooms (`docs/plan-level1.md`), the first level listed in `levels.cfg`: what a game plays on. Edit it freely.
 - `proving-hall.tmj`: the Proving Hall, one open room with a few monsters (`--map proving-hall.tmj`); the scripted timing runs and some tests use it.
 - `stress-room.tmj`: the room for `--stress L:E` (walls, hero start, chest, `patrol_point` objects in route order; the stress spec gives the enemy count).
 - `lava-room.tmj`: a lava river with a stone crossing, to look at terrain, with Ember Wisps that cross it (`--map lava-room.tmj`).
