@@ -244,7 +244,7 @@ All send the same commands a player does. They differ in a few settings, not in 
 
 | Bot | Reacts after | Aim | Dodges a warned blow | Knows |
 |---|---|---|---|---|
-| **Beginner** | 20 ticks | up to 1 unit off | 30% | Attacks the nearest; seldom swaps |
+| **Beginner** | 20 ticks | up to 1 unit off | 30% | Attacks the nearest; seldom swaps; picks up every potion he can take, goes after every monster he has seen and opens every chest (Kieron, 28 Dec) |
 | **Regular** | 10 ticks | up to 0.4 off | 65% | Fireball far, sword near; fetches a potion when low |
 | **Expert** | 5 ticks | exact | 95% | Also the throwing spots, pillars and leading a crowd |
 | **Sword only, fireball only** | As Regular | As Regular | As Regular | One weapon |

@@ -201,11 +201,11 @@ public class BotBrainTests
 
     // Breaks if potions are fetched whatever the health, or whatever the setting.
     [Theory]
-    [InlineData(30, true)]
-    [InlineData(5, false)]
-    public void A_potion_is_left_when_healthy_or_when_the_bot_does_not_fetch(int hp, bool fetches)
+    [InlineData(30, 50)]
+    [InlineData(5, 0)]
+    public void A_potion_is_left_when_healthy_or_when_the_bot_does_not_fetch(int hp, int below)
     {
-        var command = Decide(Regular with { FetchesPotions = fetches }, Me(hp: hp), PotionAndChest);
+        var command = Decide(Regular with { FetchesPotionsBelowPercent = below }, Me(hp: hp), PotionAndChest);
 
         Assert.Equal(new OpenChest(ChestId), command);
     }
@@ -320,6 +320,91 @@ public class BotBrainTests
 
         var at = Assert.IsType<Attack>(command);
         Assert.Contains(at.TargetId, new int?[] { 2, 3 });
+    }
+
+    static readonly BotSettings Beginner = BotSettings.For(BotKind.Beginner);
+
+    /// <summary>The land seen on a walk down the diagonal, so that a way leads back; returns its far end, a screen and more from the start.</summary>
+    static Vec3 WalkedFarOff(TileMap map, KnownMap known)
+    {
+        const int FarTile = 40;
+        for (int i = Hero.TileX; i <= FarTile; i++) known.Look(map, map, Arena.At(i, i));
+        return Arena.At(FarTile, FarTile);
+    }
+
+    // Breaks if the Beginner walks past a potion he could drink because he is not yet "low".
+    [Fact]
+    public void The_beginner_fetches_a_potion_as_soon_as_he_is_hurt_at_all() =>
+        Assert.Equal(new MoveTo(Arena.At(10, 14)), Decide(Beginner, Me(hp: 29), PotionAndChest));
+
+    // Breaks if he makes for a potion the rules will not give a full hero: he would stand on it for ever.
+    [Fact]
+    public void The_beginner_at_full_health_leaves_a_potion_lying() =>
+        Assert.Equal(new OpenChest(ChestId), Decide(Beginner, Me(hp: 30), PotionAndChest));
+
+    // Breaks if a potion left because he was full is forgotten once it is off the screen.
+    [Fact]
+    public void The_beginner_goes_back_for_a_potion_he_left_once_he_is_hurt()
+    {
+        var map = Arena.Open(80, 80);
+        var known = Known(map, Hero);
+        var brain = new BotBrain(Beginner, Arena.Balance, seed: 1);
+        brain.Decide(Me(hp: 30), Sighting.Nothing(Hero) with { Potions = [Arena.At(10, 14)] }, known);
+        var away = WalkedFarOff(map, known);
+
+        var command = brain.Decide(Me(hp: 29, pos: away), Sighting.Nothing(away), known);
+
+        var to = Assert.IsType<MoveTo>(command).Target;
+        Assert.True(to.GroundDistanceTo(Arena.At(10, 14)) < away.GroundDistanceTo(Arena.At(10, 14)), $"walked to {to}");
+    }
+
+    // Beyond the staff's range and on the screen: nothing that "matters" to the fight.
+    static Sighting FarMonsterAndChest => With(Monster(19, 10, still: true)) with
+    {
+        Chests = [new SeenChest(ChestId, Arena.At(14, 10), Open: false)],
+    };
+
+    // Breaks if the Beginner leaves a monster he can see alive to open a chest: the chest may win the level.
+    [Fact]
+    public void The_beginner_goes_after_a_monster_too_far_to_fight_before_a_chest() =>
+        Assert.Equal(new MoveTo(Arena.At(19, 10)), Decide(Beginner, Me(), FarMonsterAndChest));
+
+    // Breaks if a monster is forgotten the moment it leaves the screen: he would turn back and forth.
+    [Fact]
+    public void The_beginner_goes_on_after_a_monster_that_has_left_the_screen()
+    {
+        var map = Arena.Open(80, 80);
+        var known = Known(map, Hero);
+        var brain = new BotBrain(Beginner, Arena.Balance, seed: 1);
+        brain.Decide(Me(), With(Monster(19, 10, still: true)), known);
+        var away = WalkedFarOff(map, known);
+
+        var command = brain.Decide(Me(pos: away), Sighting.Nothing(away), known);
+
+        var to = Assert.IsType<MoveTo>(command).Target;
+        Assert.True(to.GroundDistanceTo(Arena.At(19, 10)) < away.GroundDistanceTo(Arena.At(19, 10)), $"walked to {to}");
+    }
+
+    // Breaks if a monster no walk leads to holds him, so that the chest is never opened.
+    [Fact]
+    public void The_beginner_leaves_a_monster_he_cannot_walk_to()
+    {
+        var rows = Enumerable.Range(0, 21).Select(_ => "................H....").ToArray();
+        var map = TileMap.FromRows(rows);
+
+        var command = Decide(Beginner, Me(), FarMonsterAndChest, Known(map, Hero));
+
+        Assert.Equal(new OpenChest(ChestId), command);
+    }
+
+    // Breaks if a monster the game has refused an order for is walked at all the same, and never let be.
+    [Fact]
+    public void The_beginner_does_not_hunt_a_refused_target()
+    {
+        var brain = new BotBrain(Beginner, Arena.Balance, seed: 1);
+        brain.Refused(new Attack(BansheeId), 1000);
+
+        Assert.Equal(new OpenChest(ChestId), brain.Decide(Me(tick: 1001), FarMonsterAndChest, Room));
     }
 
     // Breaks if a refused order is sent again and again, so that the bot stands for ever.
