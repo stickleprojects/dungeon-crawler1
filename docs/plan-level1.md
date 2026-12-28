@@ -294,7 +294,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | 6. The map, `level-1.tmj`, the live map; **Kieron has not yet seen or approved it** ([picture](../screenshots/level-1-map.png)) | ☑ | [#103](https://github.com/stickleprojects/dungeon-crawler1/pull/103) | 3, 4, 5 | M |
 | 7. The instant cast | ☑ | [#104](https://github.com/stickleprojects/dungeon-crawler1/pull/104) | 2, 5 | M |
 | **▶ Kieron plays level 1** | ▶ | – | 6, 7 | – |
-| 8. The bots, on `Game.Core` alone | ◐ | – | 2, 4 | L |
+| 8. The bots, on `Game.Core` alone | ◐ | [#114](https://github.com/stickleprojects/dungeon-crawler1/pull/114) | 2, 4 | L |
 | 9. The balance run: targets, limits, report | ☐ | – | 8 | M |
 | 10. Save played games, and replay them | ☐ | – | 2 | M |
 | 11. Fit the Regular bot to Kieron's games | ☐ | – | 9, 10, his games | S |
