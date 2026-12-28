@@ -44,6 +44,12 @@ public static class HudLayout
     /// rounded corners, so a smaller gap lets the corner of a phone cut the label off.</summary>
     public const float VersionPadDp = 16f;
     public const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
+    /// <summary>The fps text: pixel-font pixels per text pixel is the density, never below this; smaller is unreadable on a desktop screen.</summary>
+    public const int FpsTextMinScale = 2;
+    /// <summary>Gap in px between the top safe inset and the fps text.</summary>
+    public const int FpsTopPaddingPx = 2;
+    /// <summary>How far the dark backdrop reaches past the fps text on every side, in text pixels; 0 would cut the shape of the text out of the room.</summary>
+    public const int FpsBackdropPadTextPixels = 1;
 
     /// <summary>The weapon of each button, left to right. The one place that says which button is which weapon.</summary>
     public static IReadOnlyList<WeaponKind> ButtonWeapons { get; } = new[] { WeaponKind.Melee, WeaponKind.Fireball };
@@ -73,6 +79,16 @@ public static class HudLayout
         int pad = (int)MathF.Round(VersionPadDp * density);
         int width = PixelFont.TextWidth(text, scale), height = PixelFont.H * scale;
         return (new PxRect(bw - safeRight - pad - width, bh - safeBottom - pad - height, width, height), scale);
+    }
+
+    /// <summary>The fps text centred below the top inset, with its backdrop and text scale.</summary>
+    public static (PxRect Backdrop, int TextX, int TextY, int Scale) FpsLabel(string text, int bw, float density, int safeTop)
+    {
+        int scale = Math.Max(FpsTextMinScale, (int)MathF.Round(density));
+        int textWidth = text.Length * (PixelFont.W + 1) * scale;
+        int x = (bw - textWidth) / 2, y = safeTop + FpsTopPaddingPx;
+        int pad = FpsBackdropPadTextPixels * scale;
+        return (new PxRect(x - pad, y - pad, textWidth + 2 * pad, PixelFont.H * scale + 2 * pad), x, y, scale);
     }
 
     /// <summary>One of the two weapon buttons: centred as a pair, above the bottom inset.</summary>
