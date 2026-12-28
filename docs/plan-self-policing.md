@@ -7,7 +7,7 @@
 1. **Turn on the checks we already have.** `.editorconfig` lists rules, but no build applies its style rules and no warning fails CI.
 2. **Add one small script** for our own rules. It runs after each edit, before a PR and in CI.
 3. **A mistake is fixed once, together with a check that catches it next time.**
-4. **An improvement queue in GitHub issues.** Developers add and vote; enough votes get an item assessed. **No work starts, and no money is spent on it, until Kieron approves its cost.**
+4. **An improvement queue in GitHub issues.** Developers add and vote; enough votes get an item assessed. **No work starts, and no tokens are spent on it, until Kieron approves its cost.** Costs are in thousands of tokens (k).
 5. **Stop the reviews that a script can replace,** and stop second rounds.
 
 ## What we have, and what the numbers say
@@ -114,7 +114,7 @@ The developer agent's instructions get one line: at the end of a task, look at t
 | Step | Who | Spends |
 |---|---|---|
 | 1. File and vote | The agent whose task was slowed | Next to nothing |
-| 2. Assess: which level, why, and what it should cost | Haiku, the cheapest model | A cent or two (estimate) |
+| 2. Assess: which level, why, and what it should cost | Haiku, the cheapest model | About 50k, at most 100k ([why](#where-the-figures-come-from)) |
 | 3. **Approve** | **Kieron** | Nothing |
 | 4. Design, if the level needs it | Opus | Within the approved amount |
 | 5. Build | Developer agent (Sonnet) | Within the approved amount |
@@ -130,36 +130,69 @@ The assessment picks one level by three tests:
 2. it stays in one place (one script, one check, one doc, or one class and its tests);
 3. we know which check or test will show that it works.
 
-| Level | When | Estimate | Stops at |
+| Level | When | Estimate, new tokens | Stops at |
 |---|---|---|---|
-| **Simple:** the developer builds it | All three are true | $2 | $3 |
-| **Opus design,** then the developer builds it | Any is false or in doubt. Always for a new package, a change to CI or to a check others rely on, or a choice between ways to do it | $4.50 | $7 |
-| **Fable design,** then the developer builds it | Only after an Opus design has failed: the developer could not build from it, or it was built and did not solve the problem | $7 | $10 |
+| **Simple:** the developer builds it | All three are true | 340k | 550k |
+| **Opus design,** then the developer builds it | Any is false or in doubt. Always for a new package, a change to CI or to a check others rely on, or a choice between ways to do it | 610k | 870k |
+| **Fable design,** then the developer builds it | Only after an Opus design has failed: the developer could not build from it, or it was built and did not solve the problem | 610k | 870k |
 
 The design is a comment of about one screen: what to change, what not to, how we know it worked. It may also say "not worth it" and close the item.
 
-**Where the estimates come from:** this project's past agent runs, at today's API list prices. On a subscription they count as usage, not a bill.
+Fable's tokens cost twice Opus's at list price, so its 610k is dearer than Opus's 610k. The request says so.
 
-| Part | Typical cost | Based on |
+### What a "k" counts
+
+**The headline figure is new tokens:** everything the model reads for the first time, plus everything it writes.
+
+| Kind | What it is | In the headline? |
 |---|---|---|
-| Build, Sonnet | $1.15 and about 30 minutes | Middle of 120 runs; the dearest was $8.10 |
-| Design, Opus | $1.20 to $3.40 | 7 planning runs |
-| Design, Fable | About $2.40 to $6.80 | Not measured: twice Opus's price, same amount of work |
-| One review, Opus | About $1 | 19 runs, $0.50 to $2.75 |
+| Input | Text sent without being stored for reuse; almost nothing here | Yes |
+| Cache write | Text read for the first time and stored: the task, files, test output | Yes; most of the figure |
+| Output | What the model writes, its thinking included | Yes |
+| Cache read ("re-read") | The same conversation, read again at every step | **No, shown beside it** |
 
-The "stops at" amounts are first guesses. Once ten items are done, the ledger sets both columns.
+**Re-reads are left out because they swamp everything:** 95% of all tokens in the build runs. A small task with many short steps looks huge. But they are not free: at list price they are about a third of what the builds cost. So the ledger always shows them in their own column.
+
+New tokens are still a fair measure to stop on: across the build runs they rise and fall almost exactly with the list price (correlation 0.95).
+
+### Where the figures come from
+
+Claude Code's own records of this project's agent runs, 22 to 29 Dec. New tokens per run:
+
+| Part | Runs | Middle run | 3 in 4 were under | Largest |
+|---|---|---|---|---|
+| Build, Sonnet | 121 | **196k** | 352k | 1,385k |
+| Design, Opus | 9 planning runs | **277k** | 327k | 656k (the run that wrote this plan) |
+| One review, Opus | 24 | **140k** | 192k | 470k |
+| Design, Fable | None yet | Assumed the same as Opus | | |
+
+What the middle run is made of (each column has its own middle, so they do not add up exactly):
+
+| Part | Input | Cache write | Output | Re-read, not in the headline | List price |
+|---|---|---|---|---|---|
+| Build, Sonnet | 0.1k | 162k | 31k | 3,580k | $1.16 |
+| Design, Opus | Under 0.1k | 224k | 39k | 1,900k | $2.33 |
+| One review, Opus | Under 0.1k | 128k | 15k | 696k | $1.07 |
+
+- **Estimate** = the middle runs added up. Simple: build and review, 196 + 140, about 340k. With a design: 277k more, about 610k.
+- **Stops at** = the "3 in 4" figures added up: 352 + 192, about 550k; with a design 327k more, about 870k. So a normal item fits, and an unusually large one stops and asks.
+- **Re-reads to expect on top:** about 4,300k for a simple item and 6,200k with a design.
+- **List price, for comparison only:** about $2.20 simple, $4.60 with an Opus design, $6.90 with a Fable design. On a subscription this is usage, not a bill.
+- **The assessment is a guess,** as none has been run. Haiku's 48 naming runs here took 25k in the middle and 41k at most, without opening a file; reading the issue and a few files should about double that. It costs about one cent.
+
+These runs were full-size game work and plans, so queue items may turn out smaller. Once ten items are done, the ledger replaces these figures.
 
 ### Approving from a phone
 
 One pinned issue, **"Improvements: approve and costs"**, holds both the requests and the ledger. At most once a day, between 07:00 and 22:00, and only if something is waiting, the script adds one comment:
 
 > **A.** Test script reruns everything after a one-line change (#131). 4 votes, 95 minutes lost.
-> Simple: one script, and its own test shows it works. **About $2, stops at $3.**
+> Simple: one script, and its own test shows it works. **About 340k, stops at 550k.**
 >
 > **B.** Two sessions fight over the emulator (#127). 3 votes, 70 minutes lost.
-> Opus design: there are several ways to do it. **About $4.50, stops at $7.**
+> Opus design: there are several ways to do it. **About 610k, stops at 870k.**
 >
-> Both: about $6.50, $10 at most. Approved so far: $21. Spent so far: $16.40.
+> Both: about 950k, 1,420k at most. Approved so far: 4,200k. Used so far: 2,900k. *New tokens; re-reads are in the ledger.*
 
 *(The items and figures are made up.)*
 
@@ -174,7 +207,7 @@ One approval covers design, build and review, up to the "stops at" amount. The s
 Work stops, and what is left is written on the issue, when any of these is true:
 
 - **Wrong level:** a "simple" item turns out to need a design. The developer stops at once and does not try to design it.
-- **Over the estimate:** the item reaches its "stops at" amount. The agent checks the running cost at each commit. We will also try a hook that blocks further work at the limit; until that is proven, a run can go slightly over.
+- **Over the estimate:** the item reaches its "stops at" amount. The agent checks the running count of new tokens at each commit. We will also try a hook that blocks further work at the limit; until that is proven, a run can go slightly over.
 - **An Opus design has failed.** Fable is a new request, never automatic.
 
 To go on, it needs a **new request** showing what was already spent, what was learned, the new level and the new amount. An item may come back once. After a second stop it closes, unless Kieron asks for it.
@@ -185,18 +218,20 @@ If an "Opus design" item turns out to be simple, the designer says so and the de
 
 It is the text of the pinned issue, and the script rebuilds it from the items each time, so two agents cannot overwrite each other.
 
-| Item | Level | Approved (at most) | Estimate | Actual | State |
-|---|---|---|---|---|---|
-| #131 (made up) | Simple | 4 Jan, $3 | $2 | $1.62 | Done |
-| #127 (made up) | Opus design | 4 Jan, $7 | $4.50 | Not measured | Done |
-| Assessments | | | | $0.05 | |
-| **Total** | | **$10** | **$6.50** | **$1.67, and 1 item not measured** | |
+| Item | Level | Approved, at most | Estimate | Actual, new tokens | Re-read | State |
+|---|---|---|---|---|---|---|
+| #131 (made up) | Simple | 4 Jan, 550k | 340k | 290k | 3,900k | Done |
+| #127 (made up) | Opus design | 4 Jan, 870k | 610k | Not measured | Not measured | Done |
+| Assessments (2) | | | 100k | 95k | 20k | |
+| **Total** | | **1,420k** | **1,050k** | **385k, and 1 item not measured** | **3,920k** | |
 
-**How the actual is measured:** Claude Code keeps a record of each agent run on this laptop, with the model and the tokens used. The script finds the runs started for an item by its number, and multiplies the tokens by the list price.
+Opening an item shows its split: input, cache write, output and re-read, for each model used. The list price is there as a note.
+
+**How the actual is measured:** Claude Code keeps a record of each agent run on this laptop, with the model and the four token counts for every reply. The script finds the runs started for an item by its number and adds them up, counting each reply once.
 
 **What it cannot measure:**
 
-- the real effect on a subscription's bill or limits; the figure is what the tokens would cost at list price;
+- the real effect on a subscription's limits: Anthropic's own weighting of models and re-reads is not in the records;
 - the share of the main session that started the agent and read its report;
 - runs on another machine, or whose record has been deleted;
 - Kieron's time.
@@ -221,7 +256,7 @@ A script writes these once a week, into the same pinned issue. It uses no model,
 | Mistakes found in review that a check could have caught | Not counted yet | Falling to zero |
 | PRs where he had to approve again | 13 of 112 | Under 3 in 100 |
 | Review rounds per PR | Not counted yet | 1 |
-| Developer run: middle time and cost | 32 minutes, $1.13 | Lower, for similar work |
+| Developer run: middle time and new tokens | 33 minutes, 196k | Lower, for similar work |
 | Actual cost against the estimate, from the ledger | None yet | Within the estimate for most items |
 | Items assessed at the wrong level | None yet | At most 1 in 10 |
 | Ledger total against minutes lost in the votes | None yet | Saves more than it costs |
@@ -243,7 +278,7 @@ After four weeks, or ten finished items: if the measures have not moved, stop th
 
 ## 5. Build steps
 
-Each is one PR by a developer agent. **S** is about one typical run (30 minutes, $1 to $2); **M** is about two. All eight together are about **$11 to $22**. Kieron's rule covers these too: **no step starts until he approves it**, and each goes in the ledger.
+Each is one PR by a developer agent. **S** (small) is one typical build and its review, about **340k** new tokens; **M** (medium) is two, about **680k**. All eight together are about **3,700k** (roughly $25 at list price). Kieron's rule covers these too: **no step starts until he approves it**, and each goes in the ledger.
 
 | # | Step | Size |
 |---|---|---|
@@ -287,4 +322,5 @@ It needs a change to `CODEOWNERS`, and his word that agents may turn on auto-mer
 |---|---|---|
 | May a voted item start without asking? | "No expenditure without approval" | Votes only get an item assessed. Design, build and review wait for his approval |
 | Which model designs? | "Agreed, but can we get an assessment before all the tokens are used in the wrong level?" | Opus designs, Fable only after an Opus design has failed. A cheap assessment comes first, and work stops if the level was wrong |
-| Is 3 items and $15 a week right? | Read as "Everything gets approval, keep track of costs approved so far" | No allowance. Approval per item, and a ledger |
+| Is 3 items and $15 a week the right limit? | Read as "Everything gets approval, keep track of costs approved so far" | No allowance. Approval per item, and a ledger |
+| How should costs be shown? | "Tokens in k, given you are producing an estimate in usd it must be based on something" | Every figure is in k of new tokens, with [what is counted](#what-a-k-counts) and [the runs behind it](#where-the-figures-come-from) |
