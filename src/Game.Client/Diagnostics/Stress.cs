@@ -89,7 +89,7 @@ public sealed class StressWorld
             int tileX = (int)MathF.Floor(x);
             int tileZ = (int)MathF.Floor(z);
             if (!map.IsFloor(tileX, tileZ) || map.TerrainAt(tileX, tileZ) != TerrainType.Open || !usedTiles.Add((tileX, tileZ))) continue;
-            var spawn = new Vec3(tileX + 0.5f, 0f, tileZ + 0.5f);
+            var spawn = TileMap.CentreOf(tileX, tileZ);
             if (spawn.GroundDistanceTo(hero) < MinSpawnDistanceToHeroTiles)
             {
                 usedTiles.Remove((tileX, tileZ));

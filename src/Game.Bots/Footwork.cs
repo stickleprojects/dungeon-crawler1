@@ -58,7 +58,7 @@ internal static class Footwork
             {
                 var next = (X: tile.X + side.X, Z: tile.Z + side.Z);
                 if (!map.Walls.InBounds(next.X, next.Z)) continue;
-                if (!map.IsSeen(next.X, next.Z)) return new Vec3(tile.X + TileMap.TileCentre, 0f, tile.Z + TileMap.TileCentre);
+                if (!map.IsSeen(next.X, next.Z)) return TileMap.CentreOf(tile.X, tile.Z);
                 if (map.Ground.IsFloor(next.X, next.Z) && met.Add(next)) queue.Enqueue(next);
             }
         return null;

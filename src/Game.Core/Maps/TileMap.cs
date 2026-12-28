@@ -10,6 +10,9 @@ public sealed class TileMap
     /// <summary>From a tile's corner to its centre, in units, along x and z.</summary>
     public const float TileCentre = 0.5f;
 
+    /// <summary>The middle of a tile, on the ground.</summary>
+    public static Vec3 CentreOf(int x, int z) => new(x + TileCentre, 0f, z + TileCentre);
+
     /// <summary>Stands for a wall too high to pass: outside the map, and a tile that bars the way as seen by <see cref="For"/>.</summary>
     const float ImpassableHeight = 99f;
     const char FireLetter = '~', ChasmLetter = ':', WaterLetter = 'w', MudLetter = 'u';

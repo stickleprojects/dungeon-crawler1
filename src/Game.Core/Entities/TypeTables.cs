@@ -159,9 +159,9 @@ public static class TypeTables
 
     static readonly EntityType[] Entities =
     {
-        new(EntityKind.Hero, "hero", "hero"),
+        new(EntityKind.Hero, EntityNames.Hero, "hero"),
         new(EntityKind.Banshee, MapObjectTypes.Banshee, "banshee", Banshee),
-        new(EntityKind.Chest, "chest", "chest"),
+        new(EntityKind.Chest, MapObjectTypes.Chest, "chest"),
         new(EntityKind.HollowWarden, MapObjectTypes.HollowWarden, "hollow_warden", HollowWarden),
         new(EntityKind.CinderShade, MapObjectTypes.CinderShade, "cinder_shade", CinderShade),
         new(EntityKind.GnashingCoffer, MapObjectTypes.GnashingCoffer, "gnashing_coffer", GnashingCoffer),
@@ -171,9 +171,9 @@ public static class TypeTables
 
     static readonly ItemType[] Items =
     {
-        new(1, "sword", "sword", EquipSlot.Weapon),
+        new(1, ItemNames.Sword, "sword", EquipSlot.Weapon),
         new(2, ItemNames.FireStaff, "fire_staff", EquipSlot.Weapon),
-        new(TorchItem, "torch", "torch", EquipSlot.Light),
+        new(TorchItem, ItemNames.Torch, "torch", EquipSlot.Light),
         new(InstantCastItem, ItemNames.InstantCast, "instant_cast", EquipSlot.Charm),
     };
 

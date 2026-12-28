@@ -90,7 +90,7 @@ internal sealed class SpotThrower(BotSettings settings, Balance balance, LetBe l
         for (int z = hero.TileZ - reach; z <= hero.TileZ + reach; z++)
             for (int x = hero.TileX - reach; x <= hero.TileX + reach; x++)
             {
-                var spot = new Vec3(x + TileMap.TileCentre, 0f, z + TileMap.TileCentre);
+                var spot = TileMap.CentreOf(x, z);
                 if (map.Ground.IsFloor(x, z) && spot.GroundDistanceTo(hero) <= DetourUnits) yield return spot;
             }
     }
