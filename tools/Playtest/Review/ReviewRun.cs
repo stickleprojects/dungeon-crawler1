@@ -37,6 +37,15 @@ public static class VerdictWords
     }
 }
 
+/// <summary>Writes a verdict in JSON as its word. Nothing reads review.json back.</summary>
+sealed class VerdictConverter : JsonConverter<Verdict>
+{
+    public override Verdict Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+        throw new NotSupportedException("review.json is not read back");
+
+    public override void Write(Utf8JsonWriter writer, Verdict value, JsonSerializerOptions options) => writer.WriteStringValue(value.Name());
+}
+
 /// <summary>What the reviewer said of one strip: its opinion, not a fact.</summary>
 public sealed record ClipVerdict(string Clip, Verdict Verdict, string Note);
 
@@ -51,7 +60,7 @@ public sealed record ReviewRun(string Model, IReadOnlyList<ReviewAsk> Asks, IRea
     static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        Converters = { new VerdictConverter() },
     };
 
     public int InputTokens() => Asks.Sum(ask => ask.InputTokens);
