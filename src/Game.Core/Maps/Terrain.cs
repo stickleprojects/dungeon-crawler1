@@ -13,10 +13,10 @@ public enum TerrainType { Open, Fire, Chasm, Water, Mud }
 /// <summary>The word for each terrain, in a tileset, in the balance file and in messages. Open floor is the lack of one, so it is never read.</summary>
 public static class TerrainTypes
 {
-    static readonly TerrainType[] _hindering = [.. Enum.GetValues<TerrainType>().Where(terrain => terrain != TerrainType.Open)];
+    static readonly TerrainType[] _hinderingKinds = [.. Enum.GetValues<TerrainType>().Where(terrain => terrain != TerrainType.Open)];
 
     /// <summary>The words that can be read, as a refusal lists them.</summary>
-    public static string Choices { get; } = string.Join(", ", _hindering.Select(terrain => terrain.Name()));
+    public static string Choices { get; } = string.Join(", ", _hinderingKinds.Select(terrain => terrain.Name()));
 
     public static string Name(this TerrainType terrain) => terrain switch
     {
@@ -30,7 +30,7 @@ public static class TerrainTypes
 
     public static bool TryParse(string? word, out TerrainType terrain)
     {
-        foreach (var each in _hindering)
+        foreach (var each in _hinderingKinds)
             if (each.Name() == word) { terrain = each; return true; }
         terrain = default;
         return false;
@@ -46,10 +46,10 @@ public enum Element { Earth, Air, Fire, Water, Spirit }
 /// <summary>The word for each element, in the balance file.</summary>
 public static class Elements
 {
-    static readonly Element[] _all = Enum.GetValues<Element>();
+    static readonly Element[] _allElements = Enum.GetValues<Element>();
 
     /// <summary>The words there are, as a refusal lists them.</summary>
-    public static string Choices { get; } = string.Join(", ", _all.Select(element => element.Name()));
+    public static string Choices { get; } = string.Join(", ", _allElements.Select(element => element.Name()));
 
     public static string Name(this Element element) => element switch
     {
@@ -63,7 +63,7 @@ public static class Elements
 
     public static bool TryParse(string? word, out Element element)
     {
-        foreach (var each in _all)
+        foreach (var each in _allElements)
             if (each.Name() == word) { element = each; return true; }
         element = default;
         return false;
