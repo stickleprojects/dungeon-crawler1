@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Game.Core;
 using Game.Client.Cameras;
 using Game.Client.Rendering;
 using Game.Core.Combat;
