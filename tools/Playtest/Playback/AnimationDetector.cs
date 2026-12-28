@@ -18,14 +18,14 @@ public sealed class AnimationDetector : IDetector
     /// <summary>The events that may start each animation that has to have a cause; the names are those of the sprite files.</summary>
     static readonly Dictionary<string, EventKind[]> Causes = new()
     {
-        ["attack"] = [EventKind.MeleeSwing, EventKind.EnemyWindUp],
+        [Anim.AttackAnimation] = [EventKind.MeleeSwing, EventKind.EnemyWindUp],
         [Anim.CastAnimation] = [EventKind.CastStarted, EventKind.FireballLaunched, EventKind.EnemyAttack],
-        ["hit"] = [EventKind.EntityDamaged],
-        ["die"] = [EventKind.EntityDied],
+        [Anim.HitAnimation] = [EventKind.EntityDamaged],
+        [Anim.DieAnimation] = [EventKind.EntityDied],
     };
     /// <summary>The actions that play to their end unless a hit or death takes over.</summary>
-    static readonly string[] Actions = ["attack", Anim.CastAnimation];
-    static readonly string[] Resting = ["idle", "walk", "float"];
+    static readonly string[] Actions = [Anim.AttackAnimation, Anim.CastAnimation];
+    static readonly string[] Resting = [Anim.IdleAnimation, Anim.WalkAnimation, Anim.FloatAnimation];
 
     /// <summary>An event this many world ticks old or less has only just happened; more would excuse a later, unrelated change.</summary>
     const int JustHappenedTicks = 1;
@@ -63,7 +63,7 @@ public sealed class AnimationDetector : IDetector
             _shown[character.Id] = new Shown(character.Animation, character.Frame, character.FrameCount, held);
 
             // A death stays as long as the body does, so only its start needs a cause; the others only while they can still be running.
-            bool mustHaveCause = Causes.TryGetValue(character.Animation, out var causes) && !(same && character.Animation == "die");
+            bool mustHaveCause = Causes.TryGetValue(character.Animation, out var causes) && !(same && character.Animation == Anim.DieAnimation);
             int lasts = (int)MathF.Ceiling(character.FrameCount * ticksPerFrame) + 1;
             bool caused = mustHaveCause && causes!.Any(kind => _lastEvent.TryGetValue((character.Id, kind), out int at) && drawn.WorldTick - at <= lasts);
             if (mustHaveCause && !caused) Report(NoCause, $"'{character.Animation}' without any of {string.Join(", ", causes!)}");
