@@ -152,16 +152,6 @@ public sealed record EnemyKeys(
     public IEnumerable<BalanceKey> All(EnemyBehaviour behaviour)
     {
         BalanceKey[] common = [Hp, Speed, AggroRange, AttackRange, DamageMin, DamageMax, Spacing];
-        BalanceKey[] own = behaviour switch
-        {
-            EnemyBehaviour.Melee => [AttackCooldown, LeashFactor],
-            EnemyBehaviour.WindUp => [AttackCooldown, WindUp, StrikeHalfAngle],
-            EnemyBehaviour.KeepDistance => [AttackCooldown, WindUp, BallSpeed, BallSplash, KeepNear, KeepFar],
-            EnemyBehaviour.Ambush => [AttackCooldown, WindUp, HopTicks, RestTicks, WakeTicks],
-            EnemyBehaviour.Burst => [WindUp, BurstRadius], // it attacks once, so it has no time between attacks
-            EnemyBehaviour.HomeGround => [AttackCooldown, WindUp, HomeSpeed, RetreatPercent, HealInterval],
-            _ => throw new System.ArgumentOutOfRangeException(nameof(behaviour), behaviour, "unknown enemy behaviour"),
-        };
-        return [.. common, .. own];
+        return [.. common, .. BehaviourBalance.Of(behaviour).Keys(this)];
     }
 }

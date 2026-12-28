@@ -121,8 +121,8 @@ public sealed class Balance
         int damageMin = scale.Damage(baselineMin);
         int damageSpread = scale.Damage(baselineMin + baselineSpread - 1) - damageMin + 1;
         float attackRange = settings.Number(keys.AttackRange);
-        // A burster attacks once, so the only time it counts down is its fuse.
-        int cooldown = settings.Whole(shape.Behaviour == EnemyBehaviour.Burst ? keys.WindUp : keys.AttackCooldown);
+        var behaviour = BehaviourBalance.Of(shape.Behaviour);
+        int cooldown = settings.Whole(behaviour.Cooldown(keys));
         var type = new EnemyType(
             shape.Behaviour, scale.Speed(settings.Number(keys.Speed)), shape.FloatHeight, shape.AimHeight, settings.Number(keys.AggroRange), attackRange, attackRange,
             damageMin, damageSpread, cooldown, settings.Number(keys.Spacing), shape.WallClearance)
@@ -130,58 +130,7 @@ public sealed class Balance
             Solid = shape.Solid,
             WakesWhenHurt = shape.WakesWhenHurt,
         };
-        type = shape.Behaviour switch
-        {
-            EnemyBehaviour.Melee => type with { LeashRange = attackRange * LeashFactor(settings, keys) },
-            EnemyBehaviour.WindUp => type with { WindUpTicks = WindUp(settings, keys, cooldown), StrikeHalfAngle = HalfAngle(settings, keys) },
-            EnemyBehaviour.KeepDistance => type with { WindUpTicks = WindUp(settings, keys, cooldown), Ball = Ball(settings, keys, shape, attackRange) },
-            EnemyBehaviour.Ambush => type with
-            {
-                WindUpTicks = WindUp(settings, keys, cooldown),
-                StrikeHalfAngle = MathF.PI, // it snaps at him wherever he has got to within reach
-                Hop = new HopGait(settings.Whole(keys.HopTicks), settings.Whole(keys.RestTicks), shape.HopHeight, settings.Whole(keys.WakeTicks)),
-            },
-            EnemyBehaviour.Burst => type with { WindUpTicks = cooldown, BurstRadius = settings.Number(keys.BurstRadius) },
-            EnemyBehaviour.HomeGround => type with
-            {
-                WindUpTicks = WindUp(settings, keys, cooldown),
-                StrikeHalfAngle = MathF.PI, // it bites at him wherever he has got to within reach
-                Home = new HomeGround(shape.HomeTerrain, scale.Speed(settings.Number(keys.HomeSpeed)),
-                    settings.Whole(keys.RetreatPercent), settings.Whole(keys.HealInterval)),
-            },
-            _ => throw new InvalidOperationException($"enemy {entity.Kind} has unknown behaviour {shape.Behaviour}"),
-        };
+        type = behaviour.Complete(type, new EnemyReading(settings, keys, shape, scale));
         return (type, scale.HitPoints(settings.Whole(keys.Hp)));
-    }
-
-    static float LeashFactor(BalanceSettings settings, EnemyKeys keys)
-    {
-        float factor = settings.Number(keys.LeashFactor);
-        if (factor < 1f) throw new BalanceFormatException(keys.LeashFactor.Name, "must be at least 1, or it stops striking a hero it can reach");
-        return factor;
-    }
-
-    static int WindUp(BalanceSettings settings, EnemyKeys keys, int cooldown)
-    {
-        int windUp = settings.Whole(keys.WindUp);
-        // The cooldown runs from the start of the wind-up, so a longer wind-up would be cut to nothing.
-        if (windUp > cooldown) throw new BalanceFormatException(keys.WindUp.Name, $"{windUp} is more than {keys.AttackCooldown.Name} ({cooldown})");
-        return windUp;
-    }
-
-    static float HalfAngle(BalanceSettings settings, EnemyKeys keys)
-    {
-        float angle = settings.Number(keys.StrikeHalfAngle);
-        if (angle > MathF.PI) throw new BalanceFormatException(keys.StrikeHalfAngle.Name, "must be at most pi (all round)");
-        return angle;
-    }
-
-    static ThrownBall Ball(BalanceSettings settings, EnemyKeys keys, EnemyShape shape, float throwRange)
-    {
-        float near = settings.Number(keys.KeepNear), far = settings.Number(keys.KeepFar);
-        if (near > far) throw new BalanceFormatException(keys.KeepNear.Name, $"{near} is more than {keys.KeepFar.Name} ({far})");
-        // Farther than it can throw it would stop out of reach of its own throw.
-        if (far > throwRange) throw new BalanceFormatException(keys.KeepFar.Name, $"{far} is more than {keys.AttackRange.Name} ({throwRange})");
-        return new ThrownBall(shape.LaunchHeight, settings.Number(keys.BallSpeed), settings.Number(keys.BallSplash), near, far);
     }
 }
