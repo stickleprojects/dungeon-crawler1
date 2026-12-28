@@ -1,9 +1,10 @@
 using Game.Client;
 using Game.Client.Input;
 using Game.Client.Runs;
+using Playtest.Session;
 using Xunit;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Session;
 
 public class PlayerInputParserTests
 {

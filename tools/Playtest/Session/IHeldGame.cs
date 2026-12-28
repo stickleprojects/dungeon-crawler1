@@ -1,7 +1,7 @@
 using Game.Client.Runs;
 using Game.Core.Balancing;
 
-namespace Playtest;
+namespace Playtest.Session;
 
 /// <summary>Which game to hold. A null seed or difficulty is the fixed one of runs that are compared (<see cref="Game.Client.Launch.RunChoice"/>).</summary>
 /// <param name="Map">A level name or a map file's path; null = the live map.</param>

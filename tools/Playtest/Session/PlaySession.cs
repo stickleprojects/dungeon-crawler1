@@ -4,9 +4,10 @@ using Game.Client.Input;
 using Game.Client.Runs;
 using Game.Core;
 using Game.Core.Entities;
+using Playtest.Recording;
 using Playtest.Gates;
 
-namespace Playtest;
+namespace Playtest.Session;
 
 /// <summary>What the player is given after a turn: the picture and, when the run is over, why: a failed gate or a cleared level. No other game state.</summary>
 public sealed record TurnReply(int Turn, int Tick, string PicturePath, HeldPicture Picture, GateFailure? Failure, bool LevelCleared = false);

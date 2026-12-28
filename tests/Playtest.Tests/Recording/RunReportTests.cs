@@ -1,11 +1,13 @@
 using Game.Core.Balancing;
 using System.Collections.Generic;
 using Game.Client.Runs;
+using Playtest.Recording;
+using Playtest.Session;
 using Playtest.Playback;
 using Playtest.Review;
 using Xunit;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Recording;
 
 public class RunReportTests
 {

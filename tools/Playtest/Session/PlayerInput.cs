@@ -1,7 +1,7 @@
 using Game.Client.Input;
 using Game.Client.Runs;
 
-namespace Playtest;
+namespace Playtest.Session;
 
 /// <summary>What a player can answer a picture with.</summary>
 public abstract record PlayerInput

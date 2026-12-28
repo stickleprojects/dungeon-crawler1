@@ -4,6 +4,7 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Text.Json;
 using Game.Client;
 using Game.Client.Tests;
+using Playtest.Recording;
 using Playtest.Playback;
 using Playtest.Review;
 using Playtest.Tests.Ai;

@@ -1,6 +1,8 @@
 using System;
 using System.IO.Abstractions.TestingHelpers;
 using Playtest.Gates;
+using Playtest.Recording;
+using Playtest.Session;
 
 namespace Playtest.Tests;
 

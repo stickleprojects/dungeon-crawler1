@@ -8,7 +8,7 @@ using Playtest.Ai;
 using Playtest.Playback;
 using Playtest.Review;
 
-namespace Playtest;
+namespace Playtest.Recording;
 
 /// <summary>
 /// The report of a run, for people, as Markdown: what it ran on, how it ended and, once played back, what was found. It holds game

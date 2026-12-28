@@ -5,8 +5,9 @@ using System.Text.Json;
 using Game.Client;
 using Game.Client.Input;
 using Game.Client.Runs;
+using Playtest.Session;
 
-namespace Playtest;
+namespace Playtest.Recording;
 
 /// <summary>A run log read back and checked: the game it ran on, what was done at each tick and the hashes to meet.</summary>
 public sealed record RunRecord(LogEntry.Header Header, IReadOnlyDictionary<int, HeldStep> Inputs, IReadOnlyDictionary<int, ulong> Hashes, int EndTick, LogEntry.Stopped? Stopped = null, LogEntry.Cleared? Cleared = null)

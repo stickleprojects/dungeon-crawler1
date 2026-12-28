@@ -10,6 +10,8 @@ using Game.Client.Runs;
 using Game.Client.Tests;
 using Game.Core.Combat;
 using Game.Core.Entities;
+using Playtest.Recording;
+using Playtest.Session;
 using Playtest.Gates;
 using Playtest.Playback;
 using Xunit;

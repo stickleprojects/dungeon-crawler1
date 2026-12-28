@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Client;
 using Game.Core.Balancing;
+using Playtest.Recording;
+using Playtest.Session;
 using Playtest.Ai;
 using Playtest.Playback;
 using Playtest.Review;

@@ -7,6 +7,8 @@ using System.Text.Json;
 using Game.Client.Maps;
 using Game.Client.Runs;
 using Game.Client.Tests;
+using Playtest.Recording;
+using Playtest.Session;
 using Playtest.Gates;
 using Playtest.Tests.Ai;
 using Xunit;

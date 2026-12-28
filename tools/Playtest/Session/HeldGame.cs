@@ -10,7 +10,7 @@ using Game.Client.Runs;
 using Game.Core.Balancing;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Playtest;
+namespace Playtest.Session;
 
 /// <summary>The real game, held: a <see cref="GameShell"/> in a <see cref="HeldRun"/> with the settings of live play. It needs a display (run.sh gives it a private one).</summary>
 public sealed class HeldGame : IHeldGame, IDisposable

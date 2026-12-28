@@ -1,7 +1,7 @@
 using System;
 using Game.Client.Input;
 
-namespace Playtest;
+namespace Playtest.Session;
 
 /// <summary>The one pointer event each script action is; a tap is two of them, so it has none.</summary>
 public static class PointerEvents

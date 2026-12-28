@@ -3,10 +3,11 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Game.Client;
+using Playtest.Session;
 using Playtest.Gates;
 using Xunit;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Session;
 
 public class SessionProtocolTests
 {

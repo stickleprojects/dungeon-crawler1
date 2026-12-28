@@ -1,8 +1,9 @@
 using System;
 using System.IO.Abstractions.TestingHelpers;
 using Xunit;
+using Playtest.Recording;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Recording;
 
 public class RunFolderTests
 {

@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.IO.Abstractions;
 
-namespace Playtest;
+namespace Playtest.Recording;
 
 /// <summary>The folder of one run: its log, the game's console output and the pictures the player was given. Nothing in it belongs in git.</summary>
 public sealed class RunFolder

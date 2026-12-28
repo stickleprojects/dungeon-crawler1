@@ -2,9 +2,10 @@ using System;
 using System.IO.Abstractions.TestingHelpers;
 using Game.Client.Tests;
 using Game.Core.Combat;
+using Playtest.Session;
 using Xunit;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Session;
 
 [Collection(HeadlessCollection.Name)]
 public sealed class HeldGameTests

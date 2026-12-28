@@ -1,6 +1,7 @@
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client;
+using Playtest.Recording;
 using Playtest.Ai;
 using Playtest.Playback;
 using Playtest.Review;

@@ -5,7 +5,7 @@ using Game.Client;
 using Game.Client.Input;
 using Game.Client.Runs;
 
-namespace Playtest;
+namespace Playtest.Session;
 
 /// <summary>
 /// Reads one JSON line of the protocol: <c>{"type":"tap","x":10,"y":20}</c> (also down, move, up, cancel), <c>{"type":"key","key":"torch"}</c>

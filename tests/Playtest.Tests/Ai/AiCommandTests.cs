@@ -5,6 +5,8 @@ using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using System.Text.Json;
 using Game.Client.Tests;
+using Playtest.Recording;
+using Playtest.Session;
 using Playtest.Ai;
 using Xunit;
 

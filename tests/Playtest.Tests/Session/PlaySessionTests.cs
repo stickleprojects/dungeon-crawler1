@@ -3,10 +3,12 @@ using System.Linq;
 using Game.Client.Input;
 using Game.Client.Runs;
 using Game.Core;
+using Playtest.Recording;
+using Playtest.Session;
 using Playtest.Gates;
 using Xunit;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Session;
 
 public class PlaySessionTests
 {

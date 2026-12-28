@@ -8,6 +8,7 @@ using Game.Client.Runs;
 using Game.Core;
 using Game.Core.Combat;
 using Game.Core.Entities;
+using Playtest.Session;
 
 namespace Playtest.Tests;
 

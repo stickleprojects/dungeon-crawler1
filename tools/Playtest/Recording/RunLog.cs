@@ -3,8 +3,9 @@ using System.IO.Abstractions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.IO;
+using Playtest.Session;
 
-namespace Playtest;
+namespace Playtest.Recording;
 
 /// <summary>One line of a run log. The run log is what a replay needs: the game, every input with its tick and the state hashes.</summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]

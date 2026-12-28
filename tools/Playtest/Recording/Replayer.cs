@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using Game.Client;
 using Game.Client.Runs;
+using Playtest.Session;
 
-namespace Playtest;
+namespace Playtest.Recording;
 
 /// <param name="FirstDifferentTick">The first tick whose hash did not match; null when all did.</param>
 public sealed record ReplayResult(int? FirstDifferentTick, int HashesCompared, int Ticks);

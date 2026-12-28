@@ -2,9 +2,11 @@ using Game.Core.Balancing;
 using System.Collections.Generic;
 using Game.Client;
 using Game.Client.Runs;
+using Playtest.Recording;
+using Playtest.Session;
 using Xunit;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Recording;
 
 public class ReplayerTests
 {

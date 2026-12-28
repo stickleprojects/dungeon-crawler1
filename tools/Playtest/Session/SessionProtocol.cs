@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using Game.Client;
 
-namespace Playtest;
+namespace Playtest.Session;
 
 /// <summary>
 /// The play session in lines of JSON: a picture line out, one input line in, until a quit, the end of input, a failed gate or a cleared level.
