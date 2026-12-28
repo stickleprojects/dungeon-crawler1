@@ -83,7 +83,7 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
             var creature = TypeTables.TryEnemyNamed(o.Type, out var kind) ? kind : EntityKind.Hero;
             var terrain = Map.TerrainAt(o.Pos.TileX, o.Pos.TileZ);
             if (balance.HindrancesOf(creature).Bars(terrain))
-                throw new MapFormatException($"objects[{i}]", $"a {o.Type} cannot stand on a {terrain.Word()} tile");
+                throw new MapFormatException($"objects[{i}]", $"a {o.Type} cannot stand on a {terrain.Name()} tile");
         }
     }
 
