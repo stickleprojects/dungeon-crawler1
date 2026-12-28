@@ -86,7 +86,7 @@ public sealed class Balance
 
     static Hindrances Hindered(BalanceSettings settings, EntityType creature)
     {
-        var element = (Element)settings.Whole(BalanceKeys.ElementOf(creature.Name));
+        var element = settings.ElementOf(BalanceKeys.ElementOf(creature.Name));
         float Of(TerrainType terrain) => settings.Number(BalanceKeys.Hindrance(element, terrain));
         return new Hindrances(Fire: Of(TerrainType.Fire), Chasm: Of(TerrainType.Chasm), Water: Of(TerrainType.Water), Mud: Of(TerrainType.Mud));
     }

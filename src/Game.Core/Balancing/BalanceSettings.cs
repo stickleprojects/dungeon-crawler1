@@ -17,20 +17,25 @@ public sealed class BalanceSettings
     const char NameValueSeparator = '=';
     const int WholePercent = 100;
 
-    readonly IReadOnlyDictionary<string, float> _values;
+    readonly IReadOnlyDictionary<string, float> _numbers;
+    readonly IReadOnlyDictionary<string, Element> _elements;
 
-    BalanceSettings(IReadOnlyDictionary<string, float> values, Difficulty defaultDifficulty)
+    BalanceSettings(IReadOnlyDictionary<string, float> numbers, IReadOnlyDictionary<string, Element> elements, Difficulty defaultDifficulty)
     {
-        _values = values;
+        _numbers = numbers;
+        _elements = elements;
         DefaultDifficulty = defaultDifficulty;
     }
 
     /// <summary>The difficulty the file asks for.</summary>
     public Difficulty DefaultDifficulty { get; }
 
-    public float Number(BalanceKey key) => _values[key.Name];
+    public float Number(BalanceKey key) => _numbers[key.Name];
 
     public int Whole(BalanceKey key) => (int)Number(key);
+
+    /// <summary>The element a <see cref="BalanceRule.Element"/> setting names.</summary>
+    public Element ElementOf(BalanceKey key) => _elements[key.Name];
 
     /// <summary>
     /// A fingerprint of the numbers, not of the text, so editing a comment does not change it. Which difficulty the file asks for is not
@@ -39,7 +44,9 @@ public sealed class BalanceSettings
     public ulong Hash()
     {
         var hash = new Fnv1a();
-        foreach (var (name, value) in _values.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        // An element is mixed in as its number, among the other settings by name, as it always has been.
+        var everySetting = _numbers.Concat(_elements.Select(pair => KeyValuePair.Create(pair.Key, (float)pair.Value)));
+        foreach (var (name, value) in everySetting.OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
             foreach (char c in name) hash.Mix((ulong)c);
             hash.Mix(value);
@@ -51,7 +58,8 @@ public sealed class BalanceSettings
     public static BalanceSettings Parse(string text)
     {
         var known = BalanceKeys.All.ToDictionary(key => key.Name, StringComparer.Ordinal);
-        var values = new Dictionary<string, float>(StringComparer.Ordinal);
+        var numbers = new Dictionary<string, float>(StringComparer.Ordinal);
+        var elements = new Dictionary<string, Element>(StringComparer.Ordinal);
         Difficulty? difficulty = null;
         var lines = text.Split('\n');
         for (int index = 0; index < lines.Length; index++)
@@ -69,11 +77,14 @@ public sealed class BalanceSettings
                 continue;
             }
             if (!known.TryGetValue(name, out var key)) throw new BalanceFormatException(name, $"unknown setting (line {index + 1})");
-            if (!values.TryAdd(name, Value(key, value))) throw new BalanceFormatException(name, $"given twice (line {index + 1})");
+            bool added = key.Rule == BalanceRule.Element
+                ? elements.TryAdd(name, Named<Element>(key, value))
+                : numbers.TryAdd(name, NumberFrom(key, value));
+            if (!added) throw new BalanceFormatException(name, $"given twice (line {index + 1})");
         }
-        var missing = known.Keys.FirstOrDefault(name => !values.ContainsKey(name));
+        var missing = known.Keys.FirstOrDefault(name => !numbers.ContainsKey(name) && !elements.ContainsKey(name));
         if (missing != null) throw new BalanceFormatException(missing, "is missing");
-        return new BalanceSettings(values, difficulty ?? throw new BalanceFormatException(BalanceKeys.DefaultDifficulty, "is missing"));
+        return new BalanceSettings(numbers, elements, difficulty ?? throw new BalanceFormatException(BalanceKeys.DefaultDifficulty, "is missing"));
     }
 
     static Difficulty DifficultyNamed(string text) => Difficulties.TryParse(text, out var difficulty) ? difficulty
@@ -88,9 +99,8 @@ public sealed class BalanceSettings
             : throw new BalanceFormatException(key.Name, $"'{word}' is not one of {string.Join(", ", names)}");
     }
 
-    static float Value(BalanceKey key, string text)
+    static float NumberFrom(BalanceKey key, string text)
     {
-        if (key.Rule == BalanceRule.Element) return (int)Named<Element>(key, text);
         if (!float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) || !float.IsFinite(value))
             throw new BalanceFormatException(key.Name, $"'{text}' is not a number");
         if (key.Rule == BalanceRule.Hindrance)
