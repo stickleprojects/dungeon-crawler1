@@ -1,6 +1,6 @@
 using System;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>
 /// Declare it after a test's game, so that it runs before the game is disposed. MonoGame only deletes a disposed texture at the next

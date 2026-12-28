@@ -2,8 +2,9 @@ using System.Linq;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Maps;
+using Game.Core.Tests.Support;
 using Xunit;
-using static Game.Core.Tests.TestWorlds;
+using static Game.Core.Tests.Support.TestWorlds;
 
 namespace Game.Core.Tests.Heroes;
 

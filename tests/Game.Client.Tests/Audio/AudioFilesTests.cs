@@ -1,6 +1,7 @@
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using Game.Client.Audio;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Audio;

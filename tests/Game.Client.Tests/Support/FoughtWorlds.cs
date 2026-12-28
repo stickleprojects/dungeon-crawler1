@@ -1,9 +1,9 @@
-using Game.Core.Tests;
+using Game.Core.Tests.Support;
 using System;
 using Game.Core;
 using Game.Core.Entities;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>Worlds in which the hero has fought: only Core can set an entity's state, so the fight is played.</summary>
 internal static class FoughtWorlds

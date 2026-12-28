@@ -11,7 +11,7 @@ using Game.Client.Runs;
 using Game.Client.Rendering.Lighting;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>
 /// Runs <see cref="GameShell"/> in this process on the private Xvfb (see <see cref="HeadlessDisplay"/>) with a mock file system and a captured console. The shell is the composition root, so the end-to-end run is how its draw code is reached.

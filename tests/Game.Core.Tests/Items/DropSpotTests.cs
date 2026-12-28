@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game.Core.Items;
 using Game.Core.Maps;
+using Game.Core.Tests.Support;
 using Xunit;
 
 namespace Game.Core.Tests.Items;

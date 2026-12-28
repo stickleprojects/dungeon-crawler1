@@ -6,7 +6,7 @@ using System.Xml.Linq;
 using Game.Core.Maps;
 using Xunit.Abstractions;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Support;
 
 /// <summary>
 /// Builds small Tiled maps for loader tests, so a test says what it needs (a wall, a torch facing west) and never a gid.

@@ -1,4 +1,4 @@
-using Game.Core.Tests;
+using Game.Core.Tests.Support;
 using System.Linq;
 using Game.Core.Entities;
 using Game.Core.Items;
@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using Game.Core;
 using Game.Core.Maps;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>Small Core worlds for the tests of the classes that hold a world. Built through the Core API, never from a map asset.</summary>
 static class TestWorlds

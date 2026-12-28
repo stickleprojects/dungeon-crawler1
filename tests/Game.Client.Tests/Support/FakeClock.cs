@@ -1,6 +1,6 @@
 using System;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>
 /// The test clock (decision D7): a <see cref="TimeProvider"/> a test moves by hand. It overrides the timestamp, its frequency, the UTC time

@@ -1,5 +1,5 @@
 using Game.Core.Balancing;
-using Game.Core.Tests;
+using Game.Core.Tests.Support;
 using System;
 using System.Collections.Generic;
 using System.IO.Abstractions;
@@ -10,7 +10,7 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using Playtest.Session;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Support;
 
 /// <summary>
 /// A held game made of one enemy and a varied picture, with the faults a gate must catch switchable: a black screen, a picture that

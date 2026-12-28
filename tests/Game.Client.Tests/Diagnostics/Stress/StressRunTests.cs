@@ -1,4 +1,5 @@
-using Game.Core.Tests;
+using Game.Client.Tests.Support;
+using Game.Core.Tests.Support;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client.Diagnostics.Stress;

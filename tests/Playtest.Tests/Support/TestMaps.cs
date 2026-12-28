@@ -1,4 +1,4 @@
-namespace Playtest.Tests;
+namespace Playtest.Tests.Support;
 
 /// <summary>Shipped maps these tests play on, named so that they do not follow the live map when it changes.</summary>
 static class TestMaps

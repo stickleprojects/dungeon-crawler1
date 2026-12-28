@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using Xunit;
 using Game.Client.Diagnostics.Frames;
+using Game.Client.Tests.Support;
 
 namespace Game.Client.Tests.Diagnostics.Frames;
 

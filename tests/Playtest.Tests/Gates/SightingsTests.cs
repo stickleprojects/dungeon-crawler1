@@ -1,6 +1,7 @@
 using Game.Client.Rendering.Overlay;
 using Game.Client.Runs;
 using Game.Core.Combat;
+using Playtest.Tests.Support;
 using Playtest.Gates;
 using Xunit;
 

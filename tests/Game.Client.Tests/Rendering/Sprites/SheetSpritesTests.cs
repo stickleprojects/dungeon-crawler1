@@ -1,7 +1,8 @@
 using System;
 using Game.Client.Rendering.Scene;
 using Game.Client.Rendering.Sprites;
-using Game.Core.Tests;
+using Game.Client.Tests.Support;
+using Game.Core.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Rendering.Sprites;

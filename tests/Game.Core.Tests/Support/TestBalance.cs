@@ -1,7 +1,7 @@
 using System.IO;
 using Game.Core.Balancing;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Support;
 
 /// <summary>
 /// The balance the game ships, embedded in the test assembly, for tests that play a fight. They read its numbers from here rather than

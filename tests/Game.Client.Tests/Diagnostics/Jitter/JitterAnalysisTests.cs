@@ -6,6 +6,7 @@ using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Diagnostics.Jitter;
 using Game.Client.Rendering.Overlay;
+using Game.Client.Tests.Support;
 
 namespace Game.Client.Tests.Diagnostics.Jitter;
 

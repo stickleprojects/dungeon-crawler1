@@ -1,4 +1,5 @@
 using Game.Desktop;
+using Game.Client.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 

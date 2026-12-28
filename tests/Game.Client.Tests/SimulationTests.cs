@@ -5,6 +5,7 @@ using Game.Client.Commands;
 using Game.Client.Rendering.Sprites;
 using Game.Client.Runs;
 using Game.Core.Combat;
+using Game.Client.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 

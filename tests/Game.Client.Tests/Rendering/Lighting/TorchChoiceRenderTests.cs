@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Client.Rendering.Lighting;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Rendering.Lighting;

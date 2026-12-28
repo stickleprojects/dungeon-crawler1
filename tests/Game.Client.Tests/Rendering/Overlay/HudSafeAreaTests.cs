@@ -4,6 +4,7 @@ using Game.Client.Launch;
 using Game.Client.Rendering.Overlay;
 using Game.Core.Combat;
 using Game.Core.Entities;
+using Game.Client.Tests.Support;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Xunit;

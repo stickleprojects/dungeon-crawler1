@@ -1,4 +1,4 @@
-using Game.Core.Tests;
+using Game.Core.Tests.Support;
 using System;
 using Game.Client.Rendering.Lighting;
 using Game.Core;

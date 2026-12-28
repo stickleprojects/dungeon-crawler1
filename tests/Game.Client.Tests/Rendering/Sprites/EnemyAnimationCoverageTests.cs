@@ -6,7 +6,8 @@ using Game.Client.Rendering.Sprites;
 using Game.Core;
 using Game.Core.Entities;
 using Game.Core.Maps;
-using Game.Core.Tests;
+using Game.Client.Tests.Support;
+using Game.Core.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Rendering.Sprites;

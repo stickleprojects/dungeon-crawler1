@@ -5,7 +5,7 @@ using System.Linq;
 using Xunit.Abstractions;
 using Game.Client.Tuning;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>
 /// Values a parser test does not care about (which tune name, which value, which tick), generated from a seed that is printed with the

@@ -7,6 +7,7 @@ using Xunit.Abstractions;
 using Game.Core.Balancing;
 using Game.Client.Diagnostics.Stress;
 using Game.Client.Launch;
+using Game.Client.Tests.Support;
 
 namespace Game.Client.Tests;
 

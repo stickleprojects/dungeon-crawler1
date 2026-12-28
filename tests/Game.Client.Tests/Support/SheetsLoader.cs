@@ -4,7 +4,7 @@ using Game.Client.Rendering.Sprites;
 using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 
-namespace Game.Client.Tests.Rendering;
+namespace Game.Client.Tests.Support;
 
 /// <summary>A game that only loads the sprite sheets: the hero's and one monster's, the warden's unless another is asked for. Needs the headless display.</summary>
 sealed class SheetsLoader : Microsoft.Xna.Framework.Game

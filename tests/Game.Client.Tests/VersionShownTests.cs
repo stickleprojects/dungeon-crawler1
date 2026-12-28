@@ -1,5 +1,6 @@
 using Game.Client.Diagnostics.Stress;
 using Game.Client.Launch;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests;

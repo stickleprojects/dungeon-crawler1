@@ -1,4 +1,5 @@
 using Game.Core.Maps;
+using Game.Core.Tests.Support;
 using Xunit;
 
 namespace Game.Core.Tests.Maps;

@@ -9,6 +9,7 @@ using Xunit.Abstractions;
 using Game.Client.Diagnostics;
 using Game.Client.Diagnostics.Frames;
 using Game.Client.Diagnostics.Stress;
+using Game.Client.Tests.Support;
 
 namespace Game.Client.Tests.Diagnostics.Frames;
 

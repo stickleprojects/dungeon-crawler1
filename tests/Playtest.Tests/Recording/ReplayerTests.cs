@@ -2,6 +2,7 @@ using Game.Core.Balancing;
 using System.Collections.Generic;
 using Game.Client;
 using Game.Client.Runs;
+using Playtest.Tests.Support;
 using Playtest.Recording;
 using Playtest.Session;
 using Xunit;

@@ -5,6 +5,7 @@ using Game.Client.Diagnostics.Frames;
 using Game.Client.Diagnostics.Stress;
 using Game.Client.Launch;
 using Game.Client.Maps;
+using Game.Client.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 

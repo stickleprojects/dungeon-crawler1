@@ -1,4 +1,4 @@
-using Game.Core.Tests;
+using Game.Core.Tests.Support;
 using Game.Core.Entities;
 using Game.Core.Balancing;
 using System.Linq;

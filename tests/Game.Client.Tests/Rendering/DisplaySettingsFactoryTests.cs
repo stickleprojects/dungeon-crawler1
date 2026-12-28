@@ -3,6 +3,7 @@ using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Launch;
 using Game.Client.Rendering;
+using Game.Client.Tests.Support;
 
 namespace Game.Client.Tests.Rendering;
 

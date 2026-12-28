@@ -4,6 +4,7 @@ using Game.Client.Rendering.Looks;
 using Game.Client.Rendering.Sprites;
 using Game.Core.Entities;
 using Game.Core.Items;
+using Game.Client.Tests.Support;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Xunit;

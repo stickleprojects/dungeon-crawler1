@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Game.Core.Tests;
+using Game.Core.Tests.Support;
 using Game.Client.Cameras;
 using Game.Client.Diagnostics.Stress;
 using Game.Client.Maps;

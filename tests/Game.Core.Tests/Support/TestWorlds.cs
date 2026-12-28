@@ -4,7 +4,7 @@ using Game.Core.Entities;
 using System.Collections.Generic;
 using Game.Core.Maps;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Support;
 
 /// <summary>Small helpers to build maps and worlds for tests.</summary>
 internal static class TestWorlds

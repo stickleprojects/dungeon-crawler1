@@ -1,6 +1,6 @@
 using System;
 using System.IO.Abstractions.TestingHelpers;
-using Game.Client.Tests;
+using Game.Client.Tests.Support;
 using Game.Core.Combat;
 using Playtest.Session;
 using Xunit;

@@ -2,6 +2,7 @@ using System.Linq;
 using Game.Client.Rendering.Lighting;
 using Game.Client.Rendering.Scene;
 using Game.Core.Maps;
+using Game.Client.Tests.Support;
 using Microsoft.Xna.Framework;
 using Xunit;
 using Xunit.Abstractions;

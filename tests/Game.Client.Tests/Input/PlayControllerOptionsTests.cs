@@ -8,6 +8,7 @@ using Game.Client.Menu;
 using Game.Client.Rendering.Overlay;
 using Game.Core;
 using Game.Core.Combat;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Input;

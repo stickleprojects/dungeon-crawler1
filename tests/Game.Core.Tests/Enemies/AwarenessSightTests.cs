@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Game.Core.Entities;
+using Game.Core.Tests.Support;
 using Xunit;
 
 namespace Game.Core.Tests.Enemies;

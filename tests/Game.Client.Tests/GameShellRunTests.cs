@@ -1,4 +1,5 @@
-using Game.Core.Tests;
+using Game.Client.Tests.Support;
+using Game.Core.Tests.Support;
 using Game.Core.Balancing;
 using System;
 using System.Globalization;

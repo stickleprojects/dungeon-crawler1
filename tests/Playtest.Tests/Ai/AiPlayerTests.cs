@@ -5,6 +5,7 @@ using Game.Client.Input;
 using Game.Client.Rendering.Looks;
 using Game.Client.Runs;
 using Game.Core.Entities;
+using Playtest.Tests.Support;
 using Playtest.Session;
 using Playtest.Ai;
 using Xunit;

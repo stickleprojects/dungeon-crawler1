@@ -5,6 +5,7 @@ using Game.Client.Launch;
 using Game.Client.Menu;
 using Game.Core.Balancing;
 using Game.Client.Diagnostics.Stress;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Menu;

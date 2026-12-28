@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using Xunit;
 
-namespace Game.Core.Tests;
+namespace Game.Core.Tests.Support;
 
 /// <summary>
 /// The simulation, and what drives it headless, must give the same bits on every platform, so it may call only the maths that IEEE 754

@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Xunit;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>
 /// A private Xvfb for the tests that create a real MonoGame window. It sets DISPLAY for the native SDL library (the .NET environment

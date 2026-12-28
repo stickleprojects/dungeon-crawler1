@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Game.Core.Tests;
+using Game.Core.Tests.Support;
 using Game.Client.Launch;
 using Game.Client.Rendering.Lighting;
 using Game.Client.Rendering.Scene;
@@ -10,7 +10,7 @@ using Game.Client.Runs;
 using Game.Core.Maps;
 using Microsoft.Xna.Framework;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>
 /// Small rooms drawn as rows of characters, rendered to a picture through the whole game. The view is <see cref="ViewPx"/> pixels

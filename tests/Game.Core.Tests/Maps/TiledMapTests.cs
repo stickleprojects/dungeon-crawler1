@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Game.Core.Maps;
+using Game.Core.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 

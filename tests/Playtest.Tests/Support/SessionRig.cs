@@ -4,7 +4,7 @@ using Playtest.Gates;
 using Playtest.Recording;
 using Playtest.Session;
 
-namespace Playtest.Tests;
+namespace Playtest.Tests.Support;
 
 /// <summary>A play session on a fake game, logging to a mock file system.</summary>
 sealed class SessionRig

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Game.Client;
+using Playtest.Tests.Support;
 using Playtest.Session;
 using Playtest.Gates;
 using Xunit;

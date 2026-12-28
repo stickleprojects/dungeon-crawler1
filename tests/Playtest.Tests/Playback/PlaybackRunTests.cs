@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Game.Client.Runs;
+using Playtest.Tests.Support;
 using Playtest.Recording;
 using Playtest.Playback;
 using Xunit;

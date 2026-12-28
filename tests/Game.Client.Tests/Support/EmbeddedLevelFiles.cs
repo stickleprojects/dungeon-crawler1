@@ -1,7 +1,7 @@
 using System.IO;
 using Game.Client.Maps;
 
-namespace Game.Client.Tests;
+namespace Game.Client.Tests.Support;
 
 /// <summary>The repo's level and balance files, embedded in the test assembly, so tests of the real maps read no disk.</summary>
 sealed class EmbeddedLevelFiles : ILevelFiles

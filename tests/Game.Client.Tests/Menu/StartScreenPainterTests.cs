@@ -1,6 +1,7 @@
 using Game.Client.Menu;
 using Game.Client.Rendering.Overlay;
 using Game.Core.Balancing;
+using Game.Client.Tests.Support;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Xunit;

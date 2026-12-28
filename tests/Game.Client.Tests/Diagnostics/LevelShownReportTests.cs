@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Game.Client.Diagnostics;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Diagnostics;

@@ -1,5 +1,6 @@
 using System;
 using Game.Client.Rendering.Scene;
+using Game.Client.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 

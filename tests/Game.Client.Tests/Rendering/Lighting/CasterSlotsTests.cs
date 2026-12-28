@@ -3,6 +3,7 @@ using System.Linq;
 using Game.Client.Cameras;
 using Game.Client.Rendering.Lighting;
 using Game.Core.Entities;
+using Game.Client.Tests.Support;
 using Microsoft.Xna.Framework;
 using Xunit;
 using Xunit.Abstractions;
