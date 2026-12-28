@@ -65,8 +65,12 @@ public sealed class GeneratedSheets
             Colour = DrawnTexture(w * frames, texels),
             Normal = DrawnTexture(w * frames, EmberWispTexels.Normals(texels)),
             Height = DrawnTexture(w * frames, HeightsByFrame(texels, w * frames)),
-            FrameW = w, FrameH = h, AnchorX = EmberWispTexels.AnchorX, AnchorY = EmberWispTexels.AnchorY,
-            Scale = EmberWispTexels.HeightUnits, Frames = frames,
+            FrameW = w,
+            FrameH = h,
+            AnchorX = EmberWispTexels.AnchorX,
+            AnchorY = EmberWispTexels.AnchorY,
+            Scale = EmberWispTexels.HeightUnits,
+            Frames = frames,
         };
     }
 
@@ -92,10 +96,15 @@ public sealed class GeneratedSheets
     {
         PickupKind.HealingPotion => new Sheet
         {
-            Colour = DrawnTexture(PotionTexels.Width, PotionTexels.Colour()), Normal = DrawnTexture(PotionTexels.Width, PotionTexels.Normal()),
+            Colour = DrawnTexture(PotionTexels.Width, PotionTexels.Colour()),
+            Normal = DrawnTexture(PotionTexels.Width, PotionTexels.Normal()),
             Height = DrawnTexture(PotionTexels.Width, PotionTexels.Heights()),
-            FrameW = PotionTexels.Width, FrameH = PotionTexels.Height, AnchorX = PotionTexels.AnchorX, AnchorY = PotionTexels.AnchorY,
-            Scale = PotionTexels.HeightUnits, Frames = Sheets.SingleFrame,
+            FrameW = PotionTexels.Width,
+            FrameH = PotionTexels.Height,
+            AnchorX = PotionTexels.AnchorX,
+            AnchorY = PotionTexels.AnchorY,
+            Scale = PotionTexels.HeightUnits,
+            Frames = Sheets.SingleFrame,
         },
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no picture for this item"),
     };
@@ -111,9 +120,15 @@ public sealed class GeneratedSheets
         };
         return new Sheet
         {
-            Colour = DrawnTexture(_floor.Colour.Width, texels), Normal = _floor.Normal, Height = _floor.Height,
-            FrameW = _floor.FrameW, FrameH = _floor.FrameH, AnchorX = _floor.AnchorX, AnchorY = _floor.AnchorY,
-            Scale = _floor.Scale, Frames = _floor.Frames,
+            Colour = DrawnTexture(_floor.Colour.Width, texels),
+            Normal = _floor.Normal,
+            Height = _floor.Height,
+            FrameW = _floor.FrameW,
+            FrameH = _floor.FrameH,
+            AnchorX = _floor.AnchorX,
+            AnchorY = _floor.AnchorY,
+            Scale = _floor.Scale,
+            Frames = _floor.Frames,
         };
     }
 
