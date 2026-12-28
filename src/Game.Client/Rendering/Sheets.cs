@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
 using Game.Core.Items;
 using Microsoft.Xna.Framework;
@@ -45,7 +44,7 @@ public sealed class Sheet
 /// <summary>One character's sheets by animation name, and whether each animation loops.</summary>
 public sealed record CharacterSheets(IReadOnlyDictionary<string, Sheet> Animations, IReadOnlyDictionary<string, bool> Loops);
 
-/// <summary>Loads the sprite sheets: the scenery, and the characters of one level. Sizes, anchors, frame counts, loops and the pixels-per-unit all come from the exporter's JSON files (copied to the content folder).</summary>
+/// <summary>Holds the sprite sheets: the scenery, and the characters of one level. It loads the exported ones; <see cref="GeneratedSheets"/> makes the rest. Sizes, anchors, frame counts, loops and the pixels-per-unit all come from the exporter's JSON files (copied to the content folder).</summary>
 public sealed class Sheets
 {
     /// <summary>Frames per row in a sheet. Must match the exporter (tools/sprites); a different value shifts every frame.</summary>
@@ -85,15 +84,14 @@ public sealed class Sheets
     const float CentiunitsPerUnit = 100f;
     /// <summary>Starting value of the nearest-wall search; the first wall always replaces it.</summary>
     const int TallestWallCentiunits = 300;
-    const int SingleFrame = 1;
+    internal const int SingleFrame = 1;
     /// <summary>Used until an animation file gives its own fps.</summary>
     const float DefaultFps = 12f;
     const string AnimationNameSeparator = "_";
 
     readonly Dictionary<string, CharacterSheets> _characters = new();
     readonly Dictionary<int, Sheet> _walls = new();
-    readonly Dictionary<TerrainStyle, Sheet> _terrain = new();
-    readonly Dictionary<PickupKind, Sheet> _pickups = new();
+    readonly GeneratedSheets _generated;
 
     /// <summary>The animations of one character look.</summary>
     public CharacterSheets Character(CharacterLook look) => _characters.TryGetValue(look.Id, out var sheets) ? sheets
@@ -120,7 +118,8 @@ public sealed class Sheets
         var floor = Json(FloorName);
         Floor = Load(content, FloorBlockName, floor, SingleFrame);
         FloorVariants = floor.GetProperty(FloorVariantsKey).GetInt32();
-        foreach (var look in looks.SelfLit) _characters[look.Id] = DrawnByGame(look);
+        _generated = new GeneratedSheets(Floor);
+        foreach (var look in looks.SelfLit) _characters[look.Id] = _generated.Character(look);
         foreach (int heightCentiunits in _wallHeightsCentiunits)
         {
             string wallName = string.Format(WallNameFormat, heightCentiunits);
@@ -128,115 +127,11 @@ public sealed class Sheets
         }
     }
 
-    /// <summary>The animations of a character the game draws itself, one row for each direction, all alike.</summary>
-    CharacterSheets DrawnByGame(CharacterLook look)
-    {
-        if (look.Id != CharacterLooks.EmberWispId) throw new ArgumentException($"no pictures are drawn for '{look.Id}'", nameof(look));
-        var sheets = new Dictionary<string, Sheet>
-        {
-            [Anim.FloatAnimation] = WispSheet(EmberWispTexels.FloatFrames, EmberWispTexels.Float),
-            [Anim.AttackAnimation] = WispSheet(EmberWispTexels.SwellFrames, EmberWispTexels.Swell),
-            [Anim.HitAnimation] = WispSheet(EmberWispTexels.HitFrames, EmberWispTexels.Hit),
-            [Anim.DieAnimation] = WispSheet(EmberWispTexels.BurstFrames, EmberWispTexels.Burst),
-        };
-        return new CharacterSheets(sheets, sheets.Keys.ToDictionary(name => name, name => name == Anim.FloatAnimation));
-    }
+    /// <summary>The floor sheet as a terrain style shows it (<see cref="GeneratedSheets.Terrain"/>).</summary>
+    public Sheet Terrain(TerrainStyle style) => _generated.Terrain(style);
 
-    Sheet WispSheet(int frames, Func<int, Color[]> frameOf)
-    {
-        const int w = EmberWispTexels.Width, h = EmberWispTexels.Height;
-        var texels = new Color[w * frames * h * Anim.DirectionCount];
-        for (int frame = 0; frame < frames; frame++)
-        {
-            var picture = frameOf(frame);
-            for (int row = 0; row < h * Anim.DirectionCount; row++)
-                Array.Copy(picture, row % h * w, texels, row * w * frames + frame * w, w);
-        }
-        return new Sheet
-        {
-            Colour = DrawnTexture(w * frames, texels),
-            Normal = DrawnTexture(w * frames, EmberWispTexels.Normals(texels)),
-            Height = DrawnTexture(w * frames, HeightsByFrame(texels, w * frames)),
-            FrameW = w, FrameH = h, AnchorX = EmberWispTexels.AnchorX, AnchorY = EmberWispTexels.AnchorY,
-            Scale = EmberWispTexels.HeightUnits, Frames = frames,
-        };
-    }
-
-    /// <summary>The heights of a whole sheet, frame by frame, so each row is measured from its own frame's ground line.</summary>
-    static Color[] HeightsByFrame(Color[] sheet, int sheetWidth)
-    {
-        const int w = EmberWispTexels.Width, h = EmberWispTexels.Height;
-        var heights = new Color[sheet.Length];
-        var frame = new Color[w * h];
-        for (int top = 0; top < sheet.Length / sheetWidth; top += h)
-        {
-            for (int left = 0; left < sheetWidth; left += w)
-            {
-                for (int y = 0; y < h; y++) Array.Copy(sheet, (top + y) * sheetWidth + left, frame, y * w, w);
-                var measured = EmberWispTexels.Heights(frame);
-                for (int y = 0; y < h; y++) Array.Copy(measured, y * w, heights, (top + y) * sheetWidth + left, w);
-            }
-        }
-        return heights;
-    }
-
-    Texture2D DrawnTexture(int width, Color[] texels)
-    {
-        var texture = new Texture2D(Floor.Colour.GraphicsDevice, width, texels.Length / width);
-        texture.SetData(texels);
-        return texture;
-    }
-
-    /// <summary>The floor sheet as a terrain style shows it: its own colours, the floor's shape, normals and heights. Made when first asked for.</summary>
-    public Sheet Terrain(TerrainStyle style)
-    {
-        if (!_terrain.TryGetValue(style, out var sheet)) _terrain[style] = sheet = MakeTerrain(style);
-        return sheet;
-    }
-
-    /// <summary>The picture of an item on the floor. Drawn by the game and made when first asked for.</summary>
-    public Sheet Pickup(PickupKind kind)
-    {
-        if (!_pickups.TryGetValue(kind, out var sheet)) _pickups[kind] = sheet = MakePickup(kind);
-        return sheet;
-    }
-
-    Sheet MakePickup(PickupKind kind) => kind switch
-    {
-        PickupKind.HealingPotion => new Sheet
-        {
-            Colour = PotionTexture(PotionTexels.Colour()), Normal = PotionTexture(PotionTexels.Normal()), Height = PotionTexture(PotionTexels.Heights()),
-            FrameW = PotionTexels.Width, FrameH = PotionTexels.Height, AnchorX = PotionTexels.AnchorX, AnchorY = PotionTexels.AnchorY,
-            Scale = PotionTexels.HeightUnits, Frames = SingleFrame,
-        },
-        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "no picture for this item"),
-    };
-
-    Texture2D PotionTexture(Color[] texels)
-    {
-        var texture = new Texture2D(Floor.Colour.GraphicsDevice, PotionTexels.Width, PotionTexels.Height);
-        texture.SetData(texels);
-        return texture;
-    }
-
-    Sheet MakeTerrain(TerrainStyle style)
-    {
-        var floor = new Color[Floor.Colour.Width * Floor.Colour.Height];
-        Floor.Colour.GetData(floor);
-        var texels = style switch
-        {
-            TerrainStyle.Lava => LavaTexels.Of(floor, Floor.Colour.Width),
-            _ => throw new ArgumentOutOfRangeException(nameof(style), style, "no picture for this terrain style"),
-        };
-        var colour = new Texture2D(Floor.Colour.GraphicsDevice, Floor.Colour.Width, Floor.Colour.Height);
-        colour.SetData(texels);
-        return new Sheet
-        {
-            Colour = colour, Normal = Floor.Normal, Height = Floor.Height,
-            FrameW = Floor.FrameW, FrameH = Floor.FrameH, AnchorX = Floor.AnchorX, AnchorY = Floor.AnchorY,
-            Scale = Floor.Scale, Frames = Floor.Frames,
-        };
-    }
+    /// <summary>The picture of an item on the floor (<see cref="GeneratedSheets.Pickup"/>).</summary>
+    public Sheet Pickup(PickupKind kind) => _generated.Pickup(kind);
 
     static JsonElement Json(string name)
     {
