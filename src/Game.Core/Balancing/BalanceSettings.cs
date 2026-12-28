@@ -78,7 +78,7 @@ public sealed class BalanceSettings
             }
             if (!known.TryGetValue(name, out var key)) throw new BalanceFormatException(name, $"unknown setting (line {index + 1})");
             bool added = key.Rule == BalanceRule.Element
-                ? elements.TryAdd(name, Named<Element>(key, value))
+                ? elements.TryAdd(name, ElementNamed(key, value))
                 : numbers.TryAdd(name, NumberFrom(key, value));
             if (!added) throw new BalanceFormatException(name, $"given twice (line {index + 1})");
         }
@@ -90,14 +90,8 @@ public sealed class BalanceSettings
     static Difficulty DifficultyNamed(string text) => Difficulties.TryParse(text, out var difficulty) ? difficulty
         : throw new BalanceFormatException(BalanceKeys.DefaultDifficulty, $"'{text}' is not {Difficulties.Choices}");
 
-    /// <summary>The value of the enum whose name in lower case is the word.</summary>
-    static TEnum Named<TEnum>(BalanceKey key, string word) where TEnum : struct, Enum
-    {
-        var names = Enum.GetValues<TEnum>().Select(value => value.Word()).ToArray();
-        int index = Array.IndexOf(names, word);
-        return index >= 0 ? Enum.GetValues<TEnum>()[index]
-            : throw new BalanceFormatException(key.Name, $"'{word}' is not one of {string.Join(", ", names)}");
-    }
+    static Element ElementNamed(BalanceKey key, string word) => Elements.TryParse(word, out var element) ? element
+        : throw new BalanceFormatException(key.Name, $"'{word}' is not one of {Elements.Choices}");
 
     static float NumberFrom(BalanceKey key, string text)
     {

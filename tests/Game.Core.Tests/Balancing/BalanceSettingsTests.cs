@@ -146,7 +146,18 @@ public class BalanceSettingsTests
     public void An_element_setting_is_read_as_its_element()
     {
         var key = BalanceKeys.ElementOf(AnyCreature);
-        Assert.Equal(Element.Water, BalanceSettings.Parse(WithText((key, Element.Water.Word()))).ElementOf(key));
+        Assert.Equal(Element.Water, BalanceSettings.Parse(WithText((key, Element.Water.Name()))).ElementOf(key));
+    }
+
+    // Breaks if a word that is no element is taken as one, or the refusal no longer says which setting and word.
+    [Fact]
+    public void A_word_that_is_no_element_is_named_with_the_word()
+    {
+        const string Word = "stone";
+        var key = BalanceKeys.ElementOf(AnyCreature);
+        var error = Assert.Throws<BalanceFormatException>(() => BalanceSettings.Parse(WithText((key, Word))));
+        Assert.Equal(key.Name, error.Property);
+        Assert.Contains(Word, error.Message);
     }
 
     // Breaks if elements drop out of the fingerprint: two files that play differently would look alike in results.
@@ -154,7 +165,7 @@ public class BalanceSettingsTests
     public void Another_element_is_another_fingerprint()
     {
         var key = BalanceKeys.ElementOf(AnyCreature);
-        Assert.NotEqual(BalanceSettings.Parse(WithText((key, Element.Air.Word()))).Hash(), BalanceSettings.Parse(WithText((key, Element.Water.Word()))).Hash());
+        Assert.NotEqual(BalanceSettings.Parse(WithText((key, Element.Air.Name()))).Hash(), BalanceSettings.Parse(WithText((key, Element.Water.Name()))).Hash());
     }
 
     static string AnyCreature => TypeTables.Entity(EntityKind.Banshee).Name;

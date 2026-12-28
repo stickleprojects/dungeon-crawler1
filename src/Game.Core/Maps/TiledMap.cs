@@ -245,14 +245,8 @@ public static class TiledMap
     static float Float(JsonElement e, string name, string path) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetSingle(out float n) ? n : throw new MapFormatException(path, "missing or not a number");
 
-    /// <summary>The terrain of that name in lower case; open floor is the lack of one, so it has no word.</summary>
-    static TerrainType TerrainNamed(string? word, string property)
-    {
-        var terrains = Enum.GetValues<TerrainType>().Where(terrain => terrain != TerrainType.Open).ToArray();
-        foreach (var terrain in terrains)
-            if (terrain.Word() == word) return terrain;
-        throw new MapFormatException(property, $"'{word}' is not one of {string.Join(", ", terrains.Select(terrain => terrain.Word()))}");
-    }
+    static TerrainType TerrainNamed(string? word, string property) => TerrainTypes.TryParse(word, out var terrain) ? terrain
+        : throw new MapFormatException(property, $"'{word}' is not one of {TerrainTypes.Choices}");
 
     static void ReadTileset(int firstGid, string tsx, Dictionary<int, TileInfo> tiles, string at)
     {
