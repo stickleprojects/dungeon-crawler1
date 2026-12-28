@@ -1,11 +1,13 @@
 ---
 name: naming
-description: Choose or check a name for a type, method, property, field, constant or settings key from a description of what it is for, using a fresh agent that never sees the code. Use before adding or renaming anything of wider than local scope, or when a name is questioned.
+description: Choose or check a name for a type, method, property, field, constant or settings key from a description of what it is for, using a fresh agent that never sees the code. Use before adding or renaming anything of wider than local scope (test method names excepted), or when a name is questioned.
 ---
 
 # Naming
 
 You know the code, so a bad name reads fine to you. Describe the purpose, and let someone who has only the description choose the name.
+
+Scope: every type or member of wider than local scope, including private fields and the helper classes and methods inside tests. Test method names are the one exception: they are sentences, and follow the naming rule in `docs/coding-guidance.md` without this skill.
 
 1. **Write the description.** One clear line for each field:
 
