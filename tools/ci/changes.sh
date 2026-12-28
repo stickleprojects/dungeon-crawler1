@@ -17,7 +17,7 @@ classify() {
     screenshots/*.hash) need client_tests ;; # the reference map's hash is embedded in the client tests
     # Read by no build and no test.
     *.md | docs/* | reference/* | assets/* | screenshots/* | .gitignore) ;;
-    data/levels/*.png | data/levels/*.tiled-project) ;; # for the Tiled editor: only *.tmj, *.tsx and balance.cfg ship
+    data/levels/*.png | data/levels/*.tiled-project) ;; # for the Tiled editor: only *.tmj, *.tsx and the *.cfg files ship
     data/levels/balance.cfg) need core_tests client_tests desktop android ;; # the Core tests play their fights with it
     tools/analysis/* | tools/sprites/* | tools/tiled/* | tools/tune/* | tools/verify/*) ;;
     tools/emulator-scroll-check.sh | tools/perf-desktop.sh | tools/phone-route.sh | tools/phone-stress.sh | tools/scroll_report.py | tools/test-changed.sh) ;;
