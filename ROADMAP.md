@@ -79,6 +79,7 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - Debt: the shadow radii are data now (`CharacterLooks`, and the chest's in `ShadowCasters`), but still in code, not with the model data.
 - Debt: the shadow caster candidates (screen position, distance to the hero) change only when an entity or the camera moves; cache them instead of recomputing every frame.
 - Debt, left in `src/Game.Client` by the second tidy: the `Tune` parameter table (`Add(name, default, step, min, max)`) keeps its numbers inline (it is a data table, one row per parameter); the 45 glyph rows of `PixelFont` are data; `FixedScene.cs` keeps its route and tick tables and `Rooms.cs` was already clean; the `"0.###"` value format is now `TuneParam.ValueFormat`, shared by `Tune.Line` and `TuneController`.
+- Debt, playtester (28 Dec 2026): the scripted fight on `lava-room` is stopped by the `stateVisible` gate (an Ember Wisp draws 0 pixels at tick 25), with and without the bad-input changes. Not looked into.
 
 ## Experiments
 - **Generated monster variants** (Kieron, 27 Dec 2026: "Good plan, please add to the roadmap as an experiment"): seeded variants made at game start within hand-made families. Body, behaviour and the warning before a blow are fixed; colour, size, parts and one trait vary within a points budget scaled by difficulty, and each trait is tied to a visible part. After the config file for the balance numbers and more hand-made families. What it needs in the code: `docs/bestiary.md`, section 6.

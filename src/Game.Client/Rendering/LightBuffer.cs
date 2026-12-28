@@ -26,6 +26,8 @@ public sealed class LightBuffer
 
     public void Add(Vector3 position, Vector3 colour)
     {
+        // Dropped on purpose: several fireballs, gathering balls and impacts at once are ordinary play and can pass the shader's array.
+        // The torches take only what these leave (TorchLightSelector.Budget), so what is dropped is the last fire light added.
         if (Count == Capacity) return;
         _positions[Count] = position;
         _colours[Count] = colour;

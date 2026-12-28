@@ -41,6 +41,22 @@ public sealed class ClientProcessTests
         Assert.Contains(reason, Assert.Throws<ModelException>(() => Run(script, TimeSpan.FromSeconds(1))).Message);
     }
 
+    /// <summary>More than a pipe holds, so writing to a client that has left fails.</summary>
+    const int MoreThanAPipeHolds = 1 << 20;
+
+    /// <summary>Breaks if a client that leaves at once, with exit code 0 and no result, is taken for one that was asked.</summary>
+    [Fact]
+    public void AClientThatEndsWellWithoutReadingItsInputIsAModelError()
+    {
+        var start = new ProcessStartInfo("/bin/sh") { RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add("exit 0");
+
+        var error = Assert.Throws<ModelException>(() => ClientProcess.Run(start, new string('x', MoreThanAPipeHolds), Soon));
+
+        Assert.Contains("without reading its input", error.Message);
+    }
+
     /// <summary>Breaks if a missing client is reported as something else.</summary>
     [Fact]
     public void AMissingClientIsAModelError()

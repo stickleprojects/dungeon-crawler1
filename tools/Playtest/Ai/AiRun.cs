@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO.Abstractions;
 using System.Linq;
 using System.Text.Json;
+using Game.Client;
 
 namespace Playtest.Ai;
 
@@ -29,6 +30,18 @@ public sealed record AiRun(string Model, IReadOnlyList<AiAsk> Asks, string? Ende
     public void Write(IFileSystem fileSystem, string path) => fileSystem.File.WriteAllText(path, JsonSerializer.Serialize(this, Json));
 
     /// <returns>Null when the run had no AI player.</returns>
-    public static AiRun? Read(IFileSystem fileSystem, string path) =>
-        fileSystem.File.Exists(path) ? JsonSerializer.Deserialize<AiRun>(fileSystem.File.ReadAllText(path), Json) : null;
+    /// <exception cref="InputFormatException">The file is there but cannot be read.</exception>
+    public static AiRun? Read(IFileSystem fileSystem, string path)
+    {
+        if (!fileSystem.File.Exists(path)) return null;
+        string name = fileSystem.Path.GetFileName(path);
+        try
+        {
+            return JsonSerializer.Deserialize<AiRun>(fileSystem.File.ReadAllText(path), Json) ?? throw new InputFormatException(name, "is empty");
+        }
+        catch (JsonException error)
+        {
+            throw new InputFormatException(name, $"cannot be read: {error.Message}");
+        }
+    }
 }

@@ -11,6 +11,9 @@ public enum OptionsControl { MusicDown, MusicUp, MusicMute, EffectsDown, Effects
 /// <summary>One channel's line on the screen: where its name and its level bar go, and its three buttons.</summary>
 public readonly record struct ChannelRow(PxRect Name, PxRect Down, PxRect Level, PxRect Up, PxRect Mute);
 
+/// <summary>The controls that work one channel.</summary>
+public readonly record struct ChannelControls(OptionsControl Down, OptionsControl Up, OptionsControl Mute);
+
 /// <summary>
 /// The options screen at physical resolution, centred in what the safe insets leave. Pure maths: sizes are in dp times the density,
 /// and all of it is made smaller together when the screen is too small for it.
@@ -53,7 +56,19 @@ public sealed class OptionsLayout
         _controls[OptionsControl.Back] = Back;
     }
 
-    public ChannelRow RowOf(SoundChannel channel) => channel == SoundChannel.Music ? Music : Effects;
+    public ChannelRow RowOf(SoundChannel channel) => channel switch
+    {
+        SoundChannel.Music => Music,
+        SoundChannel.Effects => Effects,
+        _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, AudioSettings.UnknownChannel),
+    };
+
+    public static ChannelControls ControlsOf(SoundChannel channel) => channel switch
+    {
+        SoundChannel.Music => new ChannelControls(OptionsControl.MusicDown, OptionsControl.MusicUp, OptionsControl.MusicMute),
+        SoundChannel.Effects => new ChannelControls(OptionsControl.EffectsDown, OptionsControl.EffectsUp, OptionsControl.EffectsMute),
+        _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, AudioSettings.UnknownChannel),
+    };
 
     public PxRect RectOf(OptionsControl control) => _controls[control];
 
