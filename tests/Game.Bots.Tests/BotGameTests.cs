@@ -77,6 +77,17 @@ public class BotGameTests
     [Fact]
     public void A_bot_first_acts_after_its_reaction_time() => Assert.Equal(30, FirstOrderTick(30) - FirstOrderTick(0));
 
+    // Breaks if the Beginner stands over a potion he is too healthy to drink: it would time out. The first chest drops it.
+    [Fact]
+    public void A_potion_he_cannot_drink_does_not_stop_the_beginner_winning()
+    {
+        var setup = Arena.Setup(Arena.Open(20, 20), Arena.At(3, 3), chests: [Arena.At(5, 3), Arena.At(12, 12)], goal: 1);
+
+        var result = BotGame.Play(setup, BotSettings.For(BotKind.Beginner));
+
+        Assert.Equal((GameEnd.Won, Arena.Balance.Hero.Hp), (result.End, result.HeroHp));
+    }
+
     [Fact]
     public void A_tick_limit_below_one_is_refused_by_name()
     {

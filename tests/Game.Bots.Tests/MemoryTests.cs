@@ -1,4 +1,5 @@
 using Game.Core;
+using Game.Core.Entities;
 using Xunit;
 
 namespace Game.Bots.Tests;
@@ -32,6 +33,33 @@ public class MemoryTests
         memory.Remember(Seen(Arena.At(2, 3)));
 
         Assert.Empty(memory.ShutChests);
+    }
+
+    static Sighting SeenMonsterAt(Vec3 from) =>
+        Sighting.Nothing(from) with { Monsters = [new SeenMonster(ChestId, EntityKind.Banshee, Chest, 0f, false, true)] };
+
+    // Breaks if a monster is forgotten as soon as it leaves the screen.
+    [Fact]
+    public void A_monster_is_remembered_off_screen()
+    {
+        var memory = new Memory();
+        memory.Remember(SeenMonsterAt(Arena.At(2, 3)));
+
+        memory.Remember(Seen(Arena.At(100, 100)));
+
+        Assert.Equal(Chest, Assert.Single(memory.Monsters).Pos);
+    }
+
+    // Breaks if a monster that has died, or gone, is hunted for ever.
+    [Fact]
+    public void A_monster_that_should_be_on_screen_and_is_not_is_forgotten()
+    {
+        var memory = new Memory();
+        memory.Remember(SeenMonsterAt(Arena.At(2, 3)));
+
+        memory.Remember(Seen(Arena.At(2, 3)));
+
+        Assert.Empty(memory.Monsters);
     }
 
     [Fact]

@@ -19,20 +19,24 @@ public sealed record BotSettings
     const int BeginnerDodgePercent = 30, RegularDodgePercent = 65, ExpertDodgePercent = 95;
     /// <summary>"Seldom swaps": the Beginner keeps a weapon at least this long (10 s). The agent's number; shorter and he swaps as the Regular does.</summary>
     const int BeginnerSwapWaitTicks = 300;
+    /// <summary>The share of full health under which a potion is fetched. Beginner: any hurt at all, since a full hero cannot take one (Kieron,
+    /// 28 Dec: he collects everything). The others: "low" is under half, the agent's number. Lower and they go hurt for longer.</summary>
+    const int BeginnerPotionPercent = WholePercent, LowHealthPercent = 50;
 
     static readonly BotSettings Beginner = new()
     {
         ReactionTicks = BeginnerReactionTicks, AimError = BeginnerAimError, DodgePercent = BeginnerDodgePercent, SwapWaitTicks = BeginnerSwapWaitTicks,
+        FetchesPotionsBelowPercent = BeginnerPotionPercent, HuntsAllItSees = true,
     };
 
     static readonly BotSettings Regular = new()
     {
-        ReactionTicks = RegularReactionTicks, AimError = RegularAimError, DodgePercent = RegularDodgePercent, FetchesPotions = true,
+        ReactionTicks = RegularReactionTicks, AimError = RegularAimError, DodgePercent = RegularDodgePercent, FetchesPotionsBelowPercent = LowHealthPercent,
     };
 
     static readonly BotSettings Expert = new()
     {
-        ReactionTicks = ExpertReactionTicks, AimError = ExpertAimError, DodgePercent = ExpertDodgePercent, FetchesPotions = true,
+        ReactionTicks = ExpertReactionTicks, AimError = ExpertAimError, DodgePercent = ExpertDodgePercent, FetchesPotionsBelowPercent = LowHealthPercent,
         ThrowsFromSpots = true, UsesCover = true, LeadsCrowds = true,
     };
 
@@ -41,6 +45,7 @@ public sealed record BotSettings
     readonly int _dodgePercent;
     readonly BotWeapons _weapons;
     readonly int _swapWaitTicks;
+    readonly int _fetchesPotionsBelowPercent;
 
     /// <summary>He acts on a thing this many ticks after it could first be seen.</summary>
     public int ReactionTicks
@@ -76,8 +81,15 @@ public sealed record BotSettings
         init => _swapWaitTicks = value >= 0 ? value : throw Bad(nameof(SwapWaitTicks), value, "must not be negative");
     }
 
-    /// <summary>He walks to a potion he has seen when his health is low.</summary>
-    public bool FetchesPotions { get; init; }
+    /// <summary>He walks to a potion he has seen while his health is under this share of full; 0 never.</summary>
+    public int FetchesPotionsBelowPercent
+    {
+        get => _fetchesPotionsBelowPercent;
+        init => _fetchesPotionsBelowPercent = value is >= 0 and <= WholePercent ? value : throw Bad(nameof(FetchesPotionsBelowPercent), value, "must be from 0 to 100");
+    }
+
+    /// <summary>He goes after every monster he has seen, the nearest first, before he opens a chest or looks further.</summary>
+    public bool HuntsAllItSees { get; init; }
 
     /// <summary>He knows the spots from which a fireball clears a low wall onto sleeping monsters.</summary>
     public bool ThrowsFromSpots { get; init; }
