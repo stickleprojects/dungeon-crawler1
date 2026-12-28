@@ -21,6 +21,7 @@ public sealed class World
 {
     readonly WorldState _state;
     readonly EventLog _events;
+    readonly Footing _footing;
     readonly HeroOrders _heroOrders;
     readonly HeroTurn _heroTurn;
     readonly EnemyTurns _enemyTurns;
@@ -31,7 +32,7 @@ public sealed class World
     {
         _state = new WorldState(setup);
         _events = new EventLog(() => _state.TickCount);
-        var footing = new Footing(setup.Map, setup.Balance);
+        var footing = _footing = new Footing(setup.Map, setup.Balance);
         var awareness = new Awareness(_state, _events);
         _rewards = new ChestRewards(_state, _events, footing);
         var damage = new Damage(_state, _events, awareness, _rewards);
@@ -64,6 +65,9 @@ public sealed class World
     public IReadOnlyList<Pickup> Pickups => _rewards.Items;
     /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
     public bool Immortal { get => _state.Immortal; set => _state.Immortal = value; }
+
+    /// <summary>Whether the hero can stand at this point: not in a wall, and not on terrain that bars him, such as lava.</summary>
+    public bool HeroCanEnter(Vec3 point) => _footing.HeroGround.IsFloor(point.TileX, point.TileZ);
 
     /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
     public bool Equip(int entityId, EquipSlot slot, int itemId)

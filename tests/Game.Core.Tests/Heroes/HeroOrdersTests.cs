@@ -14,6 +14,18 @@ public class HeroOrdersTests
     /// <summary>Long enough to be on the way, far too short to arrive.</summary>
     const int TicksUnderWay = 5;
 
+    // Breaks if the client is told he can walk onto lava or into a wall, or cannot walk on plain floor.
+    [Theory]
+    [InlineData('.', true)]
+    [InlineData('~', false)]
+    [InlineData('#', false)]
+    public void The_hero_can_stand_on_floor_but_not_on_lava_or_a_wall(char tile, bool canEnter)
+    {
+        var w = TestWorlds.World(TestWorlds.Map($".{tile}"), new Vec3(TileMap.TileCentre, 0f, TileMap.TileCentre));
+
+        Assert.Equal(canEnter, w.HeroCanEnter(new Vec3(1f + TileMap.TileCentre, 0f, TileMap.TileCentre)));
+    }
+
     [Fact]
     public void Attacking_from_out_of_range_moves_first_then_attacks()
     {

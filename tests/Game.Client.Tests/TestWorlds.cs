@@ -15,16 +15,25 @@ static class TestWorlds
     public const int RoomSize = 14;
     /// <summary>Tiles kept clear of the wall when a test picks a start position.</summary>
     public const int RoomMargin = 3;
+    const string LavaLetter = "~"; // what TileMap.FromRows reads as fire
 
     /// <summary>An open room (all floor) with the hero at <paramref name="hero"/>, and no banshees or chests unless given.</summary>
+    /// <param name="shadeOverLava">Where a Cinder Shade stands on a tile of lava, which the hero cannot enter; null for none.</param>
     /// <param name="swordOnly">The hero has no fire staff.</param>
     /// <param name="staffChest">The place in <paramref name="chests"/> of one that gives <paramref name="gift"/>.</param>
     public static World OpenRoom(Vec3 hero, ulong seed, IEnumerable<Vec3>? banshees = null, IEnumerable<Vec3>? chests = null, int? goalChest = null,
-        bool swordOnly = false, int? staffChest = null, ChestContents gift = ChestContents.FireStaff)
+        bool swordOnly = false, int? staffChest = null, ChestContents gift = ChestContents.FireStaff, Vec3? shadeOverLava = null)
     {
         var rows = new string[RoomSize];
         for (int z = 0; z < RoomSize; z++) rows[z] = new string('.', RoomSize);
-        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).ToList(), chests ?? new List<Vec3>(), TestBalance.Shipped)
+        var enemies = (banshees ?? []).Select(p => new EnemyPlacement(EntityKind.Banshee, p)).ToList();
+        if (shadeOverLava.HasValue)
+        {
+            var pool = shadeOverLava.Value;
+            rows[pool.TileZ] = rows[pool.TileZ].Remove(pool.TileX, 1).Insert(pool.TileX, LavaLetter);
+            enemies.Add(new EnemyPlacement(EntityKind.CinderShade, pool));
+        }
+        return new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, enemies, chests ?? new List<Vec3>(), TestBalance.Shipped)
         {
             GoalChest = goalChest,
             SwordOnly = swordOnly,
