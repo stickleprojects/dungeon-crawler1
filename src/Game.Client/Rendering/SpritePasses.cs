@@ -15,8 +15,7 @@ sealed class SpritePasses
 {
     const float MaxTexelValue = 255f; // largest value of one 8-bit channel
 
-    // Normal pass: the colour of a surface facing the viewer (0.5, 0.5, 1 in the 0..255 normal encoding), and the alpha that
-    // marks a character in it with its look slot (CharacterLooks.MarkAlphaOf; the lit shader reads it).
+    // Normal pass: the alpha that marks a character in it with its look slot (CharacterLooks.MarkAlphaOf; the lit shader reads it).
     internal const int HeroNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * CharacterLooks.HeroSlot;
     internal const int FirstMonsterNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * (CharacterLooks.HeroSlot + 1);
     /// <summary>The normal picture's alpha for a pixel that shows its own colour, unlit. Lit.fx has the same value; a character's marks are all far below it.</summary>
