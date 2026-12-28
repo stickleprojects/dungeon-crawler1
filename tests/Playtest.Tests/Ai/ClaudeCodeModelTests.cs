@@ -5,6 +5,7 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Playtest.Ai;
 using Xunit;
+using Playtest.Tests.Support;
 
 namespace Playtest.Tests.Ai;
 

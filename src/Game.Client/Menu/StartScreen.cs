@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Core.Balancing;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;

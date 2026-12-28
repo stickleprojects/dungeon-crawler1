@@ -26,7 +26,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Game.Client;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Launch;
 using Game.Core.Balancing;
 

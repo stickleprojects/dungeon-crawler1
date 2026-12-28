@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Client.Launch;
+using Game.Client.Tests.Support;
 using Microsoft.Xna.Framework;
 using Xunit;
 

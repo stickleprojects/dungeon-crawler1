@@ -1,6 +1,7 @@
 using System;
 using Game.Core.Balancing;
 using Game.Core.Entities;
+using Game.Core.Tests.Support;
 using Xunit;
 using static Game.Core.Tests.Balancing.BalanceText;
 

@@ -2,7 +2,7 @@ using System;
 using Game.Client.Audio;
 using Game.Client.Input;
 using Game.Client.Launch;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 
 namespace Game.Client.Menu;
 

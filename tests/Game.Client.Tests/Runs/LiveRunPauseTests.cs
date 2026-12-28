@@ -1,6 +1,7 @@
 using System;
 using Game.Client.Commands;
 using Game.Client.Runs;
+using Game.Client.Tests.Support;
 using Microsoft.Xna.Framework;
 using Xunit;
 

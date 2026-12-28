@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Game.Core.Items;
 using Game.Core.Maps;
+using Game.Core.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 

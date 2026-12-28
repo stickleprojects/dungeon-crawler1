@@ -1,5 +1,5 @@
 using Game.Client.Maps;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Looks;
 using Game.Core.Maps;
 using Xunit;
 

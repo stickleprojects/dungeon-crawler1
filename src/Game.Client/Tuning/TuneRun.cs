@@ -1,7 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Scene;
 using Game.Client.Runs;
 
 namespace Game.Client.Tuning;

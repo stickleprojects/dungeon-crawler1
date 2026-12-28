@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Game.Core;
 using Game.Client.Commands;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Sprites;
 using Game.Client.Runs;
 
 namespace Game.Client;

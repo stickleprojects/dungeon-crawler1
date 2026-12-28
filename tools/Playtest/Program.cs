@@ -2,6 +2,7 @@
 using System;
 using System.IO.Abstractions;
 using Game.Client;
+using Playtest.Session;
 using Playtest;
 using Playtest.Ai;
 

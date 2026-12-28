@@ -1,5 +1,6 @@
-using Game.Core.Tests;
-using Game.Client.Diagnostics;
+using Game.Client.Tests.Support;
+using Game.Core.Tests.Support;
+using Game.Client.Diagnostics.Stress;
 using System;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
@@ -11,6 +12,7 @@ using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Client.Rendering.Overlay;
 using Xunit;
 
 namespace Game.Client.Tests.Runs;

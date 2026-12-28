@@ -2,9 +2,11 @@ using System;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Looks;
 using Game.Client.Runs;
 using Game.Core.Entities;
+using Playtest.Tests.Support;
+using Playtest.Session;
 using Playtest.Ai;
 using Xunit;
 

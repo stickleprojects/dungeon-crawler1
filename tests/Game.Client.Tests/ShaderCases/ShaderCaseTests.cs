@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.ShaderCases;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.ShaderCases;

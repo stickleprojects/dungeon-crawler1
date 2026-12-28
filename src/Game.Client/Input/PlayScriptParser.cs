@@ -1,5 +1,5 @@
 using Game.Core.Maps;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using System;
 using System.Collections.Generic;
 using System.Globalization;

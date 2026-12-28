@@ -10,7 +10,8 @@ using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Cameras;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
+using Game.Client.Tests.Support;
 
 namespace Game.Client.Tests.Input;
 

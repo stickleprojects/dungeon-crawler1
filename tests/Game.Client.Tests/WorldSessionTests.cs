@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using Game.Core;
 using Game.Core.Combat;
+using Game.Client.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -173,7 +174,7 @@ public class WorldSessionTests
     {
         var hero = new Vec3(1.5f, 0f, 0.5f);
         var session = new WorldSession(() => new World(new WorldSetup(Game.Core.Maps.TileMap.FromRows(new[] { "........" }), 1, hero,
-            new[] { new EnemyPlacement(Game.Core.Entities.EntityKind.EmberWisp, new Vec3(3.5f, 0f, 0.5f)) }, Array.Empty<Vec3>(), Game.Core.Tests.TestBalance.Shipped)),
+            new[] { new EnemyPlacement(Game.Core.Entities.EntityKind.EmberWisp, new Vec3(3.5f, 0f, 0.5f)) }, Array.Empty<Vec3>(), Game.Core.Tests.Support.TestBalance.Shipped)),
             true, _ => { }, null);
 
         for (int i = 0; i < MaxTicksToLand && session.Impacts.Count == 0; i++) session.Step(DoNothing);

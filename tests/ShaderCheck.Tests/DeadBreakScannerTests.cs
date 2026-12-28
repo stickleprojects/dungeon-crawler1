@@ -18,7 +18,7 @@ public class DeadBreakScannerTests
     [Fact]
     public void Every_dead_break_is_reported_in_source_order()
     {
-        var found = DeadBreakScanner.Find(CompiledShaders.Main("""
+        var found = DeadBreakScanner.Find(CompiledShaders.WrappedInMain("""
             if (ps_r1.x < ps_r1.x) { break; }
             if (ps_r2.y > ps_r2.y)
             {
@@ -36,14 +36,14 @@ public class DeadBreakScannerTests
     [InlineData("if (ps_r0.x >= ps_c1.x) { break; }")]
     public void A_break_that_can_fire_is_not_reported(string line)
     {
-        Assert.Empty(DeadBreakScanner.Find(CompiledShaders.Main(line)));
+        Assert.Empty(DeadBreakScanner.Find(CompiledShaders.WrappedInMain(line)));
     }
 
     // Breaks if a comparison of a value with itself that guards no break (the compiler's own, and harmless) fails the build.
     [Fact]
     public void A_self_comparison_without_a_break_is_not_reported()
     {
-        Assert.Empty(DeadBreakScanner.Find(CompiledShaders.Main("if (ps_r9.z != ps_r9.z) { ps_r0 = ps_c1; }")));
+        Assert.Empty(DeadBreakScanner.Find(CompiledShaders.WrappedInMain("if (ps_r9.z != ps_r9.z) { ps_r0 = ps_c1; }")));
     }
 
     // Breaks if a file the scanner cannot read (compressed, another backend) passes as clean.

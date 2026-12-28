@@ -5,11 +5,12 @@ using System.Linq;
 using Game.Core;
 using Game.Core.Entities;
 using Game.Core.Maps;
-using Game.Core.Tests;
+using Game.Client.Tests.Support;
+using Game.Core.Tests.Support;
 using Xunit;
 using Game.Client.Cameras;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Scene;
 
 namespace Game.Client.Tests.Input;
 

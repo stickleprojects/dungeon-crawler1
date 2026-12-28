@@ -3,6 +3,7 @@ using Game.Client.Maps;
 using Game.Core.Items;
 using Game.Core.Maps;
 using Game.Core.Movement;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Maps;

@@ -2,14 +2,15 @@ using Game.Core.Combat;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Core;
 using Game.Core.Balancing;
 using Game.Core.Entities;
 using Microsoft.Xna.Framework;
 using Game.Client.Cameras;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Looks;
+using Game.Client.Rendering.Scene;
 
 namespace Game.Client.Runs;
 

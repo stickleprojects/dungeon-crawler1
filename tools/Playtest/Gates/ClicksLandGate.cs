@@ -1,11 +1,12 @@
 using System;
 using System.Linq;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Core;
 using Game.Client.Runs;
 using Game.Core.Combat;
 using Game.Core.Entities;
+using Playtest.Session;
 
 namespace Playtest.Gates;
 

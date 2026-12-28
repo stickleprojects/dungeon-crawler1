@@ -1,5 +1,5 @@
 using System;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Scene;
 
 namespace Game.Client.Runs;
 
