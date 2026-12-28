@@ -8,11 +8,11 @@ from PIL import Image
 from sheet_lighting import COS, PPU, PROP_LOOK, SIN, floor_layers, shade
 
 SCENE_HEIGHT, FEET_Y = 80, 56           # game px
-BALL_PX, TRAIL_PX = 10, 7               # FramePainter's glow sizes at the game's 14 px a unit
+BALL_PX, TRAIL_PX = 10, 7               # GlowEffects' glow sizes at the game's 14 px a unit
 BALL_AT = 0.62                          # share of the flight where the ball is drawn
-TRAIL_PUFFS, TRAIL_STEP = 6, 0.055      # FramePainter's EmberTrailTicks, and the share of the flight between two puffs
+TRAIL_PUFFS, TRAIL_STEP = 6, 0.055      # GlowEffects' EmberTrailTicks, and the share of the flight between two puffs
 APEX_MIN, APEX_MAX, APEX_PER_UNIT = 1.0, 3.0, 0.3       # GameConfig.FireballApex
-FIRE_RAMP = ((255, 250, 210), (255, 205, 80), (255, 125, 25), (190, 45, 10))    # FramePainter._fireballRamp
+FIRE_RAMP = ((255, 250, 210), (255, 205, 80), (255, 125, 25), (190, 45, 10))    # GlowEffects._fireballRamp
 EMBER_RAMP = ((255, 232, 150), (255, 143, 36), (204, 61, 13), (92, 20, 13))     # the Cinder Shade's colours (proposed)
 RANGE_COLOUR, SPLASH_COLOUR, WAKE_COLOUR = (1.0, 0.85, 0.35), (1.0, 0.45, 0.15), (0.55, 0.85, 1.0)
 

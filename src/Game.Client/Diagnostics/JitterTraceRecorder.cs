@@ -12,7 +12,7 @@ namespace Game.Client.Diagnostics;
 /// the far wall (best whole-pixel shift of the top rows of the colour target against the previous frame) and the torch-pool pixels.
 /// The measurements and the CSV are <see cref="JitterAnalysis"/>; this class reads the frame they are taken from.
 /// </summary>
-internal sealed class JitterTraceRecorder(IFileSystem fileSystem, string path, FramePainter painter, WorldSession session, Camera camera, StepCadence cadence, Torch torch, int internalHeightPx)
+internal sealed class JitterTraceRecorder(IFileSystem fileSystem, string path, SceneTargets targets, WorldSession session, Camera camera, StepCadence cadence, Torch torch, int internalHeightPx)
 {
     // The trace torch point: the torch's tile, 1 unit further in z than its centre (it ignores facing; ROADMAP).
     const float TorchDepthOffsetUnits = 1f;
@@ -22,9 +22,9 @@ internal sealed class JitterTraceRecorder(IFileSystem fileSystem, string path, F
     /// <summary>Call once per drawn frame. True when this frame was past the last recorded tick and the trace file is closed.</summary>
     public bool RecordFrame()
     {
-        _analysis ??= new JitterAnalysis(fileSystem.File.CreateText(path), painter.InternalWidth, internalHeightPx);
+        _analysis ??= new JitterAnalysis(fileSystem.File.CreateText(path), targets.InternalWidth, internalHeightPx);
         int tick = session.World.TickCount;
-        var (scrollDx, scrollDy) = _analysis.MeasureWallScroll(painter.ReadColourStrip(JitterAnalysis.StripRows));
+        var (scrollDx, scrollDy) = _analysis.MeasureWallScroll(targets.ReadColourStrip(JitterAnalysis.StripRows));
         int torchEdgesMoved = CountTorchEdgesMoved(_analysis);
         var heroPos = session.RenderPos(session.World.Hero, cadence.Alpha);
         var heroScreen = camera.Proj(heroPos.X, 0, heroPos.Z);
@@ -42,6 +42,6 @@ internal sealed class JitterTraceRecorder(IFileSystem fileSystem, string path, F
     {
         var flame = camera.ProjI(torch.TileX + TileCentreUnits, Torch.FlameHeightUnits, torch.TileZ + TorchDepthOffsetUnits);
         var window = analysis.TorchWindow(flame.X, flame.Y);
-        return analysis.CountTorchEdgesMoved(painter.ReadLitWindow(window), window);
+        return analysis.CountTorchEdgesMoved(targets.ReadLitWindow(window), window);
     }
 }

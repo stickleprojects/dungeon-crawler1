@@ -16,6 +16,9 @@ public readonly record struct ChannelSettings(int Level, bool Muted)
 /// <summary>What the player has chosen for sound.</summary>
 public readonly record struct AudioSettings(ChannelSettings Music, ChannelSettings Effects)
 {
+    /// <summary>Why a <see cref="SoundChannel"/> that is none of them is refused.</summary>
+    internal const string UnknownChannel = "no such sound channel";
+
     /// <summary>Sound on, and music under the effects (docs/plan-audio.md, section 8).</summary>
     public static AudioSettings Default { get; } = new(new ChannelSettings(5, false), new ChannelSettings(8, false));
 
@@ -23,13 +26,13 @@ public readonly record struct AudioSettings(ChannelSettings Music, ChannelSettin
     {
         SoundChannel.Music => Music,
         SoundChannel.Effects => Effects,
-        _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, "no such sound channel"),
+        _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, UnknownChannel),
     };
 
     public AudioSettings With(SoundChannel channel, ChannelSettings settings) => channel switch
     {
         SoundChannel.Music => this with { Music = settings },
         SoundChannel.Effects => this with { Effects = settings },
-        _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, "no such sound channel"),
+        _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, UnknownChannel),
     };
 }

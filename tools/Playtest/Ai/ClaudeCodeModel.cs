@@ -19,6 +19,7 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
     const string NoApiKey = "none";
 
     const string Executable = "claude";
+    const string WholeNumber = "a whole number";
 
     readonly string _model;
     readonly Func<ProcessStartInfo, string, string> _run;
@@ -76,6 +77,7 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
         {
             using var document = Parse(line);
             var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) throw new ModelException($"the client wrote a line that is not a JSON object: {line}");
             string? type = Text(root, "type");
             if (type == "system" && Text(root, "subtype") == "init")
             {
@@ -85,10 +87,10 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
             else if (type == "result")
             {
                 if (modelId == null) throw new ModelException("the client did not say what the model could use");
-                if (!root.TryGetProperty("is_error", out var failed) || failed.GetBoolean()) throw new ModelException($"the client failed: {Text(root, "result") ?? Text(root, "subtype")}");
-                var usage = Field(root, "usage");
+                if (Failed(root)) throw new ModelException($"the client failed: {Text(root, "result") ?? Text(root, "subtype")}");
+                var usage = Field(root, "usage", JsonValueKind.Object, "an object");
                 int sent = Number(usage, "input_tokens") + Number(usage, "cache_creation_input_tokens") + Number(usage, "cache_read_input_tokens");
-                return new ModelReply(Text(root, "result") ?? "", sent, Number(usage, "output_tokens"), Field(root, "total_cost_usd").GetDouble(), modelId);
+                return new ModelReply(Text(root, "result") ?? "", sent, Number(usage, "output_tokens"), Field(root, "total_cost_usd", JsonValueKind.Number, "a number").GetDouble(), modelId);
             }
         }
         throw new ModelException("the client gave no result");
@@ -98,7 +100,8 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
     {
         foreach (string list in new[] { "tools", "mcp_servers" })
         {
-            if (Field(init, list).GetArrayLength() > 0) throw new ModelException($"the model must have no {list}, but has {Field(init, list).GetRawText()}");
+            var found = Field(init, list, JsonValueKind.Array, "a list");
+            if (found.GetArrayLength() > 0) throw new ModelException($"the model must have no {list}, but has {found.GetRawText()}");
         }
         string? key = Text(init, "apiKeySource");
         if (key != NoApiKey) throw new ModelException($"the model must run on the Claude Code login, but would bill the API key from {key}");
@@ -122,7 +125,27 @@ public sealed class ClaudeCodeModel : IModel, IDisposable
     static JsonElement Field(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) ? value : throw new ModelException($"the client's answer has no '{name}'");
 
-    static int Number(JsonElement element, string name) => Field(element, name).GetInt32();
+    static JsonElement Field(JsonElement element, string name, JsonValueKind kind, string wanted)
+    {
+        var value = Field(element, name);
+        return value.ValueKind == kind ? value : throw Wrong(name, value, wanted);
+    }
+
+    /// <summary>A result that does not say whether it failed is taken to have failed.</summary>
+    static bool Failed(JsonElement result)
+    {
+        if (!result.TryGetProperty("is_error", out var failed)) return true;
+        return failed.ValueKind is JsonValueKind.True or JsonValueKind.False ? failed.GetBoolean() : throw Wrong("is_error", failed, "true or false");
+    }
+
+    static int Number(JsonElement element, string name)
+    {
+        var value = Field(element, name, JsonValueKind.Number, WholeNumber);
+        return value.TryGetInt32(out int number) ? number : throw Wrong(name, value, WholeNumber);
+    }
+
+    static ModelException Wrong(string name, JsonElement value, string wanted) =>
+        new($"the client's answer has a '{name}' that is not {wanted}: {value.GetRawText()}");
 
     public void Dispose() => _fileSystem.Directory.Delete(_emptyFolder, recursive: true);
 }

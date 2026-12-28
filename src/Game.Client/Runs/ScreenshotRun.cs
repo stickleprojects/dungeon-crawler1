@@ -16,7 +16,7 @@ public sealed class ScreenshotRun(ScreenshotSettings screenshotSettings, bool sc
     internal override void Start(RunParts parts)
     {
         _parts = parts;
-        _capture = new ScreenshotCapture(screenshotSettings, parts.Painter, parts.Session, parts.Commands.DrawHud);
+        _capture = new ScreenshotCapture(screenshotSettings, parts.Targets, parts.Session, parts.Commands.DrawHud);
     }
 
     internal override void Update(GameTime gameTime, bool isActive) => _parts.Cadence.Screenshot(_parts.StepWorld);

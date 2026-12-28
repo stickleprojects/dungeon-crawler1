@@ -85,6 +85,14 @@ public sealed class ClaudeCodeModelTests
     [InlineData(Init, """{"type":"assistant"}""", "no result")]
     [InlineData("""{"type":"assistant"}""", Result, "could use")]
     [InlineData("""{"type":"system","subtype":"init","tools":[],"mcp_servers":[],"apiKeySource":"none"}""", Result, "'model'")]
+    [InlineData(Init, """{"type":"result","is_error":"no","result":"x"}""", "'is_error'")]
+    [InlineData(Init, """{"type":"result","is_error":false,"result":"x","total_cost_usd":0.5,"usage":7}""", "'usage'")]
+    [InlineData(Init, """{"type":"result","is_error":false,"result":"x","total_cost_usd":0.5,"usage":{"input_tokens":"2"}}""", "'input_tokens'")]
+    [InlineData(Init, """{"type":"result","is_error":false,"result":"x","total_cost_usd":0.5,"usage":{"input_tokens":2.5}}""", "'input_tokens'")]
+    [InlineData(Init, """{"type":"result","is_error":false,"result":"x","total_cost_usd":"free","usage":{"input_tokens":2,"cache_creation_input_tokens":3,"cache_read_input_tokens":4,"output_tokens":7}}""", "'total_cost_usd'")]
+    [InlineData("""{"type":"system","subtype":"init","model":"claude-x-1","tools":"none","mcp_servers":[],"apiKeySource":"none"}""", Result, "'tools'")]
+    [InlineData("""{"type":"system","subtype":"init","model":"claude-x-1","tools":[],"mcp_servers":{},"apiKeySource":"none"}""", Result, "'mcp_servers'")]
+    [InlineData(Init, "[1]", "not a JSON object")]
     public void AnAnswerThatCannotBeTrustedIsAModelError(string first, string second, string reason)
     {
         Assert.Contains(reason, Assert.Throws<ModelException>(() => Ask(first, second)).Message);

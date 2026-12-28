@@ -23,6 +23,7 @@ internal sealed class RunningGame : IDisposable
     readonly DrawProfile _profile;
     readonly FrameRecorder _recorder;
     readonly DrawListBuilder<Sheet> _drawList;
+    readonly SceneTargets _targets;
     readonly FramePainter _painter;
     readonly OverlayPainter _overlays;
     readonly UiAtlas _atlas;
@@ -33,7 +34,7 @@ internal sealed class RunningGame : IDisposable
     readonly Func<double> _takeStepMs;
 
     public RunningGame(GraphicsDevice graphicsDevice, RunMode mode, WorldSession session, Camera camera, StepCadence cadence, TimeProvider time, DrawProfile profile,
-        FrameRecorder recorder, DrawListBuilder<Sheet> drawList, FramePainter painter, OverlayPainter overlays, UiAtlas atlas, CommandSource commands, VersionBadge? versionBadge)
+        FrameRecorder recorder, DrawListBuilder<Sheet> drawList, SceneTargets targets, FramePainter painter, OverlayPainter overlays, UiAtlas atlas, CommandSource commands, VersionBadge? versionBadge)
     {
         _graphicsDevice = graphicsDevice;
         _mode = mode;
@@ -44,6 +45,7 @@ internal sealed class RunningGame : IDisposable
         _profile = profile;
         _recorder = recorder;
         _drawList = drawList;
+        _targets = targets;
         _painter = painter;
         _overlays = overlays;
         _atlas = atlas;
@@ -72,13 +74,13 @@ internal sealed class RunningGame : IDisposable
     public void Draw(GameTime gameTime)
     {
         _profile.StartFrame();
-        _painter.EnsureTargetsFit();
+        _targets.EnsureTargetsFit();
         _cadence.FrameDrawn();
         long drawStart = _time.GetTimestamp();
         float frameSeconds = _mode.FrameSeconds(gameTime);
         float fractionalTick = _session.World.TickCount + _cadence.Alpha;
         _camera.Follow(_session.World.Hero, _session.World.Entities, _renderPos, frameSeconds);
-        _recorder.RecordFrame(drawStart, _cadence.Alpha, _painter.Scale, _painter.ShadowCasterCount, _takeStepMs);
+        _recorder.RecordFrame(drawStart, _cadence.Alpha, _targets.Scale, _painter.ShadowCasterCount, _takeStepMs);
         BuildSceneTimed(fractionalTick);
         DrawLitScene(fractionalTick);
         PresentToBackBuffer();
@@ -109,7 +111,7 @@ internal sealed class RunningGame : IDisposable
     void PresentToBackBuffer()
     {
         _profile.Parts.Mark();
-        _painter.PresentToBackBuffer();
+        _targets.PresentToBackBuffer();
         _profile.Parts.Lap(DrawPart.Present);
         var presentation = _graphicsDevice.PresentationParameters;
         _commands.DrawHud(presentation.BackBufferWidth, presentation.BackBufferHeight);

@@ -13,7 +13,6 @@ namespace Game.Client.Tests.Rendering;
 [Collection(HeadlessCollection.Name)]
 public sealed class AnimTests
 {
-    const string ContentFolder = "Content";
     const int MinEventTick = 30; // past the first frame of any animation counted from a tick before the event
     const int MaxEventTick = 300;
 
@@ -25,31 +24,10 @@ public sealed class AnimTests
         _any = new AnyInput(output);
     }
 
-    /// <summary>A game that only loads the sprite sheets.</summary>
-    sealed class SheetsLoader : Microsoft.Xna.Framework.Game
-    {
-        /// <summary>The characters the tests animate: the hero and the warden.</summary>
-        static readonly LevelLooks _looks = LevelLooks.For([EntityKind.HollowWarden], nameof(AnimTests), nameof(AnimTests));
-
-        public SheetsLoader()
-        {
-            _ = new GraphicsDeviceManager(this);
-            Content.RootDirectory = ContentFolder;
-        }
-
-        public Sheets? Sheets { get; private set; }
-
-        protected override void LoadContent() => Sheets = new Sheets(Content, _looks);
-    }
-
     /// <summary>Two anims on the same sheets: one to feed, one that has never seen an event.</summary>
     static void WithAnims(Action<Anim, Anim> test)
     {
-        using var loader = new SheetsLoader();
-        using var release = new TextureRelease(loader);
-        loader.RunOneFrame();
-        var sheets = loader.Sheets ?? throw new InvalidOperationException("the sheets were not loaded");
-        test(new Anim(sheets, TestBalance.Shipped), new Anim(sheets, TestBalance.Shipped));
+        SheetsLoader.With(sheets => test(new Anim(sheets, TestBalance.Shipped), new Anim(sheets, TestBalance.Shipped)));
     }
 
     int AnyEventTick() => MinEventTick + _any.AnyCount(MaxEventTick - MinEventTick);
@@ -149,6 +127,22 @@ public sealed class AnimTests
             Assert.NotEqual(untouched.Frame(dead, tick), anim.Frame(dead, tick));
             anim.Reset();
             Assert.Equal(untouched.Frame(dead, tick), anim.Frame(dead, tick));
+        });
+    }
+
+    // Breaks if an action a character has no pictures for is silently not drawn: the hero never wakes, so his sheets have no waking.
+    [Fact]
+    public void AnActionWithNoAnimationIsRejected()
+    {
+        var hero = TestWorlds.OpenRoom(_any.AnyFloorPosition(TestWorlds.RoomSize, TestWorlds.RoomMargin), _any.AnyWorldSeed()).Hero;
+        int tick = AnyEventTick();
+        WithAnims((anim, _) =>
+        {
+            anim.OnEvent(new WorldEvent(tick, EventKind.EnemyWoke, hero.Id, -1, hero.Pos, 0));
+
+            var error = Assert.Throws<ArgumentOutOfRangeException>(() => anim.Frame(hero, tick));
+
+            Assert.Equal("wake", error.ActualValue);
         });
     }
 

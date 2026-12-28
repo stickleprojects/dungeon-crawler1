@@ -42,8 +42,8 @@ sealed class SpriteShaderCases(ShaderCanvas canvas)
     }
 
     // Breaks if the normal pass changes the normal, or loses the tint's alpha that marks a character for the light shader.
-    [CaseData(FramePainter.HeroNormalMarkAlpha)]
-    [CaseData(FramePainter.FirstMonsterNormalMarkAlpha)]
+    [CaseData(SpritePasses.HeroNormalMarkAlpha)]
+    [CaseData(SpritePasses.FirstMonsterNormalMarkAlpha)]
     [CaseData(byte.MaxValue)]
     public void The_normal_pass_writes_the_normal_with_the_mark_from_the_tint(int markAlpha)
     {
@@ -52,7 +52,7 @@ sealed class SpriteShaderCases(ShaderCanvas canvas)
         Assert.Equal(new Color(_texel.R, _texel.G, _texel.B, (byte)markAlpha), Draw(scene)[0].Centre);
     }
 
-    // Height pass: tint red scales the sprite's height, tint green lifts it (FramePainter.HeightTint).
+    // Height pass: tint red scales the sprite's height, tint green lifts it (SpritePasses.HeightTint).
     static SpriteScene Height(int texel, int scale, int lift) => new(RenderPass.Height)
     {
         Texel = (_, _) => new Color(texel, texel, texel),

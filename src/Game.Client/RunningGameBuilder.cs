@@ -45,7 +45,7 @@ internal static class RunningGameBuilder
         var looks = stress != null ? stress.Room.Looks : level.Looks;
         var sheets = new Sheets(content, looks);
         stageDone(LoadStage.Sprites);
-        // Before the painter is made: its glow sizes follow the pixels per unit.
+        // Before the targets and the glows are made: the camera is configured and the glow sizes follow the pixels per unit.
         camera.Ppu = sheets.Ppu;
         var anim = new Anim(sheets, balance);
         // Somebody listens to and changes settings in a live game that no script or bot drives, and in no other run.
@@ -62,13 +62,17 @@ internal static class RunningGameBuilder
 
         // ambient, torch multiplier, falloff, levels and knee live in Tune (defaults = the baseline values)
         var tune = new Tune(options.Run.TuneFactory);
-        var painter = new FramePainter(graphicsDevice, content, spriteBatch, camera, session, tune, litTorches, fileSystem, displaySettings.InternalHeightPx, smooth,
-            stress?.Spec, options.Stress.Load, options.Stress.LoadAdditive, options.Render.NoFlicker, profile.Parts, looks);
+        var targets = new SceneTargets(graphicsDevice, spriteBatch, camera, fileSystem, displaySettings.InternalHeightPx, smooth);
+        var sprites = new SpritePasses(graphicsDevice, spriteBatch, content.Load<Effect>("Sprite"));
+        var lights = new SceneLights(session, camera, tune, litTorches, smooth, stress?.Spec, options.Render.NoFlicker);
+        var lightPass = new LightPass(graphicsDevice, content.Load<Effect>("Lit"), camera, session, tune, looks, stress?.Spec, options.Stress.Load, options.Stress.LoadAdditive);
+        var glows = new GlowEffects(graphicsDevice, spriteBatch, camera, session, tune, litTorches);
+        var painter = new FramePainter(graphicsDevice, targets, sprites, lights, lightPass, glows, profile.Parts);
         stageDone(LoadStage.Shaders);
 
         (int Width, int Height) ViewSize()
         {
-            if (mode.Offscreen) return (painter.InternalWidth * painter.Scale, displaySettings.InternalHeightPx * painter.Scale);
+            if (mode.Offscreen) return (targets.InternalWidth * targets.Scale, displaySettings.InternalHeightPx * targets.Scale);
             var presentation = graphicsDevice.PresentationParameters;
             return (presentation.BackBufferWidth, presentation.BackBufferHeight);
         }
@@ -90,8 +94,8 @@ internal static class RunningGameBuilder
             menu, menu == null ? null : new OptionsPainter(spriteBatch, atlas, menu));
         simulation.SetCommandSource(commands);
         tune.Set(TuneStartSettings.Load(fileSystem, options.Run.TuneSet, options.Run.TuneValues, tune.Names));
-        var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, painter, overlays, atlas, commands, versionBadge);
-        mode.Start(new RunParts(graphicsDevice, painter, overlays, session, camera, cadence, tune, fileSystem, time, level, displaySettings.InternalHeightPx,
+        var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, targets, painter, overlays, atlas, commands, versionBadge);
+        mode.Start(new RunParts(graphicsDevice, targets, overlays, session, camera, cadence, tune, fileSystem, time, level, displaySettings.InternalHeightPx,
             commands, simulation.Step, simulation.RebuildTo, simulation.Restart, finish, drawList, sheets));
         return game;
     }

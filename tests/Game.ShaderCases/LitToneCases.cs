@@ -128,7 +128,7 @@ sealed class LitToneCases(ShaderCanvas canvas)
     {
         LitScene Character(float saturation) => Orange(saturation) with
         {
-            Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, Game.Client.Rendering.FramePainter.HeroNormalMarkAlpha),
+            Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, Game.Client.Rendering.SpritePasses.HeroNormalMarkAlpha),
         };
 
         var pictures = Draw(Character(0f), Character(1f));

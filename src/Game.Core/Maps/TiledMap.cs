@@ -77,7 +77,7 @@ public static class TiledMap
         int i = 0;
         foreach (var cellEl in data.EnumerateArray())
         {
-            int gid = (int)(cellEl.GetUInt32() & GidMask);
+            int gid = Gid(cellEl, $"walls.data[{i}]");
             if (gid != 0)
             {
                 var tile = tiles.TryGetValue(gid, out var t) ? t : throw new MapFormatException($"walls.data[{i}]", $"unknown tile {gid}");
@@ -101,7 +101,7 @@ public static class TiledMap
             foreach (var o in objectsLayer.Value.GetProperty("objects").EnumerateArray())
             {
                 string at = $"objects[{n++}]";
-                int gid = o.TryGetProperty("gid", out var g) ? (int)(g.GetUInt32() & GidMask) : 0;
+                int gid = o.TryGetProperty("gid", out var g) ? Gid(g, at + ".gid") : 0;
                 tiles.TryGetValue(gid, out var info);
                 string typeField = o.TryGetProperty("type", out var tp) ? tp.GetString() ?? "" : "";
                 string type = typeField.Length > 0 ? typeField : info?.Type ?? "";
@@ -174,8 +174,8 @@ public static class TiledMap
         int i = 0;
         foreach (var cell in data.EnumerateArray())
         {
-            int gid = (int)(cell.GetUInt32() & GidMask);
             string at = $"{dataPath}[{i}]";
+            int gid = Gid(cell, at);
             if (gid != 0)
             {
                 if (!tiles.TryGetValue(gid, out var tile)) throw new MapFormatException(at, $"unknown tile {gid}");
@@ -219,6 +219,23 @@ public static class TiledMap
             : throw new MapFormatException(path, $"'{name}' is not one of {string.Join(", ", ChestContentsNames.All.Keys)}");
     }
 
+    /// <summary>A cell's or an object's tile number, without its flip flags.</summary>
+    static int Gid(JsonElement value, string path) =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetUInt32(out uint gid) ? (int)(gid & GidMask)
+            : throw new MapFormatException(path, $"'{value.GetRawText()}' is not a tile number");
+
+    static int TileId(XElement tile, string at)
+    {
+        string? text = tile.Attribute("id")?.Value;
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int id) ? id
+            : throw new MapFormatException($"{at}.tile.id", $"'{text}' is not a tile id");
+    }
+
+    /// <summary>A tile's wall height in units: 0 (floor) or more.</summary>
+    static float WallHeight(string? text, string path) =>
+        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float height) && float.IsFinite(height) && height >= 0f ? height
+            : throw new MapFormatException(path, $"'{text}' is not a height of 0 or more");
+
     static bool Bool(JsonElement property, string path) =>
         property.TryGetProperty("value", out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : throw new MapFormatException(path, "missing or not true or false");
     static string Str(JsonElement e, string name, string path) =>
@@ -242,7 +259,7 @@ public static class TiledMap
         var xml = XDocument.Parse(tsx);
         foreach (var tile in xml.Root!.Elements("tile"))
         {
-            int id = int.Parse(tile.Attribute("id")!.Value, CultureInfo.InvariantCulture);
+            int id = TileId(tile, at);
             float height = 0f;
             var facing = Facing.South;
             var terrain = TerrainType.Open;
@@ -250,7 +267,7 @@ public static class TiledMap
             foreach (var p in tile.Element("properties")?.Elements("property") ?? Array.Empty<XElement>())
             {
                 string? n = p.Attribute("name")?.Value, v = p.Attribute("value")?.Value;
-                if (n == "height" && v != null) height = float.Parse(v, CultureInfo.InvariantCulture);
+                if (n == "height") height = WallHeight(v, $"{at}.tile[{id}].height");
                 else if (n == "facing" && !FacingExtensions.TryParse(v, out facing))
                     throw new MapFormatException($"{at}.tile[{id}].facing", "use N, E, S or W");
                 else if (n == TerrainProperty) terrain = TerrainNamed(v, $"{at}.tile[{id}].{TerrainProperty}");

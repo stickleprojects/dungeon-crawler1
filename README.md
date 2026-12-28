@@ -11,6 +11,7 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 
 - `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, terrain and how much it hinders, map checks), `Entities` (the entity, its parts for hero control, the enemy brain, opening and equipment, and the type tables, `TypeTables.cs`, which hold each enemy's behaviour and shape), `Balancing` (the numbers, read from the balance file), `Combat` (weapons, fireballs and damage), `Items` (chest rewards and floor items), `Movement` (footing, pathfinding, walking and the enemy crowd), `State` (what a world holds, its event log and state hash), `Heroes` (the hero's orders and turn) and `Enemies` (one class for each behaviour, and the enemies' turn); `World` (the only public entry to the simulation, which wires those together), the commands, events and settings stay at the top.
 - `tests/Game.Core.Tests`: xUnit tests for Core, in folders and namespaces that match Core's (`Maps`, `Entities`, `Combat`, `Movement`, `Items`, `State`, `Heroes`, `Enemies`, `Balancing`); tests of the top-level types and the shared helpers stay at the top.
+- `src/Game.Bots`: players that are programs ("Bots", below). It references `Game.Core` only; `tests/Game.Bots.Tests` tests it on small inline maps.
 - `tests/Game.ShaderCases`, `tests/Game.Android.ShaderTests`: the shader cases, and the separate test app that runs them on Android.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers. Each ships the levels (listed once in `src/Levels.props`) as plain files: Desktop copies them to `levels/` beside the executable, Android packs them as `levels/` assets.
@@ -115,7 +116,7 @@ Every map that loads is checked (`src/Game.Core/Maps/MapRules.cs`; the numbers a
 
 To add a rule, implement `IMapRule` and list it in `MapValidator.Rules`.
 
-Core tests: `dotnet test tests/Game.Core.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`; shader build check: `dotnet test tests/ShaderCheck.Tests`.
+Core tests: `dotnet test tests/Game.Core.Tests`; bot tests: `dotnet test tests/Game.Bots.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`; shader build check: `dotnet test tests/ShaderCheck.Tests`.
 
 **Shader cases on Android.** The shader tests are written once in `tests/Game.ShaderCases`; the client tests run them on the desktop, and `tools/emulator-shader-test.sh` runs them on the virtual phone (AVD `S24`, headless) in a separate test app, `tests/Game.Android.ShaderTests`, which is not part of the game. Run it after a shader change. CI does not.
 
@@ -127,7 +128,7 @@ The git tags are the one source of truth; the release workflow works out the nex
 
 ### CI and releases
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, client and shader check tests with the coverage gate (the shader check's run with the Core tests), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
 
 A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first). Pushes to `main` and releases run everything.
 
@@ -136,7 +137,7 @@ A pull request runs only what its own changes (against its base branch) need, as
 | Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `.gitignore`, the `*.png` and `*.tiled-project` files in `data/levels/`, `tools/` scripts CI does not use | | | | |
 | `screenshots/*.hash` | | yes | | |
 | `data/levels/balance.cfg` | yes | yes | yes | yes |
-| `tests/Game.Core.Tests/` | yes | | | |
+| `tests/Game.Core.Tests/`, `src/Game.Bots/`, `tests/Game.Bots.Tests/` (the bot tests run with Core's) | yes | | | |
 | `tests/Game.Client.Tests/` | | yes | | |
 | `src/Game.Desktop/` | | yes | yes | |
 | `src/Game.Android/` | | | | yes |
@@ -190,6 +191,12 @@ A run stops when the screen is black, one colour or frozen, or three taps runnin
 
 `review` sends each strip of a playback to a model (`--model`, default `sonnet`; through Claude Code, shut in as the player is), with what was meant to happen and the frame the code flagged. It writes each verdict (fault, fine or unsure, with a few words) to `review.json` and `report.md`, and fails on any fault or if it could not judge every strip and finding. It refuses a playback whose replay diverged. `--max-cost-usd` (default 0.75) limits it. Measured 26 Dec 2026 with sonnet (3 strips of a scripted fight): about 2,500 tokens in, 700 out and $0.017 a strip, so a full 33 strips is about $0.56. A strip is 6 frames, a tenth of a second, so it cannot show what happens over longer.
 
+### Bots
+
+`src/Game.Bots` plays a whole level with the commands a player sends (step 8 of [the level 1 plan](docs/plan-level1.md); the many-game report and the balance targets are step 9 and not built). `BotGame.Play(setup, BotSettings.For(kind))` gives `Won`, `Died` or `TimedOut` (10 minutes of game time), the ticks taken and the health left; the difficulty is the balance's and the seed the setup's, and the same ones give the same game. There is no command to run it from yet.
+
+The five kinds (`Beginner`, `Regular`, `Expert`, `SwordOnly`, `FireballOnly`) share their code and differ in `BotSettings`: reaction time, aim error, chance of dodging a warned blow, weapons, and what they know. A bot uses only what is on its screen (the camera's 28 x 25 units, `ScreenView`, a copy of the client's numbers), remembers the chests, potions and walls it has seen, and takes a sleeping Coffer for a chest.
+
 ### Measuring
 
 A stress run (`--stress 8:30`) or a normal live run with `DC_LOG=1` prints one `STRESS_SUMMARY` line after the warm-up and the measured seconds: frame times, CPU time per part of `Draw`, draw and sprite counts, bytes allocated per frame, gen0 collections, commit, configuration, back buffer size and the map. `tools/perf-desktop.sh` runs the desktop comparison runs on the real GPU (it opens a window and takes the heavy lock); `tools/phone-stress.sh` does the phone's. Results: `docs/report-2026-12-24-measurement-baseline.md`.
@@ -202,11 +209,12 @@ Test package versions (xunit, runner, Test SDK, coverlet) are set once in `tests
 
 ```
 dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
+dotnet test tests/Game.Bots.Tests -p:CollectCoverage=true
 dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
 dotnet test tests/ShaderCheck.Tests -p:CollectCoverage=true
 dotnet test tests/Playtest.Tests -p:CollectCoverage=true
 ```
 
-A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Client.Tests` measures the whole `Game.Client` library, rendering included. The rendering code is reached by tests that run `GameShell` in process (screenshot, play-script, debug passes, tune auto shot, jitter trace and stress modes), on a private virtual display; test files are excluded.
+A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Bots.Tests` measures `Game.Bots`; `Game.Client.Tests` measures the whole `Game.Client` library, rendering included. The rendering code is reached by tests that run `GameShell` in process (screenshot, play-script, debug passes, tune auto shot, jitter trace and stress modes), on a private virtual display; test files are excluded.
 
 **Headless rendering tests.** The `GameShell` tests need `Xvfb` (package `xvfb`) on the PATH. `HeadlessDisplay` starts its own `Xvfb`, points the native `DISPLAY` at it, unsets `WAYLAND_DISPLAY`, forces `SDL_VIDEODRIVER=x11`, reads the native `DISPLAY` back and throws before any window exists if it is not the private one. So `dotnet test tests/Game.Client.Tests` from a normal terminal never opens a window on your screen, and you do not wrap it in `xvfb-run`. Rendering runs on the software GL driver (Mesa) and the whole suite takes about 45 s. The tests use a mock file system and a captured console. One process can only end one `Game.Run()` (a second crashes the SDL layer), so the tests drive frames with `RunOneFrame` until `GameShell.IsFinished`. `coverlet.collector` is also installed, for `dotnet test --collect:"XPlat Code Coverage"` (it has no threshold).

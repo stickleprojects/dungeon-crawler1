@@ -151,17 +151,21 @@ public sealed class AiPlayer
 
     void Remember(int turn, PlayerInput input, string? note)
     {
-        string did = input switch
-        {
-            PlayerInput.Pointer { Action: ScriptAction.Tap } tap => $"tapped {tap.X},{tap.Y}",
-            PlayerInput.Pointer pointer => $"pointer {PlayScriptParser.WordOf(pointer.Action)} at {pointer.X},{pointer.Y}",
-            PlayerInput.Wait wait => $"waited {wait.Ticks} ticks",
-            PlayerInput.Key key => $"pressed {PlayerInputParser.WordOf(key.Pressed)}",
-            _ => "quit",
-        };
+        string did = Describe(input);
         _memory.Enqueue(note == null ? $"turn {turn}: {did}" : $"turn {turn}: {did} ({note})");
         if (_memory.Count > MemoryTurns) _memory.Dequeue();
     }
+
+    /// <summary>What the player is told it did.</summary>
+    internal static string Describe(PlayerInput input) => input switch
+    {
+        PlayerInput.Pointer { Action: ScriptAction.Tap } tap => $"tapped {tap.X},{tap.Y}",
+        PlayerInput.Pointer pointer => $"pointer {PlayScriptParser.WordOf(pointer.Action)} at {pointer.X},{pointer.Y}",
+        PlayerInput.Wait wait => $"waited {wait.Ticks} ticks",
+        PlayerInput.Key key => $"pressed {PlayerInputParser.WordOf(key.Pressed)}",
+        PlayerInput.Quit => "quit",
+        _ => throw new ArgumentOutOfRangeException(nameof(input), input, "no words for this input"),
+    };
 
     /// <summary>Takes the outermost braces of the answer, so words or a code fence around the JSON do not spoil it.</summary>
     static (PlayerInput? Input, string? Note, string? Problem) Understand(string answer, Game.Client.Runs.HeldPicture picture)

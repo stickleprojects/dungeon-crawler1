@@ -1,3 +1,4 @@
+using System;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client.Input;
@@ -184,6 +185,25 @@ public sealed class AiPlayerTests
         Assert.Null(player.Next(Turn()));
 
         Assert.Equal((AiPlayer.QuitEnd, false), (player.Run.Ended, player.Failed));
+    }
+
+    /// <summary>A kind of input the player has no words for, as one added to the game later would be.</summary>
+    sealed record UnknownInput() : PlayerInput(new PlayerInput.Quit());
+
+    /// <summary>Breaks if a new kind of input is remembered as a quit.</summary>
+    [Fact]
+    public void AnInputTheMemoryHasNoWordsForIsRefused()
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => AiPlayer.Describe(new UnknownInput()));
+
+        Assert.IsType<UnknownInput>(error.ActualValue);
+    }
+
+    /// <summary>Breaks if the memory of a quit is lost.</summary>
+    [Fact]
+    public void AQuitIsDescribedAsAQuit()
+    {
+        Assert.Equal("quit", AiPlayer.Describe(new PlayerInput.Quit()));
     }
 
     /// <summary>Breaks if a client that cannot be asked passes as a run that was played.</summary>
