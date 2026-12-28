@@ -25,23 +25,23 @@ internal sealed class HeroTurn(
                 break;
 
             case CommandOrder.OpenChest:
-            {
-                var c = state.Find(control.OrderTargetId);
-                if (c == null || !c.LooksLikeClosedChest) { h.DropOrder(); break; }
-                if (state.Map.InReach(h.Pos, c.Pos, state.Balance.Hero.ChestRange))
                 {
-                    if (c.IsDisguised) awareness.Wake(c);
-                    else
+                    var c = state.Find(control.OrderTargetId);
+                    if (c == null || !c.LooksLikeClosedChest) { h.DropOrder(); break; }
+                    if (state.Map.InReach(h.Pos, c.Pos, state.Balance.Hero.ChestRange))
                     {
-                        c.Openable!.Open();
-                        rewards.Give(c, h.Id);
-                        if (c.Openable.IsGoal) Win(c, h);
+                        if (c.IsDisguised) awareness.Wake(c);
+                        else
+                        {
+                            c.Openable!.Open();
+                            rewards.Give(c, h.Id);
+                            if (c.Openable.IsGoal) Win(c, h);
+                        }
+                        h.DropOrder();
                     }
-                    h.DropOrder();
+                    else walking.Chase(h, c.Pos);
+                    break;
                 }
-                else walking.Chase(h, c.Pos);
-                break;
-            }
 
             case CommandOrder.Attack:
             case CommandOrder.InstantCast:

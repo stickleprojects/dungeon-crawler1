@@ -67,6 +67,27 @@ jobs:
           fi
           tools/ci/changes.sh "$EVENT" < "$paths" | tee -a "$GITHUB_OUTPUT"
 
+  # Runs whatever changed: it needs no build or workload and takes seconds. Developers run the same tools/format.sh.
+  format:
+    name: Format check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.1xx
+      # The formatter is part of the SDK, and 10.0.4xx lays some code out differently from the 10.0.1xx the developers
+      # have. Pinned for this job only; the builds take the newest SDK. Change the two lines together.
+      - name: Use the developers' SDK band
+        run: echo '{"sdk":{"version":"10.0.100","rollForward":"latestPatch"}}' > global.json
+      - name: Test the format script
+        run: tools/ci/format-test.sh
+      - name: Check the C# formatting (fix with tools/format.sh)
+        run: tools/format.sh --check
+
   test:
     name: Tests and coverage
     needs: changes
@@ -150,7 +171,7 @@ jobs:
   # The one check to require: it always reports, and a job skipped because the change does not need it passes.
   gate:
     name: CI gate
-    needs: [changes, test, desktop, android]
+    needs: [changes, format, test, desktop, android]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -162,6 +183,7 @@ jobs:
           CLIENT_TESTS: ${{ needs.changes.outputs.client_tests }}
           DESKTOP: ${{ needs.changes.outputs.desktop }}
           ANDROID: ${{ needs.changes.outputs.android }}
+          FORMAT_RESULT: ${{ needs.format.result }}
           TEST_RESULT: ${{ needs.test.result }}
           DESKTOP_RESULT: ${{ needs.desktop.result }}
           ANDROID_RESULT: ${{ needs.android.result }}
@@ -180,6 +202,7 @@ jobs:
             [[ $2 == false ]] || expected=success
             [[ $3 == "$expected" ]] || fail "$1: expected $expected, got $3"
           }
+          check format true "$FORMAT_RESULT"
           tests=false
           [[ $CORE_TESTS == false && $CLIENT_TESTS == false ]] || tests=true
           check tests "$tests" "$TEST_RESULT"

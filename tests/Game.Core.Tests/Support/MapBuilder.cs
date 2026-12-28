@@ -80,8 +80,12 @@ internal sealed class MapBuilder
     {
         var o = new JsonObject
         {
-            ["id"] = _objects.Count + 1, ["name"] = type, ["type"] = type, ["gid"] = Gid(type),
-            ["x"] = tileX * TileHeight, ["y"] = tileZ * TileHeight,
+            ["id"] = _objects.Count + 1,
+            ["name"] = type,
+            ["type"] = type,
+            ["gid"] = Gid(type),
+            ["x"] = tileX * TileHeight,
+            ["y"] = tileZ * TileHeight,
         };
         if (!writeTypeField) o.Remove("type");   // the type then comes from the tile alone
         if (facing != null) o["properties"] = new JsonArray(new JsonObject { ["name"] = "facing", ["type"] = "string", ["value"] = facing });
@@ -121,7 +125,11 @@ internal sealed class MapBuilder
         foreach (var t in _extraTilesets) tilesets.Add(t.DeepClone());
         var map = new JsonObject
         {
-            ["orientation"] = "isometric", ["width"] = Width, ["height"] = Depth, ["tilewidth"] = 2 * TileHeight, ["tileheight"] = TileHeight,
+            ["orientation"] = "isometric",
+            ["width"] = Width,
+            ["height"] = Depth,
+            ["tilewidth"] = 2 * TileHeight,
+            ["tileheight"] = TileHeight,
             ["tilesets"] = tilesets,
             ["layers"] = new JsonArray(
                 new JsonObject { ["name"] = "walls", ["type"] = "tilelayer", ["data"] = new JsonArray(_walls.Select(w => (JsonNode)JsonValue.Create(w)).ToArray()) },

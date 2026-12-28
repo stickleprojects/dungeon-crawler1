@@ -27,6 +27,7 @@ If unsure, put it in `private/` and ask. A written description of a copyrighted 
 - Units: 1 world unit = one floor tile. Use units, not feet or metres, when talking about sizes.
 - Core (`src/Game.Core`) has no MonoGame and no wall-clock; run its tests after every change to it.
 - On the shared laptop, run tests through `~/.local/bin/heavy` (`heavy --exclusive` for `tests/Game.Client.Tests` or the whole solution); the build refuses otherwise in a Claude session.
+- Turn auto-merge on for every PR you open: `gh pr merge <n> --auto --merge`. The owner's approval is still required: never approve a PR, and never merge one directly. Leave auto-merge off for stacked PRs and PRs that must merge in an order, and say on the PR what they wait for.
 - Only developer agents edit C#: a hook denies `Edit`/`Write` on `*.cs` to everyone else; it does not catch a shell-command rewrite, so do not do that either.
 ## Guidance (loaded below; do not copy its rules here)
 
