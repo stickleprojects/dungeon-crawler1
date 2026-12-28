@@ -1,13 +1,13 @@
 # Plan: a repo that checks itself
 
-29 Dec 2026. Kieron asked how to make this self-policing: scripts do the checking where they can, and anything that takes developers ages, or could be better, gets voted on and then fixed. He should not be the check, and should not see the same mistake twice. Nothing here is built yet. [Four questions](#questions-for-kieron) are at the end.
+29 Dec 2026. Kieron asked how to make this self-policing: scripts do the checking where they can, and anything that takes developers ages, or could be better, gets voted on and then fixed. He should not be the check, and should not see the same mistake twice. Nothing here is built yet. He answered three of the four questions the same day; [one is still open](#still-open-which-docs-may-merge-without-his-approval).
 
 ## In short
 
 1. **Turn on the checks we already have.** `.editorconfig` lists rules, but no build applies its style rules and no warning fails CI.
 2. **Add one small script** for our own rules. It runs after each edit, before a PR and in CI.
 3. **A mistake is fixed once, together with a check that catches it next time.**
-4. **An improvement queue in GitHub issues.** Developers add and vote; three votes start the work.
+4. **An improvement queue in GitHub issues.** Developers add and vote; enough votes get an item assessed. **No work starts, and no money is spent on it, until Kieron approves its cost.**
 5. **Stop the reviews that a script can replace,** and stop second rounds.
 
 ## What we have, and what the numbers say
@@ -58,7 +58,7 @@ CI is the real gate. The first two only make the answer come sooner.
 
 - Does the class really have one reason to change?
 - Does the test prove what its name says? (Coverage cannot tell.)
-- Is the name right? The **naming skill**, being built separately, covers this: a fresh agent picks a name from a description of the purpose. This plan only points to it.
+- Is the name right? The **naming skill** (`.claude/skills/naming`) covers this: a fresh agent picks a name from a description of the purpose.
 - Is bad input dropped silently?
 - Is a number "magic", or a formula written twice? Tools exist but raise many false alarms, so not at first.
 - Is it the right behaviour for the game? That one is Kieron's.
@@ -100,29 +100,45 @@ A small script, `tools/improve.py`, does the bookkeeping:
 
 - **Add:** what happened, minutes lost, a suggestion if there is one.
 - **Vote:** the PR or task it happened in, and minutes lost. A vote means "this cost me time too", not "nice idea". Each task counts once.
-- **Next:** prints the item to work on, or says why nothing may start.
+- **Request, approve and ledger:** posts the list for Kieron, reads his answer, and keeps the [cost ledger](#the-cost-ledger).
+- **Next:** prints the approved item to work on, or says why nothing may start.
 
 The developer agent's instructions get one line: at the end of a task, look at the list, then vote for or add what slowed you down (at most two).
 
-**An item starts when** it has 3 votes from different tasks (the first report counts as one), or 2 votes and 60 minutes lost in total. Kieron's 👍 starts it at once; his 👎 closes it.
+**An item is assessed when** it has 3 votes from different tasks (the first report counts as one), or 2 votes and 60 minutes lost in total. Kieron's 👍 on an item gets it assessed at once; his 👎 closes it. Votes never start the work itself.
 
 **Safety:** the repo is public, so anyone can open an issue or comment. The script reads only what our own agents and Kieron wrote. Nothing from `private/` goes in an issue.
 
-### Who does the work
+### From votes to finished
 
-There is no separate ticket role. A stronger model designs only what needs a design; the cheaper developer agent builds everything.
+| Step | Who | Spends |
+|---|---|---|
+| 1. File and vote | The agent whose task was slowed | Next to nothing |
+| 2. Assess: which level, why, and what it should cost | Haiku, the cheapest model | A cent or two (estimate) |
+| 3. **Approve** | **Kieron** | Nothing |
+| 4. Design, if the level needs it | Opus | Within the approved amount |
+| 5. Build | Developer agent (Sonnet) | Within the approved amount |
+| 6. Review, then the PR as usual | Opus, then Kieron | Within the approved amount |
 
-**Straight to the developer (Sonnet) if all three are true:**
+Step 2 is the only paid work before his approval: it is what he asked for, so that the expensive models are not used at the wrong level. It reads the issue and the files it names, nothing more. It runs once for each request, and its cost goes in the ledger.
+
+### The levels
+
+The assessment picks one level by three tests:
 
 1. the fix can be said in one sentence;
 2. it stays in one place (one script, one check, one doc, or one class and its tests);
 3. we know which check or test will show that it works.
 
-**Otherwise a stronger model (Opus) designs it first.** Always for a new package, a change to CI or to a check others rely on, or a choice between ways to do it. It writes the design as a comment of about one screen: what to change, what not to, how we know it worked. It may also say "not worth it" and close the item. Then the developer builds it.
+| Level | When | Estimate | Stops at |
+|---|---|---|---|
+| **Simple:** the developer builds it | All three are true | $2 | $3 |
+| **Opus design,** then the developer builds it | Any is false or in doubt. Always for a new package, a change to CI or to a check others rely on, or a choice between ways to do it | $4.50 | $7 |
+| **Fable design,** then the developer builds it | Only after an Opus design has failed: the developer could not build from it, or it was built and did not solve the problem | $7 | $10 |
 
-If a developer gets stuck on a "simple" item, it stops and the item goes to design. It does not try a second time.
+The design is a comment of about one screen: what to change, what not to, how we know it worked. It may also say "not worth it" and close the item.
 
-**Cost.** From this project's past agent runs, at today's API list prices. These are estimates; on a subscription they count as usage, not a bill.
+**Where the estimates come from:** this project's past agent runs, at today's API list prices. On a subscription they count as usage, not a bill.
 
 | Part | Typical cost | Based on |
 |---|---|---|
@@ -131,23 +147,74 @@ If a developer gets stuck on a "simple" item, it stops and the item goes to desi
 | Design, Fable | About $2.40 to $6.80 | Not measured: twice Opus's price, same amount of work |
 | One review, Opus | About $1 | 19 runs, $0.50 to $2.75 |
 
-So a simple item costs about **$2**, one with an Opus design about **$3.50 to $5.50**, and one with a Fable design about **$4.50 to $9**.
+The "stops at" amounts are first guesses. Once ten items are done, the ledger sets both columns.
+
+### Approving from a phone
+
+One pinned issue, **"Improvements: approve and costs"**, holds both the requests and the ledger. At most once a day, between 07:00 and 22:00, and only if something is waiting, the script adds one comment:
+
+> **A.** Test script reruns everything after a one-line change (#131). 4 votes, 95 minutes lost.
+> Simple: one script, and its own test shows it works. **About $2, stops at $3.**
+>
+> **B.** Two sessions fight over the emulator (#127). 3 votes, 70 minutes lost.
+> Opus design: there are several ways to do it. **About $4.50, stops at $7.**
+>
+> Both: about $6.50, $10 at most. Approved so far: $21. Spent so far: $16.40.
+
+*(The items and figures are made up.)*
+
+- **👍 on the comment** approves everything in it.
+- **A reply such as "A"** approves only that one. "No B" closes B.
+- **No answer means no.** The items wait and are not chased.
+
+One approval covers design, build and review, up to the "stops at" amount. The script accepts only Kieron's own GitHub account. A list is never edited after it is posted, so what he approved cannot change; a new amount is a new request.
+
+### When it goes wrong
+
+Work stops, and what is left is written on the issue, when any of these is true:
+
+- **Wrong level:** a "simple" item turns out to need a design. The developer stops at once and does not try to design it.
+- **Over the estimate:** the item reaches its "stops at" amount. The agent checks the running cost at each commit. We will also try a hook that blocks further work at the limit; until that is proven, a run can go slightly over.
+- **An Opus design has failed.** Fable is a new request, never automatic.
+
+To go on, it needs a **new request** showing what was already spent, what was learned, the new level and the new amount. An item may come back once. After a second stop it closes, unless Kieron asks for it.
+
+If an "Opus design" item turns out to be simple, the designer says so and the developer builds it under the same approval, for less.
+
+### The cost ledger
+
+It is the text of the pinned issue, and the script rebuilds it from the items each time, so two agents cannot overwrite each other.
+
+| Item | Level | Approved (at most) | Estimate | Actual | State |
+|---|---|---|---|---|---|
+| #131 (made up) | Simple | 4 Jan, $3 | $2 | $1.62 | Done |
+| #127 (made up) | Opus design | 4 Jan, $7 | $4.50 | Not measured | Done |
+| Assessments | | | | $0.05 | |
+| **Total** | | **$10** | **$6.50** | **$1.67, and 1 item not measured** | |
+
+**How the actual is measured:** Claude Code keeps a record of each agent run on this laptop, with the model and the tokens used. The script finds the runs started for an item by its number, and multiplies the tokens by the list price.
+
+**What it cannot measure:**
+
+- the real effect on a subscription's bill or limits; the figure is what the tokens would cost at list price;
+- the share of the main session that started the agent and read its report;
+- runs on another machine, or whose record has been deleted;
+- Kieron's time.
+
+A missing figure is shown as "not measured", never as zero. GitHub's build machines cost nothing here, because the repo is public.
 
 ### Limits
 
-- **One item at a time,** and at most **3 started in any 7 days**. The script refuses more.
-- **No new start once the last 7 days' items have cost $15.**
-- **A run stops at 90 minutes** and reports what is left.
+- **Nothing is spent without approval,** apart from the assessment. There is no weekly allowance.
+- **One item at a time.** Approved items wait their turn, and approved game work goes first.
 - **At most 20 open items.** When full, an agent can only vote. An item with no vote for 30 days closes.
-- **Game work goes first.** The queue is used when no approved game work is waiting.
 - **No breeding:** work on an item cannot add new items. It may note one in its report.
-- **No self-approval:** the agent that built it does not review it, and no agent approves a PR or changes its own limits.
-
-**What needs Kieron:** anything a player would see or feel, a new package, CI and release changes, weakening or removing a check, changes to these limits, and spending over them. A PR that touches a check says so in its first line.
+- **No self-approval:** the agent that built it does not review it, and no agent approves a PR, a cost, or a change to these limits. Agents never react or reply as Kieron.
+- **A cost approval is not a PR approval.** The finished PR still needs his click, and it says in its first line if it touches a check.
 
 ### Is it helping?
 
-A script writes these once a week, into one pinned issue:
+A script writes these once a week, into the same pinned issue. It uses no model, so it costs nothing:
 
 | Measure | Now | Want |
 |---|---|---|
@@ -155,7 +222,9 @@ A script writes these once a week, into one pinned issue:
 | PRs where he had to approve again | 13 of 112 | Under 3 in 100 |
 | Review rounds per PR | Not counted yet | 1 |
 | Developer run: middle time and cost | 32 minutes, $1.13 | Lower, for similar work |
-| Queue spend against minutes lost in the votes | None yet | Saves more than it costs |
+| Actual cost against the estimate, from the ledger | None yet | Within the estimate for most items |
+| Items assessed at the wrong level | None yet | At most 1 in 10 |
+| Ledger total against minutes lost in the votes | None yet | Saves more than it costs |
 
 After four weeks, or ten finished items: if the measures have not moved, stop the queue and keep the checks.
 
@@ -166,7 +235,7 @@ After four weeks, or ten finished items: if the measures have not moved, stop th
 | AI reviews that go through the whole guidance | The checks do it. The review asks only the questions in [section 1](#1-which-rules-a-script-can-check) that a script cannot answer |
 | Second and third full rounds | One round. After the fixes, look only at the fixes |
 | Reviewing PRs that only move or rename code | The build, the tests and the before-and-after picture comparison (`tools/verify/lookgame-artefacts.sh`) |
-| An AI review of a docs-only PR | None. A plan gets Kieron's answers |
+| An AI review of a docs-only PR | None. Kieron still approves it, unless the [open question](#still-open-which-docs-may-merge-without-his-approval) changes that |
 | Big "assess everything" reviews | The size limit and checks on every PR. Do one only if the measures get worse |
 | Asking Kieron before the work is finished | Ask when CI is green and the review is done, then do not push again |
 | Kieron reading code | The PR starts with what changes for the player, a picture if it shows, and any choice for him. His click means "I want this", not "I checked the code" |
@@ -174,25 +243,48 @@ After four weeks, or ten finished items: if the measures have not moved, stop th
 
 ## 5. Build steps
 
-Each is one PR by a developer agent. **S** is about one typical run (30 minutes, $1 to $2); **M** is about two. His approval time is extra.
+Each is one PR by a developer agent. **S** is about one typical run (30 minutes, $1 to $2); **M** is about two. All eight together are about **$11 to $22**. Kieron's rule covers these too: **no step starts until he approves it**, and each goes in the ledger.
 
 | # | Step | Size |
 |---|---|---|
 | 1 | Turn on the analyzers we already list, make warnings fail CI, fix what appears. Core and the bots show one breach. Unused usings, and the client, tests and tools, are **not measured**, so this could grow | M |
 | 2 | `tools/check_rules.py` with its own tests, in CI: `partial`, `is { }`, size limit, `private/`, package versions, "Breaks if", bare `Assert.Throws` | M |
 | 3 | The edit hook and `tools/pre-pr.sh` | S |
-| 4 | The queue: label, `tools/improve.py` with tests, the line in the developer's instructions | M |
-| 5 | Review changes: shorter PR template, the review questions, shorter guidance | S |
-| 6 | The banned-API list for Core and the tests | S |
-| 7 | The weekly numbers, including cost per run | S |
+| 4 | The queue: label, `tools/improve.py` with tests (add, vote, request, approve, next), the assessment, the pinned issue, the line in the developer's instructions | M |
+| 5 | Measuring what a run cost, and the ledger; try the hook that stops at the limit | S |
+| 6 | Review changes: shorter PR template, the review questions, shorter guidance | S |
+| 7 | The banned-API list for Core and the tests | S |
+| 8 | The weekly numbers | S |
 
-Steps 1 to 3 help on their own, even if the queue is never built. Step 4 does not depend on them. Step 5 waits for 1 and 2, so that no review stops before its check exists.
+Steps 1 to 3 help on their own, even if the queue is never built. Step 4 does not depend on them, but no item may start before step 5, because its cost could not be tracked. Step 6 waits for 1 and 2, so that no review stops before its check exists.
 
 **Later, through the queue:** try mutation testing on Core. It breaks the code on purpose and sees whether a test notices, which is the only automatic way to find tests that cannot fail. It is slow, so perhaps weekly.
 
-## Questions for Kieron
+## Still open: which docs may merge without his approval?
 
-1. **May docs-only PRs merge without your approval once CI is green?** That was 18 of the 112. *Recommended: yes,* except plans, `DECISIONS.md`, `CLAUDE.md` and the guidance files, which steer the agents. Everything else still waits for you. It needs a change to `CODEOWNERS` and your word that agents may turn on auto-merge for these; we would try it on one PR first.
-2. **May a voted item start without asking you?** *Recommended: yes* for scripts, checks, tests and docs. Anything under "What needs Kieron" still asks first.
-3. **Which model designs?** *Recommended: Opus,* and Fable only when an Opus design has failed once. Fable costs about twice as much.
-4. **Is the limit right: 3 items and $15 in any 7 days?** *Recommended: yes* for the first four weeks, then set it from the numbers.
+Kieron asked: "What docs are covered by this?" **Until he decides, every PR waits for him, as now.** This is the list we suggest.
+
+| Could merge once CI is green | Always waits for Kieron |
+|---|---|
+| `README.md`, `tools/tiled/README.md`, `tools/ci/fxccs/README.md` | `CLAUDE.md`, `PROMPT.md` and everything in `.claude/` and `.github/`: they steer the agents and the checks |
+| `ROADMAP.md` | `DECISIONS.md` and `docs/archive/`: the record of what he decided |
+| How-to: `docs/testing-shaders.md` | Guidance: `docs/coding-guidance.md`, `docs/game-guidance.md`, `docs/testing-guidance.md` |
+| Finished reports and measurements: `docs/report-*.md`, `docs/performance-*.md`, `docs/map-size-cost-*.md`, `docs/playtest-*.md`, `docs/spike-*.md`, `docs/pr1-new-throws.md` | Every plan: `docs/plan-*.md` |
+| The pictures those reports use: `docs/spike-evidence/`, `docs/shader-loops-before-after.png`, `docs/wall-shadows-before-after.png` | Game design: `docs/bestiary.md`, `docs/bestiary/`, `docs/enemy-designs.md`, `docs/enemy-designs/`, `docs/to-check-next-playtest.md` |
+| | Licence files, all code, and **any file not in the left column**, new ones included |
+
+If a PR touches even one file on the right, all of it waits.
+
+**How much it saves:** 18 of 112 merged PRs were docs-only. With this list 7 of them could have merged alone, and 6 of those changed only `ROADMAP.md`. Without `ROADMAP.md` it is just 1.
+
+**Recommended: yes, with `ROADMAP.md` in the list.** A line in the roadmap starts no work and spends nothing, because he approves both separately. If he would rather keep the roadmap, drop the whole idea: one PR is not worth a new rule.
+
+It needs a change to `CODEOWNERS`, and his word that agents may turn on auto-merge for these files. We would try it on one PR first.
+
+## What Kieron decided (29 Dec)
+
+| Question | His answer | In the plan |
+|---|---|---|
+| May a voted item start without asking? | "No expenditure without approval" | Votes only get an item assessed. Design, build and review wait for his approval |
+| Which model designs? | "Agreed, but can we get an assessment before all the tokens are used in the wrong level?" | Opus designs, Fable only after an Opus design has failed. A cheap assessment comes first, and work stops if the level was wrong |
+| Is 3 items and $15 a week right? | Read as "Everything gets approval, keep track of costs approved so far" | No allowance. Approval per item, and a ledger |
