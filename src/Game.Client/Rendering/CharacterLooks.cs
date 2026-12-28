@@ -5,6 +5,9 @@ using Game.Core.Entities;
 
 namespace Game.Client.Rendering;
 
+/// <summary>Where a character's pictures come from: the exporter's files, or the game's own drawing (<see cref="GeneratedSheets"/>).</summary>
+public enum CharacterArt { Exported, EmberWisp }
+
 /// <summary>
 /// How one kind of character is shown: the client's row for a Core look id (<see cref="EntityType.Look"/>). A new enemy is a row here,
 /// its sprite files (named by <see cref="Id"/>) and its tune values.
@@ -22,9 +25,11 @@ namespace Game.Client.Rendering;
 /// is then played so that this frame is reached when the wind-up ends, whatever the balance file makes it; null plays it at the sheet's own rate.</param>
 /// <param name="SelfLit">It shows its own colours, drawn by the game: no light falls on it, so it has no tune settings and takes no
 /// slot in the shader's look arrays.</param>
+/// <param name="Art">Where its pictures come from.</param>
 public sealed record CharacterLook(
     string Id, string HpName, string RestingAnimation, string MovingAnimation, float BodyWidthUnits, float BodyHeightUnits,
-    Vector3 ShadowRadius, CharacterTuneNames? Tune, string? TintTuneName = null, int? StrikeFrame = null, bool SelfLit = false)
+    Vector3 ShadowRadius, CharacterTuneNames? Tune, string? TintTuneName = null, int? StrikeFrame = null, bool SelfLit = false,
+    CharacterArt Art = CharacterArt.Exported)
 {
     /// <summary>Kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2.</summary>
     public float BodyHalfWidthUnits => BodyWidthUnits / 2f;
@@ -67,8 +72,6 @@ public static class CharacterLooks
     const float CofferWidthUnits = 1.1f;
     const float CofferHeightUnits = 1f;
 
-    public const string EmberWispId = "ember_wisp";
-
     /// <summary>A small coal; the radius is <see cref="Core.GameConfig.WispWallClearance"/>.</summary>
     static readonly Vector3 _wispShadow = new(Core.GameConfig.WispWallClearance, 0.25f, Core.GameConfig.WispWallClearance);
     /// <summary>The box a tap picks it by: wider than the coal, or a finger cannot hit it.</summary>
@@ -93,8 +96,8 @@ public static class CharacterLooks
             TuneNames.Shade),
         new("gnashing_coffer", "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow,
             TuneNames.Coffer),
-        new(EmberWispId, "EMBER WISP", Anim.FloatAnimation, Anim.FloatAnimation, WispWidthUnits, WispHeightUnits, _wispShadow,
-            Tune: null, StrikeFrame: EmberWispTexels.SwellFrames, SelfLit: true),
+        new("ember_wisp", "EMBER WISP", Anim.FloatAnimation, Anim.FloatAnimation, WispWidthUnits, WispHeightUnits, _wispShadow,
+            Tune: null, StrikeFrame: EmberWispTexels.SwellFrames, SelfLit: true, Art: CharacterArt.EmberWisp),
         new("slag_crawler", "SLAG CRAWLER", Anim.IdleAnimation, Anim.WalkAnimation, CrawlerWidthUnits, CrawlerHeightUnits, _crawlerShadow,
             TuneNames.Crawler, StrikeFrame: CrawlerStrikeFrame),
     };

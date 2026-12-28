@@ -6,8 +6,6 @@ using Game.Core;
 using Game.Client.Cameras;
 using Game.Client.Menu;
 using Game.Client.Rendering;
-using Game.Core.Combat;
-using Game.Core.Entities;
 
 namespace Game.Client.Input;
 
@@ -15,18 +13,18 @@ namespace Game.Client.Input;
 public readonly record struct MoveMark(float X, float Z, int Tick);
 
 /// <summary>
-/// Turns pointer input and the play script into commands for the hero, and keeps the play state the HUD and the overlay show (move mark,
-/// hero death or win, chest banner, hit boxes). It decides which finger owns a press, when a tap after the game has ended restarts, and where a script
-/// target is on the screen. It is not <see cref="PlayInput"/>: that class turns one finger's events into gestures (tap, hold to run,
+/// Turns pointer input into commands for the hero, and keeps the play state the HUD and the overlay show (move mark,
+/// hero death or win, chest banner). It decides which finger owns a press and when a tap after the game has ended restarts. The play script is
+/// run by <see cref="PlayScriptRunner"/>, whose pointer events arrive here like a finger's; the hit boxes are made by <see cref="HitBoxBuilder"/>. It is not <see cref="PlayInput"/>: that class turns one finger's events into gestures (tap, hold to run,
 /// hold to aim); this one decides which events reach it and what the HUD shows around it.
 /// </summary>
 /// <remarks>
 /// Insets are read through a function on every call, never copied: the activity rewrites them on each focus change (rotation, system bars).
-/// Nothing here keeps the world, the input or a script step across a call that can restart: a restart replaces them in the middle of a tick.
+/// Nothing here keeps the world or the input across a call that can restart: a restart replaces them in the middle of a tick.
 /// </remarks>
 public sealed class PlayController
 {
-    const int NoTick = -1; // "has not happened": an end of the game or script release that is not pending
+    const int NoTick = -1; // "has not happened": the game has not ended
     // A tick far enough back that no timer built on it (the 90-tick banner, the 15-tick mark) is still running.
     const int LongAgoTick = -1000;
     const int NoTouchId = -1; // no finger owns the press; real touch ids are never negative
@@ -42,18 +40,15 @@ public sealed class PlayController
     readonly Func<(int Width, int Height)> _viewSize;
     readonly float _density;
     readonly Func<int> _safeBottom;
-    readonly Func<float> _alpha;
     readonly Func<int, int, bool> _isSeenThrough;
-    readonly IReadOnlyList<ScriptStep> _script;
+    readonly PlayScriptRunner _scriptRunner;
     readonly Action _restart;
     readonly TextWriter _log;
     readonly bool _logPointer;
     readonly bool _logCommands;
-    readonly List<HitBox> _hitBoxes = new();
+    readonly HitBoxBuilder _hitBoxes;
     readonly OptionsMenu? _menu; // only where a person plays
     PlayInput _input;
-    (int X, int Y)? _scriptPointerPx;
-    int _scriptUpTick = NoTick;
     int _endedTick = NoTick; // when the hero died or won
     int _chestOpenedTick = LongAgoTick;
     ChestBanner _chestNews; // what the banner says while it shows
@@ -83,13 +78,13 @@ public sealed class PlayController
         _viewSize = viewSize;
         _density = density;
         _safeBottom = safeBottom;
-        _alpha = alpha;
         _isSeenThrough = isSeenThrough;
-        _script = script;
         _restart = restart;
         _log = log;
         _logPointer = logPointer;
         _logCommands = logCommands;
+        _hitBoxes = new HitBoxBuilder(session, camera, alpha);
+        _scriptRunner = new PlayScriptRunner(script, session, camera, viewSize, density, safeBottom, alpha, log, Feed);
         _input = new PlayInput(ButtonAt, Pick);
     }
 
@@ -111,7 +106,7 @@ public sealed class PlayController
     public PickResult AimPick => _input.AimPick;
 
     /// <summary>Hit boxes in internal pixels for the living banshees and the closed chests, from the scene as just built.</summary>
-    public IReadOnlyList<HitBox> HitBoxes => _hitBoxes;
+    public IReadOnlyList<HitBox> HitBoxes => _hitBoxes.Boxes;
 
     /// <summary>
     /// Live: feed the first touch (the mouse acts as one when no touch is down). The mouse state is always given, because a touch in
@@ -154,7 +149,7 @@ public sealed class PlayController
     /// <summary>The per-tick hook: the script steps due now, then the gestures that became commands, submitted to the world.</summary>
     public void Tick()
     {
-        if (_script.Count > 0 || _scriptUpTick >= 0) RunScript();
+        _scriptRunner.Tick();
         if (_torchKeyPressed) SubmitInputCommand(new ToggleTorch());
         _torchKeyPressed = false;
         var world = _session.World;
@@ -202,28 +197,7 @@ public sealed class PlayController
     }
 
     /// <summary>Rebuilds the boxes from the scene as just built; <see cref="PlayInput"/> picks against them in the next update.</summary>
-    public void BuildHitBoxes()
-    {
-        _hitBoxes.Clear();
-        float ppu = _camera.Ppu;
-        foreach (var entity in _session.World.Entities)
-        {
-            if (entity.IsEnemy && entity.IsAlive)
-            {
-                var renderPos = _session.RenderPos(entity, _alpha());
-                var feet = _camera.ProjI(renderPos.X, renderPos.Y, renderPos.Z);
-                var look = CharacterLooks.Of(entity.Kind);
-                float bodyHeight = look.BodyHeightPx(ppu);
-                _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - look.BodyHalfWidthUnits * ppu, feet.Y - bodyHeight, look.BodyWidthUnits * ppu, bodyHeight));
-            }
-            else if (entity.LooksLikeClosedChest)
-            {
-                var chestFeet = _camera.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
-                float chestHeight = ChestShape.HeightUnits * ppu * Camera.Cos30;
-                _hitBoxes.Add(new HitBox(PickKind.Chest, entity.Id, chestFeet.X - ChestShape.HalfWidthUnits * ppu, chestFeet.Y - chestHeight, ChestShape.WidthUnits * ppu, chestHeight));
-            }
-        }
-    }
+    public void BuildHitBoxes() => _hitBoxes.Build();
 
     // ---------------- pointer ----------------
 
@@ -324,116 +298,11 @@ public sealed class PlayController
         var (internalX, internalY) = view.ToInternal(px, py); // the hit boxes are in target px
         var map = _session.World.Map;
         var (floorX, floorZ, _) = _camera.ScreenToWorld(px, py, width, height, (x, z) => map.InBounds(x, z) && !_isSeenThrough(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
-        var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
+        var hit = HitTester.Pick(_hitBoxes.Boxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
         if (!hit.HasValue) return new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
         var picked = new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ);
         if (hit.Value.Kind != PickKind.Enemy) return picked;
         var pos = _session.World.Entities.First(entity => entity.Id == hit.Value.Id).Pos;
         return picked with { Feet = new Vec3(pos.X, 0f, pos.Z), OverBarredGround = !_session.World.HeroCanEnter(pos) };
-    }
-
-    // ---------------- play script (desktop test aid) ----------------
-
-    void RunScript()
-    {
-        int clock = _session.ShotClock;
-        if (_scriptUpTick == clock && _scriptPointerPx.HasValue)
-        {
-            Feed(PointerPhase.Up, _scriptPointerPx.Value.X, _scriptPointerPx.Value.Y);
-            _scriptUpTick = NoTick;
-        }
-        for (int stepIndex = 0; stepIndex < _script.Count; stepIndex++)
-        {
-            if (_script[stepIndex].Tick != clock) continue;
-            RunScriptStep(stepIndex, clock);
-        }
-    }
-
-    void RunScriptStep(int stepIndex, int clock)
-    {
-        var step = _script[stepIndex];
-        var (px, py) = TargetToScreen(step, stepIndex, clock);
-        _scriptPointerPx = (px, py);
-        _log.WriteLine($"SCRIPT t={clock} {PlayScriptParser.WordOf(step.Action)} {step.TargetText} -> screen ({px},{py})");
-        switch (step.Action)
-        {
-            case ScriptAction.Tap:
-                Feed(PointerPhase.Down, px, py);
-                _scriptUpTick = clock + 1;
-                break;
-            case ScriptAction.Down:
-                Feed(PointerPhase.Down, px, py);
-                break;
-            case ScriptAction.Move:
-                Feed(PointerPhase.Move, px, py);
-                break;
-            case ScriptAction.Up:
-                Feed(PointerPhase.Up, px, py);
-                break;
-            case ScriptAction.Cancel:
-                Feed(PointerPhase.Cancel, px, py);
-                break;
-            default:
-                throw new InvalidOperationException($"unhandled script action {step.Action}");
-        }
-    }
-
-    /// <summary>Project a script target to physical screen pixels, the way a finger would touch it. Throws when the target cannot be found at this tick (no living enemy, no chest, or no earlier point to repeat).</summary>
-    (int X, int Y) TargetToScreen(ScriptStep step, int stepIndex, int clock)
-    {
-        if (step.Target is ScriptTarget.Previous) return _scriptPointerPx ?? throw TargetNotFound(stepIndex, clock, "no earlier step has put the pointer anywhere to repeat");
-        if (step.Target is ScriptTarget.Button button)
-            return _session.World.HeroControl.Carries(button.Weapon) ? ButtonCentre(button.Weapon)
-                : throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} button: the hero does not carry that weapon");
-        if (step.Target is ScriptTarget.TorchButton) return TorchButtonCentre();
-        var world = ScriptPointInWorld(step, stepIndex, clock);
-        var (width, height) = _viewSize();
-        var (physicalX, physicalY) = _camera.WorldToScreen(world.X, world.Y, world.Z, width, height);
-        return ((int)MathF.Round(physicalX), (int)MathF.Round(physicalY));
-    }
-
-    (int X, int Y) ButtonCentre(WeaponKind weapon)
-    {
-        var (width, height) = _viewSize();
-        var buttonRect = HudLayout.ButtonRect(HudLayout.ButtonOf(weapon), width, height, _density, _safeBottom());
-        return (buttonRect.CenterX, buttonRect.CenterY);
-    }
-
-    (int X, int Y) TorchButtonCentre()
-    {
-        var (width, height) = _viewSize();
-        var buttonRect = HudLayout.TorchButtonRect(width, height, _density, _safeBottom());
-        return (buttonRect.CenterX, buttonRect.CenterY);
-    }
-
-    /// <summary>The world point of an entity or floor target.</summary>
-    (float X, float Y, float Z) ScriptPointInWorld(ScriptStep step, int stepIndex, int clock)
-    {
-        if (step.Target is ScriptTarget.Floor floor) return (floor.X, 0, floor.Z);
-        if (step.Target is ScriptTarget.Entity entityTarget)
-        {
-            var targetEntity = FindScriptTargetEntity(entityTarget.Kind) ?? throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} to point at");
-            var renderPos = _session.RenderPos(targetEntity, _alpha());
-            float bodyCentreHeight = TypeTables.IsEnemy(entityTarget.Kind) ? CharacterLooks.Of(entityTarget.Kind).BodyHalfHeightUnits : ChestShape.CentreHeightUnits;
-            return (renderPos.X, renderPos.Y + bodyCentreHeight, renderPos.Z);
-        }
-        throw new InvalidOperationException($"unhandled script target {step.Target}");
-    }
-
-    static InputFormatException TargetNotFound(int stepIndex, int clock, string reason) =>
-        new(PlayScriptParser.TargetProperty(stepIndex), $"{reason} (at tick {clock})");
-
-    /// <summary>The first living enemy of that type, or the first closed chest (the first chest when all are open), depending on the kind.</summary>
-    Entity? FindScriptTargetEntity(EntityKind kind)
-    {
-        Entity? openedChest = null;
-        foreach (var entity in _session.World.Entities)
-        {
-            bool matches = entity.Kind == kind || (kind == EntityKind.Chest && entity.LooksLikeChest);
-            if (!matches || !entity.IsAlive) continue;
-            if (!entity.IsOpened) return entity;
-            openedChest ??= entity;
-        }
-        return openedChest;
     }
 }

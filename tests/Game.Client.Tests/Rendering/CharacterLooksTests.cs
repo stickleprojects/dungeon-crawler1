@@ -30,4 +30,11 @@ public class CharacterLooksTests
         for (int slot = 0; slot < CharacterLooks.ShaderSlots; slot++)
             Assert.InRange(CharacterLooks.MarkAlphaOf(slot), 1, (int)(0.75f * byte.MaxValue));
     }
+
+    // Breaks if a self-lit look is added without saying which pictures the game draws for it (loading its level would throw), or a lit one asks for drawn ones that are never made.
+    [Fact]
+    public void Only_the_self_lit_looks_are_drawn_by_the_game()
+    {
+        Assert.All(CharacterLooks.All.ToArray(), look => Assert.Equal(look.SelfLit, look.Art != CharacterArt.Exported));
+    }
 }
