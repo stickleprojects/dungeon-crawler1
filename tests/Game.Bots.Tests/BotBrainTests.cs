@@ -191,7 +191,8 @@ public class BotBrainTests
 
     static Sighting PotionAndChest => Sighting.Nothing(Hero) with
     {
-        Potions = [Arena.At(10, 14)], Chests = [new SeenChest(ChestId, Arena.At(14, 10), Open: false)],
+        Potions = [Arena.At(10, 14)],
+        Chests = [new SeenChest(ChestId, Arena.At(14, 10), Open: false)],
     };
 
     // Breaks if a hurt bot walks past a potion.

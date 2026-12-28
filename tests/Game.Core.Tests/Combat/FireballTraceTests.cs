@@ -88,7 +88,7 @@ public class FireballTraceTests
     public void Shot_straight_along_z_hits_a_wall_and_clears_a_low_one(bool forward)
     {
         // A 3-wide, 10-deep map; the wall is in row 4, the shot runs along column 1 (dx == 0).
-        string[] Rows(char wall) => Enumerable.Range(0, 10).Select(z => z == 4 ? ".%." .Replace('%', wall) : "...").ToArray();
+        string[] Rows(char wall) => Enumerable.Range(0, 10).Select(z => z == 4 ? ".%.".Replace('%', wall) : "...").ToArray();
         Vec3 a = new(1.5f, 1.2f, 0.5f), b = new(1.5f, 0f, 8.5f);
         if (!forward) (a, b) = (new Vec3(1.5f, 1.2f, 8.5f), new Vec3(1.5f, 0f, 0.5f));
         var high = FireballTrace.Trace(TestWorlds.Map(Rows('H')), a, b, 2f);

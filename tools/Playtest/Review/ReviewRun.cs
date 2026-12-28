@@ -59,7 +59,8 @@ public sealed record ReviewRun(string Model, IReadOnlyList<ReviewAsk> Asks, IRea
 {
     static readonly JsonSerializerOptions Json = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
         Converters = { new VerdictWordConverter() },
     };
 

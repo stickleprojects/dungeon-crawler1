@@ -41,8 +41,15 @@ internal sealed class Fireballs(WorldState state, EventLog events, Damage damage
         int duration = Math.Max(1, (int)MathF.Ceiling(result.GroundLength * result.S / speed * GameConfig.TickRate));
         _fireballs.Add(new Fireball
         {
-            OwnerId = thrower.Id, Splash = splash, DamageMin = damageMin, DamageSpread = damageSpread,
-            Start = from, Target = target, Apex = apex, Result = result, Duration = duration,
+            OwnerId = thrower.Id,
+            Splash = splash,
+            DamageMin = damageMin,
+            DamageSpread = damageSpread,
+            Start = from,
+            Target = target,
+            Apex = apex,
+            Result = result,
+            Duration = duration,
         });
         events.Emit(EventKind.FireballLaunched, thrower.Id, -1, from, 0);
     }

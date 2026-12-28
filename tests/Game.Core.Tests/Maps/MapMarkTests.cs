@@ -23,7 +23,9 @@ public class MapMarkTests(ITestOutputHelper output)
 
     MapBuilder Marked(string type, string property, JsonNode? value, int tileX = 1) => _map.RawObject(new JsonObject
     {
-        ["type"] = type, ["x"] = tileX * MapBuilder.TileHeight, ["y"] = MapBuilder.TileHeight,
+        ["type"] = type,
+        ["x"] = tileX * MapBuilder.TileHeight,
+        ["y"] = MapBuilder.TileHeight,
         ["properties"] = new JsonArray(new JsonObject { ["name"] = property, ["value"] = value }),
     });
 
@@ -120,7 +122,9 @@ public class MapMarkTests(ITestOutputHelper output)
     {
         var map = new MapBuilder(output).RawObject(new JsonObject
         {
-            ["type"] = MapObjectTypes.HeroStart, ["x"] = MapBuilder.TileHeight, ["y"] = MapBuilder.TileHeight,
+            ["type"] = MapObjectTypes.HeroStart,
+            ["x"] = MapBuilder.TileHeight,
+            ["y"] = MapBuilder.TileHeight,
             ["properties"] = new JsonArray(new JsonObject { ["name"] = TiledMap.SwordOnlyProperty, ["value"] = swordOnly }),
         });
 

@@ -29,7 +29,12 @@ public class StressSpecTests
     }
 
     [Theory]
-    [InlineData(null)] [InlineData("")] [InlineData("8")] [InlineData("a:b")] [InlineData("-1:3")] [InlineData("1:2:3")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("8")]
+    [InlineData("a:b")]
+    [InlineData("-1:3")]
+    [InlineData("1:2:3")]
     public void Rejects_bad_text(string? s) => Assert.False(StressSpec.TryParse(s, out _));
 }
 
@@ -108,11 +113,14 @@ public class StressWorldTests
         var m = RealStress.World.Map;
         var s = RealStress.World.HeroStart;
         for (int z = 0; z < m.Depth; z++) for (int x = 0; x < m.Width; x++)
-            if (m.IsFloor(x, z)) Assert.True(Pathfinder.FindPath(m, (s.TileX, s.TileZ), (x, z)).Found, $"{x},{z}");
+                if (m.IsFloor(x, z)) Assert.True(Pathfinder.FindPath(m, (s.TileX, s.TileZ), (x, z)).Found, $"{x},{z}");
     }
 
     [Theory]
-    [InlineData(0)] [InlineData(10)] [InlineData(30)] [InlineData(60)]
+    [InlineData(0)]
+    [InlineData(10)]
+    [InlineData(30)]
+    [InlineData(60)]
     public void Spawns_exact_count_on_unique_floor_tiles_away_from_the_hero(int n)
     {
         var m = RealStress.World.Map;
