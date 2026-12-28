@@ -175,10 +175,15 @@ public sealed class PlayInput
             _mode = Mode.ChestOrEnemyDone;
             return;
         }
-        if (weapon != WeaponKind.Melee)
+        switch (weapon)
         {
-            _mode = Mode.FireballPending;
-            return;
+            case WeaponKind.Fireball:
+                _mode = Mode.FireballPending;
+                return;
+            case WeaponKind.Melee:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(weapon), weapon, "no pointer handling for this weapon");
         }
         if (_downPick.Kind == PickKind.Enemy)
         {

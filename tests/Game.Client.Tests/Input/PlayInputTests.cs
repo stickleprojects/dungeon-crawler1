@@ -60,6 +60,17 @@ public class PlayInputTests
 
     static List<Command> Run(PlayInput p, int tick, WeaponKind w) => p.Process(tick, w);
 
+    // Breaks if a weapon with no touch handling of its own is treated as the fire staff.
+    [Fact]
+    public void A_press_with_an_unknown_weapon_is_refused_by_name()
+    {
+        const WeaponKind unknown = (WeaponKind)int.MaxValue;
+        var input = Make();
+        input.OnPointer(PointerPhase.Down, 10, 10); // the floor
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => input.Process(0, unknown));
+        Assert.Equal(unknown, error.ActualValue);
+    }
+
     [Fact]
     public void Melee_floor_press_moves_at_once()
     {
