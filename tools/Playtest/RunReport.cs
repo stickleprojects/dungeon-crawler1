@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Game.Core;
 using Game.Core.Balancing;
 using Playtest.Ai;
 using Playtest.Playback;
@@ -94,7 +95,7 @@ public static class RunReport
         line("");
         line("Its opinions from the strips, not checked:");
         line("");
-        foreach (var verdict in review.Verdicts) line($"- **{verdict.Verdict.ToString().ToLowerInvariant()}** {Link(verdict.Clip)}: {verdict.Note}");
+        foreach (var verdict in review.Verdicts) line($"- **{verdict.Verdict.Word()}** {Link(verdict.Clip)}: {verdict.Note}");
     }
 
     static string Link(string clip) => $"[{clip}]({RunFolder.ClipsName}/{clip})";
