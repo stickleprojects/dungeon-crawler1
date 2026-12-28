@@ -18,7 +18,7 @@ public sealed class MeasuredRunFactoryTests
     readonly AnyInput _any;
     readonly StringWriter _log = new();
     readonly FakeClock _clock;
-    readonly Level _level = LevelNamed(Rooms.LiveMap);
+    readonly Level _level = LevelNamed(EmbeddedLevelFiles.StartMapFileName);
     readonly WorldSession _session;
 
     public MeasuredRunFactoryTests(ITestOutputHelper output)

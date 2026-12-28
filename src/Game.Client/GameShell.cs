@@ -53,11 +53,14 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
         _levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
         _density = options.Render.Density;
-        string mapFile = options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : Rooms.LiveMap);
-        // Made before the load, which it times. A stress run draws its own room, not the level of the map above.
-        _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(), options.Stress.Spec.HasValue ? Rooms.StressMap : mapFile, Console.Out);
         try
         {
+            // The level list is read only by a run that plays its levels: one that names no map and draws no room of its own.
+            string? namedMap = options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : null);
+            var order = namedMap == null && !options.Stress.Spec.HasValue ? LevelListLoader.Read(_levels) : null;
+            // Made before the maps are loaded, which it times. A stress run draws its own room, whatever map it names.
+            _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(),
+                options.Stress.Spec.HasValue ? Rooms.StressMap : namedMap ?? order!.MapFileNames[0], Console.Out);
             var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
             // A stress run has its own seed, so that its ring of enemies stays where earlier results had it.
             bool playersGame = RunChoice.PersonPlays(mode.IsPlayed, options.Run, options.Stress.Spec.HasValue);
@@ -67,8 +70,10 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
             _seed = choice.Seed;
             _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, _levels, choice.Difficulty);
             if (RunChoice.AsksOnStartScreen(options.Run, playersGame)) StartMenu = new StartMenu(_balance.Difficulty);
-            _level = mapCheck.Check(Level.Load(mapFile, _fileSystem, _levels));
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, _levels))));
+            if (order != null) _level = LevelListLoader.LoadInOrder(order, _levels, mapCheck, _balance, _seed)[0];
+            else if (namedMap != null) _level = mapCheck.Check(Level.Load(namedMap, _fileSystem, _levels));
+            else _level = _stress!.Room.Level;
             _levelShown.StageDone(LoadStage.Level);
         }
         catch
