@@ -1,3 +1,4 @@
+using System;
 using Game.Core.Balancing;
 using System.IO.Abstractions.TestingHelpers;
 using Game.Client;
@@ -83,6 +84,33 @@ public class RunRecordTests
     public void ABadLineThrowsNamingIt(string line, string property)
     {
         Assert.Equal(property, Assert.Throws<InputFormatException>(() => Read(HeaderLine(), line)).Property);
+    }
+
+    /// <summary>Breaks if anything but a difficulty's own word is taken for one, or the error does not say what was there and what may be.</summary>
+    [Theory]
+    [InlineData("\"brutal\"")]
+    [InlineData("\"Hard\"")]
+    [InlineData("2")]
+    [InlineData("null")]
+    public void ABadDifficultyThrowsNamingItAndTheChoices(string value)
+    {
+        string line = HeaderLine().Replace($"\"{Difficulty.Hard.Name()}\"", value);
+
+        var error = Assert.Throws<InputFormatException>(() => Read(line));
+
+        Assert.Equal("run.jsonl[0]", error.Property);
+        Assert.Contains($"difficulty {value} ", error.Reason);
+        Assert.Contains(Difficulties.Choices, error.Reason);
+    }
+
+    /// <summary>Breaks if a difficulty with no word is logged as something a replay cannot read.</summary>
+    [Fact]
+    public void ADifficultyWithNoWordIsNotWritten()
+    {
+        var unknown = (Difficulty)Enum.GetValues<Difficulty>().Length;
+        var header = _header with { Identity = _header.Identity with { Difficulty = unknown } };
+
+        Assert.Equal(unknown, Assert.Throws<ArgumentOutOfRangeException>(() => Written(header)).ActualValue);
     }
 
     /// <summary>Breaks if a log with no header is accepted.</summary>
