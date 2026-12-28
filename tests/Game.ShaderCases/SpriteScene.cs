@@ -1,5 +1,5 @@
 using System;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Scene;
 using Microsoft.Xna.Framework;
 
 namespace Game.ShaderCases;

@@ -1,6 +1,6 @@
 using System;
 using Game.Client.Audio;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 

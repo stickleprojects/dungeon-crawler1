@@ -9,7 +9,7 @@ using Game.Core.Tests;
 using Xunit;
 using Game.Client.Cameras;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Scene;
 
 namespace Game.Client.Tests.Input;
 

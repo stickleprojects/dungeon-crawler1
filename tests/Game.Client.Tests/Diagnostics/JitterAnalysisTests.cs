@@ -5,7 +5,7 @@ using System.Linq;
 using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Diagnostics;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 
 namespace Game.Client.Tests.Diagnostics;
 

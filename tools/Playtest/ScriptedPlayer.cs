@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Client.Runs;
 
 namespace Playtest;

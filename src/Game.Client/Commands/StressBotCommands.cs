@@ -1,6 +1,6 @@
 using Game.Client.Diagnostics;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 
 namespace Game.Client.Commands;
 

@@ -3,7 +3,7 @@ using Game.Client.Audio;
 using Game.Client.Input;
 using Game.Client.Launch;
 using Game.Client.Menu;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Xunit;
 
 namespace Game.Client.Tests.Menu;

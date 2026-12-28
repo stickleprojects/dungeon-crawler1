@@ -1,6 +1,6 @@
 using Game.Core;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Client.Runs;
 using Game.Core.Combat;
 using Game.Core.Entities;

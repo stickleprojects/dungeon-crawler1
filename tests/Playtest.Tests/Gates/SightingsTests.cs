@@ -1,4 +1,4 @@
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Client.Runs;
 using Game.Core.Combat;
 using Playtest.Gates;

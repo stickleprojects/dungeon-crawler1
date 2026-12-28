@@ -5,7 +5,7 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Client.Input;
 using Game.Client.Maps;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Client.Runs;
 using Game.Client.Tests;
 using Game.Core.Combat;

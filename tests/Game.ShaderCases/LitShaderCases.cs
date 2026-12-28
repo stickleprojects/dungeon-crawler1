@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Lighting;
+using Game.Client.Rendering.Scene;
 using Game.Client.Tuning;
 using Game.Core.Entities;
 using Microsoft.Xna.Framework;

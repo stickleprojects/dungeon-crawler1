@@ -11,6 +11,7 @@ using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Client.Rendering.Overlay;
 using Xunit;
 
 namespace Game.Client.Tests.Runs;

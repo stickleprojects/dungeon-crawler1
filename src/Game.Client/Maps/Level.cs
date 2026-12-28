@@ -4,10 +4,10 @@ using System.IO.Abstractions;
 using System.Linq;
 using Game.Core;
 using Game.Client.Diagnostics;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Looks;
 using Game.Core.Balancing;
 using Game.Core.Maps;
-using static Game.Client.Rendering.SceneMetrics;
+using static Game.Client.Rendering.Scene.SceneMetrics;
 
 namespace Game.Client.Maps;
 

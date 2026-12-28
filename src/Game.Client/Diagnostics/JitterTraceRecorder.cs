@@ -1,9 +1,9 @@
 using System.IO.Abstractions;
 using Game.Client.Cameras;
 using Game.Client.Maps;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Scene;
 using Game.Client.Runs;
-using static Game.Client.Rendering.SceneMetrics;
+using static Game.Client.Rendering.Scene.SceneMetrics;
 
 namespace Game.Client.Diagnostics;
 

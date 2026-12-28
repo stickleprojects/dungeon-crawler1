@@ -1,7 +1,7 @@
 using Game.Client.Runs;
 using System;
 using System.IO;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 
 namespace Game.Client.Diagnostics;
 

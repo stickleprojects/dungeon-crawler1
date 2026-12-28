@@ -2,7 +2,7 @@ using Game.Core.Maps;
 using System;
 using System.Collections.Generic;
 using Game.Core;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Core.Entities;
 
 namespace Game.Client.Cameras;

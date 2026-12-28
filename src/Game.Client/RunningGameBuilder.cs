@@ -13,7 +13,10 @@ using Game.Client.Commands;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
 using Game.Client.Maps;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Lighting;
+using Game.Client.Rendering.Overlay;
+using Game.Client.Rendering.Scene;
+using Game.Client.Rendering.Sprites;
 using Game.Client.Runs;
 using Game.Client.Tuning;
 

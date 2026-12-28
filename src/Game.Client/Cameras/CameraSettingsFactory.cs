@@ -1,4 +1,3 @@
-
 using Game.Client.Launch;
 
 namespace Game.Client.Cameras;

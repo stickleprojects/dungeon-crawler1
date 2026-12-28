@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Scene;
 using Microsoft.Xna.Framework;
 using Xunit;
 

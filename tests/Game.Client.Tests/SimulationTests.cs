@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Client.Commands;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Sprites;
 using Game.Client.Runs;
 using Game.Core.Combat;
 using Xunit;

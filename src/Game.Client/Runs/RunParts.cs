@@ -4,7 +4,9 @@ using Game.Client.Cameras;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Client.Commands;
 using Game.Client.Maps;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
+using Game.Client.Rendering.Scene;
+using Game.Client.Rendering.Sprites;
 using Game.Client.Tuning;
 
 namespace Game.Client.Runs;

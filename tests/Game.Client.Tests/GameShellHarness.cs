@@ -8,6 +8,7 @@ using Game.Client.Cameras;
 using Game.Client.Launch;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Client.Rendering.Lighting;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client.Tests;

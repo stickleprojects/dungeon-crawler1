@@ -5,7 +5,7 @@ using Game.Client.Diagnostics;
 using Game.Client.Input;
 using Game.Client.Launch;
 using Game.Client.Menu;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Client.Runs;
 
 namespace Game.Client.Commands;

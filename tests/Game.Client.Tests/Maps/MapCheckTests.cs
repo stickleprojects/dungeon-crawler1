@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Game.Client.Maps;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Lighting;
 using Game.Client.Cameras;
 using Game.Client.Launch;
 using Game.Core;
