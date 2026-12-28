@@ -43,12 +43,13 @@ internal sealed class HeroCast(WorldState state, EventLog events, Fireballs fire
         Launch(h, target, at, fireball.DamageMin, fireball.DamageSpread);
     }
 
-    /// <summary>At an enemy it aims at the body; with none, at the point on the floor.</summary>
+    /// <summary>At an enemy it aims at the body; with none, at the point on the floor. Either beyond his range falls short.</summary>
     void Launch(Entity h, Entity? target, Vec3 at, int damageMin, int damageSpread)
     {
         float height = target == null ? 0f : at.Y + state.Balance.EnemyOf(target.Kind).AimHeight;
         var fireball = state.Balance.Fireball;
-        fireballs.Launch(h, GameConfig.FireballLaunchHeight, new Vec3(at.X, height, at.Z), fireball.Speed, fireball.Splash, damageMin, damageSpread);
+        var to = fireballs.HeroTarget(new Vec3(at.X, height, at.Z));
+        fireballs.Launch(h, GameConfig.FireballLaunchHeight, to, fireball.Speed, fireball.Splash, damageMin, damageSpread);
     }
 
     public void Cancel()

@@ -68,7 +68,6 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
         var p = at.TargetPoint!.Value;
         if (control.Weapon != WeaponKind.Fireball) return CommandResult.Reject("melee needs a target");
         if (!state.Map.InBounds(p.TileX, p.TileZ)) return CommandResult.Reject("outside the map");
-        if (!reach.InAttackRange(p) && !reach.CanGetInRange(p)) return CommandResult.Reject("no path");
         hero.DropOrder();
         control.OrderAttackAt(new Vec3(p.X, 0f, p.Z));
         return CommandResult.Ok;
@@ -94,7 +93,8 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
         var t = state.Find(targetId);
         if (t is null || !t.IsEnemy) return CommandResult.Reject("not an enemy");
         if (!t.IsAlive) return CommandResult.Reject("already dead");
-        if (!reach.InAttackRange(t.Pos) && !reach.CanGetInRange(t.Pos)) return CommandResult.Reject("no path");
+        bool mustWalk = state.HeroControl.Weapon == WeaponKind.Melee && !reach.InSwordRange(t.Pos);
+        if (mustWalk && !reach.CanGetToStrike(t.Pos)) return CommandResult.Reject("no path");
         return null;
     }
 

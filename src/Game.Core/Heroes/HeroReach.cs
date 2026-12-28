@@ -1,25 +1,21 @@
-using Game.Core.Combat;
 using Game.Core.Movement;
 using Game.Core.State;
 
 namespace Game.Core.Heroes;
 
-/// <summary>What the hero can get at with his weapon, from where he is or by walking.</summary>
+/// <summary>What the hero can get at, from where he is or by walking. A fireball needs neither: it is thrown from where he stands.</summary>
 internal sealed class HeroReach(WorldState state, Footing footing)
 {
-    public bool InAttackRange(Vec3 p) => state.HeroControl.Weapon == WeaponKind.Melee
-        ? state.Map.InReach(state.Hero.Pos, p, state.Balance.Sword.Range)
-        : state.Hero.Pos.GroundDistanceTo(p) <= state.Balance.Fireball.Range;
+    public bool InSwordRange(Vec3 p) => state.Map.InReach(state.Hero.Pos, p, state.Balance.Sword.Range);
 
-    /// <summary>Where the hero walks to for a blow or a shot at the target; null when nowhere he can walk to is in range.</summary>
-    public Vec3? SpotToAttackFrom(Vec3 target) => footing.HeroGround == state.Map
+    /// <summary>Where the hero walks to for a blow at the target; null when nowhere he can walk to is in range.</summary>
+    public Vec3? SpotToStrikeFrom(Vec3 target) => footing.HeroGround == state.Map
         ? target // no tile is blocked, so there is nothing to stand beside
-        : StandingSpot.Toward(state.Map, footing.HeroGround, state.Hero.Pos, target,
-            state.HeroControl.Weapon == WeaponKind.Melee ? state.Balance.Sword.Range : state.Balance.Fireball.Range);
+        : StandingSpot.Toward(state.Map, footing.HeroGround, state.Hero.Pos, target, state.Balance.Sword.Range);
 
-    public bool CanGetInRange(Vec3 target)
+    public bool CanGetToStrike(Vec3 target)
     {
-        var spot = SpotToAttackFrom(target);
+        var spot = SpotToStrikeFrom(target);
         return spot.HasValue && CanReach(spot.Value);
     }
 

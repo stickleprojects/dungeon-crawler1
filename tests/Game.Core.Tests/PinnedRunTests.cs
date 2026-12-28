@@ -24,11 +24,12 @@ public class PinnedRunTests
 
     /// <summary>
     /// The pinned fingerprints: of every tick's state hash, and of every event. They date from before World was split up and were taken
-    /// again, with the state exact, when the simulation stopped using the C library's maths.
+    /// again, with the state exact, when the simulation stopped using the C library's maths, and again when a fireball aimed beyond range
+    /// stopped walking the hero closer: one throw of the run, at the Slag Crawler from 7.8 units, now leaves from where he stands.
     /// </summary>
-    const ulong PinnedStates = 11296389687463581892UL;
-    const ulong PinnedEvents = 5203273668699793844UL;
-    const int PinnedTicks = 1729;
+    const ulong PinnedStates = 2342426182996331690UL;
+    const ulong PinnedEvents = 4721288993711490176UL;
+    const int PinnedTicks = 1723;
 
     const ulong Seed = 2026;
     const int HallWidth = 76, HallDepth = 9;

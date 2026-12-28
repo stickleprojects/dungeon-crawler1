@@ -104,9 +104,10 @@ sealed class OverlayPainter
     {
         var pick = play.AimPick;
         Entity? enemy = pick.Kind == PickKind.Enemy ? _session.World.Entities.FirstOrDefault(entity => entity.Id == pick.Id) : null;
-        Vec3 target = enemy != null
+        Vec3 aimedAt = enemy != null
             ? new Vec3(enemy.Pos.X, enemy.Pos.Y + TypeTables.ShapeOf(enemy.Kind).AimHeight, enemy.Pos.Z)
             : new Vec3(pick.X, 0f, pick.Z);
+        var target = _session.World.FireballTarget(aimedAt); // beyond his range the arc ends where the ball will
         var preview = _session.World.PreviewFireball(target);
         DrawAimArc(target, preview);
         if (preview.Outcome == FireballOutcome.Landed) DrawLandingRings(preview);

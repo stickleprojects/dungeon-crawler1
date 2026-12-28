@@ -183,7 +183,7 @@ Kieron changed this on 27 Dec: **only hold, aim and release casts.**
 3. The ball leaves at the end. At a monster, it goes to where the monster stands then, as the Shade's does. At the floor, it goes to the point aimed at.
 4. Moving during the wind-up cancels it: no ball, and no wait. Being hit does not.
 5. The wait of 45 ticks runs from the start of the wind-up, so the rate of fire stays the same. A release during the wait is remembered and thrown when it is over.
-6. For a target beyond the range he walks closer first.
+6. For a target beyond the range the ball flies as far as the range and he stays where he is (Kieron, 28 Dec; until then he walked closer first).
 7. Splash is 1.6 units (`fire_staff.splash`; it was 1.2).
 
 In the code: the cast is state of `HeroControl`, in the state hash; the event `CastStarted` starts the animation, fitted to the wind-up as the Warden's is; `fire_staff.wind_up_ticks` is in `balance.cfg`.

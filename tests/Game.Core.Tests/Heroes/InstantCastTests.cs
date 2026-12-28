@@ -119,20 +119,18 @@ public class InstantCastTests
         Assert.Equal(FirstTick + Wait, Assert.Single(Of(events, EventKind.InstantCastThrown)).Tick);
     }
 
-    // Breaks if he throws from out of range, or gives up instead of walking closer.
+    // Breaks if he walks towards a monster out of range, or waits, instead of throwing as far as he can.
     [Fact]
-    public void Out_of_range_he_walks_closer_and_then_throws()
+    public void Out_of_range_he_throws_at_once_and_stays_put()
     {
         var w = Room(Distant);
         w.Immortal = true;
         w.Submit(new InstantCast(Banshee(w).Id));
 
-        TestWorlds.Advance(w, SeveralWaits, world => world.HeroControl.Order == CommandOrder.None);
+        var events = TestWorlds.Run(w, FirstTick);
 
-        var thrown = Assert.Single(Of(w.DrainEvents(), EventKind.InstantCastThrown));
-        Assert.True(thrown.Tick > FirstTick);
-        Assert.True(w.Hero.Pos.X > Start.X);
-        Assert.True(w.Hero.Pos.GroundDistanceTo(Banshee(w).Pos) <= TestBalance.Shipped.Fireball.Range);
+        Assert.Single(Of(events, EventKind.InstantCastThrown));
+        Assert.Equal(Start, w.Hero.Pos);
     }
 
     // Breaks if a change of weapon leaves a throw waiting, so that the sword strikes on an order nobody gave it.
