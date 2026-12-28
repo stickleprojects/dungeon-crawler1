@@ -195,7 +195,7 @@ A run stops when the screen is black, one colour or frozen, or three taps runnin
 
 `src/Game.Bots` plays a whole level with the commands a player sends (step 8 of [the level 1 plan](docs/plan-level1.md); the many-game report and the balance targets are step 9 and not built). `BotGame.Play(setup, BotSettings.For(kind))` gives `Won`, `Died` or `TimedOut` (10 minutes of game time), the ticks taken and the health left; the difficulty is the balance's and the seed the setup's, and the same ones give the same game. There is no command to run it from yet.
 
-The five kinds (`Beginner`, `Regular`, `Expert`, `SwordOnly`, `FireballOnly`) share their code and differ in `BotSettings`: reaction time, aim error, chance of dodging a warned blow, weapons, and what they know. A bot uses only what is on its screen (the camera's 28 x 25 units, `ScreenView`, a copy of the client's numbers), remembers the chests, potions and walls it has seen, and takes a sleeping Coffer for a chest.
+The five kinds (`Beginner`, `Regular`, `Expert`, `SwordOnly`, `FireballOnly`) share their code and differ in `BotSettings`: reaction time, aim error, chance of dodging a warned blow, weapons, and what they know. The Beginner collects and kills everything he sees: he fetches a potion whenever he is hurt at all (the other four only under half health) and goes after each monster before he opens another chest. A bot uses only what is on its screen (the camera's 28 x 25 units, `ScreenView`, a copy of the client's numbers), remembers the chests, potions, monsters and walls it has seen, and takes a sleeping Coffer for a chest.
 
 ### Measuring
 

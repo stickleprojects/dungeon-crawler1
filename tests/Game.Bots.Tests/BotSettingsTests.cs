@@ -40,16 +40,21 @@ public class BotSettingsTests
         Assert.Equal((knows, knows, knows), (settings.ThrowsFromSpots, settings.UsesCover, settings.LeadsCrowds));
     }
 
-    // Breaks if "seldom swaps" or "fetches a potion" are lost: they are what set the Beginner apart besides its numbers.
+    // Breaks if "seldom swaps" is lost: it is the Beginner's weakness with weapons.
     [Fact]
-    public void The_beginner_seldom_swaps_and_fetches_no_potions()
-    {
-        var beginner = BotSettings.For(BotKind.Beginner);
-        var regular = BotSettings.For(BotKind.Regular);
+    public void The_beginner_seldom_swaps() =>
+        Assert.True(BotSettings.For(BotKind.Beginner).SwapWaitTicks > BotSettings.For(BotKind.Regular).SwapWaitTicks);
 
-        Assert.True(beginner.SwapWaitTicks > regular.SwapWaitTicks);
-        Assert.False(beginner.FetchesPotions);
-        Assert.True(regular.FetchesPotions);
+    // Breaks if the Beginner stops collecting every potion and hunting every monster, or the others start to (Kieron, 28 Dec).
+    [Theory]
+    [InlineData(BotKind.Beginner, 100, true)]
+    [InlineData(BotKind.Regular, 50, false)]
+    [InlineData(BotKind.Expert, 50, false)]
+    public void Only_the_beginner_collects_whenever_hurt_and_hunts_all_it_sees(BotKind kind, int below, bool hunts)
+    {
+        var settings = BotSettings.For(kind);
+
+        Assert.Equal((below, hunts), (settings.FetchesPotionsBelowPercent, settings.HuntsAllItSees));
     }
 
     // Each breaks if a bad value is taken and the game played with it; the error must name the value.
@@ -79,6 +84,17 @@ public class BotSettingsTests
         var error = Assert.Throws<ArgumentOutOfRangeException>(() => BotSettings.For(BotKind.Regular) with { DodgePercent = 101 });
 
         Assert.Equal(nameof(BotSettings.DodgePercent), error.ParamName);
+    }
+
+    // Breaks if a share of health outside 0 to 100 is taken: below 0 means nothing, above 100 fetches what cannot be drunk.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public void A_potion_share_outside_nought_to_a_hundred_is_refused_by_name(int percent)
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => BotSettings.For(BotKind.Regular) with { FetchesPotionsBelowPercent = percent });
+
+        Assert.Equal(nameof(BotSettings.FetchesPotionsBelowPercent), error.ParamName);
     }
 
     [Fact]
