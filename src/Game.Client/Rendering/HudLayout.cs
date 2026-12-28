@@ -85,7 +85,7 @@ public static class HudLayout
     public static (PxRect Backdrop, int TextX, int TextY, int Scale) FpsLabel(string text, int bw, float density, int safeTop)
     {
         int scale = Math.Max(FpsTextMinScale, (int)MathF.Round(density));
-        int textWidth = text.Length * (PixelFont.W + 1) * scale;
+        int textWidth = PixelFont.TextWidth(text, scale);
         int x = (bw - textWidth) / 2, y = safeTop + FpsTopPaddingPx;
         int pad = FpsBackdropPadTextPixels * scale;
         return (new PxRect(x - pad, y - pad, textWidth + 2 * pad, PixelFont.H * scale + 2 * pad), x, y, scale);
