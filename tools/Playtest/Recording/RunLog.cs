@@ -1,4 +1,5 @@
 using System;
+using Game.Core.Balancing;
 using System.IO.Abstractions;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -37,6 +38,21 @@ public abstract record LogEntry
     public sealed record End(int Tick) : LogEntry;
 }
 
+/// <summary>Writes a difficulty in JSON as its word and reads only that word back, exactly.</summary>
+sealed class DifficultyWordConverter : JsonConverter<Difficulty>
+{
+    public override bool HandleNull => true; // so a null is refused here, by name
+
+    public override Difficulty Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        var value = JsonElement.ParseValue(ref reader);
+        if (value.ValueKind == JsonValueKind.String && Difficulties.TryParse(value.GetString(), out var difficulty)) return difficulty;
+        throw new JsonException($"difficulty {value.GetRawText()} is not {Difficulties.Choices}");
+    }
+
+    public override void Write(Utf8JsonWriter writer, Difficulty value, JsonSerializerOptions options) => writer.WriteStringValue(value.Name());
+}
+
 /// <summary>Writes a run log, one JSON object a line, each on disk as soon as it is written.</summary>
 public sealed class RunLog : IDisposable
 {
@@ -46,7 +62,7 @@ public sealed class RunLog : IDisposable
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectRequiredConstructorParameters = true,
         RespectNullableAnnotations = true,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) }, // "easy", as everywhere else
+        Converters = { new DifficultyWordConverter() },
     };
 
     readonly TextWriter _writer;
