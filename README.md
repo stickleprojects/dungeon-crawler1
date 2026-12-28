@@ -124,6 +124,8 @@ Core tests: `dotnet test tests/Game.Core.Tests`; bot tests: `dotnet test tests/G
 
 While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.
 
+Run `tools/format.sh` before every push: it formats the C# as `.editorconfig` says (whitespace and layout). CI runs `tools/format.sh --check` and fails on anything it would change.
+
 ### Version
 
 The git tags are the one source of truth; the release workflow works out the next one (below). [MinVer](https://github.com/adamralph/minver) (build only, set up in `src/Directory.Build.targets`) reads the latest `v*` tag into every assembly: `v1.2.3` builds as `1.2.3`, and a commit after it as `1.2.4-alpha.0.N` (N commits later; `0.0.0-alpha.0.N` before the first tag). Android's `versionName` is that version and `versionCode` is the number of commits, so both need the full history (no shallow clone). Live play shows the version and short commit, faint, bottom right; screenshots, traces, tune and stress runs do not.
@@ -132,7 +134,7 @@ The git tags are the one source of truth; the release workflow works out the nex
 
 `.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
 
-A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first). Pushes to `main` and releases run everything.
+A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first). Pushes to `main` and releases run everything. The format check covers all the C# and runs every time, whatever changed.
 
 | Changed | Core tests | Client tests | Desktop build | Android build |
 |---|---|---|---|---|

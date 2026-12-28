@@ -25,19 +25,31 @@ public sealed record BotSettings
 
     static readonly BotSettings Beginner = new()
     {
-        ReactionTicks = BeginnerReactionTicks, AimError = BeginnerAimError, DodgePercent = BeginnerDodgePercent, SwapWaitTicks = BeginnerSwapWaitTicks,
-        FetchesPotionsBelowPercent = BeginnerPotionPercent, HuntsAllItSees = true,
+        ReactionTicks = BeginnerReactionTicks,
+        AimError = BeginnerAimError,
+        DodgePercent = BeginnerDodgePercent,
+        SwapWaitTicks = BeginnerSwapWaitTicks,
+        FetchesPotionsBelowPercent = BeginnerPotionPercent,
+        HuntsAllItSees = true,
     };
 
     static readonly BotSettings Regular = new()
     {
-        ReactionTicks = RegularReactionTicks, AimError = RegularAimError, DodgePercent = RegularDodgePercent, FetchesPotionsBelowPercent = LowHealthPercent,
+        ReactionTicks = RegularReactionTicks,
+        AimError = RegularAimError,
+        DodgePercent = RegularDodgePercent,
+        FetchesPotionsBelowPercent = LowHealthPercent,
     };
 
     static readonly BotSettings Expert = new()
     {
-        ReactionTicks = ExpertReactionTicks, AimError = ExpertAimError, DodgePercent = ExpertDodgePercent, FetchesPotionsBelowPercent = LowHealthPercent,
-        ThrowsFromSpots = true, UsesCover = true, LeadsCrowds = true,
+        ReactionTicks = ExpertReactionTicks,
+        AimError = ExpertAimError,
+        DodgePercent = ExpertDodgePercent,
+        FetchesPotionsBelowPercent = LowHealthPercent,
+        ThrowsFromSpots = true,
+        UsesCover = true,
+        LeadsCrowds = true,
     };
 
     readonly int _reactionTicks;

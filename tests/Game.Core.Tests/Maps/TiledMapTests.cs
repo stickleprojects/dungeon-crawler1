@@ -157,10 +157,12 @@ public class TiledMapTests
 
     // ---- rejections: each names the property that is wrong ----
 
-    [Fact] public void A_non_isometric_map_is_rejected() =>
+    [Fact]
+    public void A_non_isometric_map_is_rejected() =>
         Assert.Equal("orientation", Rejected(NewMap(), m => m["orientation"] = "orthogonal").Property);
 
-    [Fact] public void A_map_without_a_walls_layer_is_rejected() =>
+    [Fact]
+    public void A_map_without_a_walls_layer_is_rejected() =>
         Assert.Equal("walls", Rejected(NewMap(), m => MapBuilder.RemoveLayer(m, "walls")).Property);
 
     [Fact]
@@ -171,7 +173,8 @@ public class TiledMapTests
         Assert.Equal("walls", Rejected(b, m => MapBuilder.RemoveLayer(m, "walls")).Property);
     }
 
-    [Fact] public void A_walls_layer_of_the_wrong_length_is_rejected() =>
+    [Fact]
+    public void A_walls_layer_of_the_wrong_length_is_rejected() =>
         Assert.Equal("walls.data", Rejected(NewMap(), m => ((JsonArray)((JsonObject)((JsonArray)m["layers"]!)[0]!)["data"]!).RemoveAt(0)).Property);
 
     [Fact]
@@ -182,7 +185,8 @@ public class TiledMapTests
         Assert.Equal("walls.data[2]", Rejected(b, _ => { }).Property);
     }
 
-    [Fact] public void An_embedded_tileset_is_rejected() =>
+    [Fact]
+    public void An_embedded_tileset_is_rejected() =>
         Assert.Equal("tilesets[0].source", Rejected(NewMap(), m => ((JsonObject)((JsonArray)m["tilesets"]!)[0]!).Remove("source")).Property);
 
     [Fact]
@@ -201,7 +205,8 @@ public class TiledMapTests
         Assert.Equal("tileheight", Rejected(b, m => m["tileheight"] = tileHeight).Property);
     }
 
-    [Fact] public void A_missing_tileheight_is_rejected() =>
+    [Fact]
+    public void A_missing_tileheight_is_rejected() =>
         Assert.Equal("tileheight", Rejected(NewMap(), m => m.Remove("tileheight")).Property);
 
     [Theory]
