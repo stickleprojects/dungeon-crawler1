@@ -38,10 +38,10 @@ public class PlayScriptRunnerTests
         _camera.Place(_hero.X, _hero.Z, false);
     }
 
-    PlayScriptRunner Make(IReadOnlyList<ScriptStep> script, bool swordOnly = false)
+    PlayScriptRunner Make(IReadOnlyList<ScriptStep> script, bool swordOnly = false, Vec3[]? chests = null)
     {
         ulong seed = _any.AnyWorldSeed();
-        _session = new WorldSession(() => TestWorlds.OpenRoom(_hero, seed, swordOnly: swordOnly), smooth: false, _ => { }, eventLog: null);
+        _session = new WorldSession(() => TestWorlds.OpenRoom(_hero, seed, chests: chests, swordOnly: swordOnly), smooth: false, _ => { }, eventLog: null);
         return new PlayScriptRunner(script, _session, _camera, () => (Width, Height), Density, () => 0, () => 0f, _log,
             (phase, x, y) => _presses.Add((phase, x, y)));
     }
@@ -101,6 +101,31 @@ public class PlayScriptRunnerTests
     {
         var rect = HudLayout.ButtonRect(HudLayout.ButtonOf(WeaponKind.Fireball), Width, Height, Density, 0);
         var runner = Make(Script("0,down,btn:fire"));
+
+        Step(runner, 1);
+
+        Assert.Equal(new[] { (PointerPhase.Down, rect.CenterX, rect.CenterY) }, _presses);
+    }
+
+    // Breaks if an entity target stops landing on the middle of the thing's body.
+    [Fact]
+    public void AnEntityTargetIsTheMiddleOfItsBody()
+    {
+        var chest = new Vec3(_hero.X + ApartUnits, 0f, _hero.Z);
+        var (x, y) = _camera.WorldToScreen(chest.X, ChestShape.CentreHeightUnits, chest.Z, Width, Height);
+        var runner = Make(Script("0,down,chest"), chests: [chest]);
+
+        Step(runner, 1);
+
+        Assert.Equal(new[] { (PointerPhase.Down, (int)MathF.Round(x), (int)MathF.Round(y)) }, _presses);
+    }
+
+    // Breaks if the torch target stops landing on the HUD's torch button.
+    [Fact]
+    public void TheTorchTargetIsTheCentreOfTheTorchButton()
+    {
+        var rect = HudLayout.TorchButtonRect(Width, Height, Density, 0);
+        var runner = Make(Script("0,down,btn:torch"));
 
         Step(runner, 1);
 
