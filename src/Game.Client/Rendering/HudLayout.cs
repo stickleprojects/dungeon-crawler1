@@ -91,16 +91,17 @@ public static class HudLayout
         return (new PxRect(x - pad, y - pad, textWidth + 2 * pad, PixelFont.H * scale + 2 * pad), x, y, scale);
     }
 
-    /// <summary>One of the two weapon buttons: centred as a pair, above the bottom inset.</summary>
+    /// <summary>A weapon button: the buttons are centred as a row, above the bottom inset.</summary>
     public static PxRect ButtonRect(int index, int bw, int bh, float density, int safeBottom) =>
         RowButtonRect(index, ButtonCount, bw, bh, density, safeBottom);
 
-    /// <summary>Button <paramref name="index"/> of a row of <paramref name="count"/>.</summary>
+    /// <summary>Button <paramref name="index"/> of a row of <paramref name="count"/> centred above the bottom inset.</summary>
     public static PxRect RowButtonRect(int index, int count, int bw, int bh, float density, int safeBottom)
     {
+        if (index < 0 || index >= count) throw new ArgumentOutOfRangeException(nameof(index), index, $"no button {index} in a row of {count}");
         int s = (int)MathF.Round(ButtonDp * density), gap = (int)MathF.Round(ButtonGapDp * density), bot = (int)MathF.Round(ButtonBottomDp * density);
-        int total = s * 2 + gap, x0 = (bw - total) / 2, y = bh - safeBottom - bot - s;
-        return new PxRect(index == 0 ? x0 : x0 + s + gap, y, s, s);
+        int total = s * count + gap * (count - 1), x0 = (bw - total) / 2, y = bh - safeBottom - bot - s;
+        return new PxRect(x0 + index * (s + gap), y, s, s);
     }
 
     /// <summary>The square in a button's top right corner for a mark on it, half the button's width.</summary>
@@ -110,7 +111,7 @@ public static class HudLayout
         return new PxRect(button.Right - side, button.Y, side, side);
     }
 
-    /// <summary>The torch button: the same size, one gap to the right of the weapon pair, which stays centred.</summary>
+    /// <summary>The torch button: the same size, one gap to the right of the weapon row, which stays centred.</summary>
     public static PxRect TorchButtonRect(int bw, int bh, float density, int safeBottom)
     {
         var last = ButtonRect(ButtonCount - 1, bw, bh, density, safeBottom);
