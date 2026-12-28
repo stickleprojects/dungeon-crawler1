@@ -11,6 +11,7 @@ using Game.Client.Rendering.Overlay;
 using Game.Client.Rendering.Scene;
 using Game.Client.Rendering.Sprites;
 using Game.Client.Runs;
+using Game.Client.Diagnostics.Frames;
 
 namespace Game.Client;
 

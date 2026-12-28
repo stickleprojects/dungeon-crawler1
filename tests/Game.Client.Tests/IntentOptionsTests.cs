@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 using Xunit;
 using Xunit.Abstractions;
 using Game.Core.Balancing;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Launch;
 
 namespace Game.Client.Tests;

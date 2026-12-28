@@ -1,4 +1,4 @@
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Input;
 using Game.Client.Rendering.Overlay;
 

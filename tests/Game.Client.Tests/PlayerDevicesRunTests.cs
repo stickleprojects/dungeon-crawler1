@@ -1,6 +1,6 @@
 using System;
 using Game.Client.Audio;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Launch;
 using Game.Client.Tests.Audio;
 using Xunit;

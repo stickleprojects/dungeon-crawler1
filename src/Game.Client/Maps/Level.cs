@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO.Abstractions;
 using System.Linq;
 using Game.Core;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Rendering.Looks;
 using Game.Core.Balancing;
 using Game.Core.Maps;

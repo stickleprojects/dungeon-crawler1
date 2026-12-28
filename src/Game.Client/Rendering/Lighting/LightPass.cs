@@ -5,7 +5,7 @@ using Game.Core.Maps;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Client.Cameras;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Tuning;
 using Game.Client.Rendering.Looks;
 using Game.Client.Rendering.Scene;

@@ -1,4 +1,4 @@
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Launch;
 using Xunit;
 

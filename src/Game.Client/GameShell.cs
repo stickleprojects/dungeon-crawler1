@@ -11,6 +11,7 @@ using Game.Client.Maps;
 using Game.Client.Menu;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Client.Diagnostics.Stress;
 
 namespace Game.Client;
 

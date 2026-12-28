@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Tests;
 using Game.Client.Cameras;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Maps;
 using Game.Client.Rendering.Lighting;
 using Game.Client.Tuning;

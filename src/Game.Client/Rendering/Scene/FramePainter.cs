@@ -1,4 +1,4 @@
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Frames;
 using Game.Client.Rendering.Lighting;
 using Game.Client.Rendering.Sprites;
 using Microsoft.Xna.Framework.Graphics;

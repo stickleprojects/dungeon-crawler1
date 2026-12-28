@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Client.Cameras;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Input;
 using Game.Client.Launch;
 using Game.Client.Menu;

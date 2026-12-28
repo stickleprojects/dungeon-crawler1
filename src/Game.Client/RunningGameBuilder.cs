@@ -19,6 +19,8 @@ using Game.Client.Rendering.Scene;
 using Game.Client.Rendering.Sprites;
 using Game.Client.Runs;
 using Game.Client.Tuning;
+using Game.Client.Diagnostics.Frames;
+using Game.Client.Diagnostics.Stress;
 
 namespace Game.Client;
 

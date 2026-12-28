@@ -2,7 +2,7 @@ using Game.Core.Combat;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Core;
 using Game.Core.Balancing;
 using Game.Core.Entities;

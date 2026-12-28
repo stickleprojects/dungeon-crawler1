@@ -11,6 +11,7 @@ using Game.Client.Commands;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
 using Game.Client.Runs;
+using Game.Client.Diagnostics.Stress;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client.Tests;

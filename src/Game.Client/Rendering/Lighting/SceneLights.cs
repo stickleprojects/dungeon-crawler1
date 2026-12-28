@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Game.Core;
 using Microsoft.Xna.Framework;
 using Game.Client.Cameras;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 using Game.Client.Maps;
 using Game.Client.Tuning;
 using static Game.Client.Rendering.Scene.SceneMetrics;

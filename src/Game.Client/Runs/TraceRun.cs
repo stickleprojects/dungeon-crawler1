@@ -1,5 +1,5 @@
 using Microsoft.Xna.Framework;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Jitter;
 
 using Game.Client.Launch;
 
