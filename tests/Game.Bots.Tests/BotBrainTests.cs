@@ -269,6 +269,47 @@ public class BotBrainTests
         Assert.IsNotType<Attack>(Decide(Regular, Me(WeaponKind.Fireball, pos: hero), seen, map));
     }
 
+    // Breaks if, from a spot, it keeps throwing at monsters its first ball did not wake: it would stand there for ever.
+    [Fact]
+    public void A_spot_throw_that_wakes_nothing_is_not_made_twice()
+    {
+        var (map, seen, hero) = BehindALowWall();
+        var one = seen with { Monsters = [seen.Monsters[0]] };
+        var brain = new BotBrain(Regular with { ThrowsFromSpots = true }, Arena.Balance, seed: 1);
+        var self = Me(WeaponKind.Fireball, pos: hero);
+        var command = brain.Decide(self, one, map);
+        if (command is MoveTo move) command = brain.Decide(self = self with { Pos = move.Target }, one with { From = move.Target }, map);
+        Assert.IsType<Attack>(command);
+
+        var again = brain.Decide(self with { Tick = self.Tick + 100 }, one, map);
+
+        Assert.IsNotType<Attack>(again);
+    }
+
+    // Breaks if the walk to a spot is given up as soon as the target scrolls off screen, and taken up again on the way back, for ever.
+    [Fact]
+    public void A_spot_is_still_made_for_when_the_target_leaves_the_screen()
+    {
+        var (map, seen, hero) = BehindALowWall();
+        var brain = new BotBrain(Regular with { ThrowsFromSpots = true }, Arena.Balance, seed: 1);
+        var away = seen with { Monsters = [seen.Monsters[0] with { Pos = Arena.At(8, 4) }] };
+        var self = Me(WeaponKind.Fireball, pos: Arena.At(0, 0));
+        var first = Assert.IsType<MoveTo>(brain.Decide(self, away with { From = self.Pos }, map));
+
+        var next = brain.Decide(self with { Tick = self.Tick + 1 }, Sighting.Nothing(Arena.At(60, 60)), map);
+
+        Assert.Equal(first, next);
+    }
+
+    // Breaks if the bot walks off in the middle of a wind-up, which cancels its own throw.
+    [Fact]
+    public void A_bot_winding_up_stays_where_it_is()
+    {
+        var seen = Sighting.Nothing(Hero) with { Chests = [new SeenChest(ChestId, Arena.At(14, 10), Open: false)] };
+
+        Assert.Null(Decide(Regular, Me(WeaponKind.Fireball) with { Casting = true }, seen));
+    }
+
     // Breaks if leading a crowd stops aiming where the ball hurts the most: the nearest is alone, two stand together behind it.
     [Fact]
     public void A_bot_that_leads_crowds_throws_into_the_thick_of_it()

@@ -33,7 +33,9 @@ public sealed class BotBrain
     {
         if (seen == null) return null;
         _memory.Remember(seen);
-        var choice = _dodger.Decide(self, seen, map) ?? _fighter.Decide(self, seen, map) ?? _spots.Decide(self, seen, map);
+        if (_dodger.Decide(self, seen, map) is Choice dodge) return dodge.Command;
+        if (self.Casting) return null; // anything that walks would cancel his own throw
+        var choice = _fighter.Decide(self, seen, map) ?? _spots.Decide(self, seen, map);
         return choice is Choice taken ? taken.Command : _errands.Decide(self, map);
     }
 

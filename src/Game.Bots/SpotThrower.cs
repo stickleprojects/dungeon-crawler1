@@ -17,30 +17,59 @@ internal sealed class SpotThrower(BotSettings settings, Balance balance, LetBe l
     /// <summary>Within this of the spot's middle he is on it.</summary>
     const float ThereUnits = 0.3f;
 
-    readonly record struct Plan(Vec3 Spot, int TargetId);
+    /// <summary>A walk to a spot that has not ended in a throw after this long is given up: 10 s.</summary>
+    const int PlanTicks = 10 * GameConfig.TickRate;
 
+    readonly record struct Plan(Vec3 Spot, int TargetId, Vec3 Target, int Since);
+
+    /// <summary>Those he has thrown at from a spot: once only, so a throw that wakes nothing does not hold him there.</summary>
+    readonly HashSet<int> _thrownAt = new();
     Plan? _plan;
 
     public Choice? Decide(Self self, Sighting seen, KnownMap map)
     {
         if (!settings.ThrowsFromSpots || settings.Weapons == BotWeapons.SwordOnly || !self.HasFireStaff) return null;
-        if (_plan is Plan old && !seen.Monsters.Any(m => m.Id == old.TargetId && m.Still)) _plan = null;
+        // His own throw is still to leave.
+        if (_thrownAt.Count > 0 && self.Order == CommandOrder.Attack && self.OrderTargetId == HeroControl.NoTarget) return Choice.Wait;
+        if (_plan is Plan old && Spoilt(old, self, seen))
+        {
+            if (self.Tick - old.Since >= PlanTicks) _thrownAt.Add(old.TargetId);
+            _plan = null;
+        }
         _plan ??= Find(self, seen, map);
         if (_plan is not Plan plan) return null;
 
-        if (self.Pos.GroundDistanceTo(plan.Spot) > ThereUnits)
-            return self.Order == CommandOrder.Move ? Choice.Wait : new Choice(new MoveTo(plan.Spot));
+        var target = plan.Target;
+        // The spot was judged from its middle; a throw from beside it can clip the wall, so he goes on to the middle.
+        bool there = self.Pos.GroundDistanceTo(plan.Spot) <= ThereUnits && Reaches(map, self.Pos, target);
+        if (!there)
+        {
+            if (self.Order == CommandOrder.Move) return Choice.Wait;
+            if (self.Pos.GroundDistanceTo(plan.Spot) > 0f) return new Choice(new MoveTo(plan.Spot));
+            _thrownAt.Add(plan.TargetId); // on the very spot and still no way through: give it up
+            _plan = null;
+            return null;
+        }
         if (self.Weapon != WeaponKind.Fireball) return new Choice(new SelectWeapon(WeaponKind.Fireball));
-        if (self.Cooldown > 0 || self.Casting || self.Order == CommandOrder.Attack) return Choice.Wait;
-        var target = seen.Monsters.First(m => m.Id == plan.TargetId).Pos;
+        if (self.Cooldown > 0) return Choice.Wait;
+        _thrownAt.Add(plan.TargetId);
+        _plan = null;
         return new Choice(new Attack(new Vec3(target.X, 0f, target.Z)));
+    }
+
+    /// <summary>Too long about it, or the target is seen awake, or is gone from where the screen would show it.</summary>
+    bool Spoilt(Plan plan, Self self, Sighting seen)
+    {
+        if (self.Tick - plan.Since >= PlanTicks) return true;
+        if (seen.Monsters.FirstOrDefault(m => m.Id == plan.TargetId) is SeenMonster target) return !target.Still;
+        return ScreenView.Shows(seen.From, plan.Target);
     }
 
     /// <summary>The spot whose throw catches the most sleepers; of equals, the nearest.</summary>
     Plan? Find(Self self, Sighting seen, KnownMap map)
     {
         var hidden = seen.Monsters
-            .Where(m => m.Still && !letBe.Holds(m.Id, self.Tick) && !map.Walls.LineClear(self.Pos.X, self.Pos.Z, m.Pos.X, m.Pos.Z))
+            .Where(m => m.Still && !_thrownAt.Contains(m.Id) && !letBe.Holds(m.Id, self.Tick) && !map.Walls.LineClear(self.Pos.X, self.Pos.Z, m.Pos.X, m.Pos.Z))
             .ToList();
         if (hidden.Count == 0) return null;
         var found =
@@ -49,7 +78,7 @@ internal sealed class SpotThrower(BotSettings settings, Balance balance, LetBe l
             from target in hidden
             where Reaches(map, spot, target.Pos)
             orderby hidden.Count(m => m.Pos.GroundDistanceTo(target.Pos) <= balance.Fireball.Splash) descending, spot.GroundDistanceTo(self.Pos)
-            select new Plan(spot, target.Id);
+            select new Plan(spot, target.Id, target.Pos, self.Tick);
         foreach (var plan in found)
             if (Footwork.WalkLength(map, self.Pos, plan.Spot) is not null && ScreenView.Shows(self.Pos, plan.Spot)) return plan;
         return null;

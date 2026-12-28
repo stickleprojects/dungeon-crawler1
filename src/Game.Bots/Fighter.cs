@@ -27,7 +27,6 @@ internal sealed class Fighter(BotSettings settings, Balance balance, Aim aim, Le
         var targets = seen.Monsters.Where(m => !letBe.Holds(m.Id, self.Tick) && Matters(self.Pos, m, map))
             .OrderBy(m => m.Pos.GroundDistanceTo(self.Pos)).ThenBy(m => m.Id).ToList();
         if (targets.Count == 0) return null;
-        if (self.Casting) return Choice.Wait;
 
         var nearest = targets[0];
         float distance = nearest.Pos.GroundDistanceTo(self.Pos);
