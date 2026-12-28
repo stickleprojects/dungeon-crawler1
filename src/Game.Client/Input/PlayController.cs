@@ -49,7 +49,7 @@ public sealed class PlayController
     readonly TextWriter _log;
     readonly bool _logPointer;
     readonly bool _logCommands;
-    readonly List<HitBox> _hitBoxes = new();
+    readonly HitBoxBuilder _hitBoxes;
     readonly OptionsMenu? _menu; // only where a person plays
     PlayInput _input;
     (int X, int Y)? _scriptPointerPx;
@@ -90,6 +90,7 @@ public sealed class PlayController
         _log = log;
         _logPointer = logPointer;
         _logCommands = logCommands;
+        _hitBoxes = new HitBoxBuilder(session, camera, alpha);
         _input = new PlayInput(ButtonAt, Pick);
     }
 
@@ -111,7 +112,7 @@ public sealed class PlayController
     public PickResult AimPick => _input.AimPick;
 
     /// <summary>Hit boxes in internal pixels for the living banshees and the closed chests, from the scene as just built.</summary>
-    public IReadOnlyList<HitBox> HitBoxes => _hitBoxes;
+    public IReadOnlyList<HitBox> HitBoxes => _hitBoxes.Boxes;
 
     /// <summary>
     /// Live: feed the first touch (the mouse acts as one when no touch is down). The mouse state is always given, because a touch in
@@ -202,28 +203,7 @@ public sealed class PlayController
     }
 
     /// <summary>Rebuilds the boxes from the scene as just built; <see cref="PlayInput"/> picks against them in the next update.</summary>
-    public void BuildHitBoxes()
-    {
-        _hitBoxes.Clear();
-        float ppu = _camera.Ppu;
-        foreach (var entity in _session.World.Entities)
-        {
-            if (entity.IsEnemy && entity.IsAlive)
-            {
-                var renderPos = _session.RenderPos(entity, _alpha());
-                var feet = _camera.ProjI(renderPos.X, renderPos.Y, renderPos.Z);
-                var look = CharacterLooks.Of(entity.Kind);
-                float bodyHeight = look.BodyHeightPx(ppu);
-                _hitBoxes.Add(new HitBox(PickKind.Enemy, entity.Id, feet.X - look.BodyHalfWidthUnits * ppu, feet.Y - bodyHeight, look.BodyWidthUnits * ppu, bodyHeight));
-            }
-            else if (entity.LooksLikeClosedChest)
-            {
-                var chestFeet = _camera.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
-                float chestHeight = ChestShape.HeightUnits * ppu * Camera.Cos30;
-                _hitBoxes.Add(new HitBox(PickKind.Chest, entity.Id, chestFeet.X - ChestShape.HalfWidthUnits * ppu, chestFeet.Y - chestHeight, ChestShape.WidthUnits * ppu, chestHeight));
-            }
-        }
-    }
+    public void BuildHitBoxes() => _hitBoxes.Build();
 
     // ---------------- pointer ----------------
 
@@ -324,7 +304,7 @@ public sealed class PlayController
         var (internalX, internalY) = view.ToInternal(px, py); // the hit boxes are in target px
         var map = _session.World.Map;
         var (floorX, floorZ, _) = _camera.ScreenToWorld(px, py, width, height, (x, z) => map.InBounds(x, z) && !_isSeenThrough(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
-        var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
+        var hit = HitTester.Pick(_hitBoxes.Boxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
         if (!hit.HasValue) return new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
         var picked = new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ);
         if (hit.Value.Kind != PickKind.Enemy) return picked;
