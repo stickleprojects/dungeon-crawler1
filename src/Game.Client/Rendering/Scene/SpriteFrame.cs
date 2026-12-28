@@ -3,7 +3,6 @@ using Game.Core.Entities;
 using Game.Core.Items;
 using Game.Client.Rendering.Looks;
 using Game.Client.Rendering.Overlay;
-using Game.Client.Rendering.Sprites;
 
 namespace Game.Client.Rendering.Scene;
 

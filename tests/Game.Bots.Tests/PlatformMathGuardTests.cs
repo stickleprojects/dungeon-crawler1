@@ -1,4 +1,3 @@
-using Game.Core.Tests;
 using Game.Core.Tests.Support;
 using Xunit;
 
