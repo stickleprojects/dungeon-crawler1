@@ -6,7 +6,9 @@ using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Client.Cameras;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
+using Game.Client.Rendering.Scene;
+using Game.Client.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 

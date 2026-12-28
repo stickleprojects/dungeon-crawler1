@@ -5,6 +5,7 @@ using Game.Core.Entities;
 using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Input;
+using Game.Client.Tests.Support;
 
 namespace Game.Client.Tests.Input;
 

@@ -5,6 +5,7 @@ using System.IO.Abstractions;
 using System.Linq;
 using Game.Client.Input;
 using Game.Client;
+using Playtest.Session;
 
 namespace Playtest.Ai;
 

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using Game.Client.Audio;
 using Game.Client.Menu;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Xunit;
 
 namespace Game.Client.Tests.Menu;

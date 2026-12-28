@@ -1,5 +1,6 @@
 using System;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Looks;
+using Game.Client.Rendering.Scene;
 using Game.Client.Tuning;
 using Microsoft.Xna.Framework;
 using Xunit;

@@ -13,8 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Shared with the Core tests: the check that a simulation assembly calls no platform maths. -->
-    <Compile Include="..\Game.Core.Tests\PlatformMathRefusals.cs" Link="PlatformMathRefusals.cs" />
-    <Compile Include="..\Game.Core.Tests\TestBalance.cs" Link="TestBalance.cs" />
+    <Compile Include="..\Game.Core.Tests\Support\PlatformMathRefusals.cs" Link="PlatformMathRefusals.cs" />
+    <Compile Include="..\Game.Core.Tests\Support\TestBalance.cs" Link="TestBalance.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Game.Bots\Game.Bots.csproj" />

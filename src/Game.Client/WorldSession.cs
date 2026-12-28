@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Game.Core;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Lighting;
 using Game.Core.Entities;
 
 namespace Game.Client;

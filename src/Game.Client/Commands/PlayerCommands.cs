@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
 using Game.Client.Input;
 using Game.Client.Menu;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 
 namespace Game.Client.Commands;
 

@@ -1,5 +1,5 @@
 using System;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Scene;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;

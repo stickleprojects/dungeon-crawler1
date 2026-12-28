@@ -7,6 +7,7 @@ using Game.Core.Entities;
 using Xunit;
 using Xunit.Abstractions;
 using Game.Client.Commands;
+using Game.Client.Tests.Support;
 
 namespace Game.Client.Tests.Commands;
 

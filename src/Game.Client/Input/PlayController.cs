@@ -5,7 +5,8 @@ using System.Linq;
 using Game.Core;
 using Game.Client.Cameras;
 using Game.Client.Menu;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
+using Game.Client.Rendering.Scene;
 
 namespace Game.Client.Input;
 

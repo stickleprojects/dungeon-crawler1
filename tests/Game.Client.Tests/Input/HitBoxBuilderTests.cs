@@ -3,7 +3,9 @@ using Game.Core;
 using Game.Core.Entities;
 using Game.Client.Cameras;
 using Game.Client.Input;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Looks;
+using Game.Client.Rendering.Scene;
+using Game.Client.Tests.Support;
 using Xunit;
 using Xunit.Abstractions;
 

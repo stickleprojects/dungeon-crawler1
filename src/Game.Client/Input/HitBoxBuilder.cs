@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Game.Client.Cameras;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Looks;
+using Game.Client.Rendering.Scene;
 
 namespace Game.Client.Input;
 

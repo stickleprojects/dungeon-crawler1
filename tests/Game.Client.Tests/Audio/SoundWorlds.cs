@@ -3,7 +3,7 @@ using System.Linq;
 using Game.Core;
 using Game.Core.Entities;
 using Game.Core.Maps;
-using Game.Core.Tests;
+using Game.Core.Tests.Support;
 
 namespace Game.Client.Tests.Audio;
 

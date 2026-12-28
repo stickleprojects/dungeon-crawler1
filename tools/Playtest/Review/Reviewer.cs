@@ -4,6 +4,7 @@ using System.IO.Abstractions;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Game.Client;
+using Playtest.Recording;
 using Playtest.Ai;
 using Playtest.Playback;
 

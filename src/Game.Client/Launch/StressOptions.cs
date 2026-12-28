@@ -1,5 +1,5 @@
 using System;
-using Game.Client.Diagnostics;
+using Game.Client.Diagnostics.Stress;
 
 namespace Game.Client.Launch;
 

@@ -8,6 +8,7 @@ using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Client.Diagnostics.Stress;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 

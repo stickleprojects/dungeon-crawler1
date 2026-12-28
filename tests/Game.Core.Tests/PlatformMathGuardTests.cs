@@ -1,5 +1,6 @@
 using System;
 using Xunit;
+using Game.Core.Tests.Support;
 
 namespace Game.Core.Tests;
 

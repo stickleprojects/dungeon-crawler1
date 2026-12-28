@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Game.Client.Cameras;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Looks;
+using Game.Client.Rendering.Overlay;
+using Game.Client.Rendering.Scene;
 using Game.Core.Combat;
 using Game.Core.Entities;
 

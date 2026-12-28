@@ -5,9 +5,10 @@ using Game.Client.Cameras;
 using Game.Client.Input;
 using Game.Client.Launch;
 using Game.Client.Menu;
-using Game.Client.Rendering;
+using Game.Client.Rendering.Overlay;
 using Game.Core;
 using Game.Core.Combat;
+using Game.Client.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Input;

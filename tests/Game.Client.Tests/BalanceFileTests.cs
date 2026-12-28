@@ -1,7 +1,8 @@
 using Game.Core.Balancing;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
-using Game.Core.Tests;
+using Game.Client.Tests.Support;
+using Game.Core.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests;
