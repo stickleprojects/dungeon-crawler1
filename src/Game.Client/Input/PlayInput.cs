@@ -16,6 +16,9 @@ public readonly record struct PickResult(PickKind Kind, int Id, float X, float Z
 {
     /// <summary>For an enemy: where it stands, which is where a tap that does not attack it walks to. The floor under the pixel is behind it.</summary>
     public Vec3? Feet { get; init; }
+
+    /// <summary>For an enemy: it stands where the hero cannot, such as over lava, so a walk to its feet would be refused.</summary>
+    public bool OverBarredGround { get; init; }
 }
 
 /// <summary>A tappable box in internal pixels (character or chest), before the minimum-size inflation.</summary>
@@ -222,6 +225,7 @@ public sealed class PlayInput
             commands.Add(picked.Kind == PickKind.Enemy ? new Attack(picked.Id) : new Attack(new Vec3(picked.X, 0f, picked.Z)));
         }
         else if (instantCast && _downPick.Kind == PickKind.Enemy) commands.Add(new InstantCast(_downPick.Id));
+        else if (_downPick.OverBarredGround) commands.Add(new Attack(_downPick.Id)); // nowhere to walk to, so the full cast
         // Otherwise a tap never casts: on an enemy as on the floor, he walks there.
         else commands.Add(new MoveTo(_downPick.Feet ?? new Vec3(_downPick.X, 0f, _downPick.Z)));
     }
