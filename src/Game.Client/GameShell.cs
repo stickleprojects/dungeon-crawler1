@@ -42,7 +42,6 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     /// <param name="devices">The speakers and the saved choices, for a game somebody plays; null = neither is touched.</param>
     public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, GameOptions options, SafeArea safeArea, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null, PlayerDevices? devices = null)
     {
-        _devices = devices;
         _displaySettings = displaySettings;
         _options = options;
         _safeArea = safeArea;
@@ -60,7 +59,8 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         {
             var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
             // A stress run has its own seed, so that its ring of enemies stays where earlier results had it.
-            bool playersGame = mode.IsPlayed && options.Run.PlayScript == null && !options.Stress.Spec.HasValue;
+            bool playersGame = RunChoice.PersonPlays(mode.IsPlayed, options.Run, options.Stress.Spec.HasValue);
+            _devices = playersGame ? devices : null; // nobody else listens or changes settings
             var choice = RunChoice.For(options.Run, playersGame,
                 repeatableSeed: options.Stress.Spec.HasValue ? StressWorld.Seed : Rooms.Seed, freshSeed: () => (ulong)Random.Shared.NextInt64());
             _seed = choice.Seed;
@@ -110,7 +110,8 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     {
         var chosen = StartMenu?.Chosen;
         if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen);
-        _running = RunningGameBuilder.BuildAndStart(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices);
+        _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level,
+            _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
         _levelShown.StageDone(LoadStage.Setup);
     }
 

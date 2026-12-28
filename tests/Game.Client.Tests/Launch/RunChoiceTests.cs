@@ -34,4 +34,13 @@ public class RunChoiceTests
     [InlineData(false)]
     public void What_the_launch_asks_for_wins(bool playersGame) =>
         Assert.Equal(new RunChoice(Asked, Difficulty.Hard), Choose(new RunOptions { Seed = Asked, Difficulty = Difficulty.Hard }, playersGame));
+
+    // Breaks if a driven run counts as played (it would get a fresh seed, sound and saved settings), or a played one does not.
+    [Theory]
+    [InlineData(true, null, false, true)]
+    [InlineData(false, null, false, false)]
+    [InlineData(true, "", false, false)]
+    [InlineData(true, null, true, false)]
+    public void A_person_plays_a_live_run_that_nothing_drives(bool playedMode, string? playScript, bool stressRun, bool personPlays) =>
+        Assert.Equal(personPlays, RunChoice.PersonPlays(playedMode, new RunOptions { PlayScript = playScript }, stressRun));
 }
