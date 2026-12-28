@@ -11,6 +11,8 @@ internal sealed class Errands(BotSettings settings, Memory memory, LetBe letBe)
     const int LowHealthPercent = 50;
     const int WholePercent = 100;
 
+    Command? _lastWalk;
+
     public Command? Decide(Self self, KnownMap map)
     {
         if (settings.FetchesPotions && self.Hp * WholePercent < self.MaxHp * LowHealthPercent)
@@ -33,14 +35,12 @@ internal sealed class Errands(BotSettings settings, Memory memory, LetBe letBe)
         return Footwork.Frontier(map, self.Pos) is Vec3 edge ? Walk(self, edge, map) : null;
     }
 
-    Command? _last;
-
     /// <summary>Taps towards a place, once: the same tap again while he is still walking would only make him plan again.</summary>
     Command? Walk(Self self, Vec3 to, KnownMap map)
     {
         if (Footwork.TapToward(map, self.Pos, to) is not Vec3 tap) return null;
         var command = new MoveTo(tap);
-        if (self.Order == CommandOrder.Move && command.Equals(_last)) return null;
-        return _last = command;
+        if (self.Order == CommandOrder.Move && command.Equals(_lastWalk)) return null;
+        return _lastWalk = command;
     }
 }

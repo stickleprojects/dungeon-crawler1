@@ -21,6 +21,8 @@ expect "" pull_request README.md DECISIONS.md docs/plan.md docs/spike-evidence/s
 expect "client_tests" pull_request screenshots/reference-room.hash
 # Breaks if a test-only change skips its own suite, or builds packages.
 expect "core_tests" pull_request tests/Game.Core.Tests/WorldTests.cs
+# Breaks if the bots change without their tests (run with the Core tests), or start a package build.
+expect "core_tests" pull_request src/Game.Bots/BotBrain.cs tests/Game.Bots.Tests/BotBrainTests.cs
 expect "client_tests" pull_request tests/Game.Client.Tests/Maps/RoomsTests.cs
 # Breaks if the playtester is not tested, or starts a package build.
 expect "client_tests" pull_request tools/Playtest/PlaySession.cs tests/Playtest.Tests/PlaySessionTests.cs

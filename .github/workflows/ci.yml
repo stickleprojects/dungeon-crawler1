@@ -82,6 +82,9 @@ jobs:
       - name: Core tests (90% line coverage)
         if: needs.changes.outputs.core_tests == 'true'
         run: dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
+      - name: Bot tests (90% line coverage)
+        if: needs.changes.outputs.core_tests == 'true'
+        run: dotnet test tests/Game.Bots.Tests -p:CollectCoverage=true
       - name: Client tests (90% line coverage; the tests start their own Xvfb)
         if: needs.changes.outputs.client_tests == 'true'
         run: dotnet test tests/Game.Client.Tests -p:CollectCoverage=true

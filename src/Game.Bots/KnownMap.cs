@@ -11,6 +11,7 @@ public sealed class KnownMap
 
     readonly int _width, _depth;
     readonly bool[] _seen;
+    /// <summary>The heights <see cref="Walls"/> and <see cref="Ground"/> read: filled in here as land is seen.</summary>
     readonly float[] _walls, _ground;
     int _lookedX = int.MinValue, _lookedZ = int.MinValue;
 
