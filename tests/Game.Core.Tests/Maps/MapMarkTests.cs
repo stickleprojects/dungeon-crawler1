@@ -11,7 +11,14 @@ namespace Game.Core.Tests.Maps;
 /// <summary>The object properties: the goal chest, a monster that is always there, what a chest gives and a sword-only start.</summary>
 public class MapMarkTests(ITestOutputHelper output)
 {
-    readonly MapBuilder _map = new MapBuilder(output).Object(MapObjectTypes.HeroStart);
+    MapBuilder _map = new MapBuilder(output).Object(MapObjectTypes.HeroStart);
+
+    /// <summary>Starts the map again with a hero who has no fire staff, so that a chest may give him one.</summary>
+    void SwordOnlyStart()
+    {
+        _map = new MapBuilder(output);
+        Marked(MapObjectTypes.HeroStart, TiledMap.SwordOnlyProperty, true);
+    }
 
     MapBuilder Marked(string type, string property, JsonNode? value, int tileX = 1) => _map.RawObject(new JsonObject
     {
@@ -95,6 +102,7 @@ public class MapMarkTests(ITestOutputHelper output)
     [Fact]
     public void The_setup_names_what_the_staff_chest_gives()
     {
+        SwordOnlyStart();
         _map.Object(MapObjectTypes.Chest);
         Marked(MapObjectTypes.Chest, TiledMap.GivesProperty, ItemNames.HealingPotion);
         Marked(MapObjectTypes.Chest, TiledMap.GivesProperty, ItemNames.FireStaff);
@@ -159,6 +167,7 @@ public class MapMarkTests(ITestOutputHelper output)
     [InlineData(MapObjectTypes.HeroStart, TiledMap.SwordOnlyProperty)]
     public void A_gift_or_sword_only_changes_the_content_hash(string type, string property)
     {
+        if (property == TiledMap.GivesProperty) SwordOnlyStart();
         var marked = Marked(type, property, property == TiledMap.GivesProperty ? ItemNames.FireStaff : true).Load();
         var plain = marked with { Objects = marked.Objects.Select(o => o with { Gives = ChestContents.HealingPotion, SwordOnly = false }).ToList() };
 
