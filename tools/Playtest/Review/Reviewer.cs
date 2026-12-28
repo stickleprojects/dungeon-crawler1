@@ -115,16 +115,13 @@ public sealed class Reviewer
     static ClipVerdict? Understand(string clip, string answer, out string? problem)
     {
         if (!ModelAnswer.TryRead(answer, out var fields, out string? note, out problem)) return null;
-        // Names only: Enum.TryParse would also take a number.
         string? word = fields[VerdictField] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
-        var names = Enum.GetNames<Verdict>();
-        int at = Array.FindIndex(names, name => name.Equals(word, StringComparison.OrdinalIgnoreCase));
-        if (at < 0)
+        if (!VerdictWords.TryParse(word, out var verdict))
         {
-            problem = $"{VerdictField}: not fault, fine or unsure";
+            problem = $"{VerdictField}: not {VerdictWords.Choices}";
             return null;
         }
-        return new ClipVerdict(clip, Enum.GetValues<Verdict>()[at], note ?? "");
+        return new ClipVerdict(clip, verdict, note ?? "");
     }
 
     ReviewRun Stop(string why)

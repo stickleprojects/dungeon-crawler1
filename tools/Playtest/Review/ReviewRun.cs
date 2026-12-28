@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO.Abstractions;
 using System.Linq;
@@ -7,6 +8,34 @@ using System.Text.Json.Serialization;
 namespace Playtest.Review;
 
 public enum Verdict { Fault, Fine, Unsure }
+
+/// <summary>The word for each verdict, as the model answers it and the report shows it.</summary>
+public static class VerdictWords
+{
+    static readonly Verdict[] _all = Enum.GetValues<Verdict>();
+
+    /// <summary>The words there are, as a refusal lists them.</summary>
+    public static string Choices { get; } = Listed([.. _all.Select(verdict => verdict.Name())]);
+
+    static string Listed(string[] words) => string.Join(", ", words[..^1]) + " or " + words[^1];
+
+    public static string Name(this Verdict verdict) => verdict switch
+    {
+        Verdict.Fault => "fault",
+        Verdict.Fine => "fine",
+        Verdict.Unsure => "unsure",
+        _ => throw new ArgumentOutOfRangeException(nameof(verdict), verdict, "unknown verdict"),
+    };
+
+    /// <summary>The verdict of that word, whatever its case: a model does not always write it in lower case.</summary>
+    public static bool TryParse(string? word, out Verdict verdict)
+    {
+        foreach (var each in _all)
+            if (each.Name().Equals(word, StringComparison.OrdinalIgnoreCase)) { verdict = each; return true; }
+        verdict = default;
+        return false;
+    }
+}
 
 /// <summary>What the reviewer said of one strip: its opinion, not a fact.</summary>
 public sealed record ClipVerdict(string Clip, Verdict Verdict, string Note);
