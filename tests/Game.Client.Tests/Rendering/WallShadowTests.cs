@@ -47,7 +47,7 @@ public sealed class WallShadowTests(HeadlessDisplay display)
     static string[] Turned(string[] rows) => Enumerable.Range(0, rows[0].Length).Select(x => string.Concat(rows.Select(row => row[x]))).ToArray();
 
     byte[] PictureBehindTheWall(string[] rows, bool lightAlongZ) =>
-        new TorchRooms(display, facing: lightAlongZ ? 'S' : 'E', focus: lightAlongZ ? (FocusAcrossTheRay, FocusAlongTheRay) : (FocusAlongTheRay, FocusAcrossTheRay))
+        new TorchRooms(display, facing: lightAlongZ ? 'S' : 'E', focus: lightAlongZ ? (FocusAcrossTheRay, FocusAlongTheRay) : (FocusAlongTheRay, FocusAcrossTheRay)) { SolidWalls = true }
             .Picture(lightAlongZ ? Turned(rows) : rows);
 
     // Breaks if walls stop casting shadows: the torch then lights the floor of the room behind the wall.

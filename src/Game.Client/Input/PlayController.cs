@@ -37,19 +37,13 @@ public sealed class PlayController
     /// <summary>How many ticks the chest banner shows, counting the tick the chest opened on.</summary>
     public const int ChestBannerTicks = ChestBannerSeconds * GameConfig.TickRate;
 
-    // The chest hit box, in world units: a 1 unit wide, 0.8 unit high box on the floor plane.
-    const float ChestWidthUnits = 1f;
-    internal const float ChestHalfWidthUnits = ChestWidthUnits / 2f;
-    const float ChestHeightUnits = 0.8f;
-    internal const float ChestCentreHeightUnits = ChestHeightUnits / 2f; // where a script target taps the chest
-
-
     readonly WorldSession _session;
     readonly Camera _camera;
     readonly Func<(int Width, int Height)> _viewSize;
     readonly float _density;
     readonly Func<int> _safeBottom;
     readonly Func<float> _alpha;
+    readonly Func<int, int, bool> _isSeenThrough;
     readonly IReadOnlyList<ScriptStep> _script;
     readonly Action _restart;
     readonly TextWriter _log;
@@ -73,13 +67,14 @@ public sealed class PlayController
     /// <param name="density">Screen density (dp to px); set once before the game is made.</param>
     /// <param name="safeBottom">The bottom inset in px, read on every call: it changes with focus.</param>
     /// <param name="alpha">The interpolation alpha of the frame being stepped or drawn, for where a script target is on screen.</param>
+    /// <param name="isSeenThrough">True for a wall tile that is faded in the frame just built; a tap passes through it.</param>
     /// <param name="script">The play script; empty for none.</param>
     /// <param name="restart">The simulation's restart: new session world, cleared anim, accumulator reset, then <see cref="ResetAfterRestart"/>.</param>
     /// <param name="log">Where the PTR, SCRIPT and CMD lines go.</param>
     /// <param name="logPointer">Write a PTR line for each pointer phase except Move.</param>
     /// <param name="logCommands">Write a CMD line for each command submitted.</param>
     /// <param name="menu">The options screen; null where there is none.</param>
-    public PlayController(WorldSession session, Camera camera, Func<(int Width, int Height)> viewSize, float density, Func<int> safeBottom, Func<float> alpha,
+    public PlayController(WorldSession session, Camera camera, Func<(int Width, int Height)> viewSize, float density, Func<int> safeBottom, Func<float> alpha, Func<int, int, bool> isSeenThrough,
         IReadOnlyList<ScriptStep> script, Action restart, TextWriter log, bool logPointer, bool logCommands, OptionsMenu? menu = null)
     {
         _menu = menu;
@@ -89,6 +84,7 @@ public sealed class PlayController
         _density = density;
         _safeBottom = safeBottom;
         _alpha = alpha;
+        _isSeenThrough = isSeenThrough;
         _script = script;
         _restart = restart;
         _log = log;
@@ -223,8 +219,8 @@ public sealed class PlayController
             else if (entity.LooksLikeClosedChest)
             {
                 var chestFeet = _camera.ProjI(entity.Pos.X, entity.Pos.Y, entity.Pos.Z);
-                float chestHeight = ChestHeightUnits * ppu * Camera.Cos30;
-                _hitBoxes.Add(new HitBox(PickKind.Chest, entity.Id, chestFeet.X - ChestHalfWidthUnits * ppu, chestFeet.Y - chestHeight, ChestWidthUnits * ppu, chestHeight));
+                float chestHeight = ChestShape.HeightUnits * ppu * Camera.Cos30;
+                _hitBoxes.Add(new HitBox(PickKind.Chest, entity.Id, chestFeet.X - ChestShape.HalfWidthUnits * ppu, chestFeet.Y - chestHeight, ChestShape.WidthUnits * ppu, chestHeight));
             }
         }
     }
@@ -327,7 +323,7 @@ public sealed class PlayController
         var view = _camera.ViewOn(width, height);
         var (internalX, internalY) = view.ToInternal(px, py); // the hit boxes are in target px
         var map = _session.World.Map;
-        var (floorX, floorZ, _) = _camera.ScreenToWorld(px, py, width, height, (x, z) => map.InBounds(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
+        var (floorX, floorZ, _) = _camera.ScreenToWorld(px, py, width, height, (x, z) => map.InBounds(x, z) && !_isSeenThrough(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
         var hit = HitTester.Pick(_hitBoxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
         if (!hit.HasValue) return new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
         var picked = new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ);
@@ -418,7 +414,7 @@ public sealed class PlayController
         {
             var targetEntity = FindScriptTargetEntity(entityTarget.Kind) ?? throw TargetNotFound(stepIndex, clock, $"no {step.TargetText} to point at");
             var renderPos = _session.RenderPos(targetEntity, _alpha());
-            float bodyCentreHeight = TypeTables.IsEnemy(entityTarget.Kind) ? CharacterLooks.Of(entityTarget.Kind).BodyHalfHeightUnits : ChestCentreHeightUnits;
+            float bodyCentreHeight = TypeTables.IsEnemy(entityTarget.Kind) ? CharacterLooks.Of(entityTarget.Kind).BodyHalfHeightUnits : ChestShape.CentreHeightUnits;
             return (renderPos.X, renderPos.Y + bodyCentreHeight, renderPos.Z);
         }
         throw new InvalidOperationException($"unhandled script target {step.Target}");

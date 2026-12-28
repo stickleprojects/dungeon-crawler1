@@ -66,7 +66,7 @@ public sealed class CarriedTorchRenderTests(HeadlessDisplay display)
     static readonly (float X, float Z) _crowdFocus = (12.5f, 3.5f);
 
     TorchRooms Rooms((float X, float Z) focus, string script) =>
-        new(display, facing: 'S', focus) { PlayScript = script, Tick = ShotTick, WindowPx = WindowPx };
+        new(display, facing: 'S', focus) { PlayScript = script, Tick = ShotTick, WindowPx = WindowPx, SolidWalls = true };
 
     Color[] TopHalf(string[] rows, (float X, float Z) focus, string script) => Rooms(focus, script).Pixels(rows)[..(WindowPx * WindowPx / 2)];
 

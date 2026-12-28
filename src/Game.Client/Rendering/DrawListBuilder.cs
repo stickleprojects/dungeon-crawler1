@@ -8,7 +8,7 @@ using Game.Core.Entities;
 namespace Game.Client.Rendering;
 
 /// <summary>
-/// Builds one frame's floor list and its sorted standing list (walls, torches, chests, characters), including the wall fade over the hero.
+/// Builds one frame's floor list and its sorted standing list (walls, torches, chests, characters), including the fade of walls in the way (<see cref="SeeThroughWalls"/>, and round the hero).
 /// It reads the world through the session and the projection through the camera; the sprites come from an <see cref="ISpriteSource{TSheet}"/>.
 /// </summary>
 public sealed class DrawListBuilder<TSheet>
@@ -16,13 +16,6 @@ public sealed class DrawListBuilder<TSheet>
     // Floor variant hash: scatters the floor tile variants over the map. Changing a factor reshuffles every floor.
     const int FloorHashXFactor = 7;
     const int FloorHashZFactor = 13;
-
-    // Draw order: items sort by x + z (tiles further from the viewer first) plus an offset that puts one kind in front of
-    // another on the same tile. Changing an offset makes walls, torches or characters draw in the wrong order.
-    const float WallSortOffset = 1f;
-    const float TorchSortOffset = 0.6f;
-    const float StandingSortOffset = 0.3f; // chests, characters and the hero's own key (walls fade only in front of the hero)
-    const float PickupSortOffset = 0.2f;   // under whoever stands on the same spot
 
     /// <summary>The scene has 8 directions (Anim.DirIndex); the torch direction offset wraps with this mask.</summary>
     public const int DirectionMask = 7;
@@ -51,6 +44,7 @@ public sealed class DrawListBuilder<TSheet>
     /// <param name="terrain">The looks of the terrain tiles; null when there are none.</param>
     public DrawListBuilder(ISpriteSource<TSheet> sprites, Func<float, float, int> directionIndex, Camera camera, WorldSession session, IReadOnlyList<Torch> torches, int torchDirectionOffset, LevelLooks looks, LevelTerrain? terrain = null)
     {
+        SeeThrough = new SeeThroughWalls(session);
         _terrain = terrain ?? LevelTerrain.None;
         _looks = looks;
         _sprites = sprites;
@@ -61,7 +55,10 @@ public sealed class DrawListBuilder<TSheet>
         _torchDirectionOffset = torchDirectionOffset;
     }
 
-    /// <summary>The floor tiles in map order.</summary>
+    /// <summary>The walls faded in the frame last built; picking asks it, so that a tap goes through what the player sees through.</summary>
+    public SeeThroughWalls SeeThrough { get; }
+
+    /// <summary>The floor tiles in map order, and under each wall that is faded all over.</summary>
     public IReadOnlyList<DrawItem<TSheet>> FloorItems => _floorItems;
 
     /// <summary>Walls, torches, chests, items and characters in draw order (back to front).</summary>
@@ -73,12 +70,12 @@ public sealed class DrawListBuilder<TSheet>
     {
         _floorItems.Clear();
         _standingItems.Clear();
-        AddTileItems();
+        SeeThrough.Choose(alpha);
+        AddTileItems(HeroHoleAt(alpha));
         AddTorchItems();
         AddEntityItems(fractionalTick, alpha);
         AddPickupItems();
         _standingItems.Sort(CompareDrawOrder);
-        FadeWallsOverHero(alpha);
     }
 
     /// <summary>Takes a character out of the built frame, so that a frame with and without it can be compared. Its shadow stays.</summary>
@@ -98,7 +95,7 @@ public sealed class DrawListBuilder<TSheet>
 
     static int CompareDrawOrder(DrawItem<TSheet> a, DrawItem<TSheet> b) => a.Key != b.Key ? a.Key.CompareTo(b.Key) : a.Sequence.CompareTo(b.Sequence);
 
-    void AddTileItems()
+    void AddTileItems(HeroHole hole)
     {
         var map = _session.World.Map;
         for (int z = 0; z < map.Depth; z++)
@@ -108,24 +105,36 @@ public sealed class DrawListBuilder<TSheet>
                 float wallHeight = map.HeightAt(x, z);
                 var tileCentre = new Vec3(x + SceneMetrics.TileCentreUnits, 0, z + SceneMetrics.TileCentreUnits);
                 if (wallHeight <= 0) AddFloorItem(x, z, tileCentre);
-                else AddWallItem(x, z, wallHeight, tileCentre);
+                else AddWallItem(x, z, wallHeight, tileCentre, hole);
             }
         }
     }
 
-    void AddFloorItem(int x, int z, Vec3 tileCentre)
+    void AddFloorItem(int x, int z, Vec3 tileCentre, bool underWall = false)
     {
         int variant = (x * FloorHashXFactor + z * FloorHashZFactor + (x * z)) % _sprites.FloorVariants;
         var look = _terrain.LookAt(x, z);
         var frame = look == null ? _sprites.Floor(variant) : _sprites.Terrain(look.Style, variant);
-        var item = MakeItem(frame, tileCentre, 0, false) with { SelfLit = look?.SelfLit ?? false };
+        var item = MakeItem(frame, tileCentre, 0, false) with { SelfLit = look?.SelfLit ?? false, IsUnderWall = underWall };
         if (IsVisible(item.Rect)) _floorItems.Add(item);
     }
 
-    void AddWallItem(int x, int z, float wallHeight, Vec3 tileCentre)
+    /// <summary>A wall that hides something is faded all over, with floor under it, or the gaps would show a black hole.</summary>
+    void AddWallItem(int x, int z, float wallHeight, Vec3 tileCentre, HeroHole hole)
     {
-        var item = MakeItem(_sprites.Wall(wallHeight), tileCentre, x + z + WallSortOffset, true);
-        if (IsVisible(item.Rect)) _standingItems.Add(item);
+        var item = MakeItem(_sprites.Wall(wallHeight), tileCentre, x + z + DrawOrder.Wall, true);
+        if (!IsVisible(item.Rect)) return;
+        if (SeeThrough.Hides(x, z))
+        {
+            AddFloorItem(x, z, tileCentre, underWall: true);
+            item = item with { IsSeeThrough = true };
+        }
+        else if (hole.Fades(item))
+        {
+            SeeThrough.AddFadedRoundHero(x, z);
+            item = item with { IsFaded = true, FadeCentre = hole.Centre, FadeRadius = hole.Radius };
+        }
+        _standingItems.Add(item);
     }
 
     void AddTorchItems()
@@ -134,7 +143,7 @@ public sealed class DrawListBuilder<TSheet>
         {
             var (groundX, groundZ) = torch.MountPoint;
             int direction = (_directionIndex(torch.FaceDirX, torch.FaceDirZ) + _torchDirectionOffset) & DirectionMask;
-            var item = MakeItem(_sprites.TorchFacing(direction), new Vec3(groundX, 0, groundZ), groundX + groundZ + TorchSortOffset, false);
+            var item = MakeItem(_sprites.TorchFacing(direction), new Vec3(groundX, 0, groundZ), groundX + groundZ + DrawOrder.Torch, false);
             if (IsVisible(item.Rect)) _standingItems.Add(item);
         }
     }
@@ -154,7 +163,7 @@ public sealed class DrawListBuilder<TSheet>
     {
         foreach (var pickup in _session.World.Pickups)
         {
-            var item = MakeItem(_sprites.Pickup(pickup.Kind), pickup.Pos, pickup.Pos.X + pickup.Pos.Z + PickupSortOffset, false) with { SelfLit = true };
+            var item = MakeItem(_sprites.Pickup(pickup.Kind), pickup.Pos, pickup.Pos.X + pickup.Pos.Z + DrawOrder.Pickup, false) with { SelfLit = true };
             if (IsVisible(item.Rect)) _standingItems.Add(item);
         }
     }
@@ -175,7 +184,7 @@ public sealed class DrawListBuilder<TSheet>
         var lid = chest.IsOpened ? ChestLid.Open
             : chest.IsDisguised && ChestTell.IsLifted(chest.Id, fractionalTick) ? ChestLid.Lifted
             : ChestLid.Shut;
-        _standingItems.Add(MakeItem(_sprites.Chest(lid), chest.Pos, chest.Pos.X + chest.Pos.Z + StandingSortOffset, false));
+        _standingItems.Add(MakeItem(_sprites.Chest(lid), chest.Pos, chest.Pos.X + chest.Pos.Z + DrawOrder.Standing, false));
     }
 
     void AddCharacterItem(Entity character, float fractionalTick, float alpha, float dissolved = CorpseFade.Whole)
@@ -183,12 +192,17 @@ public sealed class DrawListBuilder<TSheet>
         var frame = _sprites.Character(character, fractionalTick);
         var renderPos = _session.RenderPos(character, alpha);
         // Feet at the entity's height (some enemies float).
-        var item = MakeItem(frame, renderPos, renderPos.X + renderPos.Z + StandingSortOffset, false);
+        var item = MakeItem(frame, renderPos, renderPos.X + renderPos.Z + DrawOrder.Standing, false);
         _standingItems.Add(item with { IsCharacter = true, SelfLit = CharacterLooks.Of(character.Kind).SelfLit, LookSlot = _looks.SlotOf(character.Kind), Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos, Dissolved = dissolved });
     }
 
-    /// <summary>Walls in front of the hero that overlap him fade out around him.</summary>
-    void FadeWallsOverHero(float alpha)
+    /// <summary>The hole faded round the hero: walls in front of him that overlap him fade out around him.</summary>
+    readonly record struct HeroHole(PxRect HeroRect, float HeroKey, (float X, float Y) Centre, float Radius)
+    {
+        public bool Fades(DrawItem<TSheet> wall) => wall.Key > HeroKey && wall.Rect.Intersects(HeroRect);
+    }
+
+    HeroHole HeroHoleAt(float alpha)
     {
         float ppu = _camera.Ppu;
         var heroPos = _session.RenderPos(_session.World.Hero, alpha);
@@ -196,17 +210,8 @@ public sealed class DrawListBuilder<TSheet>
         var heroLook = CharacterLooks.Of(_session.World.Hero.Kind);
         int bodyHeightPx = (int)heroLook.BodyHeightPx(ppu);
         var heroRect = new PxRect(heroFeet.X - (int)(heroLook.BodyHalfWidthUnits * ppu), heroFeet.Y - bodyHeightPx - FadeBoxTopPaddingPx, (int)(heroLook.BodyWidthUnits * ppu) + FadeBoxWidthPaddingPx, bodyHeightPx + FadeBoxHeightPaddingPx);
-        float heroKey = heroPos.X + heroPos.Z + StandingSortOffset;
-        for (int i = 0; i < _standingItems.Count; i++)
-        {
-            var item = _standingItems[i];
-            if (!item.IsWall || item.Key <= heroKey || !item.Rect.Intersects(heroRect)) continue;
-            _standingItems[i] = item with
-            {
-                IsFaded = true,
-                FadeCentre = (heroFeet.X, heroFeet.Y - heroLook.BodyHalfHeightUnits * ppu * Camera.Cos30),
-                FadeRadius = FadeRadiusBodyUnits * ppu * Camera.Cos30 + FadeRadiusPaddingPx,
-            };
-        }
+        return new HeroHole(heroRect, heroPos.X + heroPos.Z + DrawOrder.Standing,
+            (heroFeet.X, heroFeet.Y - heroLook.BodyHalfHeightUnits * ppu * Camera.Cos30),
+            FadeRadiusBodyUnits * ppu * Camera.Cos30 + FadeRadiusPaddingPx);
     }
 }

@@ -86,7 +86,7 @@ internal static class RunningGameBuilder
         // The options screen follows the version label's rule: where a person plays, so that it is in no saved or measured picture.
         OptionsMenu? menu = mode.ShowsVersion && measuredRun == null ? new OptionsMenu(audio, ViewSize, options.Render.Density, safeArea) : null;
         var hud = new Hud(spriteBatch, atlas, options.Render.Density, safeArea, showsOptionsButton: menu != null);
-        var commands = CommandSourceFactory.Create(mode, session, camera, hud, overlays, ViewSize, () => cadence.Alpha, simulation.Restart, stress, options.Run, options.Diagnostics, options.Render.Density, safeArea,
+        var commands = CommandSourceFactory.Create(mode, session, camera, hud, overlays, ViewSize, () => cadence.Alpha, drawList.SeeThrough.Contains, simulation.Restart, stress, options.Run, options.Diagnostics, options.Render.Density, safeArea,
             menu, menu == null ? null : new OptionsPainter(spriteBatch, atlas, menu));
         simulation.SetCommandSource(commands);
         tune.Set(TuneStartSettings.Load(fileSystem, options.Run.TuneSet, options.Run.TuneValues, tune.Names));

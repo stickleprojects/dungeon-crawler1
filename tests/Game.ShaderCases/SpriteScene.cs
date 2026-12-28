@@ -20,6 +20,12 @@ sealed record SpriteScene(RenderPass Pass)
     public SpriteFade? Fade { get; init; }
     /// <summary>False leaves the fade off while its values are still set.</summary>
     public bool FadeOn { get; init; } = true;
+    /// <summary>True for a wall faded all over: the rig marks it in the tint, as the painter does (<see cref="WallFadeTint"/>).</summary>
+    public bool SeeThrough { get; init; }
+    /// <summary>True for the floor under such a wall, marked the same way.</summary>
+    public bool UnderWall { get; init; }
+    /// <summary>The column the sprite is drawn at; the picture stays the sprite's size.</summary>
+    public int Left { get; init; }
     /// <summary>The share of pixels a fading corpse leaves out.</summary>
     public float Dissolve { get; init; }
 }

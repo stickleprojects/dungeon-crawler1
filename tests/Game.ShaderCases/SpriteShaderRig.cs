@@ -1,4 +1,5 @@
 using System;
+using Game.Client.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -40,7 +41,11 @@ sealed class SpriteShaderRig : IDisposable
         _effect.Parameters["Dissolve"].SetValue(scene.Dissolve);
         _effect.Parameters["TexSize"].SetValue(new Vector2(SpriteScene.SizePx));
         _batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp, null, RasterizerState.CullNone, _effect);
-        _batch.Draw(sprite, Vector2.Zero, scene.Tint);
+        var tint = scene.Tint;
+        if (scene.SeeThrough) tint.B = WallFadeTint.Of(scene.Left, 0, SpriteScene.SizePx);
+        if (scene.UnderWall) tint.B = WallFadeTint.UnderWall;
+        _effect.Parameters["WallTexWidth"].SetValue((float)SpriteScene.SizePx);
+        _batch.Draw(sprite, new Vector2(scene.Left, 0f), tint);
         _batch.End();
         _device.SetRenderTarget(null);
         return ShaderPicture.Of(target);

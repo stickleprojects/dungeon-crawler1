@@ -33,7 +33,7 @@ public class PlayControllerOptionsTests
         camera.Place(hero.X, hero.Z, false);
         _session = new WorldSession(() => TestWorlds.OpenRoom(hero, 1), smooth: false, _ => { }, eventLog: null);
         _menu = new OptionsMenu(_audio, () => (Width, Height), Density, new SafeArea());
-        _play = new PlayController(_session, camera, () => (Width, Height), Density, () => 0, () => 0f, new List<ScriptStep>(), () => { }, _log,
+        _play = new PlayController(_session, camera, () => (Width, Height), Density, () => 0, () => 0f, (_, _) => false, new List<ScriptStep>(), () => { }, _log,
             logPointer: false, logCommands: true, _menu);
     }
 
