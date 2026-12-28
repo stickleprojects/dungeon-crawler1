@@ -49,7 +49,7 @@ public sealed class ScriptedPlayer : IPlayer
     {
         var bar = HudLayout.EnemyBar(picture.Width, 1f, 0, 0);
         uint pixel = picture.Pixels[(bar.Y + bar.H / 2) * picture.Width + bar.X + 1];
-        return (byte)(pixel >> 16) > BarBlueAbove && (byte)(pixel >> 8) < BarGreenBelow && (byte)pixel > BarRedAbove;
+        return PackedPixel.Blue(pixel) > BarBlueAbove && PackedPixel.Green(pixel) < BarGreenBelow && PackedPixel.Red(pixel) > BarRedAbove;
     }
 
     /// <summary>The middles of the patches of near-white, biggest first.</summary>
@@ -81,7 +81,7 @@ public sealed class ScriptedPlayer : IPlayer
     static (int X, int Y) Middle(List<(int Column, int Row)> patch) =>
         ((patch.Min(cell => cell.Column) + patch.Max(cell => cell.Column) + 1) * CellPx / 2, (patch.Min(cell => cell.Row) + patch.Max(cell => cell.Row) + 1) * CellPx / 2);
 
-    static bool IsBright(uint pixel) => (byte)pixel > Bright && (byte)(pixel >> 8) > Bright && (byte)(pixel >> 16) > Bright;
+    static bool IsBright(uint pixel) => PackedPixel.Red(pixel) > Bright && PackedPixel.Green(pixel) > Bright && PackedPixel.Blue(pixel) > Bright;
 
     /// <summary>The bright cells touching this one, itself included; empty when it is dim or already counted.</summary>
     static List<(int Column, int Row)> Flood(int[,] cells, bool[,] visited, int column, int row)

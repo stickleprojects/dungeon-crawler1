@@ -1,3 +1,4 @@
+using Game.Client.Runs;
 using System;
 using System.IO;
 using Game.Client.Rendering;
@@ -36,10 +37,6 @@ public sealed class JitterAnalysis
     const float LumaGreenWeight = 0.59f;
     const float LumaBlueWeight = 0.11f;
     const float LumaFloor = 1f;
-    // Where each channel sits in a packed pixel.
-    const int ByteMask = 0xFF;
-    const int GreenShift = 8;
-    const int BlueShift = 16;
 
     readonly TextWriter _writer;
     readonly int _internalWidth;
@@ -146,9 +143,6 @@ public sealed class JitterAnalysis
 
     static float Luma(uint pixel)
     {
-        int red = (int)(pixel & ByteMask);
-        int green = (int)((pixel >> GreenShift) & ByteMask);
-        int blue = (int)((pixel >> BlueShift) & ByteMask);
-        return LumaRedWeight * red + LumaGreenWeight * green + LumaBlueWeight * blue + LumaFloor;
+        return LumaRedWeight * PackedPixel.Red(pixel) + LumaGreenWeight * PackedPixel.Green(pixel) + LumaBlueWeight * PackedPixel.Blue(pixel) + LumaFloor;
     }
 }

@@ -65,12 +65,8 @@ public static class Sightings
         return changed;
     }
 
-    static bool Differs(uint one, uint other)
-    {
-        for (int shift = 0; shift < 24; shift += 8) // red, green, blue
-        {
-            if (Math.Abs((int)(byte)(one >> shift) - (byte)(other >> shift)) > ChannelStep) return true;
-        }
-        return false;
-    }
+    static bool Differs(uint one, uint other) =>
+        Math.Abs(PackedPixel.Red(one) - PackedPixel.Red(other)) > ChannelStep
+        || Math.Abs(PackedPixel.Green(one) - PackedPixel.Green(other)) > ChannelStep
+        || Math.Abs(PackedPixel.Blue(one) - PackedPixel.Blue(other)) > ChannelStep;
 }

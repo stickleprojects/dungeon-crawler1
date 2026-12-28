@@ -84,7 +84,7 @@ public static class EmberWispTexels
     {
         var normals = new Color[colour.Length];
         for (int i = 0; i < colour.Length; i++)
-            if (colour[i].A != 0) normals[i] = new Color(128, 128, 255);
+            if (colour[i].A != 0) normals[i] = FlatNormal.Colour;
         return normals;
     }
 
