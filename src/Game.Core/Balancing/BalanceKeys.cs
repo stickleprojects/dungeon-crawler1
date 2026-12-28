@@ -41,7 +41,7 @@ public static class BalanceKeys
     /// <summary>How much a terrain hinders a creature of this element.</summary>
     public static BalanceKey Hindrance(Element element, TerrainType terrain) => terrain == TerrainType.Open
         ? throw new System.ArgumentOutOfRangeException(nameof(terrain), terrain, "open floor hinders nothing")
-        : Key(element.ToString().ToLowerInvariant(), terrain.ToString().ToLowerInvariant() + "_hindrance", BalanceRule.Hindrance);
+        : Key(element.Word(), terrain.Word() + "_hindrance", BalanceRule.Hindrance);
 
     /// <summary>The element of the creature of this name (the hero or an enemy).</summary>
     public static BalanceKey ElementOf(string creatureName) => Key(creatureName, "element", BalanceRule.Element);

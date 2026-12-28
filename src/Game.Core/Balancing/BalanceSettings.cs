@@ -82,7 +82,7 @@ public sealed class BalanceSettings
     /// <summary>The value of the enum whose name in lower case is the word.</summary>
     static TEnum Named<TEnum>(BalanceKey key, string word) where TEnum : struct, Enum
     {
-        var names = Enum.GetNames<TEnum>().Select(name => name.ToLowerInvariant()).ToArray();
+        var names = Enum.GetValues<TEnum>().Select(value => value.Word()).ToArray();
         int index = Array.IndexOf(names, word);
         return index >= 0 ? Enum.GetValues<TEnum>()[index]
             : throw new BalanceFormatException(key.Name, $"'{word}' is not one of {string.Join(", ", names)}");

@@ -250,8 +250,8 @@ public static class TiledMap
     {
         var terrains = Enum.GetValues<TerrainType>().Where(terrain => terrain != TerrainType.Open).ToArray();
         foreach (var terrain in terrains)
-            if (terrain.ToString().ToLowerInvariant() == word) return terrain;
-        throw new MapFormatException(property, $"'{word}' is not one of {string.Join(", ", terrains.Select(terrain => terrain.ToString().ToLowerInvariant()))}");
+            if (terrain.Word() == word) return terrain;
+        throw new MapFormatException(property, $"'{word}' is not one of {string.Join(", ", terrains.Select(terrain => terrain.Word()))}");
     }
 
     static void ReadTileset(int firstGid, string tsx, Dictionary<int, TileInfo> tiles, string at)
