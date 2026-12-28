@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
@@ -49,11 +50,12 @@ public class HitTesterTests
 
 public class PlayInputTests
 {
-    // Fake world: pixel x < 100 floor at (x/10, 0) ; x in 100..119 enemy 7; x in 120..139 chest 9; x >= 1000 button 0 (sword), >= 1100 button 1 (fire), >= 1200 torch.
+    // Fake world: pixel x < 100 floor at (x/10, 0) ; x in 100..119 enemy 7; x in 120..139 chest 9; x in 140..159 enemy 8 over ground the hero cannot enter; x >= 1000 button 0 (sword), >= 1100 button 1 (fire), >= 1200 torch.
     static PlayInput Make() => new(
         (x, y) => x >= 1200 ? new ToggleTorch() : x >= 1100 ? new SelectWeapon(WeaponKind.Fireball) : x >= 1000 ? new SelectWeapon(WeaponKind.Melee) : null,
         (x, y) => x is >= 100 and < 120 ? new PickResult(PickKind.Enemy, 7, x / 10f, y / 10f)
                 : x is >= 120 and < 140 ? new PickResult(PickKind.Chest, 9, x / 10f, y / 10f)
+                : x is >= 140 and < 160 ? new PickResult(PickKind.Enemy, 8, x / 10f, y / 10f) { OverBarredGround = true }
                 : new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
 
     static List<Command> Run(PlayInput p, int tick, WeaponKind w) => p.Process(tick, w);
@@ -89,6 +91,13 @@ public class PlayInputTests
     [Fact]
     public void Without_the_instant_cast_a_fireball_tap_on_an_enemy_only_walks() =>
         Assert.IsType<MoveTo>(Assert.Single(Tap(Make(), 105, WeaponKind.Fireball, instantCast: false)));
+
+    // Breaks if the tap is turned into a walk Core refuses, or the instant cast is lost over lava.
+    [Theory]
+    [InlineData(false, typeof(Attack))]
+    [InlineData(true, typeof(InstantCast))]
+    public void A_fireball_tap_on_an_enemy_the_hero_cannot_walk_to_throws_at_it(bool instantCast, Type thrown) =>
+        Assert.IsType(thrown, Assert.Single(Tap(Make(), 145, WeaponKind.Fireball, instantCast)));
 
     // Breaks if holding and releasing on an enemy gives the weak quick ball.
     [Fact]

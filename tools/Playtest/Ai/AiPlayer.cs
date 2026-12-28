@@ -53,7 +53,7 @@ public sealed class AiPlayer
         Moving before then cancels it. It is slower than the sword, so choose the sword again for enemies beside you.
         A tap with the fireball chosen only walks, unless you have the instant cast, which you may find in a chest: the screen then says
         INSTANT CAST FOUND, and the fireball button shows a small bolt once you have the staff. With it, a tap on an enemy throws a weaker
-        ball at once. One tap throws one ball, so after it wait: he may first walk nearer, or wait until he can cast again. Hold, aim and
+        ball at once. Without it, a tap on an enemy that is over lava, where he cannot walk, casts at it. One tap throws one ball, so after it wait: he may first walk nearer, or wait until he can cast again. Hold, aim and
         release as above is still the full cast, and a tap on the floor still walks.
         Answer with one line of JSON and nothing else, one of:
         {"type":"tap","x":512,"y":352,"note":"..."}

@@ -75,11 +75,11 @@ public sealed class ClicksLandGate(float density) : IGate
         return dx * dx + dy * dy <= thing.RadiusPx * thing.RadiusPx;
     }
 
-    /// <summary>With the fire staff a tap on an enemy does not attack: the hero walks to it.</summary>
+    /// <summary>With the fire staff a tap on an enemy does not attack, unless it is over lava: the hero walks to it.</summary>
     static bool WalkedUp(HeldThing thing, HeldFacts before, HeldFacts after) =>
         before.Weapon == WeaponKind.Fireball && TypeTables.IsEnemy(thing.Kind) && after.Order == CommandOrder.Move;
 
-    /// <summary>With the instant cast the ball is gone at once, leaving no order: only the wait it started shows.</summary>
+    /// <summary>A cast started at once, the instant one or a tap on an enemy over lava, leaves no order: only the wait it started shows.</summary>
     static bool ThrewAt(HeldThing thing, HeldFacts before, HeldFacts after) =>
         before.Weapon == WeaponKind.Fireball && TypeTables.IsEnemy(thing.Kind) && after.HeroCooldown > before.HeroCooldown;
 
