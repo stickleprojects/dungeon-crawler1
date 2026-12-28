@@ -21,7 +21,7 @@ public sealed class Reviewer
     public const int MaxAsksPerClip = 3;
     const string VerdictField = "verdict";
 
-    internal const string Rules = """
+    internal static readonly string Rules = $$"""
         You check pictures from a dungeon game for faults in how it is drawn.
         Each picture holds up to 6 frames, 1/60 of a second apart, read left to right and then top to bottom; empty cells are no fault.
         The Hero is the knight; the others are enemies. You are told what happened in the game just before, which the frames ought to show.
@@ -31,8 +31,8 @@ public sealed class Reviewer
         how it looks. A flag from the code may be wrong.
         A picture covers only a tenth of a second: a swing or hit that began in its last frames may not have visibly moved yet, and
         figures standing close hide each other. Answer unsure, not fault, when that could explain what you see.
-        Answer with one line of JSON and nothing else: {"verdict":"fault","note":"..."}
-        verdict is fault, fine or unsure. The note is a few words on what you see.
+        Answer with one line of JSON and nothing else: {"verdict":"{{Verdict.Fault.Name()}}","note":"..."}
+        verdict is {{VerdictWords.Choices}}. The note is a few words on what you see.
         """;
 
     readonly IModel _model;
@@ -115,16 +115,13 @@ public sealed class Reviewer
     static ClipVerdict? Understand(string clip, string answer, out string? problem)
     {
         if (!ModelAnswer.TryRead(answer, out var fields, out string? note, out problem)) return null;
-        // Names only: Enum.TryParse would also take a number.
         string? word = fields[VerdictField] is JsonValue value && value.TryGetValue(out string? text) ? text : null;
-        var names = Enum.GetNames<Verdict>();
-        int at = Array.FindIndex(names, name => name.Equals(word, StringComparison.OrdinalIgnoreCase));
-        if (at < 0)
+        if (!VerdictWords.TryParse(word, out var verdict))
         {
-            problem = $"{VerdictField}: not fault, fine or unsure";
+            problem = $"{VerdictField}: not {VerdictWords.Choices}";
             return null;
         }
-        return new ClipVerdict(clip, Enum.GetValues<Verdict>()[at], note ?? "");
+        return new ClipVerdict(clip, verdict, note ?? "");
     }
 
     ReviewRun Stop(string why)

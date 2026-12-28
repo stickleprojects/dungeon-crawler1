@@ -20,7 +20,7 @@ public sealed class LevelTerrain
         {
             var look = TerrainStyles.Named(tile.Style, tile.Property);
             if (look.Terrain != map.TerrainAt(tile.X, tile.Z))
-                throw new MapFormatException(tile.Property, $"{TiledMap.StyleProperty} '{tile.Style}' is not a look for a {map.TerrainAt(tile.X, tile.Z).Word()} tile");
+                throw new MapFormatException(tile.Property, $"{TiledMap.StyleProperty} '{tile.Style}' is not a look for a {map.TerrainAt(tile.X, tile.Z).Name()} tile");
             _looks[(tile.X, tile.Z)] = look;
         }
         var unseen = Enumerable.Range(0, map.Width * map.Depth).Select(i => (X: i % map.Width, Z: i / map.Width))
