@@ -9,11 +9,11 @@ static class CompiledShaders
         }
         """;
 
-    public static string WithDeadBreak => Main(DeadBreak);
+    public static string WithDeadBreak => WrappedInMain(DeadBreak);
 
-    public static string Clean => Main("ps_oC0 = ps_r0;");
+    public static string Clean => WrappedInMain("ps_oC0 = ps_r0;");
 
-    public static string Main(string body) => $$"""
+    public static string WrappedInMain(string body) => $$"""
         void main()
         {
         {{body}}
