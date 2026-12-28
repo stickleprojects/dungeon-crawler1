@@ -92,7 +92,11 @@ public static class HudLayout
     }
 
     /// <summary>One of the two weapon buttons: centred as a pair, above the bottom inset.</summary>
-    public static PxRect ButtonRect(int index, int bw, int bh, float density, int safeBottom)
+    public static PxRect ButtonRect(int index, int bw, int bh, float density, int safeBottom) =>
+        RowButtonRect(index, ButtonCount, bw, bh, density, safeBottom);
+
+    /// <summary>Button <paramref name="index"/> of a row of <paramref name="count"/>.</summary>
+    public static PxRect RowButtonRect(int index, int count, int bw, int bh, float density, int safeBottom)
     {
         int s = (int)MathF.Round(ButtonDp * density), gap = (int)MathF.Round(ButtonGapDp * density), bot = (int)MathF.Round(ButtonBottomDp * density);
         int total = s * 2 + gap, x0 = (bw - total) / 2, y = bh - safeBottom - bot - s;

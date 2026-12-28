@@ -32,10 +32,6 @@ public sealed class Hud
     static readonly Color _buttonBorderSelectedColour = new(255, 230, 120);
     static readonly Color _buttonBorderIdleColour = new(110, 100, 110);
     static readonly Color _buttonIdleShadeColour = new(0, 0, 0, 90);
-    static readonly Color _swordMainColour = new(215, 225, 240);
-    static readonly Color _swordSecondColour = new(160, 100, 50);
-    static readonly Color _fireballMainColour = new(255, 140, 30);
-    static readonly Color _fireballSecondColour = new(255, 235, 150);
     static readonly Color _instantMainColour = new(140, 220, 255);
     static readonly Color _instantSecondColour = new(255, 255, 255);
     static readonly Color _torchFlameColour = new(255, 170, 40);
@@ -127,13 +123,10 @@ public sealed class Hud
             var buttonWeapon = HudLayout.ButtonWeapons[i];
             if (!world.HeroControl.Carries(buttonWeapon)) continue; // its place stays empty until he finds it
             bool selected = world.HeroControl.Weapon == buttonWeapon;
-            var button = ToRect(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
-            if (buttonWeapon == WeaponKind.Melee) Button(button, density, selected, UiIcon.Sword, _swordMainColour, _swordSecondColour);
-            else
-            {
-                Button(button, density, selected, UiIcon.Fireball, _fireballMainColour, _fireballSecondColour);
-                if (world.Hero.Loadout.HasInstantCast) DrawInstantMark(HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom));
-            }
+            var style = WeaponButtonStyle.Of(buttonWeapon);
+            var bounds = HudLayout.ButtonRect(i, bw, bh, density, _safeArea.Bottom);
+            Button(ToRect(bounds), density, selected, style.Icon, style.MainColour, style.SecondColour);
+            if (style.TakesInstantCastMark && world.Hero.Loadout.HasInstantCast) DrawInstantMark(bounds);
         }
     }
 
