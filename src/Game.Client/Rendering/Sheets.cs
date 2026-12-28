@@ -293,11 +293,17 @@ public sealed class Sheets
     }
 
     /// <summary>The wall sprite for a tile height (nearest of 0.5, 1, 2, 3).</summary>
-    public Sheet WallFor(float height)
+    public Sheet WallFor(float height) => _walls[WallSpriteCentiunits(height)];
+
+    /// <summary>
+    /// Which of the wall sprites a tile of this height is drawn with. The nearest is meant: a tileset may give a height there is no
+    /// sprite for (wall_6 in data/levels is 6 units), and it is drawn as the tallest.
+    /// </summary>
+    internal static int WallSpriteCentiunits(float height)
     {
         int nearest = TallestWallCentiunits;
         float nearestDistance = float.MaxValue;
-        foreach (int centiunits in _walls.Keys)
+        foreach (int centiunits in _wallHeightsCentiunits)
         {
             float distance = Math.Abs(centiunits / CentiunitsPerUnit - height);
             if (distance < nearestDistance)
@@ -306,7 +312,7 @@ public sealed class Sheets
                 nearest = centiunits;
             }
         }
-        return _walls[nearest];
+        return nearest;
     }
 }
 

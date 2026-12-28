@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Game.Client.Audio;
 using Game.Client.Menu;
 using Game.Client.Rendering;
 using Xunit;
@@ -42,6 +43,30 @@ public class OptionsLayoutTests
     {
         var layout = new OptionsLayout(width, height, density, 0, 0, 0, 0);
         Assert.All(_controls, control => Assert.Equal(control, layout.At(layout.RectOf(control).CenterX, layout.RectOf(control).CenterY)));
+    }
+
+    static OptionsLayout AnyLayout() => new(1024, 704, 1f, 0, 0, 0, 0);
+
+    // Breaks if a channel is given the other channel's row or buttons.
+    [Fact]
+    public void Each_channel_has_its_own_row_and_buttons()
+    {
+        var layout = AnyLayout();
+
+        Assert.Equal(layout.Music, layout.RowOf(SoundChannel.Music));
+        Assert.Equal(layout.Effects, layout.RowOf(SoundChannel.Effects));
+        Assert.Equal(new ChannelControls(OptionsControl.MusicDown, OptionsControl.MusicUp, OptionsControl.MusicMute), OptionsLayout.ControlsOf(SoundChannel.Music));
+        Assert.Equal(new ChannelControls(OptionsControl.EffectsDown, OptionsControl.EffectsUp, OptionsControl.EffectsMute), OptionsLayout.ControlsOf(SoundChannel.Effects));
+    }
+
+    // Breaks if a channel added later is shown as the effects row, or works the effects buttons.
+    [Fact]
+    public void An_unknown_channel_is_rejected()
+    {
+        const SoundChannel unknown = (SoundChannel)99;
+
+        Assert.Equal(unknown, Assert.Throws<ArgumentOutOfRangeException>(() => AnyLayout().RowOf(unknown)).ActualValue);
+        Assert.Equal(unknown, Assert.Throws<ArgumentOutOfRangeException>(() => OptionsLayout.ControlsOf(unknown)).ActualValue);
     }
 
     [Fact]

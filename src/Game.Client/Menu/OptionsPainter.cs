@@ -49,12 +49,12 @@ public sealed class OptionsPainter
     {
         var row = layout.RowOf(channel);
         var settings = _menu.Settings.Of(channel);
-        bool music = channel == SoundChannel.Music;
+        var controls = OptionsLayout.ControlsOf(channel);
         Centred(name, row.Name, scale, MenuButton.TextColour);
-        Button(layout, music ? OptionsControl.MusicDown : OptionsControl.EffectsDown, DownText, scale);
+        Button(layout, controls.Down, DownText, scale);
         DrawLevel(row.Level, settings);
-        Button(layout, music ? OptionsControl.MusicUp : OptionsControl.EffectsUp, UpText, scale);
-        Button(layout, music ? OptionsControl.MusicMute : OptionsControl.EffectsMute, settings.Muted ? MutedText : OnText, scale);
+        Button(layout, controls.Up, UpText, scale);
+        Button(layout, controls.Mute, settings.Muted ? MutedText : OnText, scale);
     }
 
     /// <summary>One block for each step, the blocks up to the level lit; grey while muted.</summary>
