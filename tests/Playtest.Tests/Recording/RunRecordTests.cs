@@ -49,6 +49,20 @@ public class RunRecordTests
         Assert.Equal(new LogEntry.Stopped(10, "screenAlive", "black"), record.Stopped);
     }
 
+    /// <summary>Breaks if the header's text changes, the difficulty's word above all, so old logs no longer replay.</summary>
+    [Theory]
+    [InlineData(Difficulty.Easy, "easy")]
+    [InlineData(Difficulty.Medium, "medium")]
+    [InlineData(Difficulty.Hard, "hard")]
+    public void TheHeaderLineKeepsItsText(Difficulty difficulty, string word)
+    {
+        var header = _header with { Identity = _header.Identity with { Difficulty = difficulty } };
+        string line = $$"""{"type":"header","identity":{"map":"a.tmj","mapHash":2,"seed":7,"width":100,"height":80,"internalHeight":176,"density":1,"commit":"abc","balanceHash":3,"difficulty":"{{word}}"},"delayTicks":8,"hashIntervalTicks":30,"ranOn":"map=a.tmj"}""";
+
+        Assert.Equal(line, Written(header).File.ReadAllText(LogPath).TrimEnd());
+        Assert.Equal(header, Read(line).Header);
+    }
+
     /// <summary>Breaks if a run cut off by a crash cannot be replayed as far as it got.</summary>
     [Fact]
     public void ALogWithoutAnEndGoesAsFarAsItsLastHash()
