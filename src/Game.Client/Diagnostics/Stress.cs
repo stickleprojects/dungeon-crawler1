@@ -19,7 +19,7 @@ namespace Game.Client.Diagnostics;
 public readonly record struct StressSpec(int Lights, int Enemies)
 {
     /// <summary>The shader's light array size (Lit.fx) and the most enemies the stress room is sized for; a bigger spec is clamped.</summary>
-    public const int MaxLights = 8, MaxEnemies = 60;
+    public const int MaxLights = LightBuffer.Capacity, MaxEnemies = 60;
 
     /// <summary>The spec a launch option asks for; text that is not one throws, naming the option.</summary>
     public static StressSpec Parse(string property, string text) =>
