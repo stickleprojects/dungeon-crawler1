@@ -29,7 +29,7 @@ internal sealed class Errands(BotSettings settings, Memory memory, LetBe letBe)
         {
             var monster = ByWalk(self, map, memory.Monsters.Where(m => !letBe.Holds(m.Id, self.Tick)), m => m.Pos).FirstOrDefault();
             // The middle of its tile: a tap that moved with every step it takes would have him plan his walk again each tick.
-            if (monster != null) return Walk(self, CentreOf(monster.Pos), map);
+            if (monster != null) return Walk(self, TileMap.CentreOf(monster.Pos.TileX, monster.Pos.TileZ), map);
         }
 
         var chest = ByWalk(self, map, memory.ShutChests.Where(c => !letBe.Holds(c.Id, self.Tick)), c => c.Pos).FirstOrDefault();
@@ -47,8 +47,6 @@ internal sealed class Errands(BotSettings settings, Memory memory, LetBe letBe)
     static IEnumerable<T> ByWalk<T>(Self self, KnownMap map, IEnumerable<T> things, Func<T, Vec3> at) =>
         things.Select(thing => (Thing: thing, Length: Footwork.WalkLength(map, self.Pos, at(thing))))
             .Where(found => found.Length.HasValue).OrderBy(found => found.Length).Select(found => found.Thing);
-
-    static Vec3 CentreOf(Vec3 point) => new(point.TileX + TileMap.TileCentre, 0f, point.TileZ + TileMap.TileCentre);
 
     /// <summary>Taps towards a place, once: the same tap again while he is still walking would only make him plan again.</summary>
     Command? Walk(Self self, Vec3 to, KnownMap map)

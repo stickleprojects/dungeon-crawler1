@@ -25,18 +25,9 @@ internal static class RunningGameBuilder
     /// <summary>Starts the line that says which seed and difficulty a run with a window is played with.</summary>
     public const string RunStartTag = "RUN_START";
 
-    /// <param name="smooth">Live play and the jitter trace: interpolated entity positions, a following camera and the torch flicker applied after the brightness quantisation.</param>
-    /// <param name="balance">The numbers every world of the run is played with.</param>
-    /// <param name="seed">The seed of every world of the run.</param>
-    /// <param name="stress">The stress run, else null.</param>
-    /// <param name="options">The launch options; each class made here is given only its own part.</param>
-    /// <param name="safeArea">Read by the HUD, the overlays and the pointer at each use.</param>
-    /// <param name="finish">Ends the run.</param>
-    /// <param name="devices">The speakers and saved choices; used only for a game somebody plays.</param>
-    /// <param name="stageDone">Told as the sprites and then the shaders have loaded.</param>
-    public static RunningGame BuildAndStart(GraphicsDevice graphicsDevice, ContentManager content, DisplaySettings displaySettings, Camera camera, bool smooth, RunMode mode,
-        Level level, Balance balance, ulong seed, StressRun? stress, GameOptions options, SafeArea safeArea, IFileSystem fileSystem, Action finish, Action<LoadStage> stageDone, PlayerDevices? devices = null)
+    public static RunningGame BuildAndStart(RunningGameRequest request)
     {
+        var (graphicsDevice, content, displaySettings, camera, smooth, mode, level, balance, seed, stress, options, safeArea, fileSystem, finish, stageDone, devices) = request;
         var time = TimeProvider.System;
         var cadence = new StepCadence(time);
         var profile = new DrawProfile(time);
@@ -48,10 +39,8 @@ internal static class RunningGameBuilder
         // Before the targets and the glows are made: the camera is configured and the glow sizes follow the pixels per unit.
         camera.Ppu = sheets.Ppu;
         var anim = new Anim(sheets, balance);
-        // Somebody listens to and changes settings in a live game that no script or bot drives, and in no other run.
-        var heard = mode.IsPlayed && stress == null && options.Run.PlayScript == null ? devices : null;
-        var audio = new AudioControls(heard?.Settings ?? new MemoryAudioSettingsStore());
-        var sounds = new GameSounds(heard?.OpenSound() ?? new SilentSoundOutput(), audio, new Random());
+        var audio = new AudioControls(devices?.Settings ?? new MemoryAudioSettingsStore());
+        var sounds = new GameSounds(devices?.OpenSound() ?? new SilentSoundOutput(), audio, new Random());
         var simulation = new Simulation(() => NewWorld(level, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null, sounds.OnWorldEvent);
         var session = simulation.Session;
         // A run with a person in front of it says what a replay of it needs: --seed and --difficulty.

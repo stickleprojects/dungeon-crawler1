@@ -2,6 +2,7 @@ using Game.Core.Balancing;
 using System.Collections.Generic;
 using Game.Client.Runs;
 using Playtest.Playback;
+using Playtest.Review;
 using Xunit;
 
 namespace Playtest.Tests;
@@ -64,6 +65,17 @@ public class RunReportTests
 
         Assert.DoesNotContain("another way", sound);
         Assert.Contains("another way at tick 30", strayed);
+    }
+
+    /// <summary>Breaks if a verdict is not written as its word beside the strip it judged, or the reviewer's note is left out.</summary>
+    [Fact]
+    public void ItListsEachVerdictWithItsStrip()
+    {
+        var review = new ReviewRun("a-model", [], [new ClipVerdict(Clip, Verdict.Fault, "the sword is swung")]);
+
+        string report = RunReport.Of(Record(), Played(), review: review);
+
+        Assert.Contains($"- **fault** [{Clip}]({RunFolder.ClipsName}/{Clip}): the sword is swung", report);
     }
 
     /// <summary>Breaks if a report leaves out what is needed to play the run again.</summary>

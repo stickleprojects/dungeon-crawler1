@@ -31,15 +31,13 @@ public static class DropSpot
 
         var beside = Beside
             .Where(step => !isTaken(chest.TileX + step.X, chest.TileZ + step.Z))
-            .Select(step => Centre(chest.TileX + step.X, chest.TileZ + step.Z))
+            .Select(step => TileMap.CentreOf(chest.TileX + step.X, chest.TileZ + step.Z))
             .OrderBy(spot => IsBehindWall(ground, spot)); // a stable sort: otherwise the order above
-        foreach (var spot in beside.Append(Centre(chest.TileX, chest.TileZ)))
+        foreach (var spot in beside.Append(TileMap.CentreOf(chest.TileX, chest.TileZ)))
             if (Fits(spot)) return spot;
         return new Vec3(hero.X, 0f, hero.Z);
     }
 
     static bool IsBehindWall(TileMap ground, Vec3 spot) =>
         TowardsViewer.Any(step => ground.HeightAt(spot.TileX + step.X, spot.TileZ + step.Z) > 0f);
-
-    static Vec3 Centre(int tileX, int tileZ) => new(tileX + TileMap.TileCentre, 0f, tileZ + TileMap.TileCentre);
 }

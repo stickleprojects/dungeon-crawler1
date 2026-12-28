@@ -21,7 +21,7 @@ public static class StandingSpot
             from x in Enumerable.Range(target.TileX - reach, 2 * reach + 1)
             from z in Enumerable.Range(target.TileZ - reach, 2 * reach + 1)
             where walkable.IsFloor(x, z)
-            let spot = new Vec3(x + 0.5f, 0f, z + 0.5f)
+            let spot = TileMap.CentreOf(x, z)
             where spot.GroundDistanceTo(target) <= range && walls.LineClear(spot.X, spot.Z, target.X, target.Z)
             orderby spot.GroundDistanceTo(target), spot.GroundDistanceTo(@from), x, z
             select spot;

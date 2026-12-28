@@ -1,3 +1,4 @@
+using Game.Core.Maps;
 using System;
 using Microsoft.Xna.Framework;
 
@@ -10,7 +11,7 @@ public static class DisplaySettingsFactory
 {
     const float DesktopWindowHeightPx = 704f;
     const int ScreenshotWindowWidthPx = 1024; // the reference images are 1024 wide
-    const float PhoneInternalWidthPx = 390f; // 2340 px wide phone / (1080 px high / 176 internal px, rounded down to a whole scale of 6); valid at the default height 176 only
+    const float PhoneInternalWidthPx = MapLimits.ViewWidthPx; // 2340 px wide phone / (1080 px high / 176 internal px, rounded down to a whole scale of 6); valid at the default height only
 
     /// <summary>
     /// The window is the override when there is one (--window, or the Android screen size). Otherwise its height is the whole multiple of the internal

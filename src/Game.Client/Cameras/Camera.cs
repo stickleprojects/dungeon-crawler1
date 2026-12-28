@@ -1,3 +1,4 @@
+using Game.Core.Maps;
 using System;
 using System.Collections.Generic;
 using Game.Core;
@@ -13,14 +14,14 @@ namespace Game.Client.Cameras;
 public sealed class Camera
 {
     /// <summary>The isometric projection: cos and sin of 30 degrees, and 1 / sqrt(2) (the 45 degree turn of the map into the scene). Changing any of them changes every picture.</summary>
-    public const float Cos30 = 0.8660254f, Sin30 = 0.5f, Inv2 = 0.70710678f;
+    public const float Cos30 = 0.8660254f, Sin30 = MapLimits.GroundForeshortening, Inv2 = 0.70710678f;
     /// <summary>The focus sits at this share of the internal height from the top (and at half the width).</summary>
     public const float FocusHeightShare = 0.64f;
 
     /// <summary>Pixels per world unit (from the sprite JSON).</summary>
-    public float Ppu = 14f;
+    public float Ppu = MapLimits.PixelsPerUnit;
     /// <summary>Internal view width and height in pixels (without the margin), the whole-number upscale, and the margin of the targets.</summary>
-    public int Width = 256, Height = 176, Scale = 4, Margin;
+    public int Width = 256, Height = MapLimits.ViewHeightPx, Scale = 4, Margin;
 
     /// <summary>The whole render target in target px: the internal view plus the margin on every side. What sits outside it is never drawn.</summary>
     public PxRect TargetRect => new(0, 0, Width + 2 * Margin, Height + 2 * Margin);

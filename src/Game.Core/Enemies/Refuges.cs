@@ -22,7 +22,7 @@ internal sealed class Refuges(WorldState state, Footing footing)
             from x in Enumerable.Range(0, map.Width)
             from z in Enumerable.Range(0, map.Depth)
             where map.TerrainAt(x, z) == home.Terrain && ground.IsFloor(x, z)
-            let spot = new Vec3(x + TileMap.TileCentre, 0f, z + TileMap.TileCentre)
+            let spot = TileMap.CentreOf(x, z)
             where !Taken(e, spot)
             orderby BesideHeroGround(x, z), e.Pos.GroundDistanceTo(spot), x, z
             select spot;

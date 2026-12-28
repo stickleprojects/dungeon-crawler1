@@ -6,7 +6,10 @@ public enum Difficulty { Easy, Medium, Hard }
 /// <summary>The word for each difficulty, in the balance file, on the command line and in results.</summary>
 public static class Difficulties
 {
-    public const string Choices = "easy, medium or hard";
+    /// <summary>The words there are, as a refusal lists them: "easy, medium or hard".</summary>
+    public static string Choices { get; } = Listed(System.Array.ConvertAll(System.Enum.GetValues<Difficulty>(), difficulty => difficulty.Name()));
+
+    static string Listed(string[] words) => string.Join(", ", words[..^1]) + " or " + words[^1];
 
     public static string Name(this Difficulty difficulty) => difficulty switch
     {

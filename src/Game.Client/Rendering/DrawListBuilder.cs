@@ -4,6 +4,7 @@ using Game.Core;
 using Game.Client.Cameras;
 using Game.Client.Maps;
 using Game.Core.Entities;
+using Game.Core.Maps;
 
 namespace Game.Client.Rendering;
 
@@ -103,7 +104,7 @@ public sealed class DrawListBuilder<TSheet>
             for (int x = 0; x < map.Width; x++)
             {
                 float wallHeight = map.HeightAt(x, z);
-                var tileCentre = new Vec3(x + SceneMetrics.TileCentreUnits, 0, z + SceneMetrics.TileCentreUnits);
+                var tileCentre = TileMap.CentreOf(x, z);
                 if (wallHeight <= 0) AddFloorItem(x, z, tileCentre);
                 else AddWallItem(x, z, wallHeight, tileCentre, hole);
             }

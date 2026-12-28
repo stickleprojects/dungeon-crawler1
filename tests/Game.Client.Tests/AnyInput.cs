@@ -20,8 +20,8 @@ sealed class AnyInput
         TuneNames.AmbientGreen,
         TuneNames.AmbientBlue,
         TuneNames.TorchesOn,
-        TuneNames.HeroGain,
-        TuneNames.BansheeGain,
+        TuneNames.Hero.Gain,
+        TuneNames.Banshee.Gain,
     };
 
     const int MaxAnyTick = 1000;

@@ -1,3 +1,4 @@
+using Game.Core.Maps;
 using System;
 using Microsoft.Xna.Framework;
 
@@ -6,7 +7,7 @@ namespace Game.Client.Launch;
 /// <summary>What a launcher asks of the picture: the window, the camera, the size of the HUD and the trial aids for how the scene is drawn.</summary>
 public sealed record RenderOptions
 {
-    public const int DefaultInternalHeightPx = 176;
+    public const int DefaultInternalHeightPx = MapLimits.ViewHeightPx;
     /// <summary>The range an internal height from the command line or an intent extra is clamped to (pixels).</summary>
     public const int MinInternalHeightPx = 64, MaxInternalHeightPx = 1080;
     /// <summary>Which of the 8 torch directions faces the room; found by looking at screenshots.</summary>

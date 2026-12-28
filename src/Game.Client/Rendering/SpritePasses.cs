@@ -15,9 +15,7 @@ sealed class SpritePasses
 {
     const float MaxTexelValue = 255f; // largest value of one 8-bit channel
 
-    // Normal pass: the colour of a surface facing the viewer (0.5, 0.5, 1 in the 0..255 normal encoding), and the alpha that
-    // marks a character in it with its look slot (CharacterLooks.MarkAlphaOf; the lit shader reads it).
-    static readonly Color _flatNormalColour = new(128, 128, 255);
+    // Normal pass: the alpha that marks a character in it with its look slot (CharacterLooks.MarkAlphaOf; the lit shader reads it).
     internal const int HeroNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * CharacterLooks.HeroSlot;
     internal const int FirstMonsterNormalMarkAlpha = CharacterLooks.FirstMarkAlpha - CharacterLooks.MarkAlphaStep * (CharacterLooks.HeroSlot + 1);
     /// <summary>The normal picture's alpha for a pixel that shows its own colour, unlit. Lit.fx has the same value; a character's marks are all far below it.</summary>
@@ -45,7 +43,7 @@ sealed class SpritePasses
     public void Draw(RenderTarget2D target, RenderPass pass, DrawListBuilder<Sheet> drawList)
     {
         _graphicsDevice.SetRenderTarget(target);
-        _graphicsDevice.Clear(pass == RenderPass.Normal ? _flatNormalColour : Color.Black);
+        _graphicsDevice.Clear(pass == RenderPass.Normal ? FlatNormal.Colour : Color.Black);
         _spriteEffect.CurrentTechnique = _spriteEffect.Techniques[pass.TechniqueName];
         _spriteEffect.Parameters[FadeOnParameter]?.SetValue(0f);
         _spriteEffect.Parameters[DissolveParameter]?.SetValue(CorpseFade.Whole);

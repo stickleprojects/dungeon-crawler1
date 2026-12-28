@@ -6,6 +6,10 @@ namespace Game.Client.Launch;
 /// <summary>The seed and difficulty a run is played with. A null difficulty is the one the balance file asks for.</summary>
 public readonly record struct RunChoice(ulong Seed, Difficulty? Difficulty)
 {
+    /// <summary>Whether somebody plays this run: a live game that no play script or stress bot drives.</summary>
+    /// <param name="playedMode">The kind of run is one a person plays (<see cref="Runs.RunMode.IsPlayed"/>).</param>
+    public static bool PersonPlays(bool playedMode, RunOptions run, bool stressRun) => playedMode && run.PlayScript == null && !stressRun;
+
     /// <summary>
     /// What the launch asks for wins. Otherwise a game somebody plays gets a new seed and the balance file's difficulty, and a run
     /// whose results are compared with earlier ones (screenshots, tuning, traces, play scripts, stress runs, the playtester) gets

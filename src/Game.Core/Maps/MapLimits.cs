@@ -1,8 +1,8 @@
 namespace Game.Core.Maps;
 
 /// <summary>
-/// The numbers the map rules compare against. Core cannot see the client, so the light slots and the view are restated here; the client
-/// tests fail if either stops matching what is drawn.
+/// The numbers the map rules compare against. Core cannot see the client, so the light slots and the view are defined here and the
+/// client's constants refer to them. Lit.fx restates the light slots, and the sprite sheets the pixels per unit.
 /// </summary>
 public static class MapLimits
 {

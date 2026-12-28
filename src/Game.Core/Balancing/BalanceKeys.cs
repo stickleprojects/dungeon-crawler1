@@ -11,7 +11,7 @@ namespace Game.Core.Balancing;
 /// </summary>
 public static class BalanceKeys
 {
-    const string Hero = "hero", Sword = "sword", FireStaff = ItemNames.FireStaff, Corpse = "corpse", HealingPotion = ItemNames.HealingPotion;
+    const string Hero = EntityNames.Hero, Sword = ItemNames.Sword, FireStaff = ItemNames.FireStaff, Corpse = "corpse", HealingPotion = ItemNames.HealingPotion;
     const string Hp = "hp", Speed = "speed", Range = "range", DamageMinStat = "damage_min", DamageMaxStat = "damage_max", Cooldown = "cooldown_ticks";
 
     public static readonly BalanceKey HeroHp = Whole(Hero, Hp);
@@ -41,7 +41,7 @@ public static class BalanceKeys
     /// <summary>How much a terrain hinders a creature of this element.</summary>
     public static BalanceKey Hindrance(Element element, TerrainType terrain) => terrain == TerrainType.Open
         ? throw new System.ArgumentOutOfRangeException(nameof(terrain), terrain, "open floor hinders nothing")
-        : Key(element.ToString().ToLowerInvariant(), terrain.ToString().ToLowerInvariant() + "_hindrance", BalanceRule.Hindrance);
+        : Key(element.Word(), terrain.Word() + "_hindrance", BalanceRule.Hindrance);
 
     /// <summary>The element of the creature of this name (the hero or an enemy).</summary>
     public static BalanceKey ElementOf(string creatureName) => Key(creatureName, "element", BalanceRule.Element);
@@ -152,16 +152,6 @@ public sealed record EnemyKeys(
     public IEnumerable<BalanceKey> All(EnemyBehaviour behaviour)
     {
         BalanceKey[] common = [Hp, Speed, AggroRange, AttackRange, DamageMin, DamageMax, Spacing];
-        BalanceKey[] own = behaviour switch
-        {
-            EnemyBehaviour.Melee => [AttackCooldown, LeashFactor],
-            EnemyBehaviour.WindUp => [AttackCooldown, WindUp, StrikeHalfAngle],
-            EnemyBehaviour.KeepDistance => [AttackCooldown, WindUp, BallSpeed, BallSplash, KeepNear, KeepFar],
-            EnemyBehaviour.Ambush => [AttackCooldown, WindUp, HopTicks, RestTicks, WakeTicks],
-            EnemyBehaviour.Burst => [WindUp, BurstRadius], // it attacks once, so it has no time between attacks
-            EnemyBehaviour.HomeGround => [AttackCooldown, WindUp, HomeSpeed, RetreatPercent, HealInterval],
-            _ => throw new System.ArgumentOutOfRangeException(nameof(behaviour), behaviour, "unknown enemy behaviour"),
-        };
-        return [.. common, .. own];
+        return [.. common, .. BehaviourBalance.Of(behaviour).Keys(this)];
     }
 }

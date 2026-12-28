@@ -37,4 +37,12 @@ public class CharacterLooksTests
     {
         Assert.All(CharacterLooks.All.ToArray(), look => Assert.Equal(look.SelfLit, look.Art != CharacterArt.Exported));
     }
+
+    // Breaks if the looks are listed in another order: the tune settings are listed in it.
+    [Fact]
+    public void The_looks_are_listed_in_the_order_of_the_tune_settings()
+    {
+        EntityKind[] order = [EntityKind.Hero, EntityKind.Banshee, EntityKind.HollowWarden, EntityKind.CinderShade, EntityKind.GnashingCoffer, EntityKind.EmberWisp, EntityKind.SlagCrawler];
+        Assert.Equal(order.Select(kind => TypeTables.Entity(kind).Look), CharacterLooks.All.ToArray().Select(look => look.Id));
+    }
 }

@@ -1,3 +1,4 @@
+using Game.Core.Maps;
 using System;
 using Microsoft.Xna.Framework;
 
@@ -23,7 +24,7 @@ public static class EmberWispTexels
     /// <summary>The last is empty: a wisp that has burst leaves no body.</summary>
     public const int BurstFrames = 4;
 
-    const float PixelsPerUnit = 14f;
+    const float PixelsPerUnit = MapLimits.PixelsPerUnit;
     /// <summary>How tall the frame stands, in units: the sheet's height scale.</summary>
     public const float HeightUnits = Height / PixelsPerUnit;
 
@@ -83,7 +84,7 @@ public static class EmberWispTexels
     {
         var normals = new Color[colour.Length];
         for (int i = 0; i < colour.Length; i++)
-            if (colour[i].A != 0) normals[i] = new Color(128, 128, 255);
+            if (colour[i].A != 0) normals[i] = FlatNormal.Colour;
         return normals;
     }
 

@@ -44,7 +44,7 @@ public sealed class KnownMap
             for (int x = 0; x < _width; x++)
             {
                 int i = z * _width + x;
-                if (_seen[i] || !ScreenView.Shows(hero, new Vec3(x + TileMap.TileCentre, 0f, z + TileMap.TileCentre))) continue;
+                if (_seen[i] || !ScreenView.Shows(hero, TileMap.CentreOf(x, z))) continue;
                 _seen[i] = true;
                 _walls[i] = walls.HeightAt(x, z);
                 _ground[i] = ground.IsFloor(x, z) ? FloorHeight : UnseenHeight;

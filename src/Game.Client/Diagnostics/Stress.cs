@@ -19,7 +19,7 @@ namespace Game.Client.Diagnostics;
 public readonly record struct StressSpec(int Lights, int Enemies)
 {
     /// <summary>The shader's light array size (Lit.fx) and the most enemies the stress room is sized for; a bigger spec is clamped.</summary>
-    public const int MaxLights = 8, MaxEnemies = 60;
+    public const int MaxLights = LightBuffer.Capacity, MaxEnemies = 60;
 
     /// <summary>The spec a launch option asks for; text that is not one throws, naming the option.</summary>
     public static StressSpec Parse(string property, string text) =>
@@ -89,7 +89,7 @@ public sealed class StressWorld
             int tileX = (int)MathF.Floor(x);
             int tileZ = (int)MathF.Floor(z);
             if (!map.IsFloor(tileX, tileZ) || map.TerrainAt(tileX, tileZ) != TerrainType.Open || !usedTiles.Add((tileX, tileZ))) continue;
-            var spawn = new Vec3(tileX + 0.5f, 0f, tileZ + 0.5f);
+            var spawn = TileMap.CentreOf(tileX, tileZ);
             if (spawn.GroundDistanceTo(hero) < MinSpawnDistanceToHeroTiles)
             {
                 usedTiles.Remove((tileX, tileZ));

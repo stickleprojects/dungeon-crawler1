@@ -41,9 +41,6 @@ public static class PotionTexels
         [Shine] = new(255, 158, 158),
     };
 
-    /// <summary>The normal pass's value for a surface facing the viewer; a self-lit sprite only needs its shape.</summary>
-    static readonly Color _flatNormal = new(128, 128, 255);
-
     public static int Width => _rows[0].Length;
 
     public static int Height => _rows.Length;
@@ -55,7 +52,8 @@ public static class PotionTexels
 
     public static Color[] Colour() => Texels((letter, _) => _colours[letter]);
 
-    public static Color[] Normal() => Texels((_, _) => _flatNormal);
+    /// <summary>A surface facing the viewer: a self-lit sprite only needs its shape.</summary>
+    public static Color[] Normal() => Texels((_, _) => FlatNormal.Colour);
 
     /// <summary>Each pixel's height as a share of <see cref="HeightUnits"/>: the higher up the picture, the higher off the floor.</summary>
     public static Color[] Heights() => Texels((_, row) =>

@@ -105,7 +105,7 @@ public sealed class SeeThroughWalls
         {
             for (int x = firstX; x <= lastX; x++)
             {
-                var centre = new Vec3(x + SceneMetrics.TileCentreUnits, 0f, z + SceneMetrics.TileCentreUnits);
+                var centre = TileMap.CentreOf(x, z);
                 // A floor tile is judged by its centre: a sliver of it behind a wall does not thin the wall.
                 if (_map.IsFloor(x, z) && hero.GroundDistanceTo(centre) <= reach) Uncover(centre, 0f, 0f, centre.X + centre.Z);
             }

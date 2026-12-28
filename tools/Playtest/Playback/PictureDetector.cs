@@ -43,7 +43,7 @@ public sealed class PictureDetector : IDetector
         int blown = 0;
         foreach (uint pixel in frame.Picture.Pixels)
         {
-            int red = (byte)pixel, green = (byte)(pixel >> 8), blue = (byte)(pixel >> 16);
+            int red = PackedPixel.Red(pixel), green = PackedPixel.Green(pixel), blue = PackedPixel.Blue(pixel);
             sum += red + green + blue;
             if (red > BlownChannel && green > BlownChannel && blue > BlownChannel) blown++;
             _counts[(red >> ChannelShift) | (green >> ChannelShift) << ChannelBits | (blue >> ChannelShift) << 2 * ChannelBits]++;

@@ -1,5 +1,7 @@
 using System.Linq;
 using Game.Core.Balancing;
+using Game.Core.Entities;
+using Game.Core.Maps;
 using Xunit;
 using static Game.Core.Tests.Balancing.BalanceText;
 
@@ -134,4 +136,26 @@ public class BalanceSettingsTests
         var reordered = "# edited\n" + Lines(With().Split('\n').Reverse());
         Assert.Equal(BalanceSettings.Parse(With()).Hash(), BalanceSettings.Parse(reordered).Hash());
     }
+
+    // Breaks if the refusal of a wrong difficulty word lists the difficulties otherwise than it always has.
+    [Fact]
+    public void The_difficulty_choices_read_as_before() => Assert.Equal("easy, medium or hard", Difficulties.Choices);
+
+    // Breaks if an element word is kept as a number again, or read as another element.
+    [Fact]
+    public void An_element_setting_is_read_as_its_element()
+    {
+        var key = BalanceKeys.ElementOf(AnyCreature);
+        Assert.Equal(Element.Water, BalanceSettings.Parse(WithText((key, Element.Water.Word()))).ElementOf(key));
+    }
+
+    // Breaks if elements drop out of the fingerprint: two files that play differently would look alike in results.
+    [Fact]
+    public void Another_element_is_another_fingerprint()
+    {
+        var key = BalanceKeys.ElementOf(AnyCreature);
+        Assert.NotEqual(BalanceSettings.Parse(WithText((key, Element.Air.Word()))).Hash(), BalanceSettings.Parse(WithText((key, Element.Water.Word()))).Hash());
+    }
+
+    static string AnyCreature => TypeTables.Entity(EntityKind.Banshee).Name;
 }

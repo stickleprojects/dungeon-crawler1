@@ -1,3 +1,4 @@
+using Game.Core.Maps;
 using System;
 using Microsoft.Xna.Framework;
 
@@ -11,7 +12,7 @@ namespace Game.Client.Rendering;
 public sealed class LightBuffer
 {
     /// <summary>The length of the shader's LightPos and LightCol arrays (LIGHTS in Lit.fx).</summary>
-    public const int Capacity = 8;
+    public const int Capacity = MapLimits.LightSlots;
 
     readonly Vector3[] _positions = new Vector3[Capacity];
     readonly Vector3[] _colours = new Vector3[Capacity];

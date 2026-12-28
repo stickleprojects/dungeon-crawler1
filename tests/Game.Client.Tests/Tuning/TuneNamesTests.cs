@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Reflection;
 using Xunit;
 using Game.Client.Tuning;
 
@@ -7,59 +6,18 @@ namespace Game.Client.Tests.Tuning;
 
 public class TuneNamesTests
 {
-    static string[] AllNames() => typeof(TuneNames)
-        .GetFields(BindingFlags.Public | BindingFlags.Static)
-        .Where(field => field.IsLiteral && field.FieldType == typeof(string))
-        .Select(field => (string)field.GetRawConstantValue()!)
-        .ToArray();
+    /// <summary>The settings every character has, in the order the tune log lists them.</summary>
+    static readonly string[] CharacterSettings = ["gain", "gamma", "sat", "contrast", "wrap_scale", "wrap_off", "min_self", "rim_on", "rim_gain", "rim_self", "inner_dark"];
 
-    [Fact]
-    public void NoTwoTuneNamesAreTheSameText()
-    {
-        // Two equal names would make --tune-set address one setting through two constants.
-        var names = AllNames();
-        Assert.Equal(names.Length, names.Distinct().Count());
-    }
+    static readonly string[] Characters = ["hero", "banshee", "warden", "shade", "coffer", "crawler"];
 
-    [Fact]
-    public void BothCharactersHaveTheirOwnNamesForEverySetting()
-    {
-        var hero = typeof(CharacterTuneNames).GetProperties().Select(p => (string)p.GetValue(TuneNames.Hero)!).ToArray();
-        var banshee = typeof(CharacterTuneNames).GetProperties().Select(p => (string)p.GetValue(TuneNames.Banshee)!).ToArray();
-        Assert.Empty(hero.Intersect(banshee));
-        Assert.All(hero, name => Assert.Contains(name, AllNames()));
-        Assert.All(banshee, name => Assert.Contains(name, AllNames()));
-    }
+    static readonly string[] Others = ["banshee_tint", "rim_hthr", "inner_hthr", "inner_nthr", "amb_r", "amb_g", "amb_b", "torch_mul", "torches_on", "atten", "levels", "knee"];
 
+    // Breaks if a setting is renamed, lost or moved: saved values files and --tune-set name these, and the tune log lists them in this order.
     [Fact]
-    public void EachBansheeNameIsTheMatchingHeroNameWithTheOtherPrefix()
+    public void The_settings_are_each_characters_in_turn_and_then_the_rest()
     {
-        // The two records have eleven positional strings each; a swapped pair would still be unique and present in the list.
-        foreach (var property in typeof(CharacterTuneNames).GetProperties())
-        {
-            string hero = (string)property.GetValue(TuneNames.Hero)!;
-            string banshee = (string)property.GetValue(TuneNames.Banshee)!;
-            Assert.Equal(hero.Replace("hero_", "banshee_"), banshee);
-        }
-    }
-
-    [Fact]
-    public void EachShadeNameIsTheMatchingHeroNameWithTheOtherPrefix()
-    {
-        foreach (var property in typeof(CharacterTuneNames).GetProperties())
-        {
-            string hero = (string)property.GetValue(TuneNames.Hero)!;
-            Assert.Equal(hero.Replace("hero_", "shade_"), (string)property.GetValue(TuneNames.Shade)!);
-        }
-    }
-
-    [Fact]
-    public void EachWardenNameIsTheMatchingHeroNameWithTheOtherPrefix()
-    {
-        foreach (var property in typeof(CharacterTuneNames).GetProperties())
-        {
-            string hero = (string)property.GetValue(TuneNames.Hero)!;
-            Assert.Equal(hero.Replace("hero_", "warden_"), (string)property.GetValue(TuneNames.Warden)!);
-        }
+        var expected = Characters.SelectMany(character => CharacterSettings.Select(setting => $"{character}_{setting}")).Concat(Others);
+        Assert.Equal(expected, new Tune().All.Select(param => param.Name));
     }
 }

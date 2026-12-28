@@ -9,10 +9,10 @@ namespace Game.Client.Rendering;
 public enum CharacterArt { Exported, EmberWisp }
 
 /// <summary>
-/// How one kind of character is shown: the client's row for a Core look id (<see cref="EntityType.Look"/>). A new enemy is a row here,
-/// its sprite files (named by <see cref="Id"/>) and its tune values.
+/// How one kind of character is shown: the client's row for it. A new enemy is a row here, its sprite files (named by <see cref="Id"/>)
+/// and, unless it is self-lit, its tune names and values.
 /// </summary>
-/// <param name="Id">The Core look id; also the name of the exporter's JSON file and sprite sheets.</param>
+/// <param name="Kind">The kind of entity it shows.</param>
 /// <param name="HpName">What its health bar says.</param>
 /// <param name="RestingAnimation">Shown when it is doing nothing else.</param>
 /// <param name="MovingAnimation">Shown in place of the resting one while it walks.</param>
@@ -27,10 +27,13 @@ public enum CharacterArt { Exported, EmberWisp }
 /// slot in the shader's look arrays.</param>
 /// <param name="Art">Where its pictures come from.</param>
 public sealed record CharacterLook(
-    string Id, string HpName, string RestingAnimation, string MovingAnimation, float BodyWidthUnits, float BodyHeightUnits,
+    EntityKind Kind, string HpName, string RestingAnimation, string MovingAnimation, float BodyWidthUnits, float BodyHeightUnits,
     Vector3 ShadowRadius, CharacterTuneNames? Tune, string? TintTuneName = null, int? StrikeFrame = null, bool SelfLit = false,
     CharacterArt Art = CharacterArt.Exported)
 {
+    /// <summary>Core's look id (<see cref="EntityType.Look"/>); also the name of the exporter's JSON file and sprite sheets.</summary>
+    public string Id => TypeTables.Entity(Kind).Look;
+
     /// <summary>Kept as a float so (int)(half * ppu) is not (int)(width * ppu) / 2.</summary>
     public float BodyHalfWidthUnits => BodyWidthUnits / 2f;
     /// <summary>The body centre's height, for the fade centre and the script targets.</summary>
@@ -87,18 +90,18 @@ public static class CharacterLooks
 
     static readonly CharacterLook[] _looks =
     {
-        new("hero", "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, TuneNames.Hero, StrikeFrame: HeroCastFrame),
-        new("banshee", "BANSHEE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow,
+        new(EntityKind.Hero, "HP", Anim.IdleAnimation, Anim.WalkAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow, TuneNames.Hero, StrikeFrame: HeroCastFrame),
+        new(EntityKind.Banshee, "BANSHEE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow,
             TuneNames.Banshee, TuneNames.BansheeTint),
-        new("hollow_warden", "HOLLOW WARDEN", Anim.IdleAnimation, Anim.WalkAnimation, WardenWidthUnits, WardenHeightUnits, _wardenShadow,
+        new(EntityKind.HollowWarden, "HOLLOW WARDEN", Anim.IdleAnimation, Anim.WalkAnimation, WardenWidthUnits, WardenHeightUnits, _wardenShadow,
             TuneNames.Warden, StrikeFrame: WardenStrikeFrame),
-        new("cinder_shade", "CINDER SHADE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow,
+        new(EntityKind.CinderShade, "CINDER SHADE", Anim.FloatAnimation, Anim.FloatAnimation, HumanWidthUnits, HumanHeightUnits, _humanShadow,
             TuneNames.Shade),
-        new("gnashing_coffer", "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow,
+        new(EntityKind.GnashingCoffer, "GNASHING COFFER", Anim.IdleAnimation, Anim.WalkAnimation, CofferWidthUnits, CofferHeightUnits, _cofferShadow,
             TuneNames.Coffer),
-        new("ember_wisp", "EMBER WISP", Anim.FloatAnimation, Anim.FloatAnimation, WispWidthUnits, WispHeightUnits, _wispShadow,
+        new(EntityKind.EmberWisp, "EMBER WISP", Anim.FloatAnimation, Anim.FloatAnimation, WispWidthUnits, WispHeightUnits, _wispShadow,
             Tune: null, StrikeFrame: EmberWispTexels.SwellFrames, SelfLit: true, Art: CharacterArt.EmberWisp),
-        new("slag_crawler", "SLAG CRAWLER", Anim.IdleAnimation, Anim.WalkAnimation, CrawlerWidthUnits, CrawlerHeightUnits, _crawlerShadow,
+        new(EntityKind.SlagCrawler, "SLAG CRAWLER", Anim.IdleAnimation, Anim.WalkAnimation, CrawlerWidthUnits, CrawlerHeightUnits, _crawlerShadow,
             TuneNames.Crawler, StrikeFrame: CrawlerStrikeFrame),
     };
 
@@ -110,9 +113,8 @@ public static class CharacterLooks
     /// <summary>The look of this kind of character; throws, naming the look, for one that has none (a chest).</summary>
     public static CharacterLook Of(EntityKind kind)
     {
-        string id = TypeTables.Entity(kind).Look;
         foreach (var look in _looks)
-            if (look.Id == id) return look;
-        throw new ArgumentOutOfRangeException(nameof(kind), kind, $"no character look '{id}'");
+            if (look.Kind == kind) return look;
+        throw new ArgumentOutOfRangeException(nameof(kind), kind, $"no character look '{TypeTables.Entity(kind).Look}'");
     }
 }
