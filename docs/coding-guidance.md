@@ -17,6 +17,7 @@ Code is read far more often than written, by people and by AI agents that start 
 ## 2. Rules that can be checked
 
 - **No magic numbers or repeated string literals.** Every number with a meaning is a named constant with its unit and a comment on its source and what breaks if it changes. A name or word that several places use is defined once.
+- **A value that never changes is fixed, not recomputed.** Make it a `const` or `static readonly`; if it is costly or not always needed, cache it or use `Lazy<>`. A function or property that works out the same answer on every call tells the reader it can change.
 - **Convert once, at the boundary.** Parse external text (a file, a script, an argument) into an enum or record when it enters, and pass the typed value on. Never keep a string that is later re-mapped elsewhere; the compiler then proves no second mapping exists.
 - **One place for each formula.** A unit conversion has one function.
 - **Identifiers and comments are English.** Comments say why, not what.
