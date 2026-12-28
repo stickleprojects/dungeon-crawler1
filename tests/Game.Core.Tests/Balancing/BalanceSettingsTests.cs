@@ -134,4 +134,8 @@ public class BalanceSettingsTests
         var reordered = "# edited\n" + Lines(With().Split('\n').Reverse());
         Assert.Equal(BalanceSettings.Parse(With()).Hash(), BalanceSettings.Parse(reordered).Hash());
     }
+
+    // Breaks if the refusal of a wrong difficulty word lists the difficulties otherwise than it always has.
+    [Fact]
+    public void The_difficulty_choices_read_as_before() => Assert.Equal("easy, medium or hard", Difficulties.Choices);
 }
