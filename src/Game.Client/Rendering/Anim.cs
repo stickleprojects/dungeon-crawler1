@@ -123,9 +123,11 @@ public sealed class Anim : IAnimationState
         }
         bool justHit = e.LastHitTick >= 0 && tickF - e.LastHitTick < sheetsOfKind[HitAnimation].Frames * TicksPerFrame;
         if (justHit && !IsWarning(e, tickF)) return (HitAnimation, e.LastHitTick, null);
-        if (_lastAction.TryGetValue(e.Id, out var action)
-            && sheetsOfKind.TryGetValue(action.Name, out var actionSheet))
+        if (_lastAction.TryGetValue(e.Id, out var action))
         {
+            // Core only starts an action its kind has pictures for, so a missing one is a fault in the sprites or the table of events.
+            var actionSheet = sheetsOfKind.TryGetValue(action.Name, out var found) ? found
+                : throw new ArgumentOutOfRangeException(nameof(e), action.Name, $"the '{look.Id}' look has no animation for this action");
             WindUpPlayback? warning = action.Warning && look.StrikeFrame is int strikeFrame
                 ? new WindUpPlayback(WindUpTicksOf(e), strikeFrame, TicksPerFrame)
                 : null;

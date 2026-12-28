@@ -14,7 +14,7 @@ public static class ClientProcess
     const string ResultMark = "\"type\":\"result\"";
 
     /// <param name="start">With all three standard streams redirected.</param>
-    /// <exception cref="ModelException">It did not start, did not end in time or failed without saying how in a result line.</exception>
+    /// <exception cref="ModelException">It did not start, did not end in time, or gave no result line and either failed or did not take its input.</exception>
     public static string Run(ProcessStartInfo start, string input, TimeSpan within)
     {
         using var process = Launch(start);
@@ -28,8 +28,11 @@ public static class ClientProcess
         }
         Task.WaitAll(output, errors, sent);
         // An error the client reported in its output says more than its exit code.
-        if (process.ExitCode == 0 || output.Result.Contains(ResultMark)) return output.Result;
-        throw new ModelException($"{start.FileName} exited with {process.ExitCode}: {errors.Result.Trim()}");
+        if (output.Result.Contains(ResultMark)) return output.Result;
+        if (process.ExitCode != 0) throw new ModelException($"{start.FileName} exited with {process.ExitCode}: {errors.Result.Trim()}");
+        var unsent = sent.Result;
+        if (unsent != null) throw new ModelException($"{start.FileName} ended without reading its input: {unsent.Message}");
+        return output.Result;
     }
 
     static Process Launch(ProcessStartInfo start)
@@ -44,16 +47,18 @@ public static class ClientProcess
         }
     }
 
-    /// <summary>A client that leaves without reading its input is reported by its exit, not by the broken pipe.</summary>
-    static async Task Send(StreamWriter input, string text)
+    /// <summary>A broken pipe is returned, not thrown: the client's result line or its exit code, where it has one, says more.</summary>
+    static async Task<IOException?> Send(StreamWriter input, string text)
     {
         try
         {
             await input.WriteLineAsync(text);
             input.Close();
+            return null;
         }
-        catch (IOException)
+        catch (IOException error)
         {
+            return error;
         }
     }
 }

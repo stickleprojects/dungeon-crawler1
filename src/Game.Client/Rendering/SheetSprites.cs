@@ -1,3 +1,4 @@
+using System;
 using Game.Core.Entities;
 using Game.Core.Items;
 using Microsoft.Xna.Framework;
@@ -6,7 +7,7 @@ namespace Game.Client.Rendering;
 
 /// <summary>
 /// The game's sprite sheets as an <see cref="ISpriteSource{TSheet}"/>: it picks the sheet and works out the source rectangle for the draw list.
-/// MonoGame-dependent (a <see cref="Sheet"/> holds textures), so it is not unit-tested; the screenshots cover it.
+/// MonoGame-dependent (a <see cref="Sheet"/> holds textures), so only the choice of the chest's sheet is unit-tested; the screenshots cover the rest.
 /// </summary>
 sealed class SheetSprites : ISpriteSource<Sheet>
 {
@@ -45,7 +46,8 @@ sealed class SheetSprites : ISpriteSource<Sheet>
         {
             ChestLid.Open => _sheets.ChestOpen,
             ChestLid.Lifted => _sheets.ChestLifted,
-            _ => _sheets.ChestClosed,
+            ChestLid.Shut => _sheets.ChestClosed,
+            _ => throw new ArgumentOutOfRangeException(nameof(lid), lid, "no picture for this chest lid"),
         };
         return FrameOf(sheet, new Rectangle(0, 0, sheet.FrameW, sheet.FrameH));
     }
