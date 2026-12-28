@@ -44,6 +44,12 @@ public static class HudLayout
     /// rounded corners, so a smaller gap lets the corner of a phone cut the label off.</summary>
     public const float VersionPadDp = 16f;
     public const float ButtonDp = 56f, ButtonGapDp = 8f, ButtonBottomDp = 12f, MinHitDp = 48f;
+    /// <summary>The fps text: pixel-font pixels per text pixel is the density, never below this; smaller is unreadable on a desktop screen.</summary>
+    public const int FpsTextMinScale = 2;
+    /// <summary>Gap in px between the top safe inset and the fps text.</summary>
+    public const int FpsTopPaddingPx = 2;
+    /// <summary>How far the dark backdrop reaches past the fps text on every side, in text pixels; 0 would cut the shape of the text out of the room.</summary>
+    public const int FpsBackdropPadTextPixels = 1;
 
     /// <summary>The weapon of each button, left to right. The one place that says which button is which weapon.</summary>
     public static IReadOnlyList<WeaponKind> ButtonWeapons { get; } = new[] { WeaponKind.Melee, WeaponKind.Fireball };
@@ -75,12 +81,27 @@ public static class HudLayout
         return (new PxRect(bw - safeRight - pad - width, bh - safeBottom - pad - height, width, height), scale);
     }
 
-    /// <summary>One of the two weapon buttons: centred as a pair, above the bottom inset.</summary>
-    public static PxRect ButtonRect(int index, int bw, int bh, float density, int safeBottom)
+    /// <summary>The fps text centred below the top inset, with its backdrop and text scale.</summary>
+    public static (PxRect Backdrop, int TextX, int TextY, int Scale) FpsLabel(string text, int bw, float density, int safeTop)
     {
+        int scale = Math.Max(FpsTextMinScale, (int)MathF.Round(density));
+        int textWidth = PixelFont.TextWidth(text, scale);
+        int x = (bw - textWidth) / 2, y = safeTop + FpsTopPaddingPx;
+        int pad = FpsBackdropPadTextPixels * scale;
+        return (new PxRect(x - pad, y - pad, textWidth + 2 * pad, PixelFont.H * scale + 2 * pad), x, y, scale);
+    }
+
+    /// <summary>A weapon button: the buttons are centred as a row, above the bottom inset.</summary>
+    public static PxRect ButtonRect(int index, int bw, int bh, float density, int safeBottom) =>
+        RowButtonRect(index, ButtonCount, bw, bh, density, safeBottom);
+
+    /// <summary>Button <paramref name="index"/> of a row of <paramref name="count"/> centred above the bottom inset.</summary>
+    public static PxRect RowButtonRect(int index, int count, int bw, int bh, float density, int safeBottom)
+    {
+        if (index < 0 || index >= count) throw new ArgumentOutOfRangeException(nameof(index), index, $"no button {index} in a row of {count}");
         int s = (int)MathF.Round(ButtonDp * density), gap = (int)MathF.Round(ButtonGapDp * density), bot = (int)MathF.Round(ButtonBottomDp * density);
-        int total = s * 2 + gap, x0 = (bw - total) / 2, y = bh - safeBottom - bot - s;
-        return new PxRect(index == 0 ? x0 : x0 + s + gap, y, s, s);
+        int total = s * count + gap * (count - 1), x0 = (bw - total) / 2, y = bh - safeBottom - bot - s;
+        return new PxRect(x0 + index * (s + gap), y, s, s);
     }
 
     /// <summary>The square in a button's top right corner for a mark on it, half the button's width.</summary>
@@ -90,7 +111,7 @@ public static class HudLayout
         return new PxRect(button.Right - side, button.Y, side, side);
     }
 
-    /// <summary>The torch button: the same size, one gap to the right of the weapon pair, which stays centred.</summary>
+    /// <summary>The torch button: the same size, one gap to the right of the weapon row, which stays centred.</summary>
     public static PxRect TorchButtonRect(int bw, int bh, float density, int safeBottom)
     {
         var last = ButtonRect(ButtonCount - 1, bw, bh, density, safeBottom);

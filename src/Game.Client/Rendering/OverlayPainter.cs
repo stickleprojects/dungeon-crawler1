@@ -14,15 +14,13 @@ namespace Game.Client.Rendering;
 /// <summary>
 /// Draws the overlays that are not part of the lit scene: the play aim and move mark (into the low-res target), and the tune overlay and
 /// the fps text (at physical resolution). It needs a sprite batch, so it has no unit tests: the play script and tune screenshots cover the
-/// first two; nothing covers the fps text.
+/// first two, and the fps text's layout is tested in <see cref="HudLayout"/> but its drawing is not.
 /// </summary>
 sealed class OverlayPainter
 {
     // ---------------- constants ----------------
 
-    // FPS overlay (internal text drawn at physical resolution).
-    const int FpsTextMinScale = 2;
-    const int FpsTopPaddingPx = 2; // below the top safe inset
+    // FPS overlay (internal text drawn at physical resolution; where it goes is HudLayout.FpsLabel).
     const int FpsBackdropAlpha = 150; // of 255: dark enough to read white text over any room
 
     // The move mark: a ring that appears where a move was accepted, grows and fades over MoveMarkTicks.
@@ -178,14 +176,11 @@ sealed class OverlayPainter
 
     public void DrawFps(string text, int backBufferWidth)
     {
-        int textScale = Math.Max(FpsTextMinScale, (int)MathF.Round(_density));
-        int textWidth = text.Length * (PixelFont.W + 1) * textScale;
+        var label = HudLayout.FpsLabel(text, backBufferWidth, _density, _safeTop());
+        var backdrop = new Rectangle(label.Backdrop.X, label.Backdrop.Y, label.Backdrop.W, label.Backdrop.H);
         _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
-        int x = (backBufferWidth - textWidth) / 2;
-        int y = _safeTop() + FpsTopPaddingPx;
-        // The backdrop pads the text by one text pixel (textScale px) on every side.
-        _atlas.Fill(_spriteBatch, new Rectangle(x - textScale, y - textScale, textWidth + 2 * textScale, (PixelFont.H + 2) * textScale), new Color(0, 0, 0, FpsBackdropAlpha));
-        _atlas.Text(_spriteBatch, text, x, y, textScale, Color.White);
+        _atlas.Fill(_spriteBatch, backdrop, new Color(0, 0, 0, FpsBackdropAlpha));
+        _atlas.Text(_spriteBatch, text, label.TextX, label.TextY, label.Scale, Color.White);
         _spriteBatch.End();
     }
 }
