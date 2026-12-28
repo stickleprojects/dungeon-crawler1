@@ -108,7 +108,8 @@ public sealed class LitShaderParameters
 
     void SetCharacterLook(Tune tune, CharacterLook look, int index)
     {
-        var character = look.Tune;
+        // Only a self-lit look has no tune names, and it takes no slot, so it never gets here.
+        var character = look.Tune ?? throw new InvalidOperationException($"the look '{look.Id}' has a shader slot but no tune names");
         float tint = look.TintTuneName == null ? 0f : tune[look.TintTuneName];
         _gradeValues[index] = new Vector4(tune[character.Gain], tune[character.Gamma], tune[character.Sat], tune[character.Contrast]);
         _lightValues[index] = new Vector4(tune[character.WrapScale], tune[character.WrapOff], tune[character.MinSelf], tune[character.InnerDark]);

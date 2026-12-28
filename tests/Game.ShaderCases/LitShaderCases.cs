@@ -55,7 +55,7 @@ sealed class LitShaderCases(ShaderCanvas canvas)
     static LitScene SelfLitFloor => new()
     {
         Colour = (_, _) => _glow,
-        Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, FramePainter.SelfLitNormalMarkAlpha),
+        Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, SpritePasses.SelfLitNormalMarkAlpha),
         Look = LitScene.Dark(),
     };
 
@@ -132,7 +132,7 @@ sealed class LitShaderCases(ShaderCanvas canvas)
     // Breaks if a character is darkened by the floor shadow of its own feet, or of another's.
     public void A_character_pixel_gets_no_shadow_under_feet()
     {
-        var character = Standing(feetUnits: 0f) with { Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, FramePainter.HeroNormalMarkAlpha) };
+        var character = Standing(feetUnits: 0f) with { Normal = (_, _) => LitScene.NormalTexel(LitScene.Up, SpritePasses.HeroNormalMarkAlpha) };
 
         var pictures = canvas.DrawLit(character, character with { Casters = [] });
 

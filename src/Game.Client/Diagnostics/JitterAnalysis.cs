@@ -7,7 +7,7 @@ namespace Game.Client.Diagnostics;
 /// <summary>
 /// The jitter trace's measurements and its CSV: how far the far wall scrolled between two display frames, how many pixels of the torch's
 /// light bands moved, and one row per frame. It works on packed pixels (<c>uint</c>, red in the low byte, then green, then blue: MonoGame's
-/// <c>Color.PackedValue</c> layout), so it needs no graphics types; the painter reads the pixels back from the GPU.
+/// <c>Color.PackedValue</c> layout), so it needs no graphics types; the scene targets read the pixels back from the GPU.
 /// </summary>
 public sealed class JitterAnalysis
 {

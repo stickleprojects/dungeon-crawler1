@@ -13,7 +13,7 @@ namespace Game.ShaderCases;
 /// </summary>
 sealed class LitCharacterLookCases(ShaderCanvas canvas)
 {
-    const int Hero = FramePainter.HeroNormalMarkAlpha, Banshee = FramePainter.FirstMonsterNormalMarkAlpha, Scenery = byte.MaxValue;
+    const int Hero = SpritePasses.HeroNormalMarkAlpha, Banshee = SpritePasses.FirstMonsterNormalMarkAlpha, Scenery = byte.MaxValue;
     const int Middle = LitScene.SizePx / 2;
     const int LeftOfMiddle = Middle - 1; // the last pixel of the left half, so it has a neighbour in the right half
     const int FarFromMiddle = Middle / 2;

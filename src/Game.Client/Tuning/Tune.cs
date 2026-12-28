@@ -23,6 +23,9 @@ public sealed class Tune
 
     public float this[string name] => _paramsByName[name].Value;
 
+    /// <summary>The darkness setting: no torch lights and no torch flames.</summary>
+    public bool TorchesAreOff => this[TuneNames.TorchesOn] < TuneController.TorchesOnThreshold;
+
     public IReadOnlySet<string> Names => _paramsByName.Keys.ToHashSet();
 
     /// <summary>Applies start values, whose names the parser has already checked against <see cref="Names"/>.</summary>

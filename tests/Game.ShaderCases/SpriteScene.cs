@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 
 namespace Game.ShaderCases;
 
-/// <summary>The wall fade as the painter sets it for one sprite: the hole's centre and radius in screen pixels.</summary>
+/// <summary>The wall fade as the sprite passes set it for one sprite: the hole's centre and radius in screen pixels.</summary>
 sealed record SpriteFade(Vector2 Centre, float Radius);
 
 /// <summary>One sprite, drawn at the top left of a picture its own size with one pass of the sprite shader (<see cref="SpriteShaderRig"/>).</summary>
@@ -20,7 +20,7 @@ sealed record SpriteScene(RenderPass Pass)
     public SpriteFade? Fade { get; init; }
     /// <summary>False leaves the fade off while its values are still set.</summary>
     public bool FadeOn { get; init; } = true;
-    /// <summary>True for a wall faded all over: the rig marks it in the tint, as the painter does (<see cref="WallFadeTint"/>).</summary>
+    /// <summary>True for a wall faded all over: the rig marks it in the tint, as the sprite passes do (<see cref="WallFadeTint"/>).</summary>
     public bool SeeThrough { get; init; }
     /// <summary>True for the floor under such a wall, marked the same way.</summary>
     public bool UnderWall { get; init; }
