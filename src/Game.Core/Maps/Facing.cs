@@ -8,7 +8,10 @@ public static class FacingExtensions
     /// <summary>The ground direction (x, z) as a unit vector.</summary>
     public static (float X, float Z) Direction(this Facing f) => f switch
     {
-        Facing.North => (0f, -1f), Facing.East => (1f, 0f), Facing.West => (-1f, 0f), _ => (0f, 1f),
+        Facing.North => (0f, -1f),
+        Facing.East => (1f, 0f),
+        Facing.West => (-1f, 0f),
+        _ => (0f, 1f),
     };
 
     /// <summary>Reads Tiled's "N", "E", "S" or "W"; null or empty means South. False for anything else.</summary>

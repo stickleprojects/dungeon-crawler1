@@ -25,7 +25,8 @@ public class AwarenessWhenHurtTests
     /// <summary>One enemy far off. Nobody loses hit points, so the hit cannot kill it and it cannot kill the hero.</summary>
     static World WorldWithFarEnemy(EntityKind kind) =>
         new(new WorldSetup(TestWorlds.Map(TestWorlds.OpenRoom(RoomSize, RoomSize)), 1, _hero,
-            [new EnemyPlacement(kind, _far)], Array.Empty<Vec3>(), TestBalance.Shipped)) { Immortal = true };
+            [new EnemyPlacement(kind, _far)], Array.Empty<Vec3>(), TestBalance.Shipped))
+        { Immortal = true };
 
     static Entity Enemy(World w) => w.Entities.Single(e => e.Brain != null);
 

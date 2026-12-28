@@ -19,7 +19,8 @@ public class WinningTests
 
     static WorldSetup Setup(int? goal, EntityKind? enemy = null, Vec3? at = null) => new(
         TestWorlds.Map(TestWorlds.OpenRoom(22, 8)), 1, _hero,
-        enemy.HasValue ? [new EnemyPlacement(enemy.Value, at!.Value)] : [], [_chest], TestBalance.Shipped) { GoalChest = goal };
+        enemy.HasValue ? [new EnemyPlacement(enemy.Value, at!.Value)] : [], [_chest], TestBalance.Shipped)
+    { GoalChest = goal };
 
     static World WithGoal(EntityKind? enemy = null, Vec3? at = null) => new(Setup(0, enemy, at));
 

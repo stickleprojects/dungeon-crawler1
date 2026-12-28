@@ -48,7 +48,7 @@ public class DeterministicMathTests
         Assert.Equal((sine, cosine), (Bits(DeterministicMath.Sin(angle)), Bits(DeterministicMath.Cos(angle))));
     }
 
-    static readonly (uint Sine, uint Cosine)[] PinnedSineAndCosine = 
+    static readonly (uint Sine, uint Cosine)[] PinnedSineAndCosine =
         [(0x3EF57744, 0x3F60A940), (0x3F2CECF0, 0xBF3CC434), (0xBF52B56E, 0x3F11637B), (0x3E14E299, 0xBF7D4796)];
 
     // As above, one direction in each quadrant and one on either side of the diagonal.

@@ -78,7 +78,8 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     public void A_larger_wrap_scale_lights_a_facing_character_more()
     {
         LitScene Lit(float scale) => Surface(Hero, new TuneSetting(TuneNames.Hero.WrapScale, scale), new TuneSetting(TuneNames.Hero.WrapOff, 0f))
-            with { Lights = LitScene.LightsOf((_overhead, Vector3.One)) };
+            with
+        { Lights = LitScene.LightsOf((_overhead, Vector3.One)) };
 
         var pictures = Draw(Lit(1f), Lit(0.2f));
 
@@ -91,7 +92,8 @@ sealed class LitCharacterLookCases(ShaderCanvas canvas)
     public void Contrast_pushes_a_colour_away_from_the_middle(int grey, int expectedSign)
     {
         LitScene With(float contrast) => Surface(Hero, new TuneSetting(TuneNames.Hero.Contrast, contrast))
-            with { Colour = (_, _) => new Color(grey, grey, grey) };
+            with
+        { Colour = (_, _) => new Color(grey, grey, grey) };
 
         var pictures = Draw(With(1.8f), With(1f));
 

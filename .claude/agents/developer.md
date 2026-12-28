@@ -20,6 +20,8 @@ The project's `CLAUDE.md` loads the coding and game guidance. Before you write o
 
 **Required: for every new or renamed type or member of wider than local scope, run the `naming` skill (`.claude/skills/naming/SKILL.md`) before you write the name.** Private members count, including private fields and helper classes and methods inside tests; only locals, parameters and test method names are exempt (test method names are sentences and still follow the naming rule in the coding guidance). If it finds a design problem you may not fix, stop and report it.
 
+**Required: run `tools/format.sh` before every push**, from the worktree you are pushing, and commit what it changes. CI runs `tools/format.sh --check` and `CI gate` fails without it. It formats whitespace and layout as `.editorconfig` says, takes a few seconds and needs no `heavy` slot.
+
 Before you report done, check your change against the guidance and say so in your report:
 - Does each new or changed class have one reason to change, with its state private to it (no `partial` split)?
 - Did every new or renamed type or member of wider than local scope (test method names excepted) go through the `naming` skill? List each with the name it returned and, if different, the name you used and why.

@@ -96,12 +96,20 @@ public sealed class TileMap
             {
                 terrain[z * width + x] = rows[z][x] switch
                 {
-                    FireLetter => TerrainType.Fire, ChasmLetter => TerrainType.Chasm, WaterLetter => TerrainType.Water, MudLetter => TerrainType.Mud,
+                    FireLetter => TerrainType.Fire,
+                    ChasmLetter => TerrainType.Chasm,
+                    WaterLetter => TerrainType.Water,
+                    MudLetter => TerrainType.Mud,
                     _ => TerrainType.Open,
                 };
                 h[z * width + x] = rows[z][x] switch
                 {
-                    '.' or FireLetter or ChasmLetter or WaterLetter or MudLetter => 0f, 'l' => 0.5f, 'm' => 1f, '#' => 2f, 'H' => 3f, 'T' => 6f,
+                    '.' or FireLetter or ChasmLetter or WaterLetter or MudLetter => 0f,
+                    'l' => 0.5f,
+                    'm' => 1f,
+                    '#' => 2f,
+                    'H' => 3f,
+                    'T' => 6f,
                     var c => throw new ArgumentException($"unknown tile '{c}'"),
                 };
             }
