@@ -18,8 +18,11 @@ You are a developer. You build one piece of work from an approved plan, then rep
 
 The project's `CLAUDE.md` loads the coding and game guidance. Before you write or change a test, read `docs/testing-guidance.md`.
 
+**Required: for every new or renamed type or member of wider than local scope, run the `naming` skill (`.claude/skills/naming/SKILL.md`) before you write the name.** Private members count; only locals and parameters are exempt. If it finds a design problem you may not fix, stop and report it.
+
 Before you report done, check your change against the guidance and say so in your report:
 - Does each new or changed class have one reason to change, with its state private to it (no `partial` split)?
+- Did every new or renamed type or member of wider than local scope go through the `naming` skill? List each with the name it returned and, if different, the name you used and why.
 - Any new magic number or repeated string literal? Any string that is re-mapped after parsing?
 - Does bad input throw and name the wrong value, with a test for it?
 - Did you test each new class through its public interface, and does each test say how it would break?
