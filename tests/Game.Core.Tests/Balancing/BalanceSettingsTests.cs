@@ -149,6 +149,17 @@ public class BalanceSettingsTests
         Assert.Equal(Element.Water, BalanceSettings.Parse(WithText((key, Element.Water.Name()))).ElementOf(key));
     }
 
+    // Breaks if a word that is no element is taken as one, or the refusal no longer says which setting and word.
+    [Fact]
+    public void A_word_that_is_no_element_is_named_with_the_word()
+    {
+        const string Word = "stone";
+        var key = BalanceKeys.ElementOf(AnyCreature);
+        var error = Assert.Throws<BalanceFormatException>(() => BalanceSettings.Parse(WithText((key, Word))));
+        Assert.Equal(key.Name, error.Property);
+        Assert.Contains(Word, error.Message);
+    }
+
     // Breaks if elements drop out of the fingerprint: two files that play differently would look alike in results.
     [Fact]
     public void Another_element_is_another_fingerprint()
