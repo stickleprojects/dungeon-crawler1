@@ -50,7 +50,7 @@ public sealed class HeldRun : RunMode
     public string RanOn => $"{_parts.Level.Keys()} {StressInfo.RunKeys(_parts.Session.World)} lights={_parts.Level.Torches.Count} enemies={_parts.Session.World.EnemyCount}";
 
     /// <summary>The screen the pointer is on and the pictures are of, in pixels.</summary>
-    public (int Width, int Height) ScreenSize => (_parts.Painter.InternalWidth * _parts.Painter.Scale, _parts.InternalHeightPx * _parts.Painter.Scale);
+    public (int Width, int Height) ScreenSize => (_parts.Targets.InternalWidth * _parts.Targets.Scale, _parts.InternalHeightPx * _parts.Targets.Scale);
 
     /// <summary>Names what the next frame does. A step not yet carried out would be lost, so asking twice throws.</summary>
     public void Ask(HeldStep step)
@@ -108,7 +108,7 @@ public sealed class HeldRun : RunMode
         _step = default;
         _betweenTicks = step.Alpha != 0f;
         if (step.PicturePath == null && !step.Look) return;
-        using var target = _parts.Painter.BeginShot();
+        using var target = _parts.Targets.BeginShot();
         target.Present();
         _parts.Commands.DrawHud(target.Width, target.Height);
         if (step.PicturePath != null) target.Save(step.PicturePath);

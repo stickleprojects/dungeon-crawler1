@@ -18,6 +18,10 @@ public static class GatheringBall
     /// <summary>How big the glow round a burster has grown when it goes off, as a share of a ball in flight.</summary>
     public const float BurstSize = 1.6f;
 
+    /// <summary>As the other <c>TryPlace</c>, for an entity of a running session, where it is drawn this frame.</summary>
+    public static bool TryPlace(Entity e, WorldSession session, float alpha, out Vec3 at, out float size) =>
+        TryPlace(e, session.World.Balance, session.RenderPos(e, alpha), alpha, out at, out size);
+
     /// <summary>False unless this entity is gathering a ball or about to burst.</summary>
     /// <param name="drawnAt">Where the entity is drawn this frame.</param>
     /// <param name="alpha">How far the frame is from the last tick towards the next, 0 to 1.</param>

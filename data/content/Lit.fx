@@ -18,7 +18,7 @@
 #define LOOKS 5             // character look slots (CharacterLooks.ShaderSlots)
 #define MARKFIRST (128.0 / 255) // the normal picture's alpha for look slot 0, and the step down to each next slot (CharacterLooks)
 #define MARKSTEP (26.0 / 255)
-#define SELFLITMARK (215.0 / 255) // the normal picture's alpha for a pixel that shows its own colour (FramePainter.SelfLitNormalMarkAlpha)
+#define SELFLITMARK (215.0 / 255) // the normal picture's alpha for a pixel that shows its own colour (SpritePasses.SelfLitNormalMarkAlpha)
 #define MARKSLACK (4.0 / 255)     // how far off that a read may be; far less than the gap to any other mark
 #define HEIGHTSCALE 4       // units in a full height texel (SceneMetrics.MaxWallHeightUnits); a mismatch misplaces every height and shadow
 #define COSA 0.8660254

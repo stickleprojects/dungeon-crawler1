@@ -14,7 +14,7 @@ namespace Game.Client.Runs;
 /// <param name="SetTick">Builds a new world and steps it to the tick.</param>
 /// <param name="Finish">Ends the run.</param>
 internal sealed record RunParts(
-    GraphicsDevice GraphicsDevice, FramePainter Painter, OverlayPainter Overlays, WorldSession Session, Camera Camera, StepCadence Cadence,
+    GraphicsDevice GraphicsDevice, SceneTargets Targets, OverlayPainter Overlays, WorldSession Session, Camera Camera, StepCadence Cadence,
     Tune Tune, IFileSystem FileSystem, TimeProvider Time, Level Level, int InternalHeightPx,
     CommandSource Commands, Action StepWorld, Action<int> SetTick, Action Restart, Action Finish,
     DrawListBuilder<Sheet> DrawList, Sheets Sheets);

@@ -7,7 +7,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Game.ShaderCases;
 
 /// <summary>
-/// Draws <see cref="SpriteScene"/>s the way the painter draws a sprite, and returns the pixels. It needs only a graphics device and
+/// Draws <see cref="SpriteScene"/>s the way <c>SpritePasses</c> draws a sprite, and returns the pixels. It needs only a graphics device and
 /// the content, so the same scenes can be drawn wherever the game runs.
 /// </summary>
 sealed class SpriteShaderRig : IDisposable
@@ -51,7 +51,7 @@ sealed class SpriteShaderRig : IDisposable
         return ShaderPicture.Of(target);
     }
 
-    // The same parameter names as the painter's faded draw.
+    // The same parameter names as the sprite passes' faded draw.
     void SetFade(SpriteScene scene)
     {
         _effect.Parameters["FadeOn"].SetValue(scene.Fade != null && scene.FadeOn ? 1f : 0f);

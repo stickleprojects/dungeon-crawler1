@@ -5,7 +5,7 @@ namespace Game.Client.Runs;
 
 /// <summary>Saves the frame, and the debug passes when asked, each time the screenshot clock reaches the next requested tick.</summary>
 /// <param name="drawHud">Draws the HUD over the presented shot, given its width and height.</param>
-internal sealed class ScreenshotCapture(ScreenshotSettings screenshotSettings, FramePainter painter, WorldSession session, Action<int, int> drawHud)
+internal sealed class ScreenshotCapture(ScreenshotSettings screenshotSettings, SceneTargets targets, WorldSession session, Action<int, int> drawHud)
 {
     int _next;
 
@@ -14,7 +14,7 @@ internal sealed class ScreenshotCapture(ScreenshotSettings screenshotSettings, F
     {
         if (_next >= screenshotSettings.Ticks.Length) return false;
         if (session.ShotClock != screenshotSettings.Ticks[_next]) return false;
-        using (var shotTarget = painter.BeginShot())
+        using (var shotTarget = targets.BeginShot())
         {
             shotTarget.Present();
             drawHud(shotTarget.Width, shotTarget.Height);
@@ -23,7 +23,7 @@ internal sealed class ScreenshotCapture(ScreenshotSettings screenshotSettings, F
             ShotFiles.Report(shotPath);
             if (screenshotSettings.DebugPasses)
             {
-                foreach (string passPath in painter.SaveDebugPasses(screenshotSettings.Prefix, session.ShotClock)) ShotFiles.Report(passPath);
+                foreach (string passPath in targets.SaveDebugPasses(screenshotSettings.Prefix, session.ShotClock)) ShotFiles.Report(passPath);
             }
         }
         _next++;

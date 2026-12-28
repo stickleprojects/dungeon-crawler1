@@ -41,7 +41,7 @@ public interface ISpriteSource<TSheet>
 }
 
 /// <summary>
-/// One sprite in the draw list. <c>SelfLit</c> marks one that shows its own colour (<see cref="TerrainLook.SelfLit"/>). <c>Dissolved</c> is the share of its pixels left out (a fading corpse). <c>IsFaded</c> is a wall with a hole faded round the hero, <c>IsSeeThrough</c> one faded all over (<see cref="SeeThroughWalls"/>), and <c>IsUnderWall</c> the floor drawn under it. Immutable: the fade fields are set by copying with <c>with</c>. Positions are plain ints and floats (the painter
+/// One sprite in the draw list. <c>SelfLit</c> marks one that shows its own colour (<see cref="TerrainLook.SelfLit"/>). <c>Dissolved</c> is the share of its pixels left out (a fading corpse). <c>IsFaded</c> is a wall with a hole faded round the hero, <c>IsSeeThrough</c> one faded all over (<see cref="SeeThroughWalls"/>), and <c>IsUnderWall</c> the floor drawn under it. Immutable: the fade fields are set by copying with <c>with</c>. Positions are plain ints and floats (the sprite passes
 /// makes its own rectangle, point and vector from them).
 /// </summary>
 public readonly record struct DrawItem<TSheet>(

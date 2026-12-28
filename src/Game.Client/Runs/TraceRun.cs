@@ -24,7 +24,7 @@ public sealed class TraceRun(string path, bool scripted) : RunMode
         _parts = parts;
         // The trace measures the first torch's pool, so it needs one. Checked before the trace file is created.
         if (parts.Level.Torches.Count == 0) throw new InputFormatException(RunOptions.JitterTraceOption, $"map '{parts.Level.FileName}' has no torch for the trace to measure");
-        _recorder = new JitterTraceRecorder(parts.FileSystem, path, parts.Painter, parts.Session, parts.Camera, parts.Cadence, parts.Level.Torches[0], parts.InternalHeightPx);
+        _recorder = new JitterTraceRecorder(parts.FileSystem, path, parts.Targets, parts.Session, parts.Camera, parts.Cadence, parts.Level.Torches[0], parts.InternalHeightPx);
     }
 
     internal override void Update(GameTime gameTime, bool isActive) => _parts.Cadence.Trace(_parts.StepWorld);

@@ -22,7 +22,7 @@ public sealed record TuneOverlay(IReadOnlyList<string> HelpLines, IReadOnlyList<
 /// </summary>
 public sealed class TuneController
 {
-    /// <summary>The torches_on value counts as on at or above this. The painter reads the same value.</summary>
+    /// <summary>The torches_on value counts as on at or above this. <see cref="Tune.TorchesAreOff"/> reads it.</summary>
     public const float TorchesOnThreshold = 0.5f;
     /// <summary>The tick the F key jumps to (the T key jumps to tick 0).</summary>
     public const int PresetTick = 6;

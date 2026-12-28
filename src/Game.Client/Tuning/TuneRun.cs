@@ -77,7 +77,7 @@ public sealed class TuneRun(int startTick, string? autoShotPath) : RunMode
 
     void SaveShot(bool autoShot)
     {
-        using var shotTarget = _parts.Painter.BeginShot();
+        using var shotTarget = _parts.Targets.BeginShot();
         shotTarget.Present();
         string path = autoShot ? autoShotPath! : _controller.NextShotPath();
         shotTarget.Save(path);
@@ -86,7 +86,7 @@ public sealed class TuneRun(int startTick, string? autoShotPath) : RunMode
     }
 
     /// <summary>Trial aid: the tune overlay as drawn, saved beside the auto shot.</summary>
-    void SaveOverlayShot(FramePainter.ShotTarget shotTarget, string shotPath)
+    void SaveOverlayShot(SceneTargets.ShotTarget shotTarget, string shotPath)
     {
         shotTarget.Activate();
         _parts.Overlays.DrawTune(_controller.OverlayText());
