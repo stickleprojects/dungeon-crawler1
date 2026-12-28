@@ -64,7 +64,7 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | D3. Ember Wisp | ◐ | [#94](https://github.com/stickleprojects/dungeon-crawler1/pull/94) | D1, D2 | S to M |
 | D4. Slag Crawler | ◐ | [#96](https://github.com/stickleprojects/dungeon-crawler1/pull/96) | D1, D2 | M |
 | D5. Chests heal | ◐ | [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92) | A1 | ~S |
-| D6. Cinder Halls map | ◐ | – | D3 to D5, P1 | S |
+| D6. Cinder Halls map | ◐ | [#125](https://github.com/stickleprojects/dungeon-crawler1/pull/125) | D3 to D5, P1 | S |
 | **P2. Kieron plays: is lava fun?** | ▶ | – | D6 | – |
 | D7. Lava jets, the first hazard that hurts | ☐ | – | P2 | ~S to M |
 
