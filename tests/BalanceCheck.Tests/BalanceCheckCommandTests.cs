@@ -20,7 +20,7 @@ public class BalanceCheckCommandTests
         ["/in/proposed.cfg"] = new(proposedBalance),
     });
 
-    static string WithHeroHp(int hitPoints) =>
+    static string ShippedBalanceWithHeroMaxHitPoints(int hitPoints) =>
         new Regex(@"^hero\.hp = \d+", RegexOptions.Multiline).Replace(TestBalance.Text, $"hero.hp = {hitPoints}");
 
     static string Report(MockFileSystem files, params string[] extra)
@@ -75,7 +75,7 @@ public class BalanceCheckCommandTests
     {
         int shipped = TestBalance.Shipped.Hero.Hp, withinLimit = shipped + 3;
 
-        string report = Report(WithGoalsAndMap(WithHeroHp(withinLimit)), "--balance=/in/proposed.cfg", "--limits=/in/limits.cfg", "--bots=regular", "--difficulties=hard");
+        string report = Report(WithGoalsAndMap(ShippedBalanceWithHeroMaxHitPoints(withinLimit)), "--balance=/in/proposed.cfg", "--limits=/in/limits.cfg", "--bots=regular", "--difficulties=hard");
 
         Assert.Contains("(proposed)", report);
         Assert.Contains($"- changed hero.hp: {shipped} -> {withinLimit}", report);
@@ -86,7 +86,7 @@ public class BalanceCheckCommandTests
     public void A_proposal_beyond_the_limits_is_refused()
     {
         const int beyondTwentyPercent = 44; // inside the 20 to 45 range, over 20% above the shipped hit points
-        var files = WithGoalsAndMap(WithHeroHp(beyondTwentyPercent));
+        var files = WithGoalsAndMap(ShippedBalanceWithHeroMaxHitPoints(beyondTwentyPercent));
 
         var error = Assert.Throws<InputFormatException>(() => Report(files, "--balance=/in/proposed.cfg", "--limits=/in/limits.cfg"));
 
