@@ -36,7 +36,7 @@ public class HeroStateTests
     [Fact]
     public void A_world_started_with_it_says_he_has_just_that()
     {
-        var w = new World(EmptyRoomWithHero with { SavedHero = NonDefaultHero });
+        var w = new World(EmptyRoomWithHero with { Hero = NonDefaultHero });
 
         Assert.Equal(NonDefaultHero, w.HeroState());
     }
@@ -45,7 +45,7 @@ public class HeroStateTests
     [Fact]
     public void He_starts_with_the_saved_health()
     {
-        var w = new World(EmptyRoomWithHero with { SavedHero = MakeHeroState(hp: ShippedHeroMaxHitPoints / 2) });
+        var w = new World(EmptyRoomWithHero with { Hero = MakeHeroState(hp: ShippedHeroMaxHitPoints / 2) });
 
         Assert.Equal(ShippedHeroMaxHitPoints / 2, w.Hero.Hp);
         Assert.Equal(ShippedHeroMaxHitPoints, w.Hero.MaxHp);
@@ -57,7 +57,7 @@ public class HeroStateTests
     [InlineData(false, false)]
     public void Whether_he_has_the_staff_is_as_saved_not_as_the_map_says(bool mapSwordOnly, bool savedStaff)
     {
-        var w = new World(EmptyRoomWithHero with { SwordOnly = mapSwordOnly, SavedHero = MakeHeroState(hasFireStaff: savedStaff) });
+        var w = new World(EmptyRoomWithHero with { SwordOnly = mapSwordOnly, Hero = MakeHeroState(hasFireStaff: savedStaff) });
 
         Assert.Equal(savedStaff, w.HeroControl.HasFireStaff);
     }
@@ -66,7 +66,7 @@ public class HeroStateTests
     [Fact]
     public void A_slot_saved_empty_stays_empty()
     {
-        var w = new World(EmptyRoomWithHero with { SavedHero = MakeHeroState() });
+        var w = new World(EmptyRoomWithHero with { Hero = MakeHeroState() });
 
         Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[EquipSlot.Light]);
     }
@@ -76,7 +76,7 @@ public class HeroStateTests
     public void Restoring_what_a_new_hero_has_hashes_as_a_new_world()
     {
         var fresh = new World(EmptyRoomWithHero);
-        var restored = new World(EmptyRoomWithHero with { SavedHero = fresh.HeroState() });
+        var restored = new World(EmptyRoomWithHero with { Hero = fresh.HeroState() });
 
         Assert.Equal(fresh.StateHash(), restored.StateHash());
     }
@@ -139,7 +139,7 @@ public class HeroStateTests
     [Fact]
     public void Health_above_the_maximum_cannot_start_a_world()
     {
-        var setup = EmptyRoomWithHero with { SavedHero = MakeHeroState(hp: ShippedHeroMaxHitPoints + 1) };
+        var setup = EmptyRoomWithHero with { Hero = MakeHeroState(hp: ShippedHeroMaxHitPoints + 1) };
 
         Assert.Equal(HeroStateJson.HpKey, Assert.Throws<InvalidHeroStateException>(() => new World(setup)).Property);
     }

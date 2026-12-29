@@ -10,7 +10,7 @@ namespace Game.Core.Heroes;
 /// The hero's state that is saved and restored: his health, the fire staff, what is in his equipment slots (the instant cast is one),
 /// the weapon in his hand and whether his torch is lit. It cannot change, and cannot describe a hero who could not exist; whether his
 /// health fits the level's maximum is the world's to check. <see cref="World.HeroState"/> reads it,
-/// <see cref="WorldSetup.SavedHero"/> starts a world with it and <see cref="HeroStateJson"/> writes it as JSON.
+/// <see cref="WorldSetup.Hero"/> starts a world with it and <see cref="HeroStateJson"/> writes it as JSON.
 /// </summary>
 public sealed record HeroState
 {
