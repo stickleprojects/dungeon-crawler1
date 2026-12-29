@@ -106,14 +106,14 @@ What he had on entering is now part of what a level is, so map, seed and difficu
 
 - **`RUN_START`** is written for each level loaded, and gains one key, `hero=`, with what he entered with. `LEVEL_SHOWN` is also written for each level.
 - **The loop:** `difficulty=` gives the step played, such as `hard++`, and a new key, `loop=`, the loop count. The playtester's log records both. A replay plays at the logged step and refuses another one, as it does today for the difficulty.
-- **`--hero`** (Android `--es hero`) takes that same text, so a line from the log plays the level again. It also tries a later level with full gear: `--map cinder-halls.tmj --hero ...`. Without it, `--map` starts him as the map says.
+- **`--hero`** (Android `--es hero`) takes that same JSON ([ADR 132](adr/132-carried-hero-json.md)), so what a log line holds plays the level again. It also tries a later level with full gear: `--map cinder-halls.tmj --hero ...`. Without it, `--map` starts him as the map says.
 - **Playtester:** one run stays one level. Its log's first line records what he started with, and a replay starts him with it and refuses a log without it. Older logs already need their own commit to replay.
 - **The bots and saved games** planned in [plan-level1](plan-level1.md) need the same: one log for each level, with the start in it. The balance of a later level now depends on what he arrives with, so the bots must be given a typical start, or play the levels in order.
 
 ## How it is built
 
 - **`LevelOrder`** (new, in `Game.Client/Maps`): takes the text and gives the names in order, and which comes after a given one. It replaces the constant `Rooms.LiveMap`, so which level is live becomes data. Errors are a format exception that names the line, as `BalanceFormatException` does.
-- **What he carries** is one small unchangeable record in `Game.Core`. A world can say what its hero has, and can be set up with it. Death and R make a fresh world from the same record, so "exactly what he had" needs no undo. One function writes it as text and one reads it, for the save, the log and `--hero`.
+- **What he carries** is one small unchangeable record in `Game.Core`. A world can say what its hero has, and can be set up with it. Death and R make a fresh world from the same record, so "exactly what he had" needs no undo. One function writes it as JSON and one reads it, for the save, the log and `--hero`.
 - **Changing level:** `GameShell` loads the map and builds the running game around it once. It must be able to do that again. The tap only asks for the next level; `GameShell` makes the change between two frames, because the tap arrives in the middle of an update. "LOADING..." shows meanwhile, as after the start screen.
 - **The step** is a new small value, a difficulty and a number of pluses. `Difficulty` stays easy, medium and hard, because the start screen makes a button for each. `DifficultyScale` is the one place that applies the formula.
 - **The two new settings change `balanceHash`** for every run, although no number up to hard changes. Results from before then will not match by hash.
@@ -129,7 +129,7 @@ Sizes as in [the bestiary](bestiary.md#7-build-order).
 | Step | Needs | Size |
 |---|---|---|
 | 1. `levels.cfg`, its reader and checks, packaging; the first entry is the live map. Nothing changes in play | – | S |
-| 2. What the hero carries, in `Game.Core`: read it from a world, start a world with it, as text and back; a chest with something he has gives a potion | – | M |
+| 2. What the hero carries, in `Game.Core`: read it from a world, start a world with it, as JSON and back; a chest with something he has gives a potion | – | M |
 | 3. Release everything a level holds, and load a second level in the same run. A test changes level several times and checks that textures do not pile up | 1 | M |
 | 4. The start in the logs: `hero=` in `RUN_START`, `--hero`, the playtester's log and replay | 2 | S to M |
 | 5. A win leads on with everything he has, death restores it; the new texts, the last level, the loading text. Checked on the desktop and the virtual phone, with memory before and after | 2, 3, 4 | M |
