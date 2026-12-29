@@ -3,7 +3,9 @@ Makes the character sheets and the line-up from the cells that enemy_designs.py 
 
     python3 tools/sprites/enemy_design_sheets.py --cells build/enemy-designs --out docs/enemy-designs
 """
-import argparse, os, sys
+import argparse
+import os
+import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from character_data import ROOT, THREE_QUARTER, characters, read_game_values

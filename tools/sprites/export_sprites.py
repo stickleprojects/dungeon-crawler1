@@ -18,7 +18,12 @@ pixels) and textures are anti-aliased before they become pixels. Characters get 
 Camera: orthographic, 30 degrees above the ground, PPU screen pixels per world unit (a tile is 1 unit).
 Direction i faces scene angle i * 45 degrees: 0 faces the viewer (scene +z), 90 faces scene +x (screen right).
 """
-import argparse, json, math, os, sys, tempfile
+import argparse
+import json
+import math
+import os
+import sys
+import tempfile
 import bpy
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -534,10 +539,9 @@ def banshee_pose(arm, anim, t):
 def fill_banshee_gap(arm):
     """The skirt (shroud) is an open shell; from above there is a gap between her body and the rim of the skirt.
     Add a sloping ring from her waist out to the rim, with the skirt's own material, attached to the hips like the skirt."""
-    import bmesh
     shroud = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("Shroud"))
     body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("Body"))
-    dg = bpy.context.evaluated_depsgraph_get()
+    bpy.context.evaluated_depsgraph_get()  # evaluates the scene before the world matrices are read
     sv = [shroud.matrix_world @ v.co for v in shroud.data.vertices]
     ztop = max(v.z for v in sv)
     rim = [v for v in sv if v.z > ztop - 0.02]
@@ -657,7 +661,6 @@ def run_character(job, sc, ss, out_dir, name, only=None):
                 else:
                     banshee_pose(arm, spec.get("pose", anim), t)
                 bpy.context.view_layer.update()
-                f = {}
                 bpy.context.view_layer.material_override = None
                 col, cov = reduce_pass(render_to_array(sc, os.path.join(tmp, "c.png"), "Standard"), ss, "colour")
                 bpy.context.view_layer.material_override = nmat
@@ -814,7 +817,6 @@ def run_prop(job, sc, ss, out_dir, name):
             "height_scale": job["height_scale"], "directions": job["directions"],
             "direction_note": "direction i faces scene angle i*45 deg, as for characters",
             "layout": "one sheet per state: columns = 1, rows = directions", "states": job["states"]}
-    root_pos = root.location.copy()
     for state in job["states"]:
         if lid:
             lid.rotation_euler = lid_rest.copy()
@@ -987,7 +989,6 @@ def run_block_model(job, fh, top, sc, tmp, hmat, frames, v, ss):
 def run_block(job, sc, ss, out_dir, name):
     h = job["height"]
     top = max(h, 0.0)
-    depth = 0.12 if h == 0.0 else 0.0
     fh = max(h, 0.12)
     diamond_h = math.sqrt(2) * PPU * math.sin(ELEV)          # the tile's 2:1 diamond: about 28 px tall
     W = int(math.ceil(math.sqrt(2) * PPU)) + 2

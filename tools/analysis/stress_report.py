@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Turn the stress CSV (tools/phone-stress.sh) into a markdown table. Usage: stress_report.py stress.csv > stress.md"""
-import csv, sys
+import csv
+import sys
 
 rows = list(csv.DictReader(open(sys.argv[1])))
 print("| height | lights | enemies | load | frames | avg ms | p50 | p95 | p99 | worst ms | >16.7 | >20 | >33 | draw CPU avg/worst ms | tick CPU avg/worst ms | battery C (before-after, max) | thermal (before-after, max) | verdict |")
