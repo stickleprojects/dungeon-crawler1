@@ -1,5 +1,7 @@
 # Balance check diagnostics
 
+**Run at hero.hp 36 and potion 12, which were not kept (30 Dec). The shipped numbers are 30 and 10.**
+
 - map=level-1.tmj mapWidth=40 mapDepth=31 wallTiles=257 objects=banshee:10,chest:6,cinder_shade:4,gnashing_coffer:2,hero_start:1,hollow_warden:2,torch:9 mapHash=23e969bf0b3075f4
 - balanceHash=cd6117185bcbc7a9 (shipped)
 - seeds 20001 to 21000, 1000 games a bot and difficulty

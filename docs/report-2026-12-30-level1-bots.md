@@ -1,31 +1,31 @@
 # Level 1: why each bot wins or loses (30 Dec 2026)
 
-Kieron asked for this on 29 Dec. It follows the [balance run](report-2026-12-29-level1-balance.md). The bot and balance changes recommended here are **not applied**.
+Kieron asked for this on 29 Dec. It follows the [balance run](report-2026-12-29-level1-balance.md). The bot changes recommended here are **not applied**, and no balance number changes.
 
 ## Read this first
 
-**The bots have a fault, and the hero hit points and potion change was judged on it.** When a bot orders a chest opened and it is a sleeping Coffer, the game refuses the order, and the bot then ignores the woken Coffer for 5 seconds while it bites (`LetBe` is shared by the errands and the fighter).
+**The bots have a fault.** When a bot orders a chest opened and it is a sleeping Coffer, the game refuses the order, and the bot then ignores the woken Coffer for 5 seconds while it bites (`LetBe` is shared by the errands and the fighter).
 
 Regular bot, wins in 1,000 games, with that fault fixed in a scratch copy:
 
 | Hero hit points, potion | Easy (87 to 93) | Medium (60 to 70) | Hard (30 to 40) |
 |---|---|---|---|
-| 30, 10 (before) | 99.8 | **70.7**, on the edge of the band | 0.0 |
-| 36, 12 (chosen 29 Dec) | 100.0 | **96.0**, far too easy | 0.3 |
+| 30, 10 (shipped) | 99.8 | **70.7**, on the edge of the band | 0.0 |
+| 36, 12 (chosen 29 Dec, dropped 30 Dec) | 100.0 | **96.0**, far too easy | 0.3 |
 
-**Recommendation:** go back to 30 and 10, and fix the fault in its own PR before any more tuning. This is Kieron's call; this PR applies the 29 Dec choice as made.
+Kieron chose 36 and 12 from the faulty bots' figures, and on 30 Dec went back to 30 and 10. **The causes below were measured at 36 and 12** and were not rerun.
 
 ## Why each bot wins or loses
 
-"Measured" is from the games and from turning one setting at a time ([tables](report-2026-12-29-level1-balance/experiments.md), [detail](report-2026-12-29-level1-balance/diagnostics-fix1.md)). Figures below have the fault fixed, at 36 and 12, unless said.
+Win percentages are easy / medium / hard, with the fault fixed. "Measured" is from the games and from turning one setting at a time ([tables](report-2026-12-29-level1-balance/experiments.md), [detail](report-2026-12-29-level1-balance/diagnostics-fix1.md)).
 
-| Bot | Easy / medium / hard | Why | Bot or game |
-|---|---|---|---|
-| Beginner | 8 / 0 / 0 | It goes after every monster it has seen before it opens another chest, so it has no potions: in a lost game it opens 1 chest. Without hunting it wins 74% of easy games. Reaction 10 ticks in place of 20 gives 43%, no 10-second weapon lock 34%. Aim and dodging barely matter. Banshees do most of the killing. | **Bot**, mostly |
-| Regular | 100 / 96 / 0.3 | Medium: the few losses are to the Warden in room 9 (78% of killing blows). Hard: dies in rooms 7 and 8, to the Coffer and Banshees. Reaction time decides hard: 5 ticks gives 52%, 15 gives 0%. Potions decide medium: never fetching one gives 25%. | **Bot** (reaction not fitted to Kieron) and game |
-| Expert | 100 / 100 / 94 | Exact aim and a 5-tick reaction carry it: on hard, aim as the Regular gives 18%, reaction as the Regular 3%. Cover matters (56% without it); crowd leading and the throwing spots much less. | Both |
-| Sword only | 88 / 42 / 0 | Easy is simply easy for a sword (80% even at 30 and 10). Medium losses are the Warden in room 9, fought toe to toe. Hard ends in room 5's Banshee crowd (80% of losses). | Easy: **game**. Hard: as the level was designed |
-| Fireball only | 83 / 23 / 0 | It throws where the monster was, not where it is. Releasing on the monster, as a player's tap does, gives 86% on medium. Reaction 5 gives 72%. | **Bot**, so the real one-weapon ceiling is higher than shown |
+| Bot | At 30, 10 (shipped) | At 36, 12 (causes measured here) | Why | Bot or game |
+|---|---|---|---|---|
+| Beginner | 2 / 0 / 0 | 8 / 0 / 0 | It goes after every monster it has seen before it opens another chest, so it has no potions: in a lost game it opens 1 chest. Without hunting it wins 74% of easy games. Reaction 10 ticks in place of 20 gives 43%, no 10-second weapon lock 34%. Aim and dodging barely matter. Banshees do most of the killing. | **Bot**, mostly |
+| Regular | 100 / 71 / 0 | 100 / 96 / 0.3 | Medium: the few losses are to the Warden in room 9 (78% of killing blows). Hard: dies in rooms 7 and 8, to the Coffer and Banshees. Reaction time decides hard: 5 ticks gives 52%, 15 gives 0%. Potions decide medium: never fetching one gives 25%. | **Bot** (reaction not fitted to Kieron) and game |
+| Expert | 100 / 100 / 83 | 100 / 100 / 94 | Exact aim and a 5-tick reaction carry it: on hard, aim as the Regular gives 18%, reaction as the Regular 3%. Cover matters (56% without it); crowd leading and the throwing spots much less. | Both |
+| Sword only | 80 / 20 / 0 | 88 / 42 / 0 | Easy is simply easy for a sword (80% even at 30 and 10). Medium losses are the Warden in room 9, fought toe to toe. Hard ends in room 5's Banshee crowd (80% of losses). | Easy: **game**. Hard: as the level was designed |
+| Fireball only | 68 / 9 / 0 | 83 / 23 / 0 | It throws where the monster was, not where it is. Releasing on the monster, as a player's tap does, gives 86% on medium. Reaction 5 gives 72%. | **Bot**, so the real one-weapon ceiling is higher than shown |
 
 ### Other bot faults
 
@@ -55,7 +55,7 @@ The extra placements were the agent's own, on free floor, never looked at in Til
 
 In order:
 
-1. **Go back to hero.hp 30 and potion 10** (or do not merge the change).
+1. **Keep hero.hp 30 and potion 10.** Done (Kieron, 30 Dec).
 2. **Fix the Coffer fault**, its own PR, and run the check again.
 3. **Make the bots send what a player sends:** release on the monster, and use the instant cast. This will probably make medium easier than 71%, so tune nothing before it.
 4. **Fit the Regular's reaction time to Kieron's games** (plan steps 10 and 11) before tuning hard. It alone moves hard from 0 to 52%.

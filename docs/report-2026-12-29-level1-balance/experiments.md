@@ -4,7 +4,7 @@ Data for the report; it draws no conclusions. All figures are win percentages. E
 
 **The shipped bots have a fault that changes these figures.** A refused `OpenChest` (a Coffer that woke as the hero walked up) puts the Coffer in `LetBe`, and `Fighter` leaves everything in `LetBe` unattacked for 150 ticks. Verified in `LetBe.cs`, `Fighter.cs` and `Errands.cs`. Everything below marked **fix1** ran a scratch copy with chest refusals kept in a table of their own. No bot change is committed; the patch is at the end. `applied.md` and `diagnostics.md` in this folder are the unfixed bots; `diagnostics-fix1.md` is fix1.
 
-"Old" numbers are hero hit points 30 and potion 10; "new" are 36 and 12 (the shipped file on this branch).
+"Old" numbers are hero hit points 30 and potion 10; "new" are 36 and 12, tried on this branch and dropped on 30 Dec; the shipped file has the old numbers.
 
 ## The bot fault: old and new numbers, with and without fix1
 

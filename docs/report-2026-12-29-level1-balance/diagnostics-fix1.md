@@ -1,5 +1,7 @@
 # Balance check diagnostics, with the chest-refusal fault fixed (fix1)
 
+**Run at hero.hp 36 and potion 12, which were not kept (30 Dec). The shipped numbers are 30 and 10.**
+
 Scratch copy of the bots (see `experiments.md`), shipped numbers on this branch, seeds 20001 to 21000. One section a bot. For how to read the figures see the top of `diagnostics.md`.
 
 ## beginner
