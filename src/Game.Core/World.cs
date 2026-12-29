@@ -67,12 +67,12 @@ public sealed class World
     /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
     public bool Immortal { get => _state.Immortal; set => _state.Immortal = value; }
 
-    /// <summary>What he would take to another level as things are now. Throws when he is dead: he takes nothing then.</summary>
-    public LevelCarryOver HeroCarryOver()
+    /// <summary>His state as things are now, to save and restore. Throws when he is dead: there is none to restore then.</summary>
+    public HeroState HeroState()
     {
         var loadout = Hero.Loadout;
         var items = Enum.GetValues<EquipSlot>().ToDictionary(slot => slot, slot => loadout[slot]);
-        return new LevelCarryOver(Hero.Hp, HeroControl.HasFireStaff, HeroControl.Weapon, loadout.TorchLit, items);
+        return new HeroState(Hero.Hp, HeroControl.HasFireStaff, HeroControl.Weapon, loadout.TorchLit, items);
     }
 
     /// <summary>Whether the hero can stand at this point: not in a wall, and not on terrain that bars him, such as lava.</summary>
