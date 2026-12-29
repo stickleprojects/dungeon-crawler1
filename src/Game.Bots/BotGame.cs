@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 
 namespace Game.Bots;
@@ -17,7 +18,9 @@ public static class BotGame
     public const int TickLimit = 10 * 60 * GameConfig.TickRate;
 
     /// <summary>The difficulty is the balance's (<see cref="WorldSetup.Balance"/>) and the seed the setup's.</summary>
-    public static GameResult Play(WorldSetup setup, BotSettings settings, int tickLimit = TickLimit)
+    /// <param name="afterTick">Told the world and what happened after each tick, to watch a game from outside; it must only read.</param>
+    public static GameResult Play(WorldSetup setup, BotSettings settings, int tickLimit = TickLimit,
+        Action<World, IReadOnlyList<WorldEvent>>? afterTick = null)
     {
         if (tickLimit < 1) throw new ArgumentOutOfRangeException(nameof(tickLimit), tickLimit, "a game needs at least one tick");
         var world = new World(setup);
@@ -26,7 +29,8 @@ public static class BotGame
         {
             player.Act();
             world.Tick();
-            world.DrainEvents(); // nobody draws them
+            var events = world.DrainEvents(); // nobody draws them
+            afterTick?.Invoke(world, events);
         }
         var end = world.Outcome switch
         {

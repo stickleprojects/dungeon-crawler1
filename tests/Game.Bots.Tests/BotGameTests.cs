@@ -29,6 +29,21 @@ public class BotGameTests
         Assert.Equal(Arena.Balance.Hero.Hp, result.HeroHp);
     }
 
+    // Breaks if a watcher misses a tick or an event, so that what is measured from outside is not the whole game.
+    [Fact]
+    public void A_watcher_is_told_of_every_tick_and_what_happened_in_it()
+    {
+        int ticks = 0, cleared = 0;
+
+        var result = BotGame.Play(ChestAcrossARoom(), Regular, afterTick: (_, events) =>
+        {
+            ticks++;
+            cleared += events.Count(happened => happened.Kind == EventKind.LevelCleared);
+        });
+
+        Assert.Equal((result.Ticks, 1), (ticks, cleared));
+    }
+
     // Breaks if a death is reported as anything else.
     [Fact]
     public void A_hero_who_is_killed_has_died()
