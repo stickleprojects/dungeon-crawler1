@@ -1,6 +1,7 @@
 using System;
 using Game.Core.Balancing;
 using System.IO.Abstractions.TestingHelpers;
+using System.Text.Json.Nodes;
 using Game.Client;
 using Game.Client.Input;
 using Game.Client.Runs;
@@ -13,7 +14,8 @@ namespace Playtest.Tests.Recording;
 public class RunRecordTests
 {
     const string Folder = "/run", LogPath = "/run/run.jsonl";
-    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc", 3, Difficulty.Hard), 8, 30, "map=a.tmj");
+    const string StartingHeroStateJson = """{"version":1,"hp":3}""";
+    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc", 3, Difficulty.Hard, StartingHeroStateJson), 8, 30, "map=a.tmj");
 
     static MockFileSystem Written(params LogEntry[] entries)
     {
@@ -58,10 +60,23 @@ public class RunRecordTests
     public void TheHeaderLineKeepsItsText(Difficulty difficulty, string word)
     {
         var header = _header with { Identity = _header.Identity with { Difficulty = difficulty } };
-        string line = $$"""{"type":"header","identity":{"map":"a.tmj","mapHash":2,"seed":7,"width":100,"height":80,"internalHeight":176,"density":1,"commit":"abc","balanceHash":3,"difficulty":"{{word}}"},"delayTicks":8,"hashIntervalTicks":30,"ranOn":"map=a.tmj"}""";
+        string line = $$"""{"type":"header","identity":{"map":"a.tmj","mapHash":2,"seed":7,"width":100,"height":80,"internalHeight":176,"density":1,"commit":"abc","balanceHash":3,"difficulty":"{{word}}","heroAtStart":"{\u0022version\u0022:1,\u0022hp\u0022:3}"},"delayTicks":8,"hashIntervalTicks":30,"ranOn":"map=a.tmj"}""";
 
         Assert.Equal(line, Written(header).File.ReadAllText(LogPath).TrimEnd());
         Assert.Equal(header, Read(line).Header);
+    }
+
+    /// <summary>Breaks if a log that does not say what the hero started with is replayed with a guess.</summary>
+    [Fact]
+    public void AHeaderWithoutTheHeroIsRefusedByName()
+    {
+        var header = JsonNode.Parse(HeaderLine())!;
+        header["identity"]!.AsObject().Remove("heroAtStart");
+
+        var error = Assert.Throws<InputFormatException>(() => Read(header.ToJsonString()));
+
+        Assert.Equal("run.jsonl[0]", error.Property);
+        Assert.Contains("heroAtStart", error.Reason);
     }
 
     /// <summary>Breaks if a run cut off by a crash cannot be replayed as far as it got.</summary>

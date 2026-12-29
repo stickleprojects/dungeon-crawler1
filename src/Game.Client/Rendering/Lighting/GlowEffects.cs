@@ -15,7 +15,7 @@ namespace Game.Client.Rendering.Lighting;
 /// balls and the impact bursts. It owns their textures.
 /// It needs a graphics device, so it has no unit tests: the screenshots are its test.
 /// </summary>
-sealed class GlowEffects
+sealed class GlowEffects : IDisposable
 {
     // Glow textures are sized for the sprite scale. 40 is the pixels per unit they were designed at.
     const float EffectReferencePpu = 40f;
@@ -95,6 +95,15 @@ sealed class GlowEffects
     // The glow sizes scale with the sprite scale; |1 keeps them odd so they have a centre pixel.
     int FireballSize => Math.Max(MinFireballGlowSize, (int)MathF.Round(FireballGlowBaseSize * _pixelEffectScale)) | 1;
     int BurstSize => Math.Max(MinBurstGlowSize, (int)MathF.Round(BurstGlowBaseSize * _pixelEffectScale * BurstScale)) | 1;
+
+    public void Dispose()
+    {
+        _fireball.Dispose();
+        _fireballTrail.Dispose();
+        _flame.Dispose();
+        _burst.Dispose();
+        _flash.Dispose();
+    }
 
     /// <summary>Draws the glows into the target that is set.</summary>
     public void Draw(float fractionalTick, float alpha)

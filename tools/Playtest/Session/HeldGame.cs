@@ -23,7 +23,7 @@ public sealed class HeldGame : IHeldGame, IDisposable
 
     public HeldGame(GameRequest request, IFileSystem fileSystem, ILevelFiles? levelFiles = null, string? tuneSet = null)
     {
-        var options = new GameOptions { Run = new RunOptions { MapFile = request.Map, Seed = request.Seed, Difficulty = request.Difficulty, TuneSet = tuneSet } };
+        var options = new GameOptions { Run = new RunOptions { MapFile = request.Map, Seed = request.Seed, Difficulty = request.Difficulty, HeroStartStateJson = request.HeroStartState, TuneSet = tuneSet } };
         _fileSystem = fileSystem;
         _density = options.Render.Density;
         _internalHeight = options.Render.InternalHeightPx;
@@ -63,7 +63,7 @@ public sealed class HeldGame : IHeldGame, IDisposable
     }
 
     public RunIdentity Identity => new(_run.MapName, _run.MapHash, _run.Seed, _run.ScreenSize.Width, _run.ScreenSize.Height, _internalHeight, _density,
-        BuildStamp.Of(typeof(GameShell).Assembly).Commit, _run.Balance.Hash, _run.Balance.Difficulty);
+        BuildStamp.Of(typeof(GameShell).Assembly).Commit, _run.Balance.Hash, _run.Balance.Difficulty, _run.HeroAtStart);
 
     public Balance Balance => _run.Balance;
 

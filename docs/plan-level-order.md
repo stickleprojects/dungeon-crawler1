@@ -25,7 +25,7 @@ Move a line to change the order; put `#` in front of it to leave a level out. Th
 | **He wins** | "LEVEL CLEARED - TAP TO GO ON"; his state is saved for the next level, this level is torn down, and the next is loaded with the hero from the save |
 | **He wins the last level** | "YOU WON - TAP TO PLAY AT HARD" (the next step's name); the first level loads with a fresh hero, [one step harder](#harder-after-each-win) |
 | **He dies**, or R is pressed | The level he is on starts again by the same load, so he has exactly what he had when he entered it |
-| **The game is closed and opened** | "CONTINUE" loads the last level reached, with what he had when he entered it. Or he picks a slot, a difficulty and a level, and has the state the slot holds for that level, or a new hero's if it holds none |
+| **The game is closed and opened** | He picks a slot. Then "CONTINUE" loads that slot's last level reached, with what he had when he entered it; or "NEW GAME", then a difficulty and a level, and has the state the slot holds for that level, or a new hero's if it holds none |
 
 The tap still counts only from one second after the end, as now.
 
@@ -71,8 +71,9 @@ With n pluses: health factor = `hard.enemy_hp_factor` x (1 + 0.2 x n), and damag
 [ADR 137](adr/137-save-slots.md) has Kieron's words.
 
 - **Three slots.** A slot holds one hero state for each level, under the level's file name, not its number, so changing the order is safe.
-- **"CONTINUE":** shown only when there is a save, and highlighted; it names the level and the step, such as hard+. It goes on with the slot played last (the agent's proposal). So each slot also remembers the level last reached, the difficulty, the loop count and the seed: the same seed means the same monsters.
-- **Otherwise, the order on the start screen:** slot, difficulty, level, load. A level the slot has a state for starts with that state; any other is loaded with no state, so with a new hero's. Today the level is picked first and a difficulty button starts the game, so step 6 changes the screen. There is still no way back to the start screen without closing the game.
+- **The slot comes first**, before anything else ([ADR 140](adr/140-continue-per-slot.md)).
+- **"CONTINUE":** shown only when the chosen slot has a save, and highlighted; it names the level and the step, such as hard+. So each slot remembers the level last reached, the difficulty, the loop count and the seed: the same seed means the same monsters.
+- **"NEW GAME":** beside it; then difficulty, level, load. A level the slot has a state for starts with that state; any other is loaded with no state, so with a new hero's. Today the level is picked first and a difficulty button starts the game, so step 6 changes the screen. Built already: a level picked there is loaded with no state ([ADR 134](adr/134-new-hero-on-the-start-screen.md)). There is still no way back to the start screen without closing the game.
 - **When:** at the moment of a win, the state is saved for the next level, so a win is never lost by closing the game before the tap. The next level is then loaded from that save: there is no other way for the hero to reach it.
 - **Winning a level again:** the developer's setting `replay_overwrites_next_level_state` says whether the next level's saved state is replaced. It has no control in the game. The agent proposes replace as the default. With keep, he starts the next level with the older state.
 - **Where:** the player's own data folder (on Android, the app's private files), written the same safe way as the sound settings, so a game stopped half way does not leave half a file.
@@ -137,7 +138,7 @@ Sizes as in [the bestiary](bestiary.md#7-build-order).
 | 3. Release everything a level holds, so a level can be torn down and one loaded in the same run, the same level included. A test changes level several times and checks that textures do not pile up | 1 | M |
 | 4. The start in the logs: `hero=` in `RUN_START`, `--hero`, the playtester's log and replay | 2 | S to M |
 | 5. A win saves, tears down and loads the next level with the hero from the save; death and R load the same way; the new texts, the last level, the loading text. Checked on the desktop and the virtual phone, with memory before and after | 3, 4, 6 | M |
-| 6. Save slots: the store and its format, the developer's overwrite setting, "CONTINUE", and slot then difficulty then level on the start screen, a new hero where the slot has no state, and a save that cannot be used. Checked by closing and reopening on the desktop and the virtual phone | 2 | M |
+| 6. Save slots: the store and its format, the developer's overwrite setting, the slot first on the start screen, then "CONTINUE" or "NEW GAME" (difficulty, then level), a new hero where the slot has no state, and a save that cannot be used. Checked by closing and reopening on the desktop and the virtual phone | 2 | M |
 | 7. The ladder: the formula and its two settings, the loop count in the game, `RUN_START` and the playtester's log (and the save, if it is kept there), and the step's name on the screen | 5 | M |
 | 8. Add Cinder Halls to the list, in the PR that makes its map (D6), with a potion chest near its start | 5, D6 | one line |
 
@@ -156,7 +157,7 @@ Kieron, 28 Dec 2026: "Keep Everything between levels, if you die we reload the l
 1. **After the last level:** "YOU WON", then start again from the first level, one step harder.
 2. **Death:** the level he is on is loaded again.
 3. **Between levels:** he keeps everything.
-4. **Closing the game:** "CONTINUE" reopens it at the last level he reached. Since 29 Dec there are also [save slots](adr/137-save-slots.md).
+4. **Closing the game:** he picks his slot, and "CONTINUE" reopens it at the last level he reached. Since 29 Dec there are also [save slots](adr/137-save-slots.md).
 5. **The ladder:** it climbs from the difficulty he chose; each + adds 20% monster health and 15% monster damage over hard, set in `balance.cfg`, with no cap.
 6. **Each round** starts fresh, with the sword only.
 

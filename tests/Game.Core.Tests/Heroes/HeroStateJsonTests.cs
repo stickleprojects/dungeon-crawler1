@@ -96,4 +96,14 @@ public class HeroStateJsonTests
     [InlineData("""{"version":1}{}""")]
     public void Text_that_is_no_JSON_object_is_refused_naming_all_of_it(string text) =>
         Assert.Equal(text, Assert.Throws<InvalidHeroStateException>(() => HeroStateJson.Parse(text, TestBalance.Shipped)).Property);
+
+    // Breaks if more health than his maximum is read, to fail only when a world is built with it.
+    [Fact]
+    public void Health_above_the_heros_maximum_is_refused_as_it_is_read()
+    {
+        int tooMuch = TestBalance.Shipped.MaxHpOf(EntityKind.Hero) + 1;
+        var text = $$"""{"version":1,"{{HeroStateJson.HpKey}}":{{tooMuch}}}""";
+
+        Assert.Equal(HeroStateJson.HpKey, Assert.Throws<InvalidHeroStateException>(() => HeroStateJson.Parse(text, TestBalance.Shipped)).Property);
+    }
 }

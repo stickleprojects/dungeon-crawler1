@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO.Abstractions;
 using Game.Core;
 using Game.Core.Balancing;
+using Game.Core.Heroes;
 using Game.Client.Audio;
 using Game.Client.Menu;
 using Microsoft.Xna.Framework.Content;
@@ -29,10 +30,12 @@ internal static class RunningGameBuilder
 {
     /// <summary>Starts the line that says which seed and difficulty a run with a window is played with.</summary>
     public const string RunStartTag = "RUN_START";
+    /// <summary>Precedes, at the end of that line, the state the hero entered the level with, as --hero takes it.</summary>
+    public const string HeroEntryStatePrefix = "hero=";
 
     public static RunningGame BuildAndStart(RunningGameRequest request)
     {
-        var (graphicsDevice, content, displaySettings, camera, smooth, mode, level, balance, seed, stress, options, safeArea, fileSystem, finish, stageDone, devices) = request;
+        var (graphicsDevice, content, displaySettings, camera, smooth, mode, level, startingHero, balance, seed, stress, options, safeArea, fileSystem, finish, stageDone, devices) = request;
         var time = TimeProvider.System;
         var cadence = new StepCadence(time);
         var profile = new DrawProfile(time);
@@ -46,10 +49,10 @@ internal static class RunningGameBuilder
         var anim = new Anim(sheets, balance);
         var audio = new AudioControls(devices?.Settings ?? new MemoryAudioSettingsStore());
         var sounds = new GameSounds(devices?.OpenSound() ?? new SilentSoundOutput(), audio, new Random());
-        var simulation = new Simulation(() => NewWorld(level, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null, sounds.OnWorldEvent);
+        var simulation = new Simulation(() => NewWorld(level, startingHero, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null, sounds.OnWorldEvent);
         var session = simulation.Session;
-        // A run with a person in front of it says what a replay of it needs: --seed and --difficulty.
-        if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)}");
+        // A run with a person in front of it says what a replay of it needs: --seed, --difficulty and --hero.
+        if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)} {HeroEntryStatePrefix}{HeroStateJson.Format(session.World.HeroState())}");
         // This level's torches mean nothing in the stress room.
         IReadOnlyList<Torch> litTorches = stress != null ? [] : level.Torches;
         var drawList = new DrawListBuilder<Sheet>(new SheetSprites(sheets, anim), Anim.DirIndex, camera, session, litTorches, options.Render.TorchDirOffset, looks, (stress?.Room.Level ?? level).Terrain);
@@ -88,12 +91,16 @@ internal static class RunningGameBuilder
             menu, menu == null ? null : new OptionsPainter(spriteBatch, atlas, menu));
         simulation.SetCommandSource(commands);
         tune.Set(TuneStartSettings.Load(fileSystem, options.Run.TuneSet, options.Run.TuneValues, tune.Names));
-        var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, targets, painter, overlays, atlas, commands, versionBadge);
+        var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, targets, painter, overlays, atlas, commands, versionBadge,
+            simulation.Restart, [spriteBatch, sheets, targets, lightPass, glows]);
         mode.Start(new RunParts(graphicsDevice, targets, overlays, session, camera, cadence, tune, fileSystem, time, level, displaySettings.InternalHeightPx,
             commands, simulation.Step, simulation.RebuildTo, simulation.Restart, finish, drawList, sheets));
         return game;
     }
 
-    static World NewWorld(Level level, Balance balance, ulong seed, StressRun? stress) =>
-        stress == null ? new World(level.Setup(seed, balance)) : stress.NewWorld(balance, seed);
+    static World NewWorld(Level level, HeroState? startingHero, Balance balance, ulong seed, StressRun? stress)
+    {
+        if (stress != null) return stress.NewWorld(balance, seed);
+        return new World(level.Setup(seed, balance) with { Hero = startingHero });
+    }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.IO.Abstractions;
 using Game.Core.Balancing;
+using Game.Core.Heroes;
 using Game.Client.Audio;
 using Game.Client.Cameras;
 using Game.Client.Diagnostics;
@@ -16,6 +17,7 @@ namespace Game.Client;
 
 /// <summary>What <see cref="RunningGameBuilder"/> builds a run from: what the shell has made and loaded before there is content.</summary>
 /// <param name="Smooth">Live play and the jitter trace: interpolated entity positions, a following camera and the torch flicker applied after the brightness quantisation.</param>
+/// <param name="StartingHero">The state the hero of every world of the run starts with; null for the weapons the map gives. A stress run ignores it.</param>
 /// <param name="Balance">The numbers every world of the run is played with.</param>
 /// <param name="Seed">The seed of every world of the run.</param>
 /// <param name="Stress">The stress run, else null.</param>
@@ -26,5 +28,5 @@ namespace Game.Client;
 /// <param name="Devices">The speakers and saved choices of the person playing; null when nobody does (<see cref="RunChoice.PersonPlays"/>).</param>
 internal sealed record RunningGameRequest(
     GraphicsDevice GraphicsDevice, ContentManager Content, DisplaySettings DisplaySettings, Camera Camera, bool Smooth, RunMode Mode,
-    Level Level, Balance Balance, ulong Seed, StressRun? Stress, GameOptions Options, SafeArea SafeArea, IFileSystem FileSystem,
+    Level Level, HeroState? StartingHero, Balance Balance, ulong Seed, StressRun? Stress, GameOptions Options, SafeArea SafeArea, IFileSystem FileSystem,
     Action Finish, Action<LoadStage> StageDone, PlayerDevices? Devices);
