@@ -1,0 +1,34 @@
+---
+name: summary
+description: A short project status: done recently, now, next, current plan and milestone progress, and PRs or work that is held. Use when the owner says "summary", "/summary", "where are we", "what's done / next", "what's held" or asks for a status of the project. Read-only.
+---
+
+# Project summary
+
+Read-only: change nothing, start nothing, message nobody, run no tests or builds. Gather from live sources, not from memory of this conversation.
+
+## Gather (run in parallel)
+
+- `git fetch -q origin; git log origin/HEAD --merges --since="3 days ago" --format='%ad %s' --date=format:'%d %b %H:%M' | head -15`
+- `gh pr list --state open --json number,title,url,isDraft,reviewDecision,mergeStateStatus,autoMergeRequest,baseRefName,statusCheckRollup`
+- `gh pr list --state merged --limit 10 --json number,title,mergedAt`
+- `gh run list --branch main --limit 3`
+- `git worktree list` and ListAgents, for work in progress.
+- The roadmap (`ROADMAP.md` or the repo's equivalent): read the top and the Now and Next sections only. Read it from `origin/HEAD` (`git show origin/HEAD:ROADMAP.md`), as the checkout may be behind.
+- The current plan: the `docs/plan-*.md` (or `.sdlc` spec) that Now points to. If it is unclear which plan is current, say so.
+- The project's memory status file, if there is one (`status.md`). Its lines can be out of date: live facts win.
+
+A source that does not exist or fails is named in one line, not guessed around.
+
+## Report
+
+Plain Markdown in the terminal, about one screen. Use these headings, in this order:
+
+1. **Recently done:** merged in the last few days, grouped by topic, not one line per commit.
+2. **Now:** what is being worked on, and by which session or PR.
+3. **Next:** the next three or so items, in the roadmap's order.
+4. **Plan progress:** the current plan's name and its steps as done / doing / left, e.g. "3 of 8".
+5. **Milestone progress:** the current milestone and how far it is. If the roadmap has no current milestone, say that and give the last completed one.
+6. **Held:** every open PR or piece of work that cannot move, one line each: link, what holds it (your approval, failing check, behind main, merge order, decision needed, no one working on it), and the one action needed. The owner's actions first. "Nothing held" if so.
+
+Count steps only from what the plan and merged PRs show. Never estimate a percentage or a finish time without a basis. Omit nothing from Held to save space.
