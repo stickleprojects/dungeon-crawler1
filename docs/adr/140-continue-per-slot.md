@@ -16,7 +16,7 @@ Kieron decided:
 - So the start screen never picks a slot for him.
 - Then: "Adjust, continue or new game, new game then choose difficulty".
 
-So: slot first; then "CONTINUE" or "NEW GAME"; "NEW GAME" goes to difficulty, then level (the agent keeps the level choice there, since he did not mention it), then load. "CONTINUE" shows only when the chosen slot has a save, and goes on with that slot's last level reached (the agent's reading). Each slot keeps its own level last reached, difficulty, loop count and seed.
+So: slot first; then "CONTINUE" or "NEW GAME"; "NEW GAME" goes to difficulty, then level, then load (the level choice there was the agent's suggestion; Kieron: "Agree with your suggestion"). "CONTINUE" shows only when the chosen slot has a save, and goes on with that slot's last level reached (the agent's reading). Each slot keeps its own level last reached, difficulty, loop count and seed.
 
 ## Consequences
 
