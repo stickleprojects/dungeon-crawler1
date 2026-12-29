@@ -150,8 +150,10 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     {
         var chosen = StartMenu?.Chosen;
         if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen);
+        // The launch's hero wins. Else a game on a level picked here loads no state yet, so it starts with a new hero's; any other run keeps the map's weapons.
+        var startingHero = _launchHero ?? (StartMenu?.Levels.Count > 0 ? HeroState.NewHero(_balance) : null);
         _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, RunLevel,
-            StartingHero: _launchHero, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
+            startingHero, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
         _levelShown.StageDone(LoadStage.Setup);
     }
 
