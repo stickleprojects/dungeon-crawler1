@@ -19,12 +19,13 @@ public static class BotGame
 
     /// <summary>The difficulty is the balance's (<see cref="WorldSetup.Balance"/>) and the seed the setup's.</summary>
     /// <param name="afterTick">Told the world and what happened after each tick, to watch a game from outside; it must only read.</param>
+    /// <param name="afterCommand">Told each command the bot sent and what the world answered, before the tick; it must only read.</param>
     public static GameResult Play(WorldSetup setup, BotSettings settings, int tickLimit = TickLimit,
-        Action<World, IReadOnlyList<WorldEvent>>? afterTick = null)
+        Action<World, IReadOnlyList<WorldEvent>>? afterTick = null, Action<World, Command, CommandResult>? afterCommand = null)
     {
         if (tickLimit < 1) throw new ArgumentOutOfRangeException(nameof(tickLimit), tickLimit, "a game needs at least one tick");
         var world = new World(setup);
-        var player = new BotPlayer(world, settings);
+        var player = new BotPlayer(world, settings, afterCommand);
         while (world.Outcome == WorldOutcome.Playing && world.TickCount < tickLimit)
         {
             player.Act();

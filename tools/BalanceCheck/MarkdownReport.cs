@@ -18,7 +18,7 @@ public static class MarkdownReport
     public static string RenderRunResults(LevelGoals goals, IReadOnlyList<string> runFacts,
         IReadOnlyList<KeyValuePair<(BotKind Bot, Difficulty Difficulty), IReadOnlyList<SimulatedGameResult>>> played)
     {
-        const string none = "-", doorways = "doorways";
+        const string none = "-";
         var text = new StringBuilder();
         void Line(FormattableString line) => text.Append(FormattableString.Invariant(line)).Append('\n');
         void Heading(string heading, params string[] columns)
@@ -45,7 +45,7 @@ public static class MarkdownReport
             WinRateVerdict.StraddlesWanted => "cannot tell",
             _ => throw new ArgumentOutOfRangeException(nameof(verdict), verdict, "unknown verdict"),
         };
-        string RoomName(int index) => index < goals.Rooms.Count ? goals.Rooms[index].PlanNumber.ToString(CultureInfo.InvariantCulture) : doorways;
+        string RoomName(int index) => index < goals.Rooms.Count ? goals.Rooms[index].PlanNumber.ToString(CultureInfo.InvariantCulture) : RoomLookup.NoRoom;
 
         Line($"# Balance check");
         Line($"");

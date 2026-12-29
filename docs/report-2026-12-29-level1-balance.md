@@ -1,5 +1,7 @@
 # Level 1 balance run (plan step 9)
 
+**Added 30 Dec:** these figures and proposals, easy and hard included, were measured on bots with a fault. Read [why each bot wins or loses](report-2026-12-30-level1-bots.md) before using them.
+
 29 Dec 2026. Five bots, three difficulties, 1,000 games each. **No balance value, map or rule was changed.** The changes below are proposals for Kieron.
 
 **These figures depend on the map.** Kieron has not yet confirmed looking at it (step 6). They are for `level-1.tmj` with map hash `23e969bf0b3075f4`; if the map changes, run the check again. They are also bot figures, not Kieron's: the Regular bot has not been fitted to his games (steps 10 and 11).

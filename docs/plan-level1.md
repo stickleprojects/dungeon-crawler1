@@ -228,7 +228,7 @@ With the instant cast a Shade takes 3 balls on medium.
 |---|---|---|---|
 | **The regular bot wins** | **90%** (Kieron) | **65%** (Kieron) | **35%** (Kieron) |
 | Accepted band | 87 to 93 | 60 to 70 | 30 to 40 |
-| Beginner bot | at least 65% | reported only | reported only |
+| Beginner bot | reported only (Kieron, 29 Dec) | reported only | reported only |
 | Expert bot | reported only | at least 85% | at least 60% |
 | Sword only, or fireball only | at most 60% | at most 30% | at most 10% |
 
