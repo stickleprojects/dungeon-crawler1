@@ -1,0 +1,66 @@
+name: Refine
+
+# Rewrites an issue into the sections of docs/ways-of-working.md when the owner adds `refine`. The repository is public,
+# so the issue's text is untrusted: the model has no shell, no network tool and no GitHub access. It reads the
+# repository and writes files in .refine/, and tools/issues/refinement.py posts them after checking them.
+# An `issues` workflow runs the default branch's code, never a fork's.
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  refine:
+    name: Refine the issue
+    if: github.event.label.name == 'refine' && github.event.sender.login == 'stickleprojects'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: refine-${{ github.event.issue.number }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Look for the subscription token
+        id: token
+        env:
+          PRESENT: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+        run: |
+          set -euo pipefail
+          echo "present=$PRESENT" >> "$GITHUB_OUTPUT"
+          [[ $PRESENT == true ]] && exit 0
+          notice="Refinement is not set up: the CLAUDE_CODE_OAUTH_TOKEN secret is missing (claude setup-token). Nothing was refined."
+          echo "::notice::$notice"
+          gh api "repos/$GH_REPO/issues/$ISSUE_NUMBER/comments" -f body="$notice" --silent
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.present == 'true'
+        with:
+          persist-credentials: false
+      - name: Write the issue for the model
+        if: steps.token.outputs.present == 'true'
+        id: input
+        run: python3 tools/issues/refinement.py write
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        if: steps.token.outputs.present == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }} # so that no Claude GitHub App is needed
+          prompt: ${{ steps.input.outputs.prompt }}
+          # .refine is MODEL_EXCHANGE_FOLDER_NAME in refinement.py. Reads outside the checkout need a permission that
+          # nobody can give here; /proc is denied too, as it holds the environment.
+          claude_args: |
+            --model sonnet
+            --max-turns 30
+            --permission-mode default
+            --tools "Read,Glob,Grep,Edit,Write"
+            --allowedTools "Edit(.refine/**)"
+            --disallowedTools "Bash,WebFetch,WebSearch,Task,Read(//proc/**)"
+      - name: Put the result on the issue
+        if: steps.token.outputs.present == 'true'
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }} # only to refuse text that holds it
+        run: python3 tools/issues/refinement.py publish
