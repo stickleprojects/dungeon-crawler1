@@ -141,7 +141,7 @@ public class LevelCarryOverTests
     {
         var setup = EmptyRoomWithHero with { Carried = MakeCarryOver(hp: ShippedHeroMaxHitPoints + 1) };
 
-        Assert.Equal(LevelCarryOverTextCodec.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => new World(setup)).Property);
+        Assert.Equal(LevelCarryOverJson.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => new World(setup)).Property);
     }
 
     // Breaks if a dead hero can be taken to the next level.
@@ -151,7 +151,7 @@ public class LevelCarryOverTests
         var w = new World(EmptyRoomWithHero);
         w.Hero.LoseHp(ShippedHeroMaxHitPoints);
 
-        Assert.Equal(LevelCarryOverTextCodec.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => w.HeroCarryOver()).Property);
+        Assert.Equal(LevelCarryOverJson.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => w.HeroCarryOver()).Property);
     }
 
     // Each breaks if a hero who could not exist is let into a world.
@@ -159,30 +159,30 @@ public class LevelCarryOverTests
     [InlineData(0)]
     [InlineData(-1)]
     public void Health_below_one_is_refused(int hp) =>
-        Assert.Equal(LevelCarryOverTextCodec.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => MakeCarryOver(hp: hp)).Property);
+        Assert.Equal(LevelCarryOverJson.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => MakeCarryOver(hp: hp)).Property);
 
     [Fact]
     public void The_fire_staff_in_hand_without_owning_it_is_refused() =>
-        Assert.Equal(LevelCarryOverTextCodec.WieldedWeaponKey, Assert.Throws<InvalidLevelCarryOverException>(
+        Assert.Equal(LevelCarryOverJson.WieldedWeaponKey, Assert.Throws<InvalidLevelCarryOverException>(
             () => MakeCarryOver(hasFireStaff: false, weapon: WeaponKind.Fireball)).Property);
 
     [Fact]
     public void An_unknown_weapon_in_hand_is_refused() =>
-        Assert.Equal(LevelCarryOverTextCodec.WieldedWeaponKey, Assert.Throws<InvalidLevelCarryOverException>(
+        Assert.Equal(LevelCarryOverJson.WieldedWeaponKey, Assert.Throws<InvalidLevelCarryOverException>(
             () => MakeCarryOver(weapon: (WeaponKind)Enum.GetValues<WeaponKind>().Length)).Property);
 
     [Fact]
     public void A_lit_torch_with_no_torch_is_refused() =>
-        Assert.Equal(LevelCarryOverTextCodec.TorchLitKey, Assert.Throws<InvalidLevelCarryOverException>(() => MakeCarryOver(torchLit: true)).Property);
+        Assert.Equal(LevelCarryOverJson.TorchLitKey, Assert.Throws<InvalidLevelCarryOverException>(() => MakeCarryOver(torchLit: true)).Property);
 
     [Fact]
     public void An_item_in_a_slot_it_does_not_fit_is_refused() =>
-        Assert.Equal(LevelCarryOverTextCodec.KeyFor(EquipSlot.Weapon), Assert.Throws<InvalidLevelCarryOverException>(
+        Assert.Equal(LevelCarryOverJson.KeyFor(EquipSlot.Weapon), Assert.Throws<InvalidLevelCarryOverException>(
             () => MakeCarryOver(items: new Dictionary<EquipSlot, int> { [EquipSlot.Weapon] = TypeTables.TorchItem })).Property);
 
     [Fact]
     public void An_unknown_item_is_refused() =>
-        Assert.Equal(LevelCarryOverTextCodec.KeyFor(EquipSlot.Body), Assert.Throws<InvalidLevelCarryOverException>(
+        Assert.Equal(LevelCarryOverJson.KeyFor(EquipSlot.Body), Assert.Throws<InvalidLevelCarryOverException>(
             () => MakeCarryOver(items: new Dictionary<EquipSlot, int> { [EquipSlot.Body] = TypeTables.AllItems.Count + 1 })).Property);
 
     [Fact]

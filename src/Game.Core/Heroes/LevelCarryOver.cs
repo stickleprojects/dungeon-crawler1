@@ -11,27 +11,27 @@ namespace Game.Core.Heroes;
 /// equipment slots (the instant cast is one), the weapon in his hand and whether his torch is lit. Orders, waits and potions on the floor
 /// are not his. It cannot change, and cannot describe a hero who could not exist; whether his health fits the level's maximum is the
 /// world's to check. <see cref="World.HeroCarryOver"/> reads it, <see cref="WorldSetup.Carried"/> starts a world with it and
-/// <see cref="LevelCarryOverTextCodec"/> writes it as text.
+/// <see cref="LevelCarryOverJson"/> writes it as JSON.
 /// </summary>
 public sealed record LevelCarryOver
 {
     public LevelCarryOver(int hp, bool hasFireStaff, WeaponKind weapon, bool torchLit, IReadOnlyDictionary<EquipSlot, int> items)
     {
-        if (hp < 1) throw new InvalidLevelCarryOverException(LevelCarryOverTextCodec.HpKey, $"{hp} is not above 0");
+        if (hp < 1) throw new InvalidLevelCarryOverException(LevelCarryOverJson.HpKey, $"{hp} is not above 0");
         if (!Enum.IsDefined(weapon))
-            throw new InvalidLevelCarryOverException(LevelCarryOverTextCodec.WieldedWeaponKey, $"{weapon} is no weapon");
+            throw new InvalidLevelCarryOverException(LevelCarryOverJson.WieldedWeaponKey, $"{weapon} is no weapon");
         if (weapon == WeaponKind.Fireball && !hasFireStaff)
-            throw new InvalidLevelCarryOverException(LevelCarryOverTextCodec.WieldedWeaponKey, "the fire staff is in his hand but he has none");
+            throw new InvalidLevelCarryOverException(LevelCarryOverJson.WieldedWeaponKey, "the fire staff is in his hand but he has none");
         var bySlot = new int[Enum.GetValues<EquipSlot>().Length];
         foreach (var (slot, itemId) in items)
         {
             if (!Enum.IsDefined(slot)) throw new InvalidLevelCarryOverException(slot.ToString(), "no such equipment slot");
             if (itemId != TypeTables.NoItem && TypeTables.Item(itemId)?.Slot != slot)
-                throw new InvalidLevelCarryOverException(LevelCarryOverTextCodec.KeyFor(slot), $"item {itemId} does not go there");
+                throw new InvalidLevelCarryOverException(LevelCarryOverJson.KeyFor(slot), $"item {itemId} does not go there");
             bySlot[(int)slot] = itemId;
         }
         if (torchLit && bySlot[(int)EquipSlot.Light] == TypeTables.NoItem)
-            throw new InvalidLevelCarryOverException(LevelCarryOverTextCodec.TorchLitKey, "lit, but he carries no torch");
+            throw new InvalidLevelCarryOverException(LevelCarryOverJson.TorchLitKey, "lit, but he carries no torch");
         Hp = hp;
         HasFireStaff = hasFireStaff;
         Weapon = weapon;

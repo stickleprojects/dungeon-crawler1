@@ -82,7 +82,7 @@ internal sealed class WorldState
     void CarryHeroOver(LevelCarryOver carried)
     {
         if (carried.Hp > Hero.MaxHp)
-            throw new InvalidLevelCarryOverException(LevelCarryOverTextCodec.HpKey, $"{carried.Hp} is more than his {Hero.MaxHp}");
+            throw new InvalidLevelCarryOverException(LevelCarryOverJson.HpKey, $"{carried.Hp} is more than his {Hero.MaxHp}");
         Hero.LoseHp(Hero.MaxHp - carried.Hp);
         foreach (var slot in Enum.GetValues<EquipSlot>()) Hero.Loadout.Put(slot, carried.Items[(int)slot]);
         if (carried.TorchLit) Hero.Loadout.ToggleTorch();
