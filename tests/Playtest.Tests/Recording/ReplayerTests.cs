@@ -54,6 +54,7 @@ public class ReplayerTests
     [InlineData("commit")]
     [InlineData("balanceHash")]
     [InlineData("difficulty")]
+    [InlineData("heroAtStart")]
     public void AnotherGameThrowsNamingWhatDiffers(string property)
     {
         var now = _game.Identity;
@@ -68,6 +69,7 @@ public class ReplayerTests
             "density" => now with { Density = now.Density + 1 },
             "balanceHash" => now with { BalanceHash = now.BalanceHash + 1 },
             "difficulty" => now with { Difficulty = Difficulty.Hard },
+            "heroAtStart" => now with { HeroAtStart = "other" },
             _ => now with { Commit = "other" },
         };
 

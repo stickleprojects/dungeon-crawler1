@@ -101,7 +101,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
         return match ? Passed : Failed;
     }
 
-    static GameRequest TheGameOf(RunRecord record) => new(record.Header.Identity.Map, record.Header.Identity.Seed, record.Header.Identity.Difficulty);
+    static GameRequest TheGameOf(RunRecord record) => new(record.Header.Identity.Map, record.Header.Identity.Seed, record.Header.Identity.Difficulty, record.Header.Identity.HeroAtStart);
 
     /// <summary>Writes the report and the strips into the run's folder. It fails on any finding, or a replay that went another way.</summary>
     int PlayBack(ToolArguments arguments, TextWriter output)

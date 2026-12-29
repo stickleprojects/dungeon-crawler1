@@ -83,6 +83,6 @@ public sealed class AiCommandTests
 
         command.Run(["replay", folder], TextReader.Null, new StringWriter());
 
-        Assert.Equal([new GameRequest(null, 42, Difficulty.Hard), new GameRequest(identity.Map, identity.Seed, identity.Difficulty)], requests);
+        Assert.Equal([new GameRequest(null, 42, Difficulty.Hard), new GameRequest(identity.Map, identity.Seed, identity.Difficulty, identity.HeroAtStart)], requests);
     }
 }

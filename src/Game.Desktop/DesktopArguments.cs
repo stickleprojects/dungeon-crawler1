@@ -21,6 +21,7 @@
 //   --balance <file>        play with this balance file instead of the shipped one (levels/balance.cfg beside the game; data/levels/balance.cfg in the repo)
 //   --difficulty easy|medium|hard   the difficulty to play at (default: a live game asks on the start screen, with the balance file's highlighted; medium for every other kind of run)
 //   --seed <n>              the world seed, to play a run again (default: a new one for a live game, a fixed one for every other kind of run); skips the start screen
+//   --hero <json>           the state the hero starts every level with: the hero= of a RUN_START line, quoted for the shell ('{"version":1,"hp":3}'). What it leaves out is a new hero's, not the map's; without it a map gives him its weapons. A stress run ignores it
 //   --strict-maps           stop the launch if a map has any validation finding (default: print MAP_WARNING lines and play)
 // An unknown option, a stray word, an option without its value or a value that cannot be read is an error that names it.
 using System;
@@ -44,7 +45,7 @@ public static class DesktopArguments
         StressSeconds = "--stress-seconds", StressWarmup = "--stress-warmup", Density = "--density", Window = "--window", PlayScript = "--play-script",
         Tune = "--tune", TuneFactory = "--tune-factory", TuneTick = "--tune-tick", TuneSet = "--tune-set", TuneValues = "--tune-values",
         TuneShot = "--tune-shot", TorchDir = "--torch-dir", StrictMaps = "--strict-maps",
-        DifficultyOption = "--difficulty", Seed = "--seed";
+        DifficultyOption = "--difficulty", Seed = "--seed", HeroStartState = "--hero";
 
     /// <summary>The environment variable that switches command logging on when it is <see cref="LogOn"/>.</summary>
     public const string LogVariable = "DC_LOG", LogOn = "1";
@@ -53,7 +54,7 @@ public static class DesktopArguments
     const char ListSeparator = ',';
 
     static readonly string[] _flags = [DebugPasses, LegacyLook, NoSubpixel, CamLog, Fps, NoFlicker, LoadAdditive, Tune, TuneFactory, StrictMaps];
-    static readonly string[] _values = [DifficultyOption, Seed, BalancePath, Screenshot, Focus, Ticks, JitterTrace, CamTau, Lean, InternalHeight, Stress, Map, Load, StressSeconds,
+    static readonly string[] _values = [DifficultyOption, Seed, HeroStartState, BalancePath, Screenshot, Focus, Ticks, JitterTrace, CamTau, Lean, InternalHeight, Stress, Map, Load, StressSeconds,
         StressWarmup, Density, Window, PlayScript, TuneTick, TuneSet, TuneValues, TuneShot, TorchDir];
 
     /// <param name="environment">Returns a variable's value, or null when it is not set.</param>
@@ -81,6 +82,7 @@ public static class DesktopArguments
         BalanceFile = line.Value(BalancePath),
         Difficulty = ReadDifficulty(line.Value(DifficultyOption)),
         Seed = Read<ulong?>(line, Seed, null, text => ulong.Parse(text)),
+        HeroStartStateJson = line.Value(HeroStartState),
         StrictMaps = line.Has(StrictMaps),
         PlayScript = line.Value(PlayScript),
         ShotTicks = Read<int[]?>(line, Ticks, null, text => Array.ConvertAll(text.Split(ListSeparator), int.Parse)),

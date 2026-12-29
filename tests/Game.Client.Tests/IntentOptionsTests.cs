@@ -55,6 +55,14 @@ public sealed class IntentOptionsTests(ITestOutputHelper output)
     [Fact]
     public void The_map_extra_names_the_map_to_play() => Assert.Equal("dungeon-20.tmj", Read((IntentOptions.Map, "dungeon-20.tmj")).Run.MapFile);
 
+    // Breaks if the extra does not reach the run, so a logged level cannot be played again on the phone.
+    [Fact]
+    public void The_hero_extra_gives_the_state_the_hero_starts_with()
+    {
+        const string heroJson = """{"version":1,"hp":3}""";
+        Assert.Equal(heroJson, Read((IntentOptions.HeroStartState, heroJson)).Run.HeroStartStateJson);
+    }
+
     [Fact]
     public void Number_extras_are_read_with_the_invariant_culture()
     {

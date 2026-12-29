@@ -13,6 +13,7 @@ using Game.Client.Diagnostics;
 using Game.Client.Launch;
 using Game.Client.Runs;
 using Game.Client.Diagnostics.Stress;
+using Game.Core.Heroes;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Game.Client.Tests;
@@ -296,7 +297,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         harness.RunFrames(1);
         string line = RunStartLine(harness);
         Assert.Contains($" map={EmbeddedLevelFiles.StartMapFileName} ", line);
-        Assert.EndsWith($" difficulty={Difficulty.Hard.Name()} seed={seed}", line);
+        Assert.Contains($" difficulty={Difficulty.Hard.Name()} seed={seed} ", line);
     }
 
     // Breaks if live games all share one seed again.
@@ -307,7 +308,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         {
             using var harness = new GameShellHarness(display);
             harness.RunFrames(1);
-            return RunStartLine(harness).Split(" seed=")[1];
+            return RunStartLine(harness).Split(" seed=")[1].Split(' ')[0];
         }
 
         Assert.NotEqual(Seed(), Seed());
@@ -322,7 +323,81 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         harness.FileSystem.File.WriteAllText(path, TestBalance.Text.Replace(medium, "difficulty = hard"));
         harness.Options = new GameOptions { Run = new RunOptions { BalanceFile = path, PlayScript = PlayScript } };
         harness.RunFrames(1);
-        Assert.EndsWith($" difficulty={Difficulty.Medium.Name()} seed={Rooms.Seed}", RunStartLine(harness));
+        Assert.Contains($" difficulty={Difficulty.Medium.Name()} seed={Rooms.Seed} ", RunStartLine(harness));
+    }
+
+    /// <summary>A state unlike a new hero's in health, weapons, torch and charm, with every property written.</summary>
+    const string ChangedHeroJson = """{"version":1,"hp":7,"fire_staff":true,"in_hand":"fire_staff","torch_lit":true,"weapon":"sword","body":null,"head":null,"light":"torch","charm":"instant_cast"}""";
+
+    static string RunStartHeroJson(GameShellHarness harness) => RunStartLine(harness).Split($" {RunningGameBuilder.HeroEntryStatePrefix}")[1];
+
+    static GameShellHarness PlayingAMap(HeadlessDisplay display, string? heroJson)
+    {
+        var harness = new GameShellHarness(display) { LevelSource = new OverlayLevelFiles(new() { ["plain.tmj"] = TestMaps.FileText() }) };
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = "plain.tmj", HeroStartStateJson = heroJson } };
+        return harness;
+    }
+
+    // Breaks if a map played by itself stops giving the hero its weapons, or the run's line does not say what he entered with.
+    [Fact]
+    public void A_map_with_no_named_hero_gives_its_weapons_and_the_run_line_records_them()
+    {
+        using var harness = PlayingAMap(display, heroJson: null);
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        game.RunOneFrame();
+        var entered = game.Running.World.HeroState();
+        Assert.True(entered.HasFireStaff);
+        Assert.Equal(HeroStateJson.Format(entered), RunStartHeroJson(harness));
+    }
+
+    // Breaks if the hero= of a log line, given back at launch, does not start the hero as the line says.
+    [Fact]
+    public void A_named_hero_state_starts_the_hero_and_is_recorded_as_it_was_named()
+    {
+        using var harness = PlayingAMap(display, ChangedHeroJson);
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        game.RunOneFrame();
+        Assert.Equal(HeroStateJson.Parse(ChangedHeroJson, TestBalance.Shipped), game.Running.World.HeroState());
+        Assert.Equal(ChangedHeroJson, RunStartHeroJson(harness));
+    }
+
+    // Breaks if what a named state leaves out is taken from the map and not from the new hero.
+    [Fact]
+    public void What_a_named_hero_state_leaves_out_is_the_new_heros_not_the_maps()
+    {
+        using var harness = PlayingAMap(display, """{"version":1,"hp":3}""");
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        game.RunOneFrame();
+        Assert.False(game.Running.World.HeroState().HasFireStaff);
+    }
+
+    // Breaks if starting the level over forgets the state he entered it with.
+    [Fact]
+    public void A_restart_gives_the_named_hero_state_again()
+    {
+        using var harness = PlayingAMap(display, ChangedHeroJson);
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        game.RunOneFrame();
+        var first = game.Running.World;
+        game.Running.RestartLevel();
+        Assert.NotSame(first, game.Running.World);
+        Assert.Equal(HeroStateJson.Parse(ChangedHeroJson, TestBalance.Shipped), game.Running.World.HeroState());
+    }
+
+    // Breaks if a bad hero state is dropped or cut down, or the error does not say which value is wrong.
+    [Theory]
+    [InlineData("""{"version":1,"colour":"red"}""", "colour")]
+    [InlineData("""{"hp":3}""", "version")]
+    [InlineData("""{"version":1,"hp":9999}""", "hp")]
+    [InlineData("nonsense", "nonsense")]
+    public void A_bad_hero_state_stops_the_launch_naming_the_wrong_value(string heroJson, string property)
+    {
+        using var harness = PlayingAMap(display, heroJson);
+        Assert.Equal(property, Assert.Throws<InvalidHeroStateException>(() => harness.RunFrames(1)).Property);
     }
 
     // Breaks if the file named at launch is not the one played, or a result does not say so.

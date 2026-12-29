@@ -15,7 +15,7 @@ public static class IntentOptions
 {
     public const string Height = "height", Log = "log", CamTau = "camtau", Lean = "lean", CamLog = "camlog", Fps = "fps", Stress = "stress",
         LoadAdditive = "loadadd", Load = "load", StressDuration = "stressdur", StressWarmup = "stresswarm", NoSubpixel = "nosub", StrictMaps = "strictmaps", Map = "map",
-        Seed = "seed", DifficultyChoice = "difficulty";
+        Seed = "seed", DifficultyChoice = "difficulty", HeroStartState = "hero";
 
     /// <summary>The values of the <see cref="LoadAdditive"/> extra that switch the additive probe on and off.</summary>
     public const string LoadAdditiveOn = "1", LoadAdditiveOff = "0";
@@ -38,6 +38,7 @@ public static class IntentOptions
                 MapFile = extra(Map),
                 Seed = Number<ulong?>(extra, Seed, null, text => ulong.Parse(text)),
                 Difficulty = ReadDifficulty(extra(DifficultyChoice)),
+                HeroStartStateJson = extra(HeroStartState),
             },
             Render = render with
             {

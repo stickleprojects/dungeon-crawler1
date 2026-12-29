@@ -1,10 +1,13 @@
 using System;
 using Game.Client.Audio;
 using Game.Client.Diagnostics;
+using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Tests.Audio;
 using Game.Client.Tests.Support;
+using Game.Core.Heroes;
 using Game.Core.Maps;
+using System.Linq;
 using Microsoft.Xna.Framework.Graphics;
 using Xunit;
 
@@ -125,6 +128,26 @@ public sealed class GameShellLevelReloadTests(HeadlessDisplay display)
 
         Assert.Contains($"{RunningGameBuilder.RunStartTag} map=plain.tmj ", harness.Output);
         Assert.Contains($"{LevelShownReport.Tag} map=plain.tmj ", harness.Output);
+    }
+
+    // Breaks if a level loaded after the first does not record what the hero entered it with.
+    [Fact]
+    public void Every_level_loaded_records_the_hero_entering_it()
+    {
+        const string heroJson = """{"version":1,"hp":3}""";
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles() };
+        harness.Options = new GameOptions { Run = new RunOptions { HeroStartStateJson = heroJson } };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        RunFrames(game, 1);
+
+        game.RequestLevelLoad(1);
+        RunFrames(game, LevelChangeWaitFrames);
+
+        string recorded = RunningGameBuilder.HeroEntryStatePrefix + HeroStateJson.Format(game.Running.World.HeroState());
+        var lines = harness.Output.Split('\n').Where(line => line.StartsWith($"{RunningGameBuilder.RunStartTag} ", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(2, lines.Length);
+        Assert.All(lines, line => Assert.EndsWith(recorded, line.TrimEnd()));
     }
 
     // Breaks if the level is torn down under the update that asked for it, or if asking for the running level does nothing.

@@ -18,6 +18,8 @@ public sealed record RunOptions
     public Difficulty? Difficulty { get; init; }
     /// <summary>The seed to play with (--seed, intent extra "seed"), to play a run again; null = what <see cref="RunChoice"/> picks.</summary>
     public ulong? Seed { get; init; }
+    /// <summary>The state the hero is to start with, as <see cref="Core.Heroes.HeroStateJson"/> writes it (--hero, intent extra "hero"), which a RUN_START line's hero= holds; null = none named.</summary>
+    public string? HeroStartStateJson { get; init; }
     /// <summary>Reject a map with any finding instead of warning (--strict-maps, intent extra "strictmaps").</summary>
     public bool StrictMaps { get; init; }
     /// <summary>--play-script "tick,action,target;...": drives the pointer from a list in screenshot mode (see Game.Desktop's DesktopArguments).</summary>

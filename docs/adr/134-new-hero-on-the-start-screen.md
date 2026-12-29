@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 29 Dec 2026. Built.
+Accepted, 29 Dec 2026. Built. A `RUN_START` line from a start-screen game now replays, with its `hero=` given back as `--hero` (step 4 of the level order plan), so the second consequence below no longer holds.
 
 ## Context
 

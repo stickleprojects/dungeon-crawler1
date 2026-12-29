@@ -30,6 +30,8 @@ internal static class RunningGameBuilder
 {
     /// <summary>Starts the line that says which seed and difficulty a run with a window is played with.</summary>
     public const string RunStartTag = "RUN_START";
+    /// <summary>Precedes, at the end of that line, the state the hero entered the level with, as --hero takes it.</summary>
+    public const string HeroEntryStatePrefix = "hero=";
 
     public static RunningGame BuildAndStart(RunningGameRequest request)
     {
@@ -49,8 +51,8 @@ internal static class RunningGameBuilder
         var sounds = new GameSounds(devices?.OpenSound() ?? new SilentSoundOutput(), audio, new Random());
         var simulation = new Simulation(() => NewWorld(level, startingHero, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null, sounds.OnWorldEvent);
         var session = simulation.Session;
-        // A run with a person in front of it says what a replay of it needs: --seed and --difficulty.
-        if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)}");
+        // A run with a person in front of it says what a replay of it needs: --seed, --difficulty and --hero.
+        if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)} {HeroEntryStatePrefix}{HeroStateJson.Format(session.World.HeroState())}");
         // This level's torches mean nothing in the stress room.
         IReadOnlyList<Torch> litTorches = stress != null ? [] : level.Torches;
         var drawList = new DrawListBuilder<Sheet>(new SheetSprites(sheets, anim), Anim.DirIndex, camera, session, litTorches, options.Render.TorchDirOffset, looks, (stress?.Room.Level ?? level).Terrain);
