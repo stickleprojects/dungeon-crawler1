@@ -1,6 +1,6 @@
 # Plan: level order
 
-28 Dec 2026. Kieron asked for "a simple config file so we can juggle the levels if we want": winning a level leads to the next one. He has [answered the questions](#decisions) of the first version. Nothing is built yet.
+28 Dec 2026. Kieron asked for "a simple config file so we can juggle the levels if we want": winning a level leads to the next one. He has [answered the questions](#decisions) of the first version. Step 1 is built ([#126](https://github.com/stickleprojects/dungeon-crawler1/pull/126)), and so is a level menu on the start screen ([#128](https://github.com/stickleprojects/dungeon-crawler1/pull/128)), with Cinder Halls in the list.
 
 ## The file
 
@@ -15,7 +15,7 @@ cinder-halls.tmj
 Move a line to change the order; put `#` in front of it to leave a level out. The first line is where a new game starts.
 
 - It has the same comments and blank lines as `balance.cfg`, but no `name = value`: the order of the lines is the setting.
-- It ships with `level-1.tmj` only. The Cinder Halls map (step D6 of [plan-monsters](plan-monsters.md)) adds its own line.
+- It ships with `level-1.tmj`, then `cinder-halls.tmj` (the Cinder Halls map, step D6 of [plan-monsters](plan-monsters.md); added 29 Dec, when Kieron asked to choose between levels).
 - On the desktop, edit the copy in the `levels` folder beside the game and restart, or edit the one in `data/levels` and rebuild. On Android it is inside the app, so a change needs a new build, as for `balance.cfg`.
 
 ## What happens in play
@@ -72,7 +72,7 @@ With n pluses: health factor = `hard.enemy_hp_factor` x (1 + 0.2 x n), and damag
 - **Where:** `progress.cfg`, beside the sound settings in the player's own data folder (on Android, the app's private files). It is written the same safe way, so a game stopped half way does not leave half a file.
 - **Changing the order is safe:** the save names the level, not its number. After it, the new order applies.
 
-**Starting over from level 1:** the start screen gets one more button, "CONTINUE", shown only when there is a save, and highlighted; it names the level and the step, such as hard+. The three difficulty buttons mean **a new game** from the first level, with the loop count at 0. No other menu is needed. The old save stays until the new game wins its first level, so a wrong tap loses nothing. There is still no way back to the start screen without closing the game.
+**Starting over from level 1:** the start screen gets one more button, "CONTINUE", shown only when there is a save, and highlighted; it names the level and the step, such as hard+. The three difficulty buttons mean **a new game** at the level picked on the start screen (the first unless another is picked), with the loop count at 0. No other menu is needed. Open for Kieron, before step 6: what gear he starts with on a picked later level, and whether that game writes the save. The old save stays until the new game wins its first level, so a wrong tap loses nothing. There is still no way back to the start screen without closing the game.
 
 **A save that cannot be used** (damaged, from another version of the format, or for a level no longer in the list): the start screen says "SAVED GAME CANNOT BE USED", the log says why and names the wrong value, and only a new game is offered. It does not stop the game: on a phone nobody could remove the file, so the game would never open again.
 
@@ -139,11 +139,11 @@ Sizes as in [the bestiary](bestiary.md#7-build-order).
 
 Keeping everything, saving it and the ladder make this well over twice the first version, which had one M step; this has five. Steps 2 and 3 can be built at the same time. Until step 7, a win of the last level starts again at the same difficulty.
 
-Until step 8 the list has one level, so every win is a win of the whole game: "YOU WON", then level 1 again. Steps 1 to 7 are tested with small maps, so they do not have to wait for Cinder Halls.
+Steps 1 to 7 are tested with small maps, so they do not have to wait for Cinder Halls. Its line was added early, on 29 Dec 2026, with a level menu on the start screen (Kieron asked for both); step 8's potion chest is still not done.
 
 Tests check the list's reader with small made-up lists. For the real file they check only that every entry loads and can be won, never the order, so the levels can be moved about freely.
 
-**Left out:** choosing a level from a menu, several saved games, saving in the middle of a level, branching paths, and names or settings for each level. If a level needs a setting one day, it belongs in its map.
+**Left out** (choosing a level from a menu was too, until Kieron asked for it on 29 Dec 2026; it is built): several saved games, saving in the middle of a level, branching paths, and names or settings for each level. If a level needs a setting one day, it belongs in its map.
 
 ## Decisions
 

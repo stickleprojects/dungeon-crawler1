@@ -18,7 +18,6 @@ public sealed class LevelShownReport
 
     readonly TimeProvider _time;
     readonly DateTimeOffset _processStartUtc;
-    readonly string _mapName;
     readonly TextWriter _output;
     long _loadStart; // moved on by WaitDone
     readonly List<double> _stageMs = []; // indexed by LoadStage
@@ -27,15 +26,12 @@ public sealed class LevelShownReport
 
     /// <param name="time">The clock; the load is taken to begin now.</param>
     /// <param name="processStartUtc">When the game's process started.</param>
-    /// <param name="mapName">The map whose frames are drawn.</param>
     /// <param name="output">Where the line goes (the console: stdout, and logcat on Android).</param>
-    public LevelShownReport(TimeProvider time, DateTimeOffset processStartUtc, string mapName, TextWriter output)
+    public LevelShownReport(TimeProvider time, DateTimeOffset processStartUtc, TextWriter output)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(mapName);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(processStartUtc, time.GetUtcNow());
         _time = time;
         _processStartUtc = processStartUtc;
-        _mapName = mapName;
         _output = output;
         _loadStart = time.GetTimestamp();
         _stageStart = _loadStart;
@@ -58,8 +54,10 @@ public sealed class LevelShownReport
     }
 
     /// <summary>Call after each frame reaches the screen; only the first call writes.</summary>
-    public void FramePresented()
+    /// <param name="mapName">The map whose frames are drawn: it may be picked after the load began.</param>
+    public void FramePresented(string mapName)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(mapName);
         if (_written) return;
         if ((LoadStage)_stageMs.Count != LoadStage.FirstFrame)
             throw new InvalidOperationException($"a frame was presented before load stage {(LoadStage)_stageMs.Count} ended");
@@ -69,7 +67,7 @@ public sealed class LevelShownReport
         double sinceStartMs = (_time.GetUtcNow() - _processStartUtc).TotalMilliseconds;
         double sinceLoadMs = _time.GetElapsedTime(_loadStart, now).TotalMilliseconds;
         string stages = string.Join(' ', _stageMs.Select((ms, stage) => string.Create(CultureInfo.InvariantCulture, $"{StageKey((LoadStage)stage)}={ms:F0}")));
-        _output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{Tag} map={_mapName} sinceStartMs={sinceStartMs:F0} sinceLoadMs={sinceLoadMs:F0} {stages}"));
+        _output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{Tag} map={mapName} sinceStartMs={sinceStartMs:F0} sinceLoadMs={sinceLoadMs:F0} {stages}"));
     }
 
     /// <summary>The key of a stage's time in the line, such as <c>firstFrameMs</c>.</summary>

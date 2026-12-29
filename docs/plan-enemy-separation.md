@@ -1,6 +1,6 @@
 # Plan: keep enemies from overlapping
 
-Status (25 Dec 2026): built on `feat/enemy-separation`, Core and client tests pass; not pushed, not tried on a phone.
+Status: built and merged ([#52](https://github.com/stickleprojects/dungeon-crawler1/pull/52), 25 Dec 2026); not tried on a phone.
 
 ## Owner decisions (Kieron, 25 Dec 2026)
 

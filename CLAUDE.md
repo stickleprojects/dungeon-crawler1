@@ -23,7 +23,8 @@ If unsure, put it in `private/` and ask. A written description of a copyrighted 
 
 ## Project basics
 
-- The brief is `PROMPT.md`; running decisions are in `DECISIONS.md` (older ones in `docs/archive/`); dated reports are in `docs/`; the overview is `README.md`.
+- The brief is `PROMPT.md`; dated reports are in `docs/`; the overview is `README.md`.
+- **How we work is on trial: `docs/ways-of-working.md`.** Follow it for the trial items. New decisions are ADRs in `docs/adr/`; `DECISIONS.md` and `docs/archive/` are the older record and take no new entries.
 - Units: 1 world unit = one floor tile. Use units, not feet or metres, when talking about sizes.
 - Core (`src/Game.Core`) has no MonoGame and no wall-clock; run its tests after every change to it.
 - On the shared laptop, run tests through `~/.local/bin/heavy` (`heavy --exclusive` for `tests/Game.Client.Tests` or the whole solution); the build refuses otherwise in a Claude session.

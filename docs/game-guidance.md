@@ -27,7 +27,7 @@ Rules that apply to this project only. `CLAUDE.md` imports this file and the cod
 
 ## Working on a change
 
-- The decision log is `DECISIONS.md` and the backlog is `ROADMAP.md`. Update README, ROADMAP and DECISIONS in the same PR as the change.
+- Decisions are ADRs in `docs/adr/` and the backlog is `ROADMAP.md`; `docs/ways-of-working.md` says how, and what changes for trial items. Update README, ROADMAP and any ADR in the same PR as the change.
 - Design decisions are Kieron's: ask him.
 - **Check before you build:** fetch and read `git log origin/main` (PR #8 duplicated step 3).
 - **State what you did not verify** in the PR, with the reason. Android is testable here: build it (`dotnet build src/Game.Android -p:EmbedAssembliesIntoApk=true`) and run it on the virtual phone (AVD `S24`, headless; see `tools/emulator-scroll-check.sh`). Do not write "Android cannot be tested"; say exactly which Android step you did not run (for example a real-device frame time) and why.

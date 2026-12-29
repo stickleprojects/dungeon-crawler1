@@ -19,6 +19,10 @@ internal sealed class StartScreen : IDisposable
     /// <summary>The first word of the line. <c>tools/level-shown.sh</c> reads it from this declaration, so keep its form.</summary>
     public const string Tag = "START_SCREEN";
 
+    // The line's keys for the levels, after the difficulties'; scripts read them.
+    const string SelectedLevelKey = "selectedLevel";
+    const string LevelKeyPrefix = "level:"; // then the map file name
+
     readonly StartMenu _menu;
     readonly float _density;
     readonly TextWriter _log;
@@ -55,7 +59,7 @@ internal sealed class StartScreen : IDisposable
         _touches.Clear();
         foreach (var touch in TouchPanel.GetState()) _touches.Add(PointerState.From(touch));
         var mouse = Mouse.GetState();
-        _input.Read(new StartMenuLayout(_drawn.Width, _drawn.Height, _density), Keyboard.GetState(), _touches, mouse.LeftButton == ButtonState.Pressed, mouse.X, mouse.Y);
+        _input.Read(new StartMenuLayout(_drawn.Width, _drawn.Height, _density, _menu.Levels), Keyboard.GetState(), _touches, mouse.LeftButton == ButtonState.Pressed, mouse.X, mouse.Y);
     }
 
     public void Draw(int width, int height)
@@ -68,12 +72,18 @@ internal sealed class StartScreen : IDisposable
 
     void LogButtons(int width, int height)
     {
-        var layout = new StartMenuLayout(width, height, _density);
-        string line = $"{Tag} selected={_menu.Selected.Name()}";
+        var layout = new StartMenuLayout(width, height, _density, _menu.Levels);
+        string line = $"{Tag} selected={_menu.SelectedDifficulty.Name()}";
         foreach (var difficulty in Enum.GetValues<Difficulty>())
         {
             var button = layout.Button(difficulty);
             line += $" {difficulty.Name()}={button.CenterX},{button.CenterY}";
+        }
+        if (_menu.Levels.Count > 0) line += $" {SelectedLevelKey}={_menu.Levels[_menu.SelectedLevelIndex].MapFileName}";
+        for (int index = 0; index < _menu.Levels.Count; index++)
+        {
+            var button = layout.Button(new LevelButton(index));
+            line += $" {LevelKeyPrefix}{_menu.Levels[index].MapFileName}={button.CenterX},{button.CenterY}";
         }
         _log.WriteLine(line);
     }
