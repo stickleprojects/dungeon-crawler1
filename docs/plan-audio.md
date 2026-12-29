@@ -1,6 +1,6 @@
 # Plan: music and sound effects
 
-27 Dec 2026, asked for by Kieron. A plan: of it, only step 1 is built ([build order](#7-build-order)). Every number is a first proposal. "Checked" means read in the source or measured today; the rest is marked as an estimate or judgement.
+27 Dec 2026, asked for by Kieron. A plan: of it, steps 1 and 5 are built, and from step 2 the potion gulps ([build order](#7-build-order)). Every number is a first proposal. "Checked" means read in the source or measured today; the rest is marked as an estimate or judgement.
 
 **In short**
 

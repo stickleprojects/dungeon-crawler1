@@ -1,6 +1,6 @@
 # Plan: bring the LookGame files in line with the coding and testing guidance
 
-Branch: `tidy/lookgame-guidance`. Status: **PLAN revision 4: ready to build PR 1 once the lead confirms the diff.** Decisions D1 to D12 are settled by Kieron (23 Dec 2026). Nothing in `src/` or `tests/` has changed. Reviews 1 and 2 rejected revisions 1 and 2; review 3 approved building PR 1 on condition of text edits, which revision 4 applies (no review has approved revision 4); see "Review history" at the end.
+Branch: `tidy/lookgame-guidance`. Status: **PR 1 is built and merged ([#16](https://github.com/stickleprojects/dungeon-crawler1/pull/16)); PR 2 was re-planned and built ([#19](https://github.com/stickleprojects/dungeon-crawler1/pull/19), [#20](https://github.com/stickleprojects/dungeon-crawler1/pull/20)).** `LookGame` is now `GameShell` ([#23](https://github.com/stickleprojects/dungeon-crawler1/pull/23)). The rest is the plan as written (revision 4). Decisions D1 to D12 are settled by Kieron (23 Dec 2026). Reviews 1 and 2 rejected revisions 1 and 2; review 3 approved building PR 1 on condition of text edits, which revision 4 applies (no review has approved revision 4); see "Review history" at the end.
 
 ## Agreed scope (Kieron, 23 Dec 2026)
 

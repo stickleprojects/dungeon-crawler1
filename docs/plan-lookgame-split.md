@@ -1,5 +1,7 @@
 # Plan: split LookGame into classes that own their state (PR 2)
 
+**Since built** ([#19](https://github.com/stickleprojects/dungeon-crawler1/pull/19), [#20](https://github.com/stickleprojects/dungeon-crawler1/pull/20)). `LookGame` was then renamed `GameShell` ([#23](https://github.com/stickleprojects/dungeon-crawler1/pull/23)): read `LookGame` below as `GameShell`.
+
 Branch `plan/lookgame-split`. Status: **PLAN revision 2. Kieron has decided Q1 to Q9 (23 Dec 2026). Revision 2 applies the ten findings of the independent review of revision 1 ("fix first, design sound") and Kieron's rename of `PointerSample` to `PointerState`.** It replaces the provisional outline "PR 2: provisional outline (M3 to M8)" in `docs/plan-lookgame-guidance.md`. That file still holds the verification method, the artefacts A1 to A10, decisions D1 to D12 and the PR 1 record, and this plan uses them as they are. This plan was re-made against `origin/main` at `0b623da` (PR 1 merged). Line references are to that commit.
 
 Nothing in `src/` or `tests/` changes in this PR. Design choices are Kieron's: Q1 to Q9 were decided by him on 23 Dec 2026 (see "Decisions" at the end). The build starts only after the lead has reviewed this plan.
