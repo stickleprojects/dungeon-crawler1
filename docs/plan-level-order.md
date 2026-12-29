@@ -15,7 +15,7 @@ cinder-halls.tmj
 Move a line to change the order; put `#` in front of it to leave a level out. The first line is where a new game starts.
 
 - It has the same comments and blank lines as `balance.cfg`, but no `name = value`: the order of the lines is the setting.
-- It ships with `level-1.tmj` only. The Cinder Halls map (step D6 of [plan-monsters](plan-monsters.md)) adds its own line.
+- It ships with `level-1.tmj`, then `cinder-halls.tmj` (the Cinder Halls map, step D6 of [plan-monsters](plan-monsters.md); added 29 Dec, when Kieron asked to choose between levels).
 - On the desktop, edit the copy in the `levels` folder beside the game and restart, or edit the one in `data/levels` and rebuild. On Android it is inside the app, so a change needs a new build, as for `balance.cfg`.
 
 ## What happens in play
@@ -139,11 +139,11 @@ Sizes as in [the bestiary](bestiary.md#7-build-order).
 
 Keeping everything, saving it and the ladder make this well over twice the first version, which had one M step; this has five. Steps 2 and 3 can be built at the same time. Until step 7, a win of the last level starts again at the same difficulty.
 
-Until step 8 the list has one level, so every win is a win of the whole game: "YOU WON", then level 1 again. Steps 1 to 7 are tested with small maps, so they do not have to wait for Cinder Halls.
+Steps 1 to 7 are tested with small maps, so they do not have to wait for Cinder Halls. Its line was added early, on 29 Dec 2026, with a level menu on the start screen (Kieron asked for both); step 8's potion chest is still not done.
 
 Tests check the list's reader with small made-up lists. For the real file they check only that every entry loads and can be won, never the order, so the levels can be moved about freely.
 
-**Left out:** choosing a level from a menu, several saved games, saving in the middle of a level, branching paths, and names or settings for each level. If a level needs a setting one day, it belongs in its map.
+**Left out** (choosing a level from a menu was too, until Kieron asked for it on 29 Dec 2026; it is built): several saved games, saving in the middle of a level, branching paths, and names or settings for each level. If a level needs a setting one day, it belongs in its map.
 
 ## Decisions
 
