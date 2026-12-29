@@ -23,7 +23,7 @@ internal sealed class WorldState
         Balance = setup.Balance;
         Seed = setup.Seed;
         Rng = new Rng(setup.Seed);
-        AddHero(setup.HeroStart, setup.SwordOnly, setup.Carried);
+        AddHero(setup.HeroStart, setup.SwordOnly, setup.SavedHero);
         int chests = 0;
         foreach (var chest in setup.Chests)
         {
@@ -66,27 +66,27 @@ internal sealed class WorldState
 
     public static PathWalker WalkerOf(Entity e) => e.Walker ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) does not walk");
 
-    void AddHero(Vec3 start, bool swordOnly, LevelCarryOver? carried)
+    void AddHero(Vec3 start, bool swordOnly, HeroState? saved)
     {
         var hero = new Entity(_entities.Count, EntityKind.Hero, start, Balance.MaxHpOf(EntityKind.Hero))
         {
-            Control = new HeroControl(hasFireStaff: carried?.HasFireStaff ?? !swordOnly),
+            Control = new HeroControl(hasFireStaff: saved?.HasFireStaff ?? !swordOnly),
             Walker = new PathWalker(),
         };
         hero.Loadout.Put(EquipSlot.Light, TypeTables.TorchItem); // carried from the start, put away
         _entities.Add(hero);
-        if (carried != null) CarryHeroOver(carried);
+        if (saved != null) ApplyHeroState(saved);
     }
 
-    /// <summary>Gives the newly made hero what he brings from the level before.</summary>
-    void CarryHeroOver(LevelCarryOver carried)
+    /// <summary>Restores the newly made hero from a saved state.</summary>
+    void ApplyHeroState(HeroState saved)
     {
-        if (carried.Hp > Hero.MaxHp)
-            throw new InvalidLevelCarryOverException(LevelCarryOverJson.HpKey, $"{carried.Hp} is more than his {Hero.MaxHp}");
-        Hero.LoseHp(Hero.MaxHp - carried.Hp);
-        foreach (var slot in Enum.GetValues<EquipSlot>()) Hero.Loadout.Put(slot, carried.Items[(int)slot]);
-        if (carried.TorchLit) Hero.Loadout.ToggleTorch();
-        HeroControl.Select(carried.Weapon);
+        if (saved.Hp > Hero.MaxHp)
+            throw new InvalidHeroStateException(HeroStateJson.HpKey, $"{saved.Hp} is more than his {Hero.MaxHp}");
+        Hero.LoseHp(Hero.MaxHp - saved.Hp);
+        foreach (var slot in Enum.GetValues<EquipSlot>()) Hero.Loadout.Put(slot, saved.Items[(int)slot]);
+        if (saved.TorchLit) Hero.Loadout.ToggleTorch();
+        HeroControl.Select(saved.Weapon);
     }
 
     void AddChest(Vec3 pos, bool isGoal, ChestContents contents) =>

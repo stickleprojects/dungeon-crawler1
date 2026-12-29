@@ -10,15 +10,15 @@ using Xunit;
 
 namespace Game.Core.Tests.Heroes;
 
-/// <summary>What the hero takes from one level to the next: what it refuses, reading it from a world and starting a world with it.</summary>
-public class LevelCarryOverTests
+/// <summary>The hero's saved state: what it refuses, reading it from a world and restoring a world's hero from it.</summary>
+public class HeroStateTests
 {
     static readonly Vec3 _heroStart = new(5.5f, 0f, 4.5f);
     static int ShippedHeroMaxHitPoints => TestBalance.Shipped.MaxHpOf(EntityKind.Hero);
     static int SwordId => TypeTables.AllItems.Single(item => item.Name == ItemNames.Sword).Id;
 
     /// <summary>Every value that can differ from a new hero's on a map with both weapons does.</summary>
-    static LevelCarryOver NonDefaultHero => new(ShippedHeroMaxHitPoints - 1, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, int>
+    static HeroState NonDefaultHero => new(ShippedHeroMaxHitPoints - 1, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, int>
     {
         [EquipSlot.Weapon] = SwordId,
         [EquipSlot.Light] = TypeTables.TorchItem,
@@ -27,7 +27,7 @@ public class LevelCarryOverTests
 
     static WorldSetup EmptyRoomWithHero => new(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _heroStart, [], [], TestBalance.Shipped);
 
-    static LevelCarryOver MakeCarryOver(
+    static HeroState MakeHeroState(
         int? hp = null, bool hasFireStaff = true, WeaponKind weapon = WeaponKind.Melee, bool torchLit = false,
         IReadOnlyDictionary<EquipSlot, int>? items = null) =>
         new(hp ?? ShippedHeroMaxHitPoints, hasFireStaff, weapon, torchLit, items ?? new Dictionary<EquipSlot, int>());
@@ -36,49 +36,49 @@ public class LevelCarryOverTests
     [Fact]
     public void A_world_started_with_it_says_he_has_just_that()
     {
-        var w = new World(EmptyRoomWithHero with { Carried = NonDefaultHero });
+        var w = new World(EmptyRoomWithHero with { SavedHero = NonDefaultHero });
 
-        Assert.Equal(NonDefaultHero, w.HeroCarryOver());
+        Assert.Equal(NonDefaultHero, w.HeroState());
     }
 
-    // Breaks if carried health is not the health he starts with.
+    // Breaks if saved health is not the health he starts with.
     [Fact]
-    public void He_starts_with_the_health_he_carried()
+    public void He_starts_with_the_saved_health()
     {
-        var w = new World(EmptyRoomWithHero with { Carried = MakeCarryOver(hp: ShippedHeroMaxHitPoints / 2) });
+        var w = new World(EmptyRoomWithHero with { SavedHero = MakeHeroState(hp: ShippedHeroMaxHitPoints / 2) });
 
         Assert.Equal(ShippedHeroMaxHitPoints / 2, w.Hero.Hp);
         Assert.Equal(ShippedHeroMaxHitPoints, w.Hero.MaxHp);
     }
 
-    // Breaks if the map's sword_only, or its lack, wins over what he carries.
+    // Breaks if the map's sword_only, or its lack, wins over his saved state.
     [Theory]
     [InlineData(true, true)]
     [InlineData(false, false)]
-    public void Whether_he_has_the_staff_is_as_he_carried_it_not_as_the_map_says(bool mapSwordOnly, bool carriedStaff)
+    public void Whether_he_has_the_staff_is_as_saved_not_as_the_map_says(bool mapSwordOnly, bool savedStaff)
     {
-        var w = new World(EmptyRoomWithHero with { SwordOnly = mapSwordOnly, Carried = MakeCarryOver(hasFireStaff: carriedStaff) });
+        var w = new World(EmptyRoomWithHero with { SwordOnly = mapSwordOnly, SavedHero = MakeHeroState(hasFireStaff: savedStaff) });
 
-        Assert.Equal(carriedStaff, w.HeroControl.HasFireStaff);
+        Assert.Equal(savedStaff, w.HeroControl.HasFireStaff);
     }
 
-    // Breaks if an empty slot he carried is filled again with what a new hero has.
+    // Breaks if a slot saved empty is filled again with what a new hero has.
     [Fact]
-    public void A_slot_he_carried_empty_stays_empty()
+    public void A_slot_saved_empty_stays_empty()
     {
-        var w = new World(EmptyRoomWithHero with { Carried = MakeCarryOver() });
+        var w = new World(EmptyRoomWithHero with { SavedHero = MakeHeroState() });
 
         Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[EquipSlot.Light]);
     }
 
     // Breaks if a level started with what a new hero has plays differently from a new one, so replays drift.
     [Fact]
-    public void Carrying_what_a_new_hero_has_hashes_as_a_new_world()
+    public void Restoring_what_a_new_hero_has_hashes_as_a_new_world()
     {
         var fresh = new World(EmptyRoomWithHero);
-        var carried = new World(EmptyRoomWithHero with { Carried = fresh.HeroCarryOver() });
+        var restored = new World(EmptyRoomWithHero with { SavedHero = fresh.HeroState() });
 
-        Assert.Equal(fresh.StateHash(), carried.StateHash());
+        Assert.Equal(fresh.StateHash(), restored.StateHash());
     }
 
     // Breaks if reading ignores what happened during the level.
@@ -86,13 +86,13 @@ public class LevelCarryOverTests
     public void It_is_read_as_things_are_now()
     {
         var w = new World(EmptyRoomWithHero);
-        var before = w.HeroCarryOver();
+        var before = w.HeroState();
         w.Hero.LoseHp(1);
         Assert.True(w.Submit(new SelectWeapon(WeaponKind.Fireball)).Accepted);
         Assert.True(w.Submit(new ToggleTorch()).Accepted);
         Assert.True(w.Equip(w.Hero.Id, EquipSlot.Charm, TypeTables.InstantCastItem));
 
-        var now = w.HeroCarryOver();
+        var now = w.HeroState();
 
         Assert.Equal(before.Hp - 1, now.Hp);
         Assert.Equal(WeaponKind.Fireball, now.Weapon);
@@ -105,7 +105,7 @@ public class LevelCarryOverTests
     public void It_does_not_change_when_the_world_does()
     {
         var w = new World(EmptyRoomWithHero);
-        var entered = w.HeroCarryOver();
+        var entered = w.HeroState();
 
         w.Hero.LoseHp(1);
         w.Equip(w.Hero.Id, EquipSlot.Light, TypeTables.NoItem);
@@ -119,11 +119,11 @@ public class LevelCarryOverTests
     public void It_does_not_change_when_the_items_it_was_made_from_do()
     {
         var items = new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem };
-        var carried = MakeCarryOver(items: items);
+        var saved = MakeHeroState(items: items);
 
         items[EquipSlot.Light] = TypeTables.NoItem;
 
-        Assert.Equal(TypeTables.TorchItem, carried.Items[(int)EquipSlot.Light]);
+        Assert.Equal(TypeTables.TorchItem, saved.Items[(int)EquipSlot.Light]);
     }
 
     // Breaks if two records of the same things are told apart, or two with different items are not.
@@ -132,26 +132,26 @@ public class LevelCarryOverTests
     {
         Assert.Equal(NonDefaultHero, NonDefaultHero);
         Assert.Equal(NonDefaultHero.GetHashCode(), NonDefaultHero.GetHashCode());
-        Assert.NotEqual(MakeCarryOver(), MakeCarryOver(items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem }));
+        Assert.NotEqual(MakeHeroState(), MakeHeroState(items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem }));
     }
 
     // Breaks if a balance with a lower maximum lets him start with more than it, or cuts it silently.
     [Fact]
     public void Health_above_the_maximum_cannot_start_a_world()
     {
-        var setup = EmptyRoomWithHero with { Carried = MakeCarryOver(hp: ShippedHeroMaxHitPoints + 1) };
+        var setup = EmptyRoomWithHero with { SavedHero = MakeHeroState(hp: ShippedHeroMaxHitPoints + 1) };
 
-        Assert.Equal(LevelCarryOverJson.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => new World(setup)).Property);
+        Assert.Equal(HeroStateJson.HpKey, Assert.Throws<InvalidHeroStateException>(() => new World(setup)).Property);
     }
 
-    // Breaks if a dead hero can be taken to the next level.
+    // Breaks if a dead hero can be saved.
     [Fact]
     public void A_dead_heros_cannot_be_read()
     {
         var w = new World(EmptyRoomWithHero);
         w.Hero.LoseHp(ShippedHeroMaxHitPoints);
 
-        Assert.Equal(LevelCarryOverJson.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => w.HeroCarryOver()).Property);
+        Assert.Equal(HeroStateJson.HpKey, Assert.Throws<InvalidHeroStateException>(() => w.HeroState()).Property);
     }
 
     // Each breaks if a hero who could not exist is let into a world.
@@ -159,38 +159,38 @@ public class LevelCarryOverTests
     [InlineData(0)]
     [InlineData(-1)]
     public void Health_below_one_is_refused(int hp) =>
-        Assert.Equal(LevelCarryOverJson.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => MakeCarryOver(hp: hp)).Property);
+        Assert.Equal(HeroStateJson.HpKey, Assert.Throws<InvalidHeroStateException>(() => MakeHeroState(hp: hp)).Property);
 
     [Fact]
     public void The_fire_staff_in_hand_without_owning_it_is_refused() =>
-        Assert.Equal(LevelCarryOverJson.WieldedWeaponKey, Assert.Throws<InvalidLevelCarryOverException>(
-            () => MakeCarryOver(hasFireStaff: false, weapon: WeaponKind.Fireball)).Property);
+        Assert.Equal(HeroStateJson.WieldedWeaponKey, Assert.Throws<InvalidHeroStateException>(
+            () => MakeHeroState(hasFireStaff: false, weapon: WeaponKind.Fireball)).Property);
 
     [Fact]
     public void An_unknown_weapon_in_hand_is_refused() =>
-        Assert.Equal(LevelCarryOverJson.WieldedWeaponKey, Assert.Throws<InvalidLevelCarryOverException>(
-            () => MakeCarryOver(weapon: (WeaponKind)Enum.GetValues<WeaponKind>().Length)).Property);
+        Assert.Equal(HeroStateJson.WieldedWeaponKey, Assert.Throws<InvalidHeroStateException>(
+            () => MakeHeroState(weapon: (WeaponKind)Enum.GetValues<WeaponKind>().Length)).Property);
 
     [Fact]
     public void A_lit_torch_with_no_torch_is_refused() =>
-        Assert.Equal(LevelCarryOverJson.TorchLitKey, Assert.Throws<InvalidLevelCarryOverException>(() => MakeCarryOver(torchLit: true)).Property);
+        Assert.Equal(HeroStateJson.TorchLitKey, Assert.Throws<InvalidHeroStateException>(() => MakeHeroState(torchLit: true)).Property);
 
     [Fact]
     public void An_item_in_a_slot_it_does_not_fit_is_refused() =>
-        Assert.Equal(LevelCarryOverJson.KeyFor(EquipSlot.Weapon), Assert.Throws<InvalidLevelCarryOverException>(
-            () => MakeCarryOver(items: new Dictionary<EquipSlot, int> { [EquipSlot.Weapon] = TypeTables.TorchItem })).Property);
+        Assert.Equal(HeroStateJson.KeyFor(EquipSlot.Weapon), Assert.Throws<InvalidHeroStateException>(
+            () => MakeHeroState(items: new Dictionary<EquipSlot, int> { [EquipSlot.Weapon] = TypeTables.TorchItem })).Property);
 
     [Fact]
     public void An_unknown_item_is_refused() =>
-        Assert.Equal(LevelCarryOverJson.KeyFor(EquipSlot.Body), Assert.Throws<InvalidLevelCarryOverException>(
-            () => MakeCarryOver(items: new Dictionary<EquipSlot, int> { [EquipSlot.Body] = TypeTables.AllItems.Count + 1 })).Property);
+        Assert.Equal(HeroStateJson.KeyFor(EquipSlot.Body), Assert.Throws<InvalidHeroStateException>(
+            () => MakeHeroState(items: new Dictionary<EquipSlot, int> { [EquipSlot.Body] = TypeTables.AllItems.Count + 1 })).Property);
 
     [Fact]
     public void An_unknown_slot_is_refused()
     {
         var unknown = (EquipSlot)Enum.GetValues<EquipSlot>().Length;
 
-        Assert.Equal(unknown.ToString(), Assert.Throws<InvalidLevelCarryOverException>(
-            () => MakeCarryOver(items: new Dictionary<EquipSlot, int> { [unknown] = TypeTables.TorchItem })).Property);
+        Assert.Equal(unknown.ToString(), Assert.Throws<InvalidHeroStateException>(
+            () => MakeHeroState(items: new Dictionary<EquipSlot, int> { [unknown] = TypeTables.TorchItem })).Property);
     }
 }

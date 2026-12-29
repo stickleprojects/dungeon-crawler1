@@ -7,31 +7,30 @@ using Game.Core.Entities;
 namespace Game.Core.Heroes;
 
 /// <summary>
-/// What the hero takes from one level to the next, and has again when he reloads it: his health, the fire staff, what is in his
-/// equipment slots (the instant cast is one), the weapon in his hand and whether his torch is lit. Orders, waits and potions on the floor
-/// are not his. It cannot change, and cannot describe a hero who could not exist; whether his health fits the level's maximum is the
-/// world's to check. <see cref="World.HeroCarryOver"/> reads it, <see cref="WorldSetup.Carried"/> starts a world with it and
-/// <see cref="LevelCarryOverJson"/> writes it as JSON.
+/// The hero's state that is saved and restored: his health, the fire staff, what is in his equipment slots (the instant cast is one),
+/// the weapon in his hand and whether his torch is lit. It cannot change, and cannot describe a hero who could not exist; whether his
+/// health fits the level's maximum is the world's to check. <see cref="World.HeroState"/> reads it,
+/// <see cref="WorldSetup.SavedHero"/> starts a world with it and <see cref="HeroStateJson"/> writes it as JSON.
 /// </summary>
-public sealed record LevelCarryOver
+public sealed record HeroState
 {
-    public LevelCarryOver(int hp, bool hasFireStaff, WeaponKind weapon, bool torchLit, IReadOnlyDictionary<EquipSlot, int> items)
+    public HeroState(int hp, bool hasFireStaff, WeaponKind weapon, bool torchLit, IReadOnlyDictionary<EquipSlot, int> items)
     {
-        if (hp < 1) throw new InvalidLevelCarryOverException(LevelCarryOverJson.HpKey, $"{hp} is not above 0");
+        if (hp < 1) throw new InvalidHeroStateException(HeroStateJson.HpKey, $"{hp} is not above 0");
         if (!Enum.IsDefined(weapon))
-            throw new InvalidLevelCarryOverException(LevelCarryOverJson.WieldedWeaponKey, $"{weapon} is no weapon");
+            throw new InvalidHeroStateException(HeroStateJson.WieldedWeaponKey, $"{weapon} is no weapon");
         if (weapon == WeaponKind.Fireball && !hasFireStaff)
-            throw new InvalidLevelCarryOverException(LevelCarryOverJson.WieldedWeaponKey, "the fire staff is in his hand but he has none");
+            throw new InvalidHeroStateException(HeroStateJson.WieldedWeaponKey, "the fire staff is in his hand but he has none");
         var bySlot = new int[Enum.GetValues<EquipSlot>().Length];
         foreach (var (slot, itemId) in items)
         {
-            if (!Enum.IsDefined(slot)) throw new InvalidLevelCarryOverException(slot.ToString(), "no such equipment slot");
+            if (!Enum.IsDefined(slot)) throw new InvalidHeroStateException(slot.ToString(), "no such equipment slot");
             if (itemId != TypeTables.NoItem && TypeTables.Item(itemId)?.Slot != slot)
-                throw new InvalidLevelCarryOverException(LevelCarryOverJson.KeyFor(slot), $"item {itemId} does not go there");
+                throw new InvalidHeroStateException(HeroStateJson.KeyFor(slot), $"item {itemId} does not go there");
             bySlot[(int)slot] = itemId;
         }
         if (torchLit && bySlot[(int)EquipSlot.Light] == TypeTables.NoItem)
-            throw new InvalidLevelCarryOverException(LevelCarryOverJson.TorchLitKey, "lit, but he carries no torch");
+            throw new InvalidHeroStateException(HeroStateJson.TorchLitKey, "lit, but he carries no torch");
         Hp = hp;
         HasFireStaff = hasFireStaff;
         Weapon = weapon;
@@ -47,7 +46,7 @@ public sealed record LevelCarryOver
     /// <summary>Item id per <see cref="EquipSlot"/> (<see cref="TypeTables.NoItem"/> = empty).</summary>
     public IReadOnlyList<int> Items { get; }
 
-    public bool Equals(LevelCarryOver? other) =>
+    public bool Equals(HeroState? other) =>
         other != null && Hp == other.Hp && HasFireStaff == other.HasFireStaff && Weapon == other.Weapon && TorchLit == other.TorchLit
         && Items.SequenceEqual(other.Items);
 

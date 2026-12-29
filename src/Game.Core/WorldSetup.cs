@@ -18,6 +18,6 @@ public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumer
     /// <summary>The hero starts without the fire staff.</summary>
     public bool SwordOnly { get; init; }
 
-    /// <summary>What he brings from the level before; it replaces what the map gives him, <see cref="SwordOnly"/> included. Null for a new game.</summary>
-    public LevelCarryOver? Carried { get; init; }
+    /// <summary>The saved state he is restored from; it replaces what the map gives him, <see cref="SwordOnly"/> included. Null when there is none.</summary>
+    public HeroState? SavedHero { get; init; }
 }
