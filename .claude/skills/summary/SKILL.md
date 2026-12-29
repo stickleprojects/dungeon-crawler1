@@ -27,7 +27,7 @@ Plain Markdown in the terminal, about one screen. Use these headings, in this or
 1. **Recently done:** merged in the last few days, grouped by topic, not one line per commit.
 2. **Now:** what is being worked on, and by which session or PR.
 3. **Next:** the next three or so items, in the roadmap's order.
-4. **Plan progress:** one line for each plan doc: its name, done / doing / left (e.g. "3 of 8, next: ..."), or finished, not started, or cannot tell. Plans in flight first; finished ones may share one line. Say where a plan and the roadmap disagree.
+4. **Plan progress:** one line for each plan doc: its name, done / doing / left (e.g. "3 of 8, next: ..."), or finished, not started, or cannot tell. Plans not finished come first. Then batch all finished plans together under "Completed", as a list in the order they were completed, earliest first, each with its date (the merge date of the PR that finished it; if that cannot be found, list it last and say the date is unknown). Say where a plan and the roadmap disagree.
 5. **Milestone progress:** the current milestone and how far it is. If the roadmap has no current milestone, say that and give the last completed one.
 6. **Held:** every open PR or piece of work that cannot move, one line each: link, what holds it (your approval, failing check, behind main, merge order, decision needed, no one working on it), and the one action needed. The owner's actions first. "Nothing held" if so.
 
