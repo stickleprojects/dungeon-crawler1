@@ -64,14 +64,15 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | D3. Ember Wisp | ◐ | [#94](https://github.com/stickleprojects/dungeon-crawler1/pull/94) | D1, D2 | S to M |
 | D4. Slag Crawler | ◐ | [#96](https://github.com/stickleprojects/dungeon-crawler1/pull/96) | D1, D2 | M |
 | D5. Chests heal | ◐ | [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92) | A1 | ~S |
-| D6. Cinder Halls map | ☐ | – | D3 to D5, P1 | S |
+| D6. Cinder Halls map | ◐ | [#125](https://github.com/stickleprojects/dungeon-crawler1/pull/125) | D3 to D5, P1 | S |
 | **P2. Kieron plays: is lava fun?** | ▶ | – | D6 | – |
 | D7. Lava jets, the first hazard that hurts | ☐ | – | P2 | ~S to M |
 
 - **D2:** the hero cannot enter lava but can shoot across it. Each creature has an element, and a table in `balance.cfg` says how much each terrain (fire, chasm, water, mud) hinders each element, from 0 to 1 (Kieron, 27 Dec; [the table](bestiary.md#terrain-and-elements)). Lava is a look of fire terrain. Check the glow on Android.
 - **D3:** its burst also hurts other monsters.
 - **D5:** the amount healed goes in the config file.
-- **D6:** Cinder Shades across the lava.
+- **D6:** `data/levels/cinder-halls.tmj`: six halls, Cinder Shades across the lava. Built before P1 was played.
+- **P2, how to play it:** `dotnet run --project src/Game.Desktop -- --map cinder-halls.tmj` (add `--difficulty easy|medium|hard`, or pick on the start screen). On Android: the `map` intent extra, `--es map cinder-halls.tmj`. It is not the live map.
 - **D7:** still lava hurts nobody, so the damage rule starts here: jets hurt the hero and monsters, except the kinds that belong there. The bestiary's batch 1 table left jets out; this plan puts them after P2.
 
 ## E. Batch 2: the Roost
