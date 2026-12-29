@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 29 Dec 2026. Not built: step 6 of [plan-level-order](../plan-level-order.md).
+Accepted, 29 Dec 2026. Not built, but for the new hero's state: step 6 of [plan-level-order](../plan-level-order.md).
 
 ## Context
 
@@ -16,6 +16,7 @@ Kieron decided, in the order he said it:
 - "loading a new level just [loads] the state of the player like loading a saved game does, we just force save at the end of the level before clearing it all out and loading the next one".
 - "Maybe let's take a step back and simplify. You choose a slot then easy medium hard then load, if the slot already has that level you start there with the saved state at that time, if not you start with just the sword. Means our saved game saves state per level not overwrite tho". This replaces the earlier ideas about when a slot is asked for.
 - "a hero with no state starts with this health armour etc including sword, so loading a picked level is no state".
+- "new hero state starts from any save without a state, herodefaultstate with whatever is loaded or null".
 - Whether winning a level again replaces the next level's saved state: "Let's keep that as a config, it might be a nice feature", then "Dev only config, overwrite existing level state or something".
 - Later, not now: "We shall add metadata to the saves like level name, date list saved, xp etc at a later date and show them on the save as or load screens" ("list" is "last").
 
@@ -23,7 +24,9 @@ So:
 
 - The order on the start screen is slot, difficulty, level, load.
 - A slot holds at most one hero state for each level, under the level's file name. It is written on winning into that level.
-- There is one definition of the new hero's state (health, armour and other equipment, the sword). Having no saved state means that, and a picked level the slot has nothing for is no state.
+- One rule: the hero is the new hero's state overlaid with whatever state was loaded, which may be all of it, a part or none. A picked level the slot has nothing for is none.
+- There is one definition of the new hero's state, `HeroState.NewHero(balance)`: the level balance's full health, the sword and no fire staff, the torch carried and unlit, the other slots empty. It is built (#136), the rest of this ADR is not; the name is the agent's.
+- A run of a map by itself (`--map`, screenshots, play scripts, the playtester) that loads no state keeps the map's weapons, `sword_only` or the fire staff (Kieron agreed). This changes [ADR 132](132-carried-hero-json.md) in one point: a fire staff left out of a written state is no longer "as the map says"; it is the new hero's, none.
 - There is one load path: win, save, tear the level down, load the next level and the hero from the save. Death and retry use the same load (relayed as "may"; the plan takes it).
 - The setting is `replay_overwrites_next_level_state`, in a developer's config file, with no control in the game. Its name is the agent's.
 

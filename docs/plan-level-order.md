@@ -32,8 +32,8 @@ The tap still counts only from one second after the end, as now.
 ### The hero's state
 
 - **Everything:** health, the fire staff, the instant cast, every other equipment slot, the weapon in his hand, and the torch, lit or not.
-- **No saved state means a new hero.** There is one definition of the new hero's state: the health, armour and other equipment he starts with, the sword included. A picked level the slot has nothing for is no state.
-- **A state replaces what the map gives him.** `sword_only` on a map counts only when the map is played alone.
+- **One rule:** the hero is the new hero's state overlaid with whatever state was loaded, all of it, a part or none. The new hero's state is defined once, `HeroState.NewHero(balance)`: full health, the sword and no fire staff, the torch carried and unlit, the other slots empty. A picked level the slot has nothing for is no state.
+- **A state replaces what the map gives him.** `sword_only` on a map, or its lack, counts only when the map is played by itself with no state.
 - **It works both ways.** If he missed the fire staff in level 1, the state saved for level 2 lacks it. So a later map that needs the staff should have a chest that gives it.
 - **A chest with something he already has** gives a healing potion instead. Today it gives nothing, and a map that would surely give him a second fire staff is refused. That check stays, but it looks at one map alone and cannot see what is in his state.
 
@@ -109,7 +109,7 @@ What he had on entering is part of what a level is, so map, seed and difficulty 
 
 - **`RUN_START`** is written for each level loaded, and gains one key, `hero=`, with what he entered with. `LEVEL_SHOWN` is also written for each level.
 - **The loop:** `difficulty=` gives the step played, such as `hard++`, and a new key, `loop=`, the loop count. The playtester's log records both. A replay plays at the logged step and refuses another one, as it does today for the difficulty.
-- **`--hero`** (Android `--es hero`) takes that same JSON ([ADR 132](adr/132-carried-hero-json.md)), so what a log line holds plays the level again. It also tries a later level with full gear: `--map cinder-halls.tmj --hero ...`. Without it, `--map` starts him as the map says.
+- **`--hero`** (Android `--es hero`) takes that same JSON ([ADR 132](adr/132-carried-hero-json.md)), so what a log line holds plays the level again. It also tries a later level with full gear: `--map cinder-halls.tmj --hero ...`. What it leaves out is the new hero's, not the map's. Without it, `--map` gives a new hero the map's weapons.
 - **Playtester:** one run stays one level. Its log's first line records what he started with, and a replay starts him with it and refuses a log without it. Older logs already need their own commit to replay.
 - **The bots and saved games** planned in [plan-level1](plan-level1.md) need the same: one log for each level, with the start in it. The balance of a later level now depends on what he arrives with, so the bots must be given a typical start, or play the levels in order.
 

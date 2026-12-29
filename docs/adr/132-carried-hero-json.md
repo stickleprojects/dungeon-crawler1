@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 29 Dec 2026. The decision stands; its names are changed by [ADR 136](136-hero-state.md).
+Accepted, 29 Dec 2026. The decision stands; its names are changed by [ADR 136](136-hero-state.md), and [ADR 137](137-save-slots.md) changes what a fire staff left out means.
 
 ## Context
 
