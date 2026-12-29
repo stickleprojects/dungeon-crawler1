@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Core.Balancing;
+using Game.Core.Heroes;
 using Game.Client.Audio;
 using Game.Client.Cameras;
 using Game.Client.Diagnostics;
@@ -35,6 +36,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     Balance _balance; // at the file's difficulty until one is chosen on the start screen
     readonly ILevelFiles _levels;
     readonly float _density;
+    readonly HeroState? _launchHero; // the hero the launch named; every level starts him so
     StartScreen? _startScreen; // only while the player is being asked
     readonly ulong _seed;
     readonly StressRun? _stress; // stress runs only
@@ -75,6 +77,9 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
                 repeatableSeed: options.Stress.Spec.HasValue ? StressWorld.Seed : Rooms.Seed, freshSeed: () => (ulong)Random.Shared.NextInt64());
             _seed = choice.Seed;
             _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, _levels, choice.Difficulty);
+            // Read now, so that a bad one stops the launch and not the first level.
+            string? heroJson = options.Run.HeroStartStateJson;
+            if (heroJson != null) _launchHero = HeroStateJson.Parse(heroJson, _balance);
             if (RunChoice.AsksOnStartScreen(options.Run, playersGame)) StartMenu = new StartMenu(_balance.Difficulty,
                 order?.MapFileNames.Select(name => new LevelChoice(name, order.LineNumberOf(name))).ToArray());
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, _levels))));
@@ -146,7 +151,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         var chosen = StartMenu?.Chosen;
         if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen);
         _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, RunLevel,
-            _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
+            StartingHero: _launchHero, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
         _levelShown.StageDone(LoadStage.Setup);
     }
 

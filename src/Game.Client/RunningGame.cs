@@ -35,13 +35,14 @@ internal sealed class RunningGame : IDisposable
     readonly IReadOnlyList<IDisposable> _levelGraphics;
     readonly CommandSource _commands;
     readonly VersionBadge? _versionBadge; // only where a person plays
+    readonly Action _restartLevel;
     // Made once: a method group passed each frame would allocate a delegate each time.
     readonly Func<Entity, Vec3> _renderPos;
     readonly Func<double> _takeStepMs;
 
     public RunningGame(GraphicsDevice graphicsDevice, RunMode mode, WorldSession session, Camera camera, StepCadence cadence, TimeProvider time, DrawProfile profile,
         FrameRecorder recorder, DrawListBuilder<Sheet> drawList, SceneTargets targets, FramePainter painter, OverlayPainter overlays, UiAtlas atlas, CommandSource commands, VersionBadge? versionBadge,
-        IReadOnlyList<IDisposable> levelGraphics)
+        Action restartLevel, IReadOnlyList<IDisposable> levelGraphics)
     {
         _graphicsDevice = graphicsDevice;
         _mode = mode;
@@ -58,6 +59,7 @@ internal sealed class RunningGame : IDisposable
         _atlas = atlas;
         _commands = commands;
         _versionBadge = versionBadge;
+        _restartLevel = restartLevel;
         _levelGraphics = levelGraphics;
         _renderPos = RenderPos;
         _takeStepMs = cadence.TakeStepMs;
@@ -70,6 +72,12 @@ internal sealed class RunningGame : IDisposable
     public LightBuffer Lights => _painter.Lights;
 
     public bool ShowsVersion => _versionBadge != null;
+
+    /// <summary>The world being played; another one after a restart.</summary>
+    public World World => _session.World;
+
+    /// <summary>Starts the level over, as R and the tap after dying do.</summary>
+    public void RestartLevel() => _restartLevel();
 
     public void Update(GameTime gameTime, bool isActive) => _mode.Update(gameTime, isActive);
 

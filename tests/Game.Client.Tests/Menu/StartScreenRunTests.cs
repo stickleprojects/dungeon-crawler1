@@ -6,8 +6,10 @@ using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Menu;
 using Game.Core.Balancing;
+using Game.Core.Heroes;
 using Game.Client.Diagnostics.Stress;
 using Game.Client.Tests.Support;
+using Game.Core.Tests.Support;
 using Xunit;
 
 namespace Game.Client.Tests.Menu;
@@ -76,6 +78,25 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         Run(game, Frames);
         Assert.Contains($" map={second.MapFileName} ", Assert.Single(Lines(harness, RunningGameBuilder.RunStartTag)));
         Assert.Contains($" map={second.MapFileName} ", Assert.Single(Lines(harness, LevelShownReport.Tag)));
+    }
+
+    // Breaks if a game from the start screen records another hero than the one it started, so its line cannot play it again.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("""{"version":1,"hp":3}""")]
+    public void A_game_from_the_start_screen_records_the_hero_it_started(string? heroJson)
+    {
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
+        harness.Options = new GameOptions { Run = new RunOptions { HeroStartStateJson = heroJson } };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        Run(game, 1);
+        game.StartMenu!.MoveLevel(1);
+        game.StartMenu.Confirm();
+        Run(game, Frames);
+        var entered = game.Running.World.HeroState();
+        if (heroJson != null) Assert.Equal(HeroStateJson.Parse(heroJson, TestBalance.Shipped), entered);
+        Assert.EndsWith(RunningGameBuilder.HeroEntryStatePrefix + HeroStateJson.Format(entered), Assert.Single(Lines(harness, RunningGameBuilder.RunStartTag)));
     }
 
     // Breaks if a script cannot find a level's button to tap, or the highlighted level is not said.
