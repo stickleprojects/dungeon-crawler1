@@ -49,6 +49,7 @@ public class SeeThroughWallsTests
         return new WorldSession(() => new World(new WorldSetup(TileMap.FromRows(rows), seed, hero, (enemies ?? []).ToList(), chests ?? new List<Vec3>(), Reaching(reach))
         {
             ChestGifts = gift is ChestContents given ? new Dictionary<int, ChestContents> { [0] = given } : new Dictionary<int, ChestContents>(),
+            SwordOnly = gift == ChestContents.FireStaff, // as on a map: with the staff already he would be given a potion
         }), smooth: false, _ => { }, null);
     }
 
