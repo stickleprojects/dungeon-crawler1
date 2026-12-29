@@ -6,6 +6,7 @@ using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Menu;
 using Game.Core.Balancing;
+using Game.Core.Heroes;
 using Game.Client.Diagnostics.Stress;
 using Game.Client.Tests.Support;
 using Xunit;
@@ -146,22 +147,23 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         Assert.Null(game.StartMenu);
     }
 
-    // Breaks if a level played from its button, highlighted from the start or moved to, hands the hero what its map would.
+    // Breaks if a level played from its button, highlighted from the start or moved to, gives the hero anything but a new hero's state.
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public void A_level_picked_on_the_start_screen_starts_the_hero_without_the_fire_staff(int levelPlaces)
+    public void A_level_picked_on_the_start_screen_starts_with_a_new_heros_state(int levelPlaces)
     {
         using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         StartGame(game, levelPlaces);
-        Assert.False(game.Running.World.HeroControl.HasFireStaff);
+        var world = game.Running.World;
+        Assert.Equal(HeroState.NewHero(world.Balance), world.HeroState());
     }
 
-    // Breaks if restarting a picked level gives the hero back what the map gives him.
+    // Breaks if restarting a picked level gives the hero what the map gives him.
     [Fact]
-    public void A_picked_level_restarts_without_the_fire_staff()
+    public void A_picked_level_restarts_with_a_new_heros_state()
     {
         using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
         using var game = harness.NewGame(shotPrefix: null);
@@ -169,8 +171,9 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         StartGame(game, levelPlaces: 1);
         var before = game.Running.World;
         game.Running.RestartLevel();
-        Assert.NotSame(before, game.Running.World);
-        Assert.False(game.Running.World.HeroControl.HasFireStaff);
+        var world = game.Running.World;
+        Assert.NotSame(before, world);
+        Assert.Equal(HeroState.NewHero(world.Balance), world.HeroState());
     }
 
     // Breaks if a start screen that offers no levels takes the map's fire staff away.

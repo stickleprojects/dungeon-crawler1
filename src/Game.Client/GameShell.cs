@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Core.Balancing;
+using Game.Core.Heroes;
 using Game.Client.Audio;
 using Game.Client.Cameras;
 using Game.Client.Diagnostics;
@@ -122,8 +123,9 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     {
         var chosen = StartMenu?.Chosen;
         if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen);
+        // A game on a level picked here loads no state yet, so it starts with a new hero's; any other run keeps the map's weapons.
         _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, RunLevel,
-            LevelChosenFromStartScreen: StartMenu?.Levels.Count > 0, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
+            StartingHero: StartMenu?.Levels.Count > 0 ? HeroState.NewHero(_balance) : null, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
         _levelShown.StageDone(LoadStage.Setup);
     }
 
