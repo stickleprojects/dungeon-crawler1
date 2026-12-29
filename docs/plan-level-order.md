@@ -71,7 +71,7 @@ With n pluses: health factor = `hard.enemy_hp_factor` x (1 + 0.2 x n), and damag
 [ADR 137](adr/137-save-slots.md) has Kieron's words.
 
 - **Three slots.** A slot holds one hero state for each level, under the level's file name, not its number, so changing the order is safe.
-- **The slot comes first**, before anything else ([ADR 000](adr/000-continue-per-slot.md)).
+- **The slot comes first**, before anything else ([ADR 140](adr/140-continue-per-slot.md)).
 - **"CONTINUE":** shown only when the chosen slot has a save, and highlighted; it names the level and the step, such as hard+. So each slot remembers the level last reached, the difficulty, the loop count and the seed: the same seed means the same monsters.
 - **Otherwise:** difficulty, level, load. A level the slot has a state for starts with that state; any other is loaded with no state, so with a new hero's. Today the level is picked first and a difficulty button starts the game, so step 6 changes the screen. There is still no way back to the start screen without closing the game.
 - **When:** at the moment of a win, the state is saved for the next level, so a win is never lost by closing the game before the tap. The next level is then loaded from that save: there is no other way for the hero to reach it.
