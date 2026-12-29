@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 using Game.Core.Entities;
 using Microsoft.Xna.Framework;
@@ -31,6 +32,7 @@ internal sealed class RunningGame : IDisposable
     readonly FramePainter _painter;
     readonly OverlayPainter _overlays;
     readonly UiAtlas _atlas;
+    readonly IReadOnlyList<IDisposable> _levelGraphics;
     readonly CommandSource _commands;
     readonly VersionBadge? _versionBadge; // only where a person plays
     // Made once: a method group passed each frame would allocate a delegate each time.
@@ -38,7 +40,8 @@ internal sealed class RunningGame : IDisposable
     readonly Func<double> _takeStepMs;
 
     public RunningGame(GraphicsDevice graphicsDevice, RunMode mode, WorldSession session, Camera camera, StepCadence cadence, TimeProvider time, DrawProfile profile,
-        FrameRecorder recorder, DrawListBuilder<Sheet> drawList, SceneTargets targets, FramePainter painter, OverlayPainter overlays, UiAtlas atlas, CommandSource commands, VersionBadge? versionBadge)
+        FrameRecorder recorder, DrawListBuilder<Sheet> drawList, SceneTargets targets, FramePainter painter, OverlayPainter overlays, UiAtlas atlas, CommandSource commands, VersionBadge? versionBadge,
+        IReadOnlyList<IDisposable> levelGraphics)
     {
         _graphicsDevice = graphicsDevice;
         _mode = mode;
@@ -55,6 +58,7 @@ internal sealed class RunningGame : IDisposable
         _atlas = atlas;
         _commands = commands;
         _versionBadge = versionBadge;
+        _levelGraphics = levelGraphics;
         _renderPos = RenderPos;
         _takeStepMs = cadence.TakeStepMs;
     }
@@ -124,6 +128,10 @@ internal sealed class RunningGame : IDisposable
         _profile.Parts.Lap(DrawPart.Hud);
     }
 
-    /// <summary>Releases the atlas. The other graphics resources go with the graphics device.</summary>
-    public void Dispose() => _atlas.Dispose();
+    /// <summary>Releases what was made on the graphics device for this level. What the content manager loaded is its own to unload.</summary>
+    public void Dispose()
+    {
+        _atlas.Dispose();
+        foreach (var graphics in _levelGraphics) graphics.Dispose();
+    }
 }

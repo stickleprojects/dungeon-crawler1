@@ -88,7 +88,8 @@ internal static class RunningGameBuilder
             menu, menu == null ? null : new OptionsPainter(spriteBatch, atlas, menu));
         simulation.SetCommandSource(commands);
         tune.Set(TuneStartSettings.Load(fileSystem, options.Run.TuneSet, options.Run.TuneValues, tune.Names));
-        var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, targets, painter, overlays, atlas, commands, versionBadge);
+        var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, targets, painter, overlays, atlas, commands, versionBadge,
+            [spriteBatch, sheets, targets, lightPass, glows]);
         mode.Start(new RunParts(graphicsDevice, targets, overlays, session, camera, cadence, tune, fileSystem, time, level, displaySettings.InternalHeightPx,
             commands, simulation.Step, simulation.RebuildTo, simulation.Restart, finish, drawList, sheets));
         return game;

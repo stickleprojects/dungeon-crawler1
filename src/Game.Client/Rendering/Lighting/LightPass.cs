@@ -17,7 +17,7 @@ namespace Game.Client.Rendering.Lighting;
 /// the map's wall heights.
 /// It needs a graphics device, so it has no unit tests: the screenshots and the lit shader cases are its test.
 /// </summary>
-sealed class LightPass
+sealed class LightPass : IDisposable
 {
     const float ShadowReachUnits = 3f; // a shadow reaches about 3 tiles; casters further away are not sent
     const float NeutralCharacterGrade = 1.0f; // the exporter already grades characters: neutral saturation and contrast
@@ -80,6 +80,8 @@ sealed class LightPass
         SetLitEffectParameters(targets, lights, torchCount, shaderFlicker);
         DrawLightQuad(targets.Lit);
     }
+
+    public void Dispose() => _wallHeights.Dispose();
 
     static Texture2D CreateWallHeights(GraphicsDevice graphicsDevice, TileMap map)
     {
