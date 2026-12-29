@@ -45,7 +45,7 @@ Kieron wants easy and hard clearly apart from medium, hard kept tough and tuned 
 
 - Hard already spawns 100% of the placed monsters, so more monsters means **more placements on the map**. Those also appear on medium (80%) and easy (60%).
 - Spawn share alone is a weak lever: medium at 80, 90 and 100% gives 96, 94 and 92.
-- With hard's factors as shipped (1.25), the Regular wins nothing at any count. The count can only be tuned against the **Expert**: at 30 and 10, placing 0, 3, 6 and 15 extra monsters gives the Expert 83, 60, 41 and 6% on hard.
+- With hard's factors as shipped (1.25), the Regular wins nothing at any count. The count can only be tuned against the **Expert**: at 30 and 10, placing 0, 3, 6 and 15 extra monsters gives the Expert 83, 60, 41 and 6% on hard. The fall is not steady: 9 extra give 49%, more than 6 do (and 70% against 59% at 36 and 12). Why is not known, so treat this lever with care.
 - Extra placements quickly make medium too hard. At 30 and 10, 3 extra give the Regular 41% on medium. At 36 and 12, 6 extra give 66%, but hard is still 0% for the Regular.
 - Lowering hard's factors to 1.1 makes the Regular's hard win rate movable (45% today's count, 17% with 3 extra; at 36 and 12), but hard then meets much the same monsters as medium.
 
@@ -60,7 +60,7 @@ In order:
 3. **Make the bots send what a player sends:** release on the monster, and use the instant cast. This will probably make medium easier than 71%, so tune nothing before it.
 4. **Fit the Regular's reaction time to Kieron's games** (plan steps 10 and 11) before tuning hard. It alone moves hard from 0 to 52%.
 5. **Then hard:** keep factors at 1.25 and add monsters until the Expert is near its 60% floor (about 3 extra at 30 and 10), and judge hard by the Expert and Kieron, not the Regular. The Regular's 35% target for hard cannot be met this way; say so if that target should go.
-6. **Then easy:** no share or factor tried brings the Regular under 96% on this map. Easy needs fewer chests' worth of potions or a different target; neither was tried.
+6. **Then easy:** no share or factor tried brings the Regular under 96% on this map. Only more placed monsters reaches the band (88% with 9 extra at 30 and 10; 89% with 15 extra at 36 and 12), and that wrecks medium. Fewer potions or a different target were not tried.
 7. **Beginner:** stays report-only. If it is to mean something, it should collect chests before it hunts.
 
 ## What was not measured
