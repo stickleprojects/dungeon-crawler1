@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # Usage: tools/ci/changes.sh <github event name> < paths (NUL-separated, relative to the repository root)
-# Says which parts of CI a change needs, as core_tests/client_tests/desktop/android=true|false lines.
+# Says which parts of CI a change needs, as core_tests/client_tests/desktop/android=true|false lines, then which static
+# analyses, as csharp_analysis/python_analysis/actions_analysis=true|false lines and codeql_languages=<JSON list>.
 # Only a pull request is narrowed, by the paths it changes; a push, a tag or any other event gets everything.
-# A path that no rule below names gets everything, so a new folder is built until someone decides otherwise.
+# A path that no rule below names gets every build and test, so a new folder is built until someone decides otherwise.
+# It gets no analysis unless its name says it holds code that one of them reads.
 set -euo pipefail
 event=${1:?usage: changes.sh <github event name> < NUL-separated paths}
 parts=(core_tests client_tests desktop android)
+languages=(csharp python actions) # CodeQL's names; each has a <language>_analysis flag
+analyses=("${languages[@]/%/_analysis}")
 # shellcheck disable=SC2034 # set and read by name (printf -v, ${!part})
 core_tests=false client_tests=false desktop=false android=false
+# shellcheck disable=SC2034
+csharp_analysis=false python_analysis=false actions_analysis=false
 
 need() { local part; for part in "$@"; do printf -v "$part" true; done; }
 
@@ -32,20 +38,39 @@ classify() {
   esac
 }
 
+# Which analyses one path needs, whatever classify says it needs built. The first matching rule wins.
+flag_analyses() {
+  case $1 in
+    # The analysis set-up runs what it configures; ci.yml holds the Ruff version and step.
+    .github/workflows/codeql.yml | tools/ci/changes.sh | tools/ci/changed-paths.sh) need "${analyses[@]}" ;;
+    .github/workflows/ci.yml) need python_analysis actions_analysis ;;
+    *.cs | *.csproj | *.props | *.targets | *.sln | *.slnx | *global.json | *[Nn]u[Gg]et.config | *packages.lock.json | *dotnet-tools.json) need csharp_analysis ;;
+    *.py | *ruff.toml | *pyproject.toml) need python_analysis ;;
+    .github/workflows/* | .github/actions/*) need actions_analysis ;;
+  esac
+}
+
 if [[ $event != pull_request ]]; then
   echo "changes: event '$event' is not a pull request: everything" >&2
-  need "${parts[@]}"
+  need "${parts[@]}" "${analyses[@]}"
 else
   count=0 path=
   while IFS= read -r -d '' path; do
     echo "changes: changed $path" >&2
     classify "$path"
+    flag_analyses "$path"
     count=$((count + 1))
   done
   [[ -z $path ]] || { echo "changes: the path list does not end with NUL: '$path'" >&2; exit 1; }
   if ((count == 0)); then
     echo "changes: no changed paths: everything" >&2
-    need "${parts[@]}"
+    need "${parts[@]}" "${analyses[@]}"
   fi
 fi
-for part in "${parts[@]}"; do echo "$part=${!part}"; done
+for part in "${parts[@]}" "${analyses[@]}"; do echo "$part=${!part}"; done
+json=
+for language in "${languages[@]}"; do
+  flag=${language}_analysis
+  if [[ ${!flag} == true ]]; then json+="${json:+,}\"$language\""; fi
+done
+echo "codeql_languages=[$json]"

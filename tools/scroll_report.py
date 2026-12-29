@@ -1,7 +1,10 @@
 """Report how the picture scrolled, in physical px per displayed frame.
 (a) from CAM lines in log.txt: origin_x origin_y hero_x hero_y (physical px) per frame.
 (b) from screencaps cap*.png: best horizontal/vertical shift of a background strip between consecutive caps."""
-import glob, re, sys, collections
+import glob
+import re
+import sys
+import collections
 import numpy as np
 from PIL import Image
 

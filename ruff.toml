@@ -1,0 +1,14 @@
+# Static checks for the Python tools: CI runs `ruff check` with the version pinned in .github/workflows/ci.yml.
+
+[lint]
+# The pyflakes and pycodestyle errors, likely bugs (bugbear) and the Bandit security rules.
+select = ["E4", "E7", "E9", "F", "B", "S"]
+ignore = [
+    "E701",  # one-line "if x: y" is the style of the small art scripts
+    "E702",  # so are statements joined with ";"
+    "E741",  # short names like "l" are used for layers and lights
+    "B905",  # zip() without strict=: the lengths match by construction
+    "S311",  # random is used for art and maps, not for security
+    "S603",  # flags every subprocess call; ours pass argument lists, no shell
+    "S607",  # tools such as git are found on PATH on purpose
+]

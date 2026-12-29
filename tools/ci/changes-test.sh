@@ -10,10 +10,22 @@ trap 'rm -f "$errors"' EXIT
 expect() {
   local want=$1 event=$2 got
   shift 2
-  got=$( { (($# == 0)) || printf '%s\0' "$@"; } | "$script" "$event" 2>"$errors" | sed -n 's/=true$//p' | paste -sd' ') || got="(the script failed)"
+  got=$( { (($# == 0)) || printf '%s\0' "$@"; } | "$script" "$event" 2>"$errors" | sed -n '/_analysis=/d; s/=true$//p' | paste -sd' ') || got="(the script failed)"
   [[ $got == "$want" ]] || { echo "FAIL $event $*: wanted '$want', got '$got'" >&2; cat "$errors" >&2; failures=$((failures + 1)); }
 }
+# expect_analyses "<languages to analyse>" <event> [changed path...]: the flags and CodeQL's list must both say so.
+expect_analyses() {
+  local want=$1 event=$2 out flags list wanted_list
+  shift 2
+  out=$( { (($# == 0)) || printf '%s\0' "$@"; } | "$script" "$event" 2>"$errors") || out="(the script failed)"
+  flags=$(sed -n 's/_analysis=true$//p' <<<"$out" | paste -sd' ')
+  list=$(sed -n 's/^codeql_languages=//p' <<<"$out")
+  # shellcheck disable=SC2086 # one word per language
+  wanted_list="[$({ [[ -z $want ]] || printf '"%s"\n' $want; } | paste -sd,)]"
+  [[ $flags == "$want" && $list == "$wanted_list" ]] || { echo "FAIL analyses $event $*: wanted '$want', got '$flags' and $list" >&2; cat "$errors" >&2; failures=$((failures + 1)); }
+}
 all="core_tests client_tests desktop android"
+every="csharp python actions"
 
 # Breaks if documentation or art starts a build.
 expect "" pull_request README.md DECISIONS.md docs/plan.md docs/spike-evidence/shot.png screenshots/m6/a.png .gitignore data/levels/dungeon-tiles.png data/levels/dungeon.tiled-project reference/banshee.glb assets/dungeon/a.gltf tools/tune/tune-values.txt src/Game.Core/NOTES.md
@@ -47,6 +59,29 @@ expect "$all" push README.md
 expect "$all" workflow_dispatch
 # Breaks if an empty diff passes CI with nothing run.
 expect "$all" pull_request
+
+# Breaks if documentation, art, data or a shell script starts a scan.
+expect_analyses "" pull_request README.md docs/plan.md data/levels/balance.cfg screenshots/reference-room.hash tools/perf-desktop.sh new-folder/file.txt
+# Breaks if .NET code or build files go unscanned, or start another language's scan.
+for path in src/Game.Core/World.cs src/Game.Core/Game.Core.csproj src/Levels.props src/ShaderCheck.targets DungeonCrawler.sln global.json dotnet-tools.json NuGet.config tests/Game.Core.Tests/WorldTests.cs; do
+  expect_analyses "csharp" pull_request "$path"
+done
+# Breaks if Python or the Ruff settings go unchecked.
+expect_analyses "python" pull_request tools/new-map.py
+expect_analyses "python" pull_request ruff.toml
+# Breaks if a workflow or a composite action goes unscanned, or starts a code scan.
+expect_analyses "actions" pull_request .github/workflows/release.yml .github/actions/setup-build/action.yml
+# Breaks if a change to the analysis set-up does not run what it configures.
+expect_analyses "$every" pull_request .github/workflows/codeql.yml
+expect_analyses "$every" pull_request tools/ci/changes.sh
+expect_analyses "$every" pull_request tools/ci/changed-paths.sh
+expect_analyses "python actions" pull_request .github/workflows/ci.yml
+# Breaks if one changed language hides another.
+expect_analyses "csharp python" pull_request README.md src/Game.Core/World.cs tools/new-map.py
+# Breaks if main, the weekly run or an empty diff is narrowed.
+expect_analyses "$every" push README.md
+expect_analyses "$every" schedule
+expect_analyses "$every" pull_request
 
 # Breaks if bad input is accepted or dropped silently.
 if error=$("$script" 2>&1 </dev/null); then echo "FAIL a missing event name was accepted" >&2; failures=$((failures + 1)); fi

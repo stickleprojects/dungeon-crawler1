@@ -1,5 +1,6 @@
 """Rewrites the sprite section of data/content/Content.mgcb from the PNG files in Content/sprites."""
-import glob, os
+import glob
+import os
 root = os.path.join(os.path.dirname(__file__), "..", "..", "data", "content")
 path = os.path.join(root, "Content.mgcb")
 text = open(path).read()

@@ -2,7 +2,9 @@
 a pixel darkens where an opaque 4-neighbour differs a lot in height (depth edge) or in surface direction (crease).
 usage: python3 -I inner_lines.py <src_dir> <dst_dir> <prefix> [height_thr=0.045] [normal_dot=0.35] [darken=0.5] [rim_gain=1.0]
 rim_gain > 1 also brightens the ring of pixels just inside the dark outer outline (a rim that the room light then tints)."""
-import sys, glob, os
+import sys
+import glob
+import os
 import numpy as np
 from PIL import Image
 src, dst, prefix = sys.argv[1:4]
