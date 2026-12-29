@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Heroes;
@@ -12,24 +13,24 @@ namespace Game.Core.Tests.Heroes;
 /// <summary>What the hero takes from one level to the next: what it refuses, reading it from a world and starting a world with it.</summary>
 public class LevelCarryOverTests
 {
-    static readonly Vec3 _hero = new(5.5f, 0f, 4.5f);
-    static int FullHp => TestBalance.Shipped.MaxHpOf(EntityKind.Hero);
-    static int Sword => Array.Find([.. TypeTables.AllItems], i => i.Name == ItemNames.Sword)!.Id;
+    static readonly Vec3 _heroStart = new(5.5f, 0f, 4.5f);
+    static int ShippedHeroMaxHitPoints => TestBalance.Shipped.MaxHpOf(EntityKind.Hero);
+    static int SwordId => TypeTables.AllItems.Single(item => item.Name == ItemNames.Sword).Id;
 
     /// <summary>Every value that can differ from a new hero's on a map with both weapons does.</summary>
-    static LevelCarryOver NonDefaultHero => new(FullHp - 1, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, int>
+    static LevelCarryOver NonDefaultHero => new(ShippedHeroMaxHitPoints - 1, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, int>
     {
-        [EquipSlot.Weapon] = Sword,
+        [EquipSlot.Weapon] = SwordId,
         [EquipSlot.Light] = TypeTables.TorchItem,
         [EquipSlot.Charm] = TypeTables.InstantCastItem,
     });
 
-    static WorldSetup EmptyRoomWithHero => new(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _hero, [], [], TestBalance.Shipped);
+    static WorldSetup EmptyRoomWithHero => new(TestWorlds.Map(TestWorlds.OpenRoom(12, 10)), 1, _heroStart, [], [], TestBalance.Shipped);
 
-    static LevelCarryOver Carrying(
+    static LevelCarryOver MakeCarryOver(
         int? hp = null, bool hasFireStaff = true, WeaponKind weapon = WeaponKind.Melee, bool torchLit = false,
         IReadOnlyDictionary<EquipSlot, int>? items = null) =>
-        new(hp ?? FullHp, hasFireStaff, weapon, torchLit, items ?? new Dictionary<EquipSlot, int>());
+        new(hp ?? ShippedHeroMaxHitPoints, hasFireStaff, weapon, torchLit, items ?? new Dictionary<EquipSlot, int>());
 
     // Breaks if reading a world misses or mixes up anything: the next level would start him with something else.
     [Fact]
@@ -44,10 +45,10 @@ public class LevelCarryOverTests
     [Fact]
     public void He_starts_with_the_health_he_carried()
     {
-        var w = new World(EmptyRoomWithHero with { Carried = Carrying(hp: 3) });
+        var w = new World(EmptyRoomWithHero with { Carried = MakeCarryOver(hp: ShippedHeroMaxHitPoints / 2) });
 
-        Assert.Equal(3, w.Hero.Hp);
-        Assert.Equal(FullHp, w.Hero.MaxHp);
+        Assert.Equal(ShippedHeroMaxHitPoints / 2, w.Hero.Hp);
+        Assert.Equal(ShippedHeroMaxHitPoints, w.Hero.MaxHp);
     }
 
     // Breaks if the map's sword_only, or its lack, wins over what he carries.
@@ -56,7 +57,7 @@ public class LevelCarryOverTests
     [InlineData(false, false)]
     public void Whether_he_has_the_staff_is_as_he_carried_it_not_as_the_map_says(bool mapSwordOnly, bool carriedStaff)
     {
-        var w = new World(EmptyRoomWithHero with { SwordOnly = mapSwordOnly, Carried = Carrying(hasFireStaff: carriedStaff) });
+        var w = new World(EmptyRoomWithHero with { SwordOnly = mapSwordOnly, Carried = MakeCarryOver(hasFireStaff: carriedStaff) });
 
         Assert.Equal(carriedStaff, w.HeroControl.HasFireStaff);
     }
@@ -65,7 +66,7 @@ public class LevelCarryOverTests
     [Fact]
     public void A_slot_he_carried_empty_stays_empty()
     {
-        var w = new World(EmptyRoomWithHero with { Carried = Carrying() });
+        var w = new World(EmptyRoomWithHero with { Carried = MakeCarryOver() });
 
         Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[EquipSlot.Light]);
     }
@@ -109,7 +110,7 @@ public class LevelCarryOverTests
         w.Hero.LoseHp(1);
         w.Equip(w.Hero.Id, EquipSlot.Light, TypeTables.NoItem);
 
-        Assert.Equal(FullHp, entered.Hp);
+        Assert.Equal(ShippedHeroMaxHitPoints, entered.Hp);
         Assert.Equal(TypeTables.TorchItem, entered.Items[(int)EquipSlot.Light]);
     }
 
@@ -118,7 +119,7 @@ public class LevelCarryOverTests
     public void It_does_not_change_when_the_items_it_was_made_from_do()
     {
         var items = new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem };
-        var carried = Carrying(items: items);
+        var carried = MakeCarryOver(items: items);
 
         items[EquipSlot.Light] = TypeTables.NoItem;
 
@@ -131,16 +132,16 @@ public class LevelCarryOverTests
     {
         Assert.Equal(NonDefaultHero, NonDefaultHero);
         Assert.Equal(NonDefaultHero.GetHashCode(), NonDefaultHero.GetHashCode());
-        Assert.NotEqual(Carrying(), Carrying(items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem }));
+        Assert.NotEqual(MakeCarryOver(), MakeCarryOver(items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem }));
     }
 
     // Breaks if a balance with a lower maximum lets him start with more than it, or cuts it silently.
     [Fact]
     public void Health_above_the_maximum_cannot_start_a_world()
     {
-        var setup = EmptyRoomWithHero with { Carried = Carrying(hp: FullHp + 1) };
+        var setup = EmptyRoomWithHero with { Carried = MakeCarryOver(hp: ShippedHeroMaxHitPoints + 1) };
 
-        Assert.Equal("hp", Assert.Throws<InvalidLevelCarryOverException>(() => new World(setup)).Property);
+        Assert.Equal(LevelCarryOverTextCodec.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => new World(setup)).Property);
     }
 
     // Breaks if a dead hero can be taken to the next level.
@@ -148,9 +149,9 @@ public class LevelCarryOverTests
     public void A_dead_heros_cannot_be_read()
     {
         var w = new World(EmptyRoomWithHero);
-        w.Hero.LoseHp(FullHp);
+        w.Hero.LoseHp(ShippedHeroMaxHitPoints);
 
-        Assert.Equal("hp", Assert.Throws<InvalidLevelCarryOverException>(() => w.HeroCarryOver()).Property);
+        Assert.Equal(LevelCarryOverTextCodec.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => w.HeroCarryOver()).Property);
     }
 
     // Each breaks if a hero who could not exist is let into a world.
@@ -158,31 +159,31 @@ public class LevelCarryOverTests
     [InlineData(0)]
     [InlineData(-1)]
     public void Health_below_one_is_refused(int hp) =>
-        Assert.Equal("hp", Assert.Throws<InvalidLevelCarryOverException>(() => Carrying(hp: hp)).Property);
+        Assert.Equal(LevelCarryOverTextCodec.HpKey, Assert.Throws<InvalidLevelCarryOverException>(() => MakeCarryOver(hp: hp)).Property);
 
     [Fact]
     public void The_fire_staff_in_hand_without_owning_it_is_refused() =>
-        Assert.Equal("in_hand", Assert.Throws<InvalidLevelCarryOverException>(
-            () => Carrying(hasFireStaff: false, weapon: WeaponKind.Fireball)).Property);
+        Assert.Equal(LevelCarryOverTextCodec.WieldedWeaponKey, Assert.Throws<InvalidLevelCarryOverException>(
+            () => MakeCarryOver(hasFireStaff: false, weapon: WeaponKind.Fireball)).Property);
 
     [Fact]
     public void An_unknown_weapon_in_hand_is_refused() =>
-        Assert.Equal("in_hand", Assert.Throws<InvalidLevelCarryOverException>(
-            () => Carrying(weapon: (WeaponKind)Enum.GetValues<WeaponKind>().Length)).Property);
+        Assert.Equal(LevelCarryOverTextCodec.WieldedWeaponKey, Assert.Throws<InvalidLevelCarryOverException>(
+            () => MakeCarryOver(weapon: (WeaponKind)Enum.GetValues<WeaponKind>().Length)).Property);
 
     [Fact]
     public void A_lit_torch_with_no_torch_is_refused() =>
-        Assert.Equal("torch_lit", Assert.Throws<InvalidLevelCarryOverException>(() => Carrying(torchLit: true)).Property);
+        Assert.Equal(LevelCarryOverTextCodec.TorchLitKey, Assert.Throws<InvalidLevelCarryOverException>(() => MakeCarryOver(torchLit: true)).Property);
 
     [Fact]
     public void An_item_in_a_slot_it_does_not_fit_is_refused() =>
-        Assert.Equal("weapon", Assert.Throws<InvalidLevelCarryOverException>(
-            () => Carrying(items: new Dictionary<EquipSlot, int> { [EquipSlot.Weapon] = TypeTables.TorchItem })).Property);
+        Assert.Equal(LevelCarryOverTextCodec.KeyFor(EquipSlot.Weapon), Assert.Throws<InvalidLevelCarryOverException>(
+            () => MakeCarryOver(items: new Dictionary<EquipSlot, int> { [EquipSlot.Weapon] = TypeTables.TorchItem })).Property);
 
     [Fact]
     public void An_unknown_item_is_refused() =>
-        Assert.Equal("body", Assert.Throws<InvalidLevelCarryOverException>(
-            () => Carrying(items: new Dictionary<EquipSlot, int> { [EquipSlot.Body] = TypeTables.AllItems.Count + 1 })).Property);
+        Assert.Equal(LevelCarryOverTextCodec.KeyFor(EquipSlot.Body), Assert.Throws<InvalidLevelCarryOverException>(
+            () => MakeCarryOver(items: new Dictionary<EquipSlot, int> { [EquipSlot.Body] = TypeTables.AllItems.Count + 1 })).Property);
 
     [Fact]
     public void An_unknown_slot_is_refused()
@@ -190,6 +191,6 @@ public class LevelCarryOverTests
         var unknown = (EquipSlot)Enum.GetValues<EquipSlot>().Length;
 
         Assert.Equal(unknown.ToString(), Assert.Throws<InvalidLevelCarryOverException>(
-            () => Carrying(items: new Dictionary<EquipSlot, int> { [unknown] = TypeTables.TorchItem })).Property);
+            () => MakeCarryOver(items: new Dictionary<EquipSlot, int> { [unknown] = TypeTables.TorchItem })).Property);
     }
 }

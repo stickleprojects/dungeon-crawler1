@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Heroes;
+using Game.Core.Items;
 using Xunit;
 
 namespace Game.Core.Tests.Heroes;
@@ -9,7 +11,7 @@ namespace Game.Core.Tests.Heroes;
 /// <summary>The one line of text a save, a log and <c>--hero</c> say the carry-over in.</summary>
 public class LevelCarryOverTextCodecTests
 {
-    const string Line = "hp:7,fire_staff:yes,in_hand:fire_staff,torch_lit:yes,weapon:sword,body:none,head:none,light:torch,charm:instant_cast";
+    const string ValidCarriedStateLine = "hp:7,fire_staff:yes,in_hand:fire_staff,torch_lit:yes,weapon:sword,body:none,head:none,light:torch,charm:instant_cast";
 
     // Breaks if the text changes: saved games and logged lines would no longer be read.
     [Fact]
@@ -17,17 +19,17 @@ public class LevelCarryOverTextCodecTests
     {
         var carried = new LevelCarryOver(7, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, int>
         {
-            [EquipSlot.Weapon] = 1,
+            [EquipSlot.Weapon] = TypeTables.AllItems.Single(item => item.Name == ItemNames.Sword).Id,
             [EquipSlot.Light] = TypeTables.TorchItem,
             [EquipSlot.Charm] = TypeTables.InstantCastItem,
         });
 
-        Assert.Equal(Line, LevelCarryOverTextCodec.Format(carried));
+        Assert.Equal(ValidCarriedStateLine, LevelCarryOverTextCodec.Format(carried));
     }
 
     // Breaks if a value is read as another, or not at all.
     [Theory]
-    [InlineData(Line)]
+    [InlineData(ValidCarriedStateLine)]
     [InlineData("hp:30,fire_staff:no,in_hand:sword,torch_lit:no,weapon:none,body:none,head:none,light:none,charm:none")]
     public void What_it_reads_it_writes_back(string line) =>
         Assert.Equal(line, LevelCarryOverTextCodec.Format(LevelCarryOverTextCodec.Parse(line)));
@@ -51,5 +53,5 @@ public class LevelCarryOverTextCodecTests
     [InlineData("charm:instant_cast", "charm:instant_cast,", "")]
     public void Bad_text_is_refused_naming_the_wrong_value(string good, string bad, string property) =>
         Assert.Equal(property, Assert.Throws<InvalidLevelCarryOverException>(
-            () => LevelCarryOverTextCodec.Parse(Line.Replace(good, bad))).Property);
+            () => LevelCarryOverTextCodec.Parse(ValidCarriedStateLine.Replace(good, bad))).Property);
 }
