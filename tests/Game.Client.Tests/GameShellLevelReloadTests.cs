@@ -5,6 +5,7 @@ using Game.Client.Maps;
 using Game.Client.Tests.Audio;
 using Game.Client.Tests.Support;
 using Game.Core.Maps;
+using Microsoft.Xna.Framework.Graphics;
 using Xunit;
 
 namespace Game.Client.Tests;
@@ -59,6 +60,53 @@ public sealed class GameShellLevelReloadTests(HeadlessDisplay display)
         }
 
         Assert.Equal(afterFirstLoad, ledger.UndisposedCount);
+    }
+
+    // Breaks if a death retry reads the sheets again, or if another level keeps the ones of the level before.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void The_sheets_are_unloaded_only_for_a_different_level(int levelIndex, bool isUnloaded)
+    {
+        const string floorSheet = "sprites/floor_block_colour"; // every level has a floor
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        RunFrames(game, 1);
+        var loaded = game.Content.Load<Texture2D>(floorSheet);
+
+        game.RequestLevelLoad(levelIndex);
+        RunFrames(game, LevelChangeWaitFrames);
+
+        Assert.Equal((isUnloaded, !isUnloaded), (loaded.IsDisposed, ReferenceEquals(loaded, game.Content.Load<Texture2D>(floorSheet))));
+    }
+
+    // Breaks if sheets kept for a reload stay loaded when another level is asked for after the old one has gone.
+    [Fact]
+    public void A_different_level_asked_for_during_a_reload_leaves_nothing_of_the_old_one()
+    {
+        const int framesUntilTornDown = 2;
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        var ledger = new GraphicsResourceLedger();
+        RunFrames(game, 1);
+        game.RequestLevelLoad(1);
+        RunFrames(game, LevelChangeWaitFrames);
+        ledger.RecordLiveResources(game.GraphicsDevice);
+        int secondLevelAlone = ledger.UndisposedCount;
+        game.RequestLevelLoad(0);
+        RunFrames(game, LevelChangeWaitFrames);
+
+        game.RequestLevelLoad(0);
+        RunFrames(game, framesUntilTornDown);
+        Assert.Throws<InvalidOperationException>(() => game.Running); // the premise: the old level has gone
+        ledger.RecordLiveResources(game.GraphicsDevice);
+        game.RequestLevelLoad(1);
+        RunFrames(game, LevelChangeWaitFrames);
+        ledger.RecordLiveResources(game.GraphicsDevice);
+
+        Assert.Equal(secondLevelAlone, ledger.UndisposedCount);
     }
 
     // Breaks if the level asked for is not the one that comes up, or comes up without saying so.

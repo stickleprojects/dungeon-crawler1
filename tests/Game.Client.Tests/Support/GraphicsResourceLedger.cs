@@ -13,25 +13,25 @@ namespace Game.Client.Tests.Support;
 /// </summary>
 sealed class GraphicsResourceLedger
 {
-    const string DeviceListField = "_resources"; // MonoGame's GraphicsDevice: weak references to what is not yet disposed
-    const string DeviceListLockField = "_resourcesLock";
+    const string DeviceListFieldName = "_resources"; // MonoGame's GraphicsDevice: weak references to what is not yet disposed
+    const string ResourcesLockField = "_resourcesLock";
 
-    readonly HashSet<GraphicsResource> _seen = new(ReferenceEqualityComparer.Instance);
+    readonly HashSet<GraphicsResource> _recorded = new(ReferenceEqualityComparer.Instance);
 
-    public int UndisposedCount => _seen.Count(resource => !resource.IsDisposed);
+    public int UndisposedCount => _recorded.Count(resource => !resource.IsDisposed);
 
     public void RecordLiveResources(GraphicsDevice device)
     {
-        lock (Read(device, DeviceListLockField))
+        lock (PrivateField(device, ResourcesLockField))
         {
-            foreach (WeakReference reference in (IEnumerable)Read(device, DeviceListField))
+            foreach (WeakReference reference in (IEnumerable)PrivateField(device, DeviceListFieldName))
             {
-                if (reference.Target is Texture or Effect) _seen.Add((GraphicsResource)reference.Target);
+                if (reference.Target is Texture or Effect) _recorded.Add((GraphicsResource)reference.Target);
             }
         }
     }
 
-    static object Read(GraphicsDevice device, string field) =>
+    static object PrivateField(GraphicsDevice device, string field) =>
         typeof(GraphicsDevice).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(device)
         ?? throw new InvalidOperationException($"MonoGame's GraphicsDevice has no field '{field}' any more");
 }

@@ -6,12 +6,12 @@ namespace Game.Client;
 /// </summary>
 internal sealed class LevelTransition
 {
-    const int FramesBeforeTeardown = 1; // the loading picture is on screen before the level behind it goes
+    const int LoadingFramesBeforeTeardown = 1; // the loading picture is on screen before the level behind it goes
     // MonoGame deletes a disposed texture two presents later; loading sooner would hold two levels' textures at once.
     const int FramesBeforeLoad = 2;
 
     int _levelIndex;
-    int _frames; // drawn since the last step
+    int _loadingFramesSinceStep;
     bool _isTornDown;
 
     /// <summary>True from the request until the next level is taken: meanwhile no level is played.</summary>
@@ -24,17 +24,19 @@ internal sealed class LevelTransition
         if (IsTransitioning) return;
         IsTransitioning = true;
         _isTornDown = false;
-        _frames = 0;
+        _loadingFramesSinceStep = 0;
     }
 
-    public void CountDrawnFrame() => _frames++;
+    public void CountDrawnFrame() => _loadingFramesSinceStep++;
 
     /// <summary>True once for a change: the caller must now release the old level.</summary>
-    public bool TakeTeardown()
+    /// <param name="levelIndex">The level asked for so far; a later request may still change it.</param>
+    public bool TakeTeardown(out int levelIndex)
     {
-        if (!IsTransitioning || _isTornDown || _frames < FramesBeforeTeardown) return false;
+        levelIndex = _levelIndex;
+        if (!IsTransitioning || _isTornDown || _loadingFramesSinceStep < LoadingFramesBeforeTeardown) return false;
         _isTornDown = true;
-        _frames = 0;
+        _loadingFramesSinceStep = 0;
         return true;
     }
 
@@ -42,7 +44,7 @@ internal sealed class LevelTransition
     public bool TryTakeNextLevel(out int levelIndex)
     {
         levelIndex = _levelIndex;
-        if (!IsTransitioning || !_isTornDown || _frames < FramesBeforeLoad) return false;
+        if (!IsTransitioning || !_isTornDown || _loadingFramesSinceStep < FramesBeforeLoad) return false;
         IsTransitioning = false;
         return true;
     }

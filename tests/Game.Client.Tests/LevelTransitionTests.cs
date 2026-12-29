@@ -11,7 +11,7 @@ public sealed class LevelTransitionTests
     {
         var transition = new LevelTransition();
         transition.CountDrawnFrame();
-        Assert.Equal((false, false, false), (transition.IsTransitioning, transition.TakeTeardown(), transition.TryTakeNextLevel(out _)));
+        Assert.Equal((false, false, false), (transition.IsTransitioning, transition.TakeTeardown(out _), transition.TryTakeNextLevel(out _)));
     }
 
     // Breaks if the level goes before the player has been shown that another is coming, or is torn down twice.
@@ -20,9 +20,9 @@ public sealed class LevelTransitionTests
     {
         var transition = new LevelTransition();
         transition.Request(1);
-        bool beforeTheFrame = transition.TakeTeardown();
+        bool beforeTheFrame = transition.TakeTeardown(out _);
         transition.CountDrawnFrame();
-        Assert.Equal((false, true, false), (beforeTheFrame, transition.TakeTeardown(), transition.TakeTeardown()));
+        Assert.Equal((false, true, false), (beforeTheFrame, transition.TakeTeardown(out _), transition.TakeTeardown(out _)));
     }
 
     // Breaks if the next level is loaded before MonoGame has had the two presents in which it deletes the old textures.
@@ -33,7 +33,7 @@ public sealed class LevelTransitionTests
         var transition = new LevelTransition();
         transition.Request(levelIndex);
         transition.CountDrawnFrame();
-        transition.TakeTeardown();
+        transition.TakeTeardown(out _);
         transition.CountDrawnFrame();
         bool afterOne = transition.TryTakeNextLevel(out _);
         transition.CountDrawnFrame();
@@ -51,7 +51,7 @@ public sealed class LevelTransitionTests
         var transition = new LevelTransition();
         transition.Request(first);
         transition.CountDrawnFrame();
-        transition.TakeTeardown();
+        transition.TakeTeardown(out _);
         transition.CountDrawnFrame();
         transition.Request(second);
         transition.CountDrawnFrame();

@@ -26,11 +26,11 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly DisplaySettings _displaySettings;
     readonly RunMode _mode;
     readonly bool _smooth;
-    readonly CameraSettings _cameraSettings;
+    readonly CameraSettings _launchCameraSettings;
     Camera _camera; // a new one for each level
     int _playingLevelIndex;
     readonly LevelTransition _transition = new();
-    LoadingScreen? _loadingScreen; // only while one level replaces another
+    LoadingScreen? _levelLoadingScreen; // only while one level replaces another
     readonly IReadOnlyList<Level> _playableLevels; // every listed level, in play order; else the one the run names or draws
     Balance _balance; // at the file's difficulty until one is chosen on the start screen
     readonly ILevelFiles _levels;
@@ -55,7 +55,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _fileSystem = fileSystem ?? new FileSystem();
         _mode = mode;
         _smooth = cameraSettings.Smooth;
-        _cameraSettings = cameraSettings;
+        _launchCameraSettings = cameraSettings;
         _camera = CameraFactory.Create(cameraSettings);
         // Levels are not on the injected file system (a test hands in a mock one): the default is the folder beside the executable.
         _levels = levelFiles ?? FolderLevelFiles.BesideExecutable();
@@ -173,26 +173,28 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
 
     void ContinueTransition()
     {
-        if (_transition.TakeTeardown()) UnloadLevel();
+        if (_transition.TakeTeardown(out int nextLevelIndex)) UnloadLevel(nextLevelIndex);
         else if (_transition.TryTakeNextLevel(out int levelIndex)) StartLevel(levelIndex);
     }
 
-    void UnloadLevel()
+    void UnloadLevel(int nextLevelIndex)
     {
         _running?.Dispose();
         _running = null;
-        Content.Unload(); // the level's sheets and shaders
+        // The level's sheets and shaders. The same level again needs them all, so a retry keeps them.
+        if (nextLevelIndex != _playingLevelIndex) Content.Unload();
     }
 
     /// <summary>Starts a level as at launch, but for the loading of the maps, which is done: a new camera, a new report and a new running game.</summary>
     void StartLevel(int levelIndex)
     {
-        _loadingScreen?.Dispose();
-        _loadingScreen = null;
+        _levelLoadingScreen?.Dispose();
+        _levelLoadingScreen = null;
         _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(), Console.Out);
         _levelShown.StageDone(LoadStage.Level);
         _levelShown.StageDone(LoadStage.Device);
-        _camera = CameraFactory.Create(_cameraSettings);
+        _camera = CameraFactory.Create(_launchCameraSettings);
+        if (levelIndex != _playingLevelIndex) Content.Unload(); // a later request may have changed the level since its teardown
         _playingLevelIndex = levelIndex;
         StartGame();
         ResetElapsedTime(); // the load is not time played
@@ -202,15 +204,15 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     {
         var presentation = GraphicsDevice.PresentationParameters;
         if (_startScreen != null) _startScreen.Draw(presentation.BackBufferWidth, presentation.BackBufferHeight);
-        else if (_transition.IsTransitioning) DrawLoadingScreen(presentation.BackBufferWidth, presentation.BackBufferHeight);
+        else if (_transition.IsTransitioning) DrawLoadingFrame(presentation.BackBufferWidth, presentation.BackBufferHeight);
         else Running.Draw(gameTime);
         base.Draw(gameTime);
     }
 
-    void DrawLoadingScreen(int width, int height)
+    void DrawLoadingFrame(int width, int height)
     {
-        _loadingScreen ??= new LoadingScreen(GraphicsDevice);
-        _loadingScreen.Draw(width, height, _density);
+        _levelLoadingScreen ??= new LoadingScreen(GraphicsDevice);
+        _levelLoadingScreen.Draw(width, height, _density);
         _transition.CountDrawnFrame();
     }
 
@@ -227,7 +229,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         {
             _startScreen?.Dispose();
             _running?.Dispose();
-            _loadingScreen?.Dispose();
+            _levelLoadingScreen?.Dispose();
         }
         base.Dispose(disposing);
     }
