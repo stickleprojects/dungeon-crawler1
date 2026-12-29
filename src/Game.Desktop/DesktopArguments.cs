@@ -16,7 +16,7 @@
 //   --tune                  live tuning mode: frozen scene, parameter overlay (keys in docs/archive/DECISIONS-to-2026-12-23.md)
 //   --tune-tick <n>, --tune-set <values|file>, --tune-values <file>, --tune-shot <png>, --tune-factory   what tuning starts from, and a headless shot
 //   --stress L:E            stress run: L moving lights (0..8), E enemies (0..60) in the stress room (data/levels/stress-room.tmj), hero immortal and driven by a bot; prints STRESS_SUMMARY after the run (needs --fps or DC_LOG=1 to see FRAMES lines); DC_LOG=1 also prints STRESS_START and STRESS_SUMMARY for a normal live run
-//   --map <file>            the Tiled map to play on (a .tmj in data/levels; default: the screenshot map for screenshots and --tune, the live map otherwise)
+//   --map <file>            the Tiled map to play on (a .tmj in data/levels; default: the screenshot map for screenshots and --tune, the levels listed in levels.cfg otherwise)
 //   --load N / --loadadd / --stress-seconds S / --stress-warmup S   extra light passes (spare-capacity probe), drawn additively; measured seconds (60); warm-up seconds (5)
 //   --balance <file>        play with this balance file instead of the shipped one (levels/balance.cfg beside the game; data/levels/balance.cfg in the repo)
 //   --difficulty easy|medium|hard   the difficulty to play at (default: a live game asks on the start screen, with the balance file's highlighted; medium for every other kind of run)

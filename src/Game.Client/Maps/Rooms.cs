@@ -5,13 +5,13 @@ namespace Game.Client.Maps;
 
 /// <summary>
 /// Loads Tiled maps by file name from an <see cref="ILevelFiles"/> (the plain files in `data/levels`, copied or packed by each launcher).
-/// Which map a run uses is data: the map named by purpose below, or `--map FILE`.
+/// Which map a run uses is data: `--map FILE`, the level list (<see cref="LevelOrder"/>) or the map named by purpose below.
 /// No MonoGame types, so it runs in the client tests.
 /// </summary>
 public static class Rooms
 {
-    /// <summary>The map files by purpose (data, not code paths): `ScreenshotMap` is what screenshots and `--tune` play on (its content is pinned, since the reference look and performance runs depend on it); `LiveMap` is what live play uses and is edited freely.</summary>
-    public const string ScreenshotMap = "reference-room.tmj", LiveMap = "level-1.tmj";
+    /// <summary>What screenshots and `--tune` play on; its content is pinned, since the reference look and performance runs depend on it.</summary>
+    public const string ScreenshotMap = "reference-room.tmj";
 
     /// <summary>The stress run's room (`--stress L:E`); the spec gives the enemy count.</summary>
     public const string StressMap = "stress-room.tmj";

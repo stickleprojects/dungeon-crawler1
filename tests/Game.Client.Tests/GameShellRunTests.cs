@@ -31,6 +31,73 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         Assert.Equal(FixedScene.ShotTicks.Length, harness.FileSystem.AllFiles.Count(path => path.EndsWith(ShotFiles.PngExtension)));
     }
 
+    /// <summary>The repo's level files with a list of two made-up levels in place of the shipped one.</summary>
+    static OverlayLevelFiles TwoListedLevels(string? secondMap) => new(new()
+    {
+        [LevelOrder.ListFileName] = "first.tmj\nsecond.tmj\n",
+        ["first.tmj"] = TestMaps.FileText(),
+        ["second.tmj"] = secondMap,
+    });
+
+    static OverlayLevelFiles NoLevelList() => new(new() { [LevelOrder.ListFileName] = null });
+
+    // Breaks if a game starts anywhere but on the first level listed.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("1,tap,chest")] // an automatic run reads the list too
+    public void A_run_that_names_no_map_plays_the_first_listed_level(string? playScript)
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = TwoListedLevels(TestMaps.FileText()) };
+        harness.Options = new GameOptions { Run = new RunOptions { PlayScript = playScript } };
+        harness.RunFrames(GameShellHarness.LiveFrames);
+        Assert.Contains($"{LevelShownReport.Tag} map=first.tmj ", harness.Output);
+    }
+
+    // Breaks if a mistake in a later level waits until somebody has won the one before.
+    [Fact]
+    public void A_wrong_later_entry_stops_the_launch()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = TwoListedLevels(secondMap: null) };
+        var thrown = Assert.Throws<LevelListFormatException>(() => harness.RunFrames(1));
+        Assert.Equal("second.tmj", thrown.MapFileName);
+    }
+
+    // Breaks if a file in the working folder can stand in for a listed level, which the check did not see.
+    [Fact]
+    public void A_listed_level_is_read_from_the_level_files_not_from_a_file_of_its_name()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = TwoListedLevels(TestMaps.FileText()) };
+        harness.FileSystem.AddFile("first.tmj", new MockFileData("not a map"));
+        harness.RunFrames(1);
+    }
+
+    // Breaks if a run that names its map depends on the list being right.
+    [Fact]
+    public void A_run_given_a_map_does_not_read_the_level_list()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = NoLevelList() };
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = PlayScriptMap } };
+        harness.RunFrames(1);
+    }
+
+    // Breaks if the reference pictures come to depend on the list.
+    [Fact]
+    public void A_screenshot_run_does_not_read_the_level_list()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = NoLevelList() };
+        harness.Options = new GameOptions { Run = new RunOptions { ShotTicks = [FixedScene.ShotTicks[0]] } };
+        harness.RunToEnd(ShotPrefix);
+    }
+
+    // Breaks if a stress run, which draws its own room, comes to depend on the list.
+    [Fact]
+    public void A_stress_run_does_not_read_the_level_list()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = NoLevelList() };
+        harness.Options = new GameOptions { Stress = new StressOptions { Spec = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies) } };
+        harness.RunFrames(1);
+    }
+
     /// <summary>A map file that loads and has one finding: two hero starts. It reads the repo's object tileset, copied beside it.</summary>
     static string AddMapWithAFinding(GameShellHarness harness)
     {
@@ -127,7 +194,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         using var harness = new GameShellHarness(display);
         harness.RunFrames(GameShellHarness.LiveFrames);
         string line = Assert.Single(harness.Output.Split('\n'), line => line.StartsWith($"{LevelShownReport.Tag} ", StringComparison.Ordinal));
-        Assert.Contains($"map={Rooms.LiveMap} ", line);
+        Assert.Contains($"map={EmbeddedLevelFiles.StartMapFileName} ", line);
         Assert.All(Enum.GetValues<LoadStage>(), stage => Assert.Contains($" {LevelShownReport.StageKey(stage)}=", line));
     }
 
@@ -206,12 +273,12 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         using var harness = new GameShellHarness(display);
         harness.Options = new GameOptions { Diagnostics = new DiagnosticsOptions { LogCommands = true } };
         harness.RunFrames(GameShellHarness.LiveFrames);
-        var map = Level.Load(Rooms.LiveMap, harness.FileSystem, new EmbeddedLevelFiles());
+        var map = Level.Load(EmbeddedLevelFiles.StartMapFileName, harness.FileSystem, new EmbeddedLevelFiles());
         string start = harness.Output.Split('\n').Single(line => line.StartsWith("STRESS_START ", StringComparison.Ordinal));
         // At medium some of the placed enemies may not turn up, so the count is the world's: the start line's seed says which.
         var seed = ulong.Parse(start.Split(" seed=")[1].Split(' ')[0], CultureInfo.InvariantCulture);
         Assert.Contains($"lights={map.Torches.Count} enemies={map.Setup(seed, TestBalance.Shipped).Enemies.Count()} ", start);
-        Assert.Contains($"map={Rooms.LiveMap} ", start);
+        Assert.Contains($"map={EmbeddedLevelFiles.StartMapFileName} ", start);
     }
 
     static string RunStartLine(GameShellHarness harness) =>
@@ -226,7 +293,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         harness.Options = new GameOptions { Run = new RunOptions { Seed = seed, Difficulty = Difficulty.Hard } };
         harness.RunFrames(1);
         string line = RunStartLine(harness);
-        Assert.Contains($" map={Rooms.LiveMap} ", line);
+        Assert.Contains($" map={EmbeddedLevelFiles.StartMapFileName} ", line);
         Assert.EndsWith($" difficulty={Difficulty.Hard.Name()} seed={seed}", line);
     }
 

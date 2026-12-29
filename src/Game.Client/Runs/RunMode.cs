@@ -13,7 +13,7 @@ public abstract class RunMode
     const float MinFrameSeconds = 1f / 240f;
     const float MaxFrameSeconds = 0.1f;
 
-    /// <summary>The fixed command list drives the world, on the screenshot map; otherwise a pointer does, on the live map.</summary>
+    /// <summary>The fixed command list drives the world, on the screenshot map; otherwise a pointer does, on the listed levels.</summary>
     public abstract bool UsesFixedScene { get; }
 
     /// <summary>A person plays it, so it need not repeat an earlier run.</summary>

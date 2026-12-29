@@ -10,7 +10,7 @@ public sealed record RunOptions
     /// <summary>The name of the option as typed (--jitter-trace), the Property of errors about it.</summary>
     public const string JitterTraceOption = "jitter-trace";
 
-    /// <summary>The Tiled map file (a name in the levels the launcher ships, or on the desktop a path). Null: screenshots and tuning use <see cref="Rooms.ScreenshotMap"/>, live play <see cref="Rooms.LiveMap"/>.</summary>
+    /// <summary>The Tiled map file (a name in the levels the launcher ships, or on the desktop a path). Null: screenshots and tuning use <see cref="Rooms.ScreenshotMap"/>, live play the levels of the level list (<see cref="LevelOrder"/>), a stress run its own room.</summary>
     public string? MapFile { get; init; }
     /// <summary>A balance file to play with instead of the shipped one; null = the shipped one.</summary>
     public string? BalanceFile { get; init; }

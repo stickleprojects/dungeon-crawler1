@@ -17,7 +17,7 @@
     <!-- For worlds built in tests: the Core tests' TestBalance, which reads the balance file among the embedded levels below. -->
     <Compile Include="..\Game.Core.Tests\Support\TestBalance.cs" Link="TestBalance.cs" />
     <!-- The real levels, embedded so tests that need them read no disk (see EmbeddedLevelFiles). -->
-    <EmbeddedResource Include="..\..\data\levels\*.tmj;..\..\data\levels\*.tsx;..\..\data\levels\balance.cfg" LogicalName="levels/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\data\levels\*.tmj;..\..\data\levels\*.tsx;..\..\data\levels\balance.cfg;..\..\data\levels\levels.cfg" LogicalName="levels/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\data\audio\**\*.cfg;..\..\data\audio\**\*.wav" LogicalName="audio/%(RecursiveDir)%(Filename)%(Extension)" />
     <ProjectReference Include="..\..\src\Game.Client\Game.Client.csproj" />
     <ProjectReference Include="..\..\src\Game.Core\Game.Core.csproj" />

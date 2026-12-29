@@ -10,7 +10,7 @@ Rules that apply to this project only. `CLAUDE.md` imports this file and the cod
 
 ## Maps and objects
 
-- **Data-driven.** Nothing in code names a particular map, room or scene ("sample", "fixed"). Which map a mode uses is data: a named default per mode (`ScreenshotMap`, `LiveMap`), overridable with `--map`. Layouts, torches, spawn rings and patrol points live in `.tmj` files, not in C# lists.
+- **Data-driven.** Nothing in code names a particular map, room or scene ("sample", "fixed"). Which map a mode uses is data: the level list (`data/levels/levels.cfg`) for live play and a named default for screenshots (`ScreenshotMap`), overridable with `--map`. Layouts, torches, spawn rings and patrol points live in `.tmj` files, not in C# lists.
 - **Map objects are static; "spawn" is for runtime.** Things placed on a map (hero start, chest, torch) are *map objects*. "Spawn" is for things that appear at runtime. Do not call a thing "Default" when it is the default of one mode only.
 - **Identify objects by type name, never by gid.** A gid is the tileset's `firstgid` plus the tile id. It is not editable in Tiled and changes if a tile is deleted and re-added.
 - **One source for each vocabulary.** Type names (`hero_start`, `torch`, `banshee`, `chest`, `patrol_point`) are constants defined once (`MapObjectTypes`). Tune names (`torches_on`, `amb_r`) and play-script words (`tap`, `btn:sword`, `floor@`) follow the same rule.

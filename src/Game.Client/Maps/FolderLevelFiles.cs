@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.IO.Abstractions;
+using System.Linq;
 
 namespace Game.Client.Maps;
 
@@ -25,7 +26,11 @@ public sealed class FolderLevelFiles : ILevelFiles
     public string ReadText(string name)
     {
         string path = _fileSystem.Path.Combine(_folder, name);
-        if (!_fileSystem.File.Exists(path)) throw new FileNotFoundException($"level file not found: '{path}'", path);
+        if (!ExistsWithExactCase(path)) throw new FileNotFoundException($"level file not found: '{path}'", path);
         return _fileSystem.File.ReadAllText(path);
     }
+
+    // Windows ignores capitals and Android does not: a name that only works on one of them is refused on both.
+    bool ExistsWithExactCase(string path) => _fileSystem.File.Exists(path)
+        && _fileSystem.Directory.EnumerateFiles(_fileSystem.Path.GetDirectoryName(path)!).Any(file => _fileSystem.Path.GetFileName(file) == _fileSystem.Path.GetFileName(path));
 }

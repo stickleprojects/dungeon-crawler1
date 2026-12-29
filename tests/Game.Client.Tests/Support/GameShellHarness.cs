@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework;
 using Game.Client.Audio;
 using Game.Client.Cameras;
 using Game.Client.Launch;
+using Game.Client.Maps;
 using Game.Client.Rendering;
 using Game.Client.Runs;
 using Game.Client.Rendering.Lighting;
@@ -31,6 +32,8 @@ sealed class GameShellHarness : IDisposable
     public GameOptions Options { get; set; } = new();
     /// <summary>The speakers and saved choices a launcher would hand in; none unless a test sets them.</summary>
     public PlayerDevices? Devices { get; set; }
+    /// <summary>Where the game reads its level files from; the repo's own unless a test sets it.</summary>
+    public ILevelFiles LevelSource { get; set; } = new EmbeddedLevelFiles();
     public string Output => _output.ToString();
     /// <summary>A live run opens on the start screen. The harness answers it with the highlighted choice before the first frame, unless a test wants the screen.</summary>
     public bool LeaveStartScreenUp { get; set; }
@@ -135,7 +138,7 @@ sealed class GameShellHarness : IDisposable
 
     public GameShell NewGame(string? shotPrefix, bool debugPasses = false)
     {
-        var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, new EmbeddedLevelFiles(), Devices);
+        var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, LevelSource, Devices);
         if (!LeaveStartScreenUp) game.StartMenu?.Confirm();
         return game;
     }

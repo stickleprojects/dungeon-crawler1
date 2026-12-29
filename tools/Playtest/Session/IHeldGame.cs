@@ -4,7 +4,7 @@ using Game.Core.Balancing;
 namespace Playtest.Session;
 
 /// <summary>Which game to hold. A null seed or difficulty is the fixed one of runs that are compared (<see cref="Game.Client.Launch.RunChoice"/>).</summary>
-/// <param name="Map">A level name or a map file's path; null = the live map.</param>
+/// <param name="Map">A level name or a map file's path; null = the first level in the level list.</param>
 public sealed record GameRequest(string? Map, ulong? Seed = null, Difficulty? Difficulty = null);
 
 /// <summary>A game held still until asked: the seam between the play session and the real game (tests plant faults here).</summary>
