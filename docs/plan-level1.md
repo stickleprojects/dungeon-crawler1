@@ -295,7 +295,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | 7. The instant cast | ☑ | [#104](https://github.com/stickleprojects/dungeon-crawler1/pull/104) | 2, 5 | M |
 | **▶ Kieron plays level 1** | ▶ | – | 6, 7 | – |
 | 8. The bots, on `Game.Core` alone | ☑ | [#114](https://github.com/stickleprojects/dungeon-crawler1/pull/114) | 2, 4 | L |
-| 9. The balance run: targets, limits, report ([results](report-2026-12-29-level1-balance.md)) | ◐ | PR | 8 | M |
+| 9. The balance run: targets, limits, report ([results](report-2026-12-29-level1-balance.md)) | ◐ | [#138](https://github.com/stickleprojects/dungeon-crawler1/pull/138) | 8 | M |
 | 10. Save played games, and replay them | ☐ | – | 2 | M |
 | 11. Fit the Regular bot to Kieron's games | ☐ | – | 9, 10, his games | S |
 | 12. First balance PR for level 1 | ☐ | – | 6, 7, 9; better after 11 | S |
