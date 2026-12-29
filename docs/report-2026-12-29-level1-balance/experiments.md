@@ -67,11 +67,11 @@ Releasing on the monster: fireballs that hurt nothing fall from about 15 to abou
 
 ## Spawn percent and hard factors, shipped map (fix1, new numbers)
 
-500 games a cell, seeds 1 to 500. Shipped: easy spawns 60% with factors hp 0.8, damage 0.75, speed 0.9; medium 60%; hard 100% with 1.25, 1.25, 1.1.
+500 games a cell, seeds 1 to 500. Shipped: easy spawns 60% with factors hp 0.8, damage 0.75, speed 0.9; medium 80%; hard 100% with 1.25, 1.25, 1.1.
 
 | Change | Regular medium |
 |---|---|
-| medium spawn 60% (shipped) | 96.0 |
+| medium spawn 80% (shipped) | 96.0 |
 | medium spawn 90% | 94.4 |
 | medium spawn 100% | 92.4 |
 
@@ -88,7 +88,7 @@ Variants of `level-1.tmj` with 3, 6, 9 or 15 extra monsters (not shipped; 18 ene
 
 ### New numbers (36, 12)
 
-| Extra | easy (60%) | medium 60% | medium 100% | hard 1.0 Reg | hard 1.0 Exp | hard 1.1 Reg | hard 1.1 Exp | hard shipped Reg | hard shipped Exp |
+| Extra | easy (60%) | medium 80% (shipped) | medium 100% | hard 1.0 Reg | hard 1.0 Exp | hard 1.1 Reg | hard 1.1 Exp | hard shipped Reg | hard shipped Exp |
 |---|---|---|---|---|---|---|---|---|---|
 | +0 | 100.0 | 96.0 | 92.4 | 92.4 | 100.0 | 45.4 | 99.6 | 0.3 | 94.3 |
 | +3 | 99.6 | 77.2 | 51.8 | 51.8 | 98.0 | 17.2 | 98.6 | 0.0 | 75.0 |
@@ -98,7 +98,7 @@ Variants of `level-1.tmj` with 3, 6, 9 or 15 extra monsters (not shipped; 18 ene
 
 ### Old numbers (30, 10)
 
-| Extra | easy (60%) | medium 60% | medium 80% | medium 100% | hard shipped Reg | hard shipped Exp |
+| Extra | easy (60%) | medium 80% (shipped) | medium 80%, seeds 1 to 500 | medium 100% | hard shipped Reg | hard shipped Exp |
 |---|---|---|---|---|---|---|
 | +0 | 99.8 | 70.7 | 74.0 | 50.8 | 0.0 | 83.1 |
 | +3 | 98.4 | 40.6 | - | 17.2 | 0.0 | 59.8 |
