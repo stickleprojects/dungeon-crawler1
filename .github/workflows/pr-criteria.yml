@@ -1,0 +1,30 @@
+name: PR criteria
+
+# docs/ways-of-working.md section 3: a PR that closes an issue answers every acceptance criterion. It informs and does
+# not block: keep it out of the required checks and of CI gate.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: pr-criteria-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  criteria:
+    name: Acceptance criteria answered
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for every AC number in the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 tools/issues/pr_criteria.py

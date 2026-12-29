@@ -7,6 +7,10 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - **Gameplay style: Dungeon Madness** (Android, Google Play: https://play.google.com/store/apps/details?id=com.pancik.android.dungeonmadness). Dark mossy dungeon, real-time combat, a spell/skill bar along the bottom, floating damage numbers. Our graphics are at a different resolution (higher than Dungeon Madness, per Kieron); the reference is for the gameplay feel, not the pixel size.
 - **Visual target:** `reference/banshee-fireball-scene.gif` (diagonal brick room, torch light, a banshee and an orange fireball lighting the walls and floor).
 
+## How work is tracked (trial)
+
+Trial items are GitHub issues whose label is their state, and new decisions are ADRs in `docs/adr/`: see [docs/ways-of-working.md](docs/ways-of-working.md). `.github/workflows/issue-labels.yml`, `refine.yml` and `pr-criteria.yml` apply its rules with the scripts in `tools/issues` (tests: `python3 -m unittest discover -s tools/issues -p 'test_*.py'`). Refinement needs the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+
 ## Layout
 
 - `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, terrain and how much it hinders, map checks), `Entities` (the entity, its parts for hero control, the enemy brain, opening and equipment, and the type tables, `TypeTables.cs`, which hold each enemy's behaviour and shape), `Balancing` (the numbers, read from the balance file), `Combat` (weapons, fireballs and damage), `Items` (chest rewards and floor items), `Movement` (footing, pathfinding, walking and the enemy crowd), `State` (what a world holds, its event log and state hash), `Heroes` (the hero's orders and turn) and `Enemies` (one class for each behaviour, and the enemies' turn); `World` (the only public entry to the simulation, which wires those together), the commands, events and settings stay at the top.
@@ -134,7 +138,7 @@ The git tags are the one source of truth; the release workflow works out the nex
 
 `.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
 
-A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first). Pushes to `main` and releases run everything. The format check covers all the C# and runs every time, whatever changed.
+A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first) from the paths `tools/ci/changed-paths.sh` lists (tested by `tools/ci/changed-paths-test.sh`). Pushes to `main` and releases run everything. The format check covers all the C# and runs every time, whatever changed.
 
 | Changed | Core tests | Client tests | Desktop build | Android build |
 |---|---|---|---|---|
@@ -147,6 +151,18 @@ A pull request runs only what its own changes (against its base branch) need, as
 | `src/Game.Android/` | | | | yes |
 | `src/Game.Client/`, the rest of `data/` | | yes | yes | yes |
 | Anything else (`src/Game.Core/`, props and targets, the solution, `.github/`, `tools/ci/`, an unknown path) | yes | yes | yes | yes |
+
+Static analysis runs only for the code a pull request changes (`tools/ci/changes.sh` decides this too):
+
+| Changed | Scans |
+|---|---|
+| C# and .NET build files (`*.cs`, `*.csproj`, `*.props`, `*.targets`, `*.sln`, `global.json`, NuGet and tool manifests) | CodeQL C# |
+| `*.py`, `ruff.toml`, `pyproject.toml` | CodeQL Python and Ruff |
+| `.github/workflows/`, `.github/actions/` | CodeQL Actions |
+| `codeql.yml`, `changes.sh`, `changed-paths.sh` | all of them |
+| `ci.yml` (it holds the Ruff step) | CodeQL Actions and Python, Ruff |
+
+CodeQL is `.github/workflows/codeql.yml`: security findings show on the pull request and under Security > Code scanning. A push to `main` and a weekly run scan every language, so `main` always has results to compare with. It is not part of `CI gate` and not a required check. A pull request that skips a language may show GitHub's "configurations not found" note on its code scanning check. Ruff runs in the `Detect changes` job with its rules in `ruff.toml` and its version pinned in `ci.yml`, so a finding fails `CI gate`; run `pipx run ruff==0.17.8 check` before pushing Python.
 
 The job `CI gate` always runs, and fails if a job the change needed failed or was cancelled. It is the check to require on `main`; the others may be skipped. Changing only the base branch of a pull request does not start CI again: push to it, or close and reopen it.
 

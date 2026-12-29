@@ -5,7 +5,12 @@
 Blender (the `blender` on PATH, or $BLENDER) renders each tile with tools/sprites/export_sprites.py; Pillow packs the atlases.
 Output is deterministic for the same models and Blender version.
 """
-import collections, json, os, subprocess, sys, tempfile
+import collections
+import json
+import os
+import subprocess
+import sys
+import tempfile
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))

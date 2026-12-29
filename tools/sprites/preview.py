@@ -1,5 +1,7 @@
 """Contact sheet of an exported animation: colour, normal and height for each direction, frame 0 (or --frame N), enlarged. Needs Pillow."""
-import argparse, json, os
+import argparse
+import json
+import os
 from PIL import Image
 
 ap = argparse.ArgumentParser()

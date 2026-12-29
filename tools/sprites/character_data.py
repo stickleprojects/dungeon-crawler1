@@ -5,7 +5,9 @@ The hero's and the banshee's numbers are today's, read from the balance file (da
 the body shapes, from src/Game.Core/GameConfig.cs when the sheets are made. The three
 new enemies' numbers are proposals, copied from docs/enemy-designs.md: change both together.
 """
-import math, os, re
+import math
+import os
+import re
 from dataclasses import dataclass
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
