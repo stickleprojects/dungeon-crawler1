@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 29 Dec 2026. Built.
+Accepted, 29 Dec 2026. Built. A `RUN_START` line from a start-screen game now replays, with its `hero=` given back as `--hero` (step 4 of the level order plan), so the second consequence below no longer holds.
 
 ## Context
 
@@ -20,5 +20,5 @@ He agreed that it applies to every game a player starts from the start screen's 
 ## Consequences
 
 - A map's `sword_only` has no effect on a game started from the level buttons. It still counts on the other runs. Only `level-1.tmj` sets it; the other maps give the staff by not setting it.
-- A `RUN_START` line from a Cinder Halls game picked on the screen does not replay as it is with `--map`: that run has the fire staff. (Fixed by step 4 of the level order plan, 29 Dec: the line's `hero=`, given back as `--hero`, starts him as he started.)
+- A `RUN_START` line from a Cinder Halls game picked on the screen does not replay as it is with `--map`: that run has the fire staff.
 - Cinder Halls has no fire staff chest, so a game picked there has the sword only all the way.
