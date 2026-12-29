@@ -136,7 +136,7 @@ The git tags are the one source of truth; the release workflow works out the nex
 
 ### CI and releases
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests; the playtester's tests run with the client's, and the balance check's with either, as it uses the bots), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
 
 A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first) from the paths `tools/ci/changed-paths.sh` lists (tested by `tools/ci/changed-paths-test.sh`). Pushes to `main` and releases run everything. The format check covers all the C# and runs every time, whatever changed.
 
