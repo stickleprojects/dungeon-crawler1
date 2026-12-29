@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Balancing;
@@ -65,6 +66,14 @@ public sealed class World
     public IReadOnlyList<Pickup> Pickups => _rewards.Items;
     /// <summary>Test aid for the stress run (not a rule): damage is reported as usual but nobody loses hit points, so a long run keeps the same enemies alive.</summary>
     public bool Immortal { get => _state.Immortal; set => _state.Immortal = value; }
+
+    /// <summary>What he would take to another level as things are now. Throws when he is dead: he takes nothing then.</summary>
+    public LevelCarryOver HeroCarryOver()
+    {
+        var loadout = Hero.Loadout;
+        var items = Enum.GetValues<EquipSlot>().ToDictionary(slot => slot, slot => loadout[slot]);
+        return new LevelCarryOver(Hero.Hp, HeroControl.HasFireStaff, HeroControl.Weapon, loadout.TorchLit, items);
+    }
 
     /// <summary>Whether the hero can stand at this point: not in a wall, and not on terrain that bars him, such as lava.</summary>
     public bool HeroCanEnter(Vec3 point) => _footing.HeroGround.IsFloor(point.TileX, point.TileZ);

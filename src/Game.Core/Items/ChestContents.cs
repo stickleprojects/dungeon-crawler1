@@ -1,7 +1,7 @@
 namespace Game.Core.Items;
 
 /// <summary>
-/// What opening a chest gives. A potion drops on the floor beside it; an item the hero carries is his at once. A new one is a value here, its name in <see cref="ChestContentsNames"/> and a case in <see cref="ChestRewards"/>.
+/// What opening a chest gives. A potion drops on the floor beside it; an item the hero carries is his at once, and a potion drops instead when he has it already. A new one is a value here, its name in <see cref="ChestContentsNames"/> and a case in <see cref="ChestRewards"/>.
 /// </summary>
 public enum ChestContents { HealingPotion, FireStaff, InstantCast }
 

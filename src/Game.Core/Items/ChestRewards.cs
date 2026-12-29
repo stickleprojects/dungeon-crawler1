@@ -29,17 +29,22 @@ internal sealed class ChestRewards(WorldState state, EventLog events, Footing fo
         }
     }
 
-    /// <summary>It is his at once: unlike a potion there is nothing to save it for. A second staff gives nothing.</summary>
+    /// <summary>It is his at once: unlike a potion there is nothing to save it for. A hero who has one finds a potion instead.</summary>
     void GiveFireStaff(Entity chest, int openerId)
     {
         if (state.HeroControl.TakeFireStaff()) events.Emit(EventKind.FireStaffFound, chest.Id, openerId, chest.Pos, 0);
+        else DropPotion(chest);
     }
 
-    /// <summary>His at once, staff or no staff: it works once he has one. A second gives nothing.</summary>
+    /// <summary>His at once, staff or no staff: it works once he has one. A hero who has it finds a potion instead.</summary>
     void GiveInstantCast(Entity chest, int openerId)
     {
         var loadout = state.Hero.Loadout;
-        if (loadout.HasInstantCast) return;
+        if (loadout.HasInstantCast)
+        {
+            DropPotion(chest);
+            return;
+        }
         loadout.Put(EquipSlot.Charm, TypeTables.InstantCastItem);
         events.Emit(EventKind.InstantCastFound, chest.Id, openerId, chest.Pos, 0);
     }
