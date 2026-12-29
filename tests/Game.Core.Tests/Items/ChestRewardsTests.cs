@@ -146,16 +146,16 @@ public class ChestRewardsTests
         Assert.Equal(w.Hero.Id, Assert.Single(events, e => e.Kind == EventKind.FireStaffFound).OtherId);
     }
 
-    // Breaks if the player is told he found what he already had.
+    // Breaks if a chest with what he already has gives nothing, or tells him he found it.
     [Fact]
-    public void A_staff_chest_tells_nothing_new_to_a_hero_who_has_the_staff()
+    public void A_staff_chest_drops_a_potion_for_a_hero_who_has_the_staff()
     {
         var w = StaffChestRoom(swordOnly: false);
 
         var events = Open(w);
 
+        Assert.Equal(PickupKind.HealingPotion, Assert.Single(w.Pickups).Kind);
         Assert.DoesNotContain(events, e => e.Kind == EventKind.FireStaffFound);
-        Assert.Empty(w.Pickups);
     }
 
     // Breaks if opening a chest writes into the setup, so that a restart begins with the staff.
@@ -195,17 +195,17 @@ public class ChestRewardsTests
         Assert.Equal(w.Hero.Id, Assert.Single(events, e => e.Kind == EventKind.InstantCastFound).OtherId);
     }
 
-    // Breaks if the player is told he found what he already had.
+    // Breaks if a chest with what he already has gives nothing, or tells him he found it.
     [Fact]
-    public void Its_chest_tells_nothing_new_to_a_hero_who_has_it()
+    public void Its_chest_drops_a_potion_for_a_hero_who_has_it()
     {
         var w = InstantChestRoom(swordOnly: false);
         w.Equip(w.Hero.Id, EquipSlot.Charm, TypeTables.InstantCastItem);
 
         var events = Open(w);
 
+        Assert.Equal(PickupKind.HealingPotion, Assert.Single(w.Pickups).Kind);
         Assert.DoesNotContain(events, e => e.Kind == EventKind.InstantCastFound);
-        Assert.Empty(w.Pickups);
     }
 
     // Breaks if contents given for a chest that does not exist are silently dropped.
