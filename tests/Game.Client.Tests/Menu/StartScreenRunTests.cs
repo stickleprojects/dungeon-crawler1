@@ -26,6 +26,14 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         for (int frame = 0; frame < frames; frame++) game.RunOneFrame();
     }
 
+    static void StartGame(GameShell game, int levelPlaces)
+    {
+        Run(game, 1);
+        game.StartMenu!.MoveLevel(levelPlaces);
+        game.StartMenu.Confirm();
+        Run(game, Frames);
+    }
+
     /// <summary>The repo's level files with a list of two made-up levels in place of the shipped one.</summary>
     static OverlayLevelFiles TwoListedLevels() => new(new()
     {
@@ -136,5 +144,57 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         harness.Options = new GameOptions { Stress = new StressOptions { Spec = new StressSpec(1, 0) } };
         using var game = harness.NewGame(shotPrefix: null);
         Assert.Null(game.StartMenu);
+    }
+
+    // Breaks if a level played from its button, highlighted from the start or moved to, hands the hero what its map would.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void A_level_picked_on_the_start_screen_starts_the_hero_without_the_fire_staff(int levelPlaces)
+    {
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        StartGame(game, levelPlaces);
+        Assert.False(game.Running.World.HeroControl.HasFireStaff);
+    }
+
+    // Breaks if restarting a picked level gives the hero back what the map gives him.
+    [Fact]
+    public void A_picked_level_restarts_without_the_fire_staff()
+    {
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        StartGame(game, levelPlaces: 1);
+        var before = game.Running.World;
+        game.Running.RestartLevel();
+        Assert.NotSame(before, game.Running.World);
+        Assert.False(game.Running.World.HeroControl.HasFireStaff);
+    }
+
+    // Breaks if a start screen that offers no levels takes the map's fire staff away.
+    [Fact]
+    public void A_level_named_at_launch_keeps_the_maps_fire_staff()
+    {
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true };
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = Rooms.ScreenshotMap } };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        StartGame(game, levelPlaces: 0);
+        Assert.True(game.Running.World.HeroControl.HasFireStaff);
+    }
+
+    // Breaks if a run that skips the start screen, so that nobody picked a level, loses the map's fire staff.
+    [Theory]
+    [MemberData(nameof(NamedRuns))]
+    public void A_run_with_no_start_screen_keeps_the_maps_fire_staff(RunOptions run)
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = TwoListedLevels() };
+        harness.Options = new GameOptions { Run = run };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        Run(game, 1);
+        Assert.True(game.Running.World.HeroControl.HasFireStaff);
     }
 }

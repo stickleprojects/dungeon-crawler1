@@ -123,7 +123,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         var chosen = StartMenu?.Chosen;
         if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen);
         _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, RunLevel,
-            _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
+            LevelChosenFromStartScreen: StartMenu?.Levels.Count > 0, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
         _levelShown.StageDone(LoadStage.Setup);
     }
 

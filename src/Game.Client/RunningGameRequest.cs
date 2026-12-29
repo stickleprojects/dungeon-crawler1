@@ -16,6 +16,7 @@ namespace Game.Client;
 
 /// <summary>What <see cref="RunningGameBuilder"/> builds a run from: what the shell has made and loaded before there is content.</summary>
 /// <param name="Smooth">Live play and the jitter trace: interpolated entity positions, a following camera and the torch flicker applied after the brightness quantisation.</param>
+/// <param name="LevelChosenFromStartScreen">The player picked the level on the start screen, so its hero has the sword only.</param>
 /// <param name="Balance">The numbers every world of the run is played with.</param>
 /// <param name="Seed">The seed of every world of the run.</param>
 /// <param name="Stress">The stress run, else null.</param>
@@ -26,5 +27,5 @@ namespace Game.Client;
 /// <param name="Devices">The speakers and saved choices of the person playing; null when nobody does (<see cref="RunChoice.PersonPlays"/>).</param>
 internal sealed record RunningGameRequest(
     GraphicsDevice GraphicsDevice, ContentManager Content, DisplaySettings DisplaySettings, Camera Camera, bool Smooth, RunMode Mode,
-    Level Level, Balance Balance, ulong Seed, StressRun? Stress, GameOptions Options, SafeArea SafeArea, IFileSystem FileSystem,
+    Level Level, bool LevelChosenFromStartScreen, Balance Balance, ulong Seed, StressRun? Stress, GameOptions Options, SafeArea SafeArea, IFileSystem FileSystem,
     Action Finish, Action<LoadStage> StageDone, PlayerDevices? Devices);
