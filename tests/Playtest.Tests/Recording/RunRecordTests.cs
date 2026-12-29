@@ -14,8 +14,8 @@ namespace Playtest.Tests.Recording;
 public class RunRecordTests
 {
     const string Folder = "/run", LogPath = "/run/run.jsonl";
-    const string HeroJson = """{"version":1,"hp":3}""";
-    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc", 3, Difficulty.Hard, HeroJson), 8, 30, "map=a.tmj");
+    const string StartingHeroStateJson = """{"version":1,"hp":3}""";
+    static readonly LogEntry.Header _header = new(new RunIdentity("a.tmj", 2, 7, 100, 80, 176, 1f, "abc", 3, Difficulty.Hard, StartingHeroStateJson), 8, 30, "map=a.tmj");
 
     static MockFileSystem Written(params LogEntry[] entries)
     {

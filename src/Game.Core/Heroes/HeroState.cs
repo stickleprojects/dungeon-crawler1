@@ -10,7 +10,7 @@ namespace Game.Core.Heroes;
 /// <summary>
 /// The hero's state that is saved and restored: his health, the fire staff, what is in his equipment slots (the instant cast is one),
 /// the weapon in his hand and whether his torch is lit. It cannot change, and cannot describe a hero who could not exist; whether his
-/// health fits the level's maximum is the world's to check. <see cref="World.HeroState"/> reads it,
+/// health fits the level's maximum needs that maximum, so <see cref="ValidateHealth"/> checks it. <see cref="World.HeroState"/> reads it,
 /// <see cref="WorldSetup.Hero"/> starts a world with it and <see cref="HeroStateJson"/> writes it as JSON.
 /// </summary>
 public sealed record HeroState
@@ -57,6 +57,12 @@ public sealed record HeroState
     public bool TorchLit { get; }
     /// <summary>Item id per <see cref="EquipSlot"/> (<see cref="TypeTables.NoItem"/> = empty).</summary>
     public IReadOnlyList<int> Items { get; }
+
+    /// <summary>Throws <see cref="InvalidHeroStateException"/> when his health is above <paramref name="maxHp"/>.</summary>
+    internal void ValidateHealth(int maxHp)
+    {
+        if (Hp > maxHp) throw new InvalidHeroStateException(HeroStateJson.HpKey, $"{Hp} is more than his {maxHp}");
+    }
 
     public bool Equals(HeroState? other) =>
         other != null && Hp == other.Hp && HasFireStaff == other.HasFireStaff && Weapon == other.Weapon && TorchLit == other.TorchLit

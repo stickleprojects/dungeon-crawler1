@@ -80,8 +80,7 @@ internal sealed class WorldState
     /// <summary>Gives the newly made hero the state he starts with.</summary>
     void ApplyHeroState(HeroState state)
     {
-        if (state.Hp > Hero.MaxHp)
-            throw new InvalidHeroStateException(HeroStateJson.HpKey, $"{state.Hp} is more than his {Hero.MaxHp}");
+        state.ValidateHealth(Hero.MaxHp);
         Hero.LoseHp(Hero.MaxHp - state.Hp);
         foreach (var slot in Enum.GetValues<EquipSlot>()) Hero.Loadout.Put(slot, state.Items[(int)slot]);
         if (state.TorchLit) Hero.Loadout.ToggleTorch();
