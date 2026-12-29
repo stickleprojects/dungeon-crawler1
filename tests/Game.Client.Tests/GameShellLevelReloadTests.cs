@@ -1,0 +1,146 @@
+using System;
+using Game.Client.Audio;
+using Game.Client.Diagnostics;
+using Game.Client.Maps;
+using Game.Client.Tests.Audio;
+using Game.Client.Tests.Support;
+using Game.Core.Maps;
+using Xunit;
+
+namespace Game.Client.Tests;
+
+/// <summary>The real game changing level during a run: what is released, what is kept and which level comes up.</summary>
+[Collection(HeadlessCollection.Name)]
+public sealed class GameShellLevelReloadTests(HeadlessDisplay display)
+{
+    const int LevelChangeWaitFrames = 8;
+
+    static OverlayLevelFiles MakeLevelFiles()
+    {
+        string withWisp = $$"""
+            {
+              "orientation": "isometric", "width": 5, "height": 1, "tilewidth": 20, "tileheight": 10,
+              "tilesets": [],
+              "layers": [
+                { "name": "walls", "type": "tilelayer", "data": [0, 0, 0, 0, 0] },
+                { "name": "objects", "type": "objectgroup", "objects": [
+                  { "type": "{{MapObjectTypes.HeroStart}}", "x": 5, "y": 5 },
+                  { "type": "ember_wisp", "x": 45, "y": 5 },
+                  { "type": "{{MapObjectTypes.Chest}}", "x": 25, "y": 5, "properties": [ { "name": "{{TiledMap.GoalProperty}}", "type": "bool", "value": true } ] }
+                ] }
+              ]
+            }
+            """;
+        return new(new() { [LevelOrder.ListFileName] = "wisp.tmj\nplain.tmj\n", ["wisp.tmj"] = withWisp, ["plain.tmj"] = TestMaps.FileText() });
+    }
+
+    static void RunFrames(GameShell game, int frames)
+    {
+        for (int frame = 0; frame < frames; frame++) game.RunOneFrame();
+    }
+
+    // Breaks if anything a level holds on the graphics device outlives it: the memory would grow with every level.
+    [Fact]
+    public void Textures_and_shaders_do_not_pile_up_over_level_changes()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        var ledger = new GraphicsResourceLedger();
+        RunFrames(game, 1);
+        ledger.RecordLiveResources(game.GraphicsDevice);
+        int afterFirstLoad = ledger.UndisposedCount;
+
+        foreach (int levelIndex in new[] { 1, 0, 0, 1, 0 })
+        {
+            game.RequestLevelLoad(levelIndex);
+            RunFrames(game, LevelChangeWaitFrames);
+            ledger.RecordLiveResources(game.GraphicsDevice);
+        }
+
+        Assert.Equal(afterFirstLoad, ledger.UndisposedCount);
+    }
+
+    // Breaks if the level asked for is not the one that comes up, or comes up without saying so.
+    [Fact]
+    public void The_requested_level_is_loaded_and_reported()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        RunFrames(game, 1);
+
+        game.RequestLevelLoad(1);
+        RunFrames(game, LevelChangeWaitFrames);
+
+        Assert.Contains($"{RunningGameBuilder.RunStartTag} map=plain.tmj ", harness.Output);
+        Assert.Contains($"{LevelShownReport.Tag} map=plain.tmj ", harness.Output);
+    }
+
+    // Breaks if the level is torn down under the update that asked for it, or if asking for the running level does nothing.
+    [Fact]
+    public void The_running_level_is_replaced_between_frames_not_at_the_request()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        RunFrames(game, 1);
+        var first = game.Running;
+
+        game.RequestLevelLoad(0);
+        var atTheRequest = game.Running;
+        RunFrames(game, LevelChangeWaitFrames);
+
+        Assert.Same(first, atTheRequest);
+        Assert.NotSame(first, game.Running);
+    }
+
+    // Breaks if every level loads the sounds again.
+    [Fact]
+    public void The_sounds_are_loaded_once_for_all_levels()
+    {
+        int opened = 0;
+        var devices = new PlayerDevices(() =>
+        {
+            opened++;
+            return new RecordingSoundOutput();
+        }, new MemoryAudioSettingsStore());
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles(), Devices = devices };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        RunFrames(game, 1);
+
+        game.RequestLevelLoad(1);
+        RunFrames(game, LevelChangeWaitFrames);
+
+        Assert.Equal(1, opened);
+    }
+
+    // Breaks if a place outside the list is accepted, to fail later or load the wrong level.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(2)]
+    public void A_level_outside_the_list_is_rejected_by_its_index(int levelIndex)
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        RunFrames(game, 1);
+
+        var thrown = Assert.Throws<ArgumentOutOfRangeException>(() => game.RequestLevelLoad(levelIndex));
+
+        Assert.Equal((nameof(levelIndex), (object)levelIndex), (thrown.ParamName, thrown.ActualValue));
+    }
+
+    // Breaks if a request made while the start screen is up is silently replaced by the screen's choice.
+    [Fact]
+    public void A_level_cannot_be_requested_while_the_start_screen_is_up()
+    {
+        using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles(), LeaveStartScreenUp = true };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        RunFrames(game, 1);
+
+        Assert.Throws<InvalidOperationException>(() => game.RequestLevelLoad(0));
+    }
+}

@@ -10,6 +10,13 @@ namespace Game.Client.Audio;
 /// <param name="OpenSound">Loads the effects, the first time the sound device is touched.</param>
 public sealed record PlayerDevices(Func<ISoundOutput> OpenSound, IAudioSettingsStore Settings)
 {
+    /// <summary>The same devices, with the effects loaded on the first opening only and that one output given ever after.</summary>
+    public PlayerDevices WithLazySound()
+    {
+        var sound = new Lazy<ISoundOutput>(OpenSound);
+        return this with { OpenSound = () => sound.Value };
+    }
+
     /// <summary>The real speakers and this user's settings file.</summary>
     public static PlayerDevices Real(IAudioFiles files, TextWriter log) => new(() => MonoGameSoundOutput.Open(files, log), FileAudioSettingsStore.InUserData());
 }
