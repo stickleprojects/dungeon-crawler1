@@ -6,6 +6,7 @@ using Game.Client.Diagnostics.Stress;
 using Game.Core;
 using Game.Core.Balancing;
 using Game.Core.Entities;
+using Game.Core.Heroes;
 using Microsoft.Xna.Framework;
 using Game.Client.Cameras;
 using Game.Client.Input;
@@ -43,6 +44,9 @@ public sealed class HeldRun : RunMode
 
     /// <summary>The balance the run is played with.</summary>
     public Balance Balance => _parts.Session.World.Balance;
+
+    /// <summary>The state the hero had when the run began, as <see cref="HeroStateJson"/> writes it.</summary>
+    public string HeroAtStart { get; private set; } = null!; // set by Start
 
     /// <summary>The seed of the run's world.</summary>
     public ulong Seed => _parts.Session.World.Seed;
@@ -83,7 +87,11 @@ public sealed class HeldRun : RunMode
         _betweenTicks = false;
     }
 
-    internal override void Start(RunParts parts) => _parts = parts;
+    internal override void Start(RunParts parts)
+    {
+        _parts = parts;
+        HeroAtStart = HeroStateJson.Format(parts.Session.World.HeroState());
+    }
 
     internal override float FrameSeconds(GameTime gameTime) => _step.Still ? 0f : GameConfig.TickSeconds;
 
