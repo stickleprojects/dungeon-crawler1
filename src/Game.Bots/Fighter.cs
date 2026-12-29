@@ -24,7 +24,7 @@ internal sealed class Fighter(BotSettings settings, Balance balance, Aim aim, Le
     public Choice? Decide(Self self, Sighting seen, KnownMap map)
     {
         if (settings.Weapons == BotWeapons.FireballOnly && !self.HasFireStaff) return null;
-        var targets = seen.Monsters.Where(m => !letBe.Holds(m.Id, self.Tick) && Matters(self.Pos, m, map))
+        var targets = seen.Monsters.Where(m => !letBe.IsStrikeRecentlyRefused(m.Id, self.Tick) && Matters(self.Pos, m, map))
             .OrderBy(m => m.Pos.GroundDistanceTo(self.Pos)).ThenBy(m => m.Id).ToList();
         if (targets.Count == 0) return null;
 

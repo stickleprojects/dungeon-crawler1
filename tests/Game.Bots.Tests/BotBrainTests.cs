@@ -419,4 +419,27 @@ public class BotBrainTests
 
         Assert.Null(brain.Decide(Me(tick: 1001), With(Monster(11, 10)), Room) as Attack);
     }
+
+    // Breaks if a Coffer that woke as he ordered it opened is let be as a chest is, and bites him unanswered.
+    [Fact]
+    public void A_coffer_that_refused_to_open_is_fought_once_it_wakes()
+    {
+        var brain = new BotBrain(Regular, Arena.Balance, seed: 1);
+
+        brain.Refused(new OpenChest(ChestId), 1000);
+
+        Assert.Equal(new Attack(ChestId), brain.Decide(Me(tick: 1001), With(Monster(11, 10, EntityKind.GnashingCoffer, id: ChestId)), Room));
+    }
+
+    // Breaks if a chest the game has refused to open is ordered again and again.
+    [Fact]
+    public void A_refused_chest_is_not_ordered_again_for_a_while()
+    {
+        var brain = new BotBrain(Regular, Arena.Balance, seed: 1);
+        var seen = Sighting.Nothing(Hero) with { Chests = [new SeenChest(ChestId, Arena.At(14, 10), Open: false)] };
+
+        brain.Refused(new OpenChest(ChestId), 1000);
+
+        Assert.IsNotType<OpenChest>(brain.Decide(Me(tick: 1001), seen, Room));
+    }
 }

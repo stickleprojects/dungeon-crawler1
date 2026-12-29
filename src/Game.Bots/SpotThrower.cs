@@ -69,7 +69,7 @@ internal sealed class SpotThrower(BotSettings settings, Balance balance, LetBe l
     Plan? Find(Self self, Sighting seen, KnownMap map)
     {
         var hidden = seen.Monsters
-            .Where(m => m.Still && !_thrownAt.Contains(m.Id) && !letBe.Holds(m.Id, self.Tick) && !map.Walls.LineClear(self.Pos.X, self.Pos.Z, m.Pos.X, m.Pos.Z))
+            .Where(m => m.Still && !_thrownAt.Contains(m.Id) && !letBe.IsStrikeRecentlyRefused(m.Id, self.Tick) && !map.Walls.LineClear(self.Pos.X, self.Pos.Z, m.Pos.X, m.Pos.Z))
             .ToList();
         if (hidden.Count == 0) return null;
         var found =
