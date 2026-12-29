@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
+using Game.Client.Maps;
 using Game.Client.Menu;
 using Game.Core.Balancing;
 using Game.Client.Diagnostics.Stress;
@@ -24,6 +26,14 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         for (int frame = 0; frame < frames; frame++) game.RunOneFrame();
     }
 
+    /// <summary>The repo's level files with a list of two made-up levels in place of the shipped one.</summary>
+    static OverlayLevelFiles TwoListedLevels() => new(new()
+    {
+        [LevelOrder.ListFileName] = "first.tmj\nsecond.tmj\n",
+        ["first.tmj"] = TestMaps.FileText(),
+        ["second.tmj"] = TestMaps.FileText(),
+    });
+
     // Breaks if a game is started before the player answers, or the line a script waits for is missing, repeated or renamed.
     [Fact]
     public void A_live_run_waits_at_the_start_screen_with_the_files_difficulty_highlighted()
@@ -45,11 +55,51 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         Run(game, 1);
-        game.StartMenu!.Move(1);
+        game.StartMenu!.MoveDifficulty(1);
         game.StartMenu.Confirm();
         Run(game, Frames);
         Assert.Contains($" difficulty={Difficulty.Hard.Name()} seed=", Assert.Single(Lines(harness, RunningGameBuilder.RunStartTag)));
         Assert.Single(Lines(harness, LevelShownReport.Tag));
+    }
+
+    // Breaks if another level than the chosen one is loaded, reported or named in the run's line.
+    [Fact]
+    public void Choosing_a_level_starts_that_level()
+    {
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        var second = game.StartMenu!.Levels[1];
+        Run(game, 1);
+        game.StartMenu.MoveLevel(1);
+        game.StartMenu.Confirm();
+        Run(game, Frames);
+        Assert.Contains($" map={second.MapFileName} ", Assert.Single(Lines(harness, RunningGameBuilder.RunStartTag)));
+        Assert.Contains($" map={second.MapFileName} ", Assert.Single(Lines(harness, LevelShownReport.Tag)));
+    }
+
+    // Breaks if a script cannot find a level's button to tap, or the highlighted level is not said.
+    [Fact]
+    public void The_screen_line_says_where_each_level_button_is()
+    {
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        Run(game, Frames);
+        var levels = game.StartMenu!.Levels;
+        string line = Assert.Single(Lines(harness, StartScreen.Tag));
+        Assert.Contains($" selectedLevel={levels[0].MapFileName} ", line);
+        Assert.All(levels, level => Assert.Matches($" level:{Regex.Escape(level.MapFileName)}=\\d+,\\d+( |$)", line));
+    }
+
+    // Breaks if a run that names its map offers levels it did not load.
+    [Fact]
+    public void A_run_given_a_map_offers_no_levels()
+    {
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true };
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = Rooms.ScreenshotMap } };
+        using var game = harness.NewGame(shotPrefix: null);
+        Assert.Empty(game.StartMenu!.Levels);
     }
 
     public static TheoryData<RunOptions> NamedRuns => new()

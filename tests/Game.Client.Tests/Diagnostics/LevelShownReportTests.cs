@@ -17,7 +17,7 @@ public sealed class LevelShownReportTests
     readonly FakeClock _clock = new(Now);
     readonly StringWriter _output = new();
 
-    LevelShownReport NewReport() => new(_clock, Now - Uptime, Map, _output);
+    LevelShownReport NewReport() => new(_clock, Now - Uptime, _output);
 
     // Breaks if the line is written when the load begins, before anything is on screen.
     [Fact]
@@ -44,7 +44,7 @@ public sealed class LevelShownReportTests
         var report = NewReport();
         EndStages(report);
         _clock.AdvanceMs(StageMs * 6);
-        report.FramePresented();
+        report.FramePresented(Map);
         Assert.Equal($"{LevelShownReport.Tag} map={Map} sinceStartMs={Uptime.TotalMilliseconds} sinceLoadMs=2100 "
             + $"levelMs=100 deviceMs=200 spritesMs=300 shadersMs=400 setupMs=500 firstFrameMs=600{Environment.NewLine}", _output.ToString());
     }
@@ -63,7 +63,7 @@ public sealed class LevelShownReportTests
             report.WaitDone();
         }
         _clock.AdvanceMs(StageMs);
-        report.FramePresented();
+        report.FramePresented(Map);
         Assert.Contains(" sinceLoadMs=600 levelMs=100 deviceMs=100 spritesMs=100 ", _output.ToString());
     }
 
@@ -81,7 +81,7 @@ public sealed class LevelShownReportTests
     [Fact]
     public void A_frame_before_the_stages_have_ended_is_refused_naming_the_missing_one()
     {
-        var error = Assert.Throws<InvalidOperationException>(() => NewReport().FramePresented());
+        var error = Assert.Throws<InvalidOperationException>(() => NewReport().FramePresented(Map));
         Assert.Contains($"stage {LoadStage.Level} ended", error.Message);
     }
 
@@ -91,9 +91,9 @@ public sealed class LevelShownReportTests
     {
         var report = NewReport();
         EndStages(report);
-        report.FramePresented();
+        report.FramePresented(Map);
         string first = _output.ToString();
-        report.FramePresented();
+        report.FramePresented(Map);
         Assert.Equal(first, _output.ToString());
     }
 
@@ -101,7 +101,9 @@ public sealed class LevelShownReportTests
     [Fact]
     public void A_blank_map_name_is_refused()
     {
-        var error = Assert.Throws<ArgumentException>(() => new LevelShownReport(_clock, Now, " ", _output));
+        var report = NewReport();
+        EndStages(report);
+        var error = Assert.Throws<ArgumentException>(() => report.FramePresented(" "));
         Assert.Equal("mapName", error.ParamName);
     }
 
@@ -109,7 +111,7 @@ public sealed class LevelShownReportTests
     [Fact]
     public void A_process_start_after_now_is_refused()
     {
-        var error = Assert.Throws<ArgumentOutOfRangeException>(() => new LevelShownReport(_clock, Now + Uptime, Map, _output));
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => new LevelShownReport(_clock, Now + Uptime, _output));
         Assert.Equal("processStartUtc", error.ParamName);
     }
 }

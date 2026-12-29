@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO.Abstractions;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Game.Core.Balancing;
@@ -25,7 +27,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly RunMode _mode;
     readonly bool _smooth;
     readonly Camera _camera;
-    readonly Level _level;
+    readonly IReadOnlyList<Level> _playableLevels; // every listed level, in play order; else the one the run names or draws
     Balance _balance; // at the file's difficulty until one is chosen on the start screen
     readonly ILevelFiles _levels;
     readonly float _density;
@@ -58,9 +60,8 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
             // The level list is read only by a run that plays its levels: one that names no map and draws no room of its own.
             string? namedMap = options.Run.MapFile ?? (mode.UsesFixedScene ? Rooms.ScreenshotMap : null);
             var order = namedMap == null && !options.Stress.Spec.HasValue ? LevelListLoader.Read(_levels) : null;
-            // Made before the maps are loaded, which it times. A stress run draws its own room, whatever map it names.
-            _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(),
-                options.Stress.Spec.HasValue ? Rooms.StressMap : namedMap ?? order!.MapFileNames[0], Console.Out);
+            // Made before the maps are loaded, which it times.
+            _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(), Console.Out);
             var mapCheck = new MapCheck(Console.Out, options.Run.StrictMaps);
             // A stress run has its own seed, so that its ring of enemies stays where earlier results had it.
             bool playersGame = RunChoice.PersonPlays(mode.IsPlayed, options.Run, options.Stress.Spec.HasValue);
@@ -69,11 +70,13 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
                 repeatableSeed: options.Stress.Spec.HasValue ? StressWorld.Seed : Rooms.Seed, freshSeed: () => (ulong)Random.Shared.NextInt64());
             _seed = choice.Seed;
             _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, _levels, choice.Difficulty);
-            if (RunChoice.AsksOnStartScreen(options.Run, playersGame)) StartMenu = new StartMenu(_balance.Difficulty);
+            if (RunChoice.AsksOnStartScreen(options.Run, playersGame)) StartMenu = new StartMenu(_balance.Difficulty,
+                order?.MapFileNames.Select(name => new LevelChoice(name, order.LineNumberOf(name))).ToArray());
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, _levels))));
-            if (order != null) _level = LevelListLoader.LoadInOrder(order, _levels, mapCheck, _balance, _seed)[0];
-            else if (namedMap != null) _level = mapCheck.Check(Level.Load(namedMap, _fileSystem, _levels));
-            else _level = _stress!.Room.Level;
+            // A stress run draws its own room, whatever map it names.
+            if (order != null) _playableLevels = LevelListLoader.LoadInOrder(order, _levels, mapCheck, _balance, _seed);
+            else if (namedMap != null) _playableLevels = [mapCheck.Check(Level.Load(namedMap, _fileSystem, _levels))];
+            else _playableLevels = [_stress!.Room.Level];
             _levelShown.StageDone(LoadStage.Level);
         }
         catch
@@ -104,6 +107,9 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     /// <summary>The built game; there is none before <see cref="LoadContent"/>, or while the start screen is up.</summary>
     internal RunningGame Running => _running ?? throw new InvalidOperationException("the game is not built yet");
 
+    /// <summary>The level picked on the start screen; the first where nobody was asked.</summary>
+    Level RunLevel => _playableLevels[StartMenu?.SelectedLevelIndex ?? 0];
+
     protected override void LoadContent()
     {
         _levelShown.StageDone(LoadStage.Device);
@@ -111,12 +117,12 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         else StartGame();
     }
 
-    /// <summary>Builds the game, at the difficulty chosen on the start screen where the player was asked.</summary>
+    /// <summary>Builds the game, at the level and difficulty chosen on the start screen where the player was asked.</summary>
     void StartGame()
     {
         var chosen = StartMenu?.Chosen;
         if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen);
-        _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, _level,
+        _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, RunLevel,
             _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
         _levelShown.StageDone(LoadStage.Setup);
     }
@@ -152,7 +158,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     protected override void EndDraw()
     {
         base.EndDraw();
-        if (_running != null) _levelShown.FramePresented();
+        if (_running != null) _levelShown.FramePresented((_stress?.Room.Level ?? RunLevel).FileName); // a stress run draws its own room
     }
 
     protected override void Dispose(bool disposing)

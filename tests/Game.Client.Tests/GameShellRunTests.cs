@@ -199,11 +199,13 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     }
 
     // Breaks if a stress run names the level it loaded rather than the room it draws.
-    [Fact]
-    public void A_stress_run_names_the_stress_map_in_its_level_shown_line()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(PlayScriptMap)]
+    public void A_stress_run_names_the_stress_map_in_its_level_shown_line(string? namedMap)
     {
         using var harness = new GameShellHarness(display);
-        harness.Options = new GameOptions { Stress = new StressOptions { Spec = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies) } };
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = namedMap }, Stress = new StressOptions { Spec = new StressSpec(StressSpec.MaxLights, StressSpec.MaxEnemies) } };
         harness.RunFrames(1);
         Assert.Contains($"{LevelShownReport.Tag} map={Rooms.StressMap} ", harness.Output);
     }
