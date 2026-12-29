@@ -44,6 +44,18 @@ public class BotGameTests
         Assert.Equal((result.Ticks, 1), (ticks, cleared));
     }
 
+    // Breaks if a command is not told to the watcher, or watching changes the game.
+    [Fact]
+    public void A_watcher_of_commands_is_told_what_was_answered_and_changes_nothing()
+    {
+        int accepted = 0;
+
+        var watched = BotGame.Play(ManyBanshees(), Regular, afterCommand: (_, _, answer) => accepted += answer.Accepted ? 1 : 0);
+
+        Assert.True(accepted > 0);
+        Assert.Equal(BotGame.Play(ManyBanshees(), Regular), watched);
+    }
+
     // Breaks if a death is reported as anything else.
     [Fact]
     public void A_hero_who_is_killed_has_died()

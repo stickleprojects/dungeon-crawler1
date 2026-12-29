@@ -1,3 +1,4 @@
+using System;
 using Game.Core;
 using Game.Core.Entities;
 
@@ -10,9 +11,11 @@ public sealed class BotPlayer
     readonly BotBrain _brain;
     readonly ReactionDelay<Sighting> _reaction;
     readonly KnownMap _known;
+    readonly Action<World, Command, CommandResult>? _commandObserver;
 
-    public BotPlayer(World world, BotSettings settings)
+    public BotPlayer(World world, BotSettings settings, Action<World, Command, CommandResult>? commandObserver = null)
     {
+        _commandObserver = commandObserver;
         _world = world;
         _brain = new BotBrain(settings, world.Balance, world.Seed);
         _reaction = new ReactionDelay<Sighting>(settings.ReactionTicks);
@@ -25,7 +28,10 @@ public sealed class BotPlayer
         _known.Look(_world.Map, _world.Map.For(_world.Balance.HindrancesOf(EntityKind.Hero)), _world.Hero.Pos);
         var seen = _reaction.TryPass(Eyes.Look(_world), out var old) ? old : null;
         var command = _brain.Decide(Eyes.SelfOf(_world), seen, _known);
-        if (command != null && !_world.Submit(command).Accepted) _brain.Refused(command, _world.TickCount);
+        if (command == null) return null;
+        var result = _world.Submit(command);
+        if (!result.Accepted) _brain.Refused(command, _world.TickCount);
+        _commandObserver?.Invoke(_world, command, result);
         return command;
     }
 }

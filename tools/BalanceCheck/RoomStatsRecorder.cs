@@ -11,7 +11,7 @@ namespace BalanceCheck;
 public sealed class RoomStatsRecorder(IReadOnlyList<Room> rooms)
 {
     readonly RoomTally[] _roomTallies = Enumerable.Range(0, rooms.Count + 1).Select(_ => new RoomTally()).ToArray();
-    readonly Dictionary<int, int> _hitPointsLeftByCreature = new();
+    readonly HitPointLedger _ledger = new();
 
     public void RecordTick(World world, IReadOnlyList<WorldEvent> events)
     {
@@ -26,7 +26,7 @@ public sealed class RoomStatsRecorder(IReadOnlyList<Room> rooms)
                 case EventKind.MeleeSwing: fireball = false; break;
                 case EventKind.FireballLanded: fireball = happened.EntityId == hero.Id; break;
                 case EventKind.PickupTaken:
-                    _hitPointsLeftByCreature[hero.Id] = _hitPointsLeftByCreature.GetValueOrDefault(hero.Id, hero.MaxHp) + happened.Amount;
+                    _ledger.RestoreHitPoints(hero, happened.Amount);
                     break;
                 case EventKind.CastStarted when happened.OtherId < 0:
                     var aim = world.HeroControl.CastPoint;
@@ -35,14 +35,12 @@ public sealed class RoomStatsRecorder(IReadOnlyList<Room> rooms)
                     break;
                 case EventKind.EntityDamaged:
                     var victim = world.Entities.First(entity => entity.Id == happened.EntityId);
-                    int before = _hitPointsLeftByCreature.GetValueOrDefault(victim.Id, victim.MaxHp);
-                    int lost = Math.Min(before, happened.Amount);
-                    _hitPointsLeftByCreature[victim.Id] = before - lost;
+                    int lost = _ledger.ReduceHitPoints(victim, happened.Amount, out bool tookLast);
                     if (victim.Id == hero.Id)
                     {
                         var monster = world.Entities.First(entity => entity.Id == happened.OtherId).Kind;
                         tally = tally with { HitPointsLostByMonster = tally.HitPointsLostByMonster.SetItem(monster, tally.HitPointsLostByMonster.GetValueOrDefault(monster) + lost) };
-                        if (lost > 0 && before == lost)
+                        if (tookLast)
                             tally = tally with { HeroDeathsByMonster = tally.HeroDeathsByMonster.SetItem(monster, tally.HeroDeathsByMonster.GetValueOrDefault(monster) + 1) };
                     }
                     else if (happened.OtherId == hero.Id)

@@ -226,7 +226,7 @@ The five kinds (`Beginner`, `Regular`, `Expert`, `SwordOnly`, `FireballOnly`) sh
 ~/.local/bin/heavy tools/BalanceCheck/run.sh --out /tmp/cell.md --bots expert --difficulties hard --games 1000
 ```
 
-Options: `--map`, `--balance <file>` (proposed numbers, refused if they break `limits.cfg`), `--targets`, `--limits`, `--games` (200), `--first-seed` (1), `--bots` (`beginner,regular,expert,sword_only,fireball_only`), `--difficulties`, `--jobs` (half the cores), `--out`. The targets and rooms are in `tools/BalanceCheck/level-1-targets.cfg`. The same inputs give the same report but for its `Commit:` and `Took:` lines.
+Options: `--map`, `--balance <file>` (proposed numbers, refused if they break `limits.cfg`), `--targets`, `--limits`, `--games` (200), `--first-seed` (1), `--bots` (`beginner,regular,expert,sword_only,fireball_only`), `--difficulties`, `--jobs` (half the cores), `--out`, `--diagnostics <file>` (a second report: for each bot, the games won beside those lost, with where and why the hero died, who was awake, what he did and took), `--bot-settings name=value,...` (for experiments: changes a trait of every bot played, such as `hunts_all_it_sees=false` or `reaction_ticks=5`; the names are in `BotOverrideParser.cs`). The targets and rooms are in `tools/BalanceCheck/level-1-targets.cfg`. The same inputs give the same report but for its `Commit:` and `Took:` lines.
 
 ### Measuring
 

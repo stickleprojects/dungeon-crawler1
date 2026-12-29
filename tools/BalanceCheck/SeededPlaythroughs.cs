@@ -18,13 +18,16 @@ public static class SeededPlaythroughs
         Parallel.For(0, games, new ParallelOptions { MaxDegreeOfParallelism = maxConcurrentGames }, game =>
         {
             var recorder = new RoomStatsRecorder(rooms);
+            var telemetry = new GameTelemetry(rooms);
             World? played = null;
             var result = BotGame.Play(setupFor(firstSeed + (ulong)game), settings, tickLimit, (world, events) =>
             {
                 played = world;
                 recorder.RecordTick(world, events);
-            });
-            results[game] = recorder.CountEndInLastRoom(played!, result);
+                telemetry.RecordTick(world, events);
+            }, telemetry.RecordCommand);
+            telemetry.RecordOutcome(played!, result);
+            results[game] = recorder.CountEndInLastRoom(played!, result) with { Diagnostics = telemetry.SortedFigures };
         });
         return results;
     }

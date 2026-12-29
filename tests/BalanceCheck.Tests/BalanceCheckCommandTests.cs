@@ -50,6 +50,20 @@ public class BalanceCheckCommandTests
         Assert.Contains("| doorways |", report);
     }
 
+    // Breaks if the second report is not written when asked, or a changed bot is not named in both.
+    [Fact]
+    public void The_diagnostics_and_the_bot_changes_are_reported_when_asked()
+    {
+        var files = WithGoalsAndMap();
+
+        string report = Report(files, "--bots=regular", "--difficulties=easy", "--diagnostics=/why.md", "--bot-settings=potion_percent=0");
+
+        Assert.Contains("potion_percent=0", report);
+        string why = files.File.ReadAllText("/why.md");
+        Assert.Contains("potion_percent=0", why);
+        Assert.Contains("## regular", why);
+    }
+
     // Breaks if anything but the inputs decides the report, such as which game finishes first.
     [Fact]
     public void The_same_inputs_give_the_same_report_however_many_games_run_at_once() =>

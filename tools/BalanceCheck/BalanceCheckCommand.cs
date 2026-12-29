@@ -39,7 +39,7 @@ public sealed class BalanceCheckCommand(IFileSystem fileSystem, ILevelFiles leve
                 var balance = Balance.Parse(balanceText, difficulty);
                 map.ToSetup(asked.FirstSeed, balance); // a map this balance cannot play is refused here, by name
                 var games = SeededPlaythroughs.PlayGames(seed => Rooms.Load(mapPath, fileSystem, levels).ToSetup(seed, balance),
-                    BotSettings.For(bot), goals.Rooms, asked.FirstSeed, asked.GamesPerPairing, asked.MaxConcurrentGames, tickLimit);
+                    asked.ApplyOverrides(BotSettings.For(bot)), goals.Rooms, asked.FirstSeed, asked.GamesPerPairing, asked.MaxConcurrentGames, tickLimit);
                 played.Add(KeyValuePair.Create((bot, difficulty), games));
             }
 
@@ -51,10 +51,13 @@ public sealed class BalanceCheckCommand(IFileSystem fileSystem, ILevelFiles leve
             string.Create(CultureInfo.InvariantCulture, $"seeds {asked.FirstSeed} to {lastSeed}, {asked.GamesPerPairing} games a bot and difficulty"),
         };
         facts.AddRange(changes.Select(change => "changed " + change));
+        if (asked.OverrideRequest != null) facts.Add("bot settings changed, for every bot played: " + asked.OverrideRequest);
         // The two lines that may differ between two runs of the same check.
         facts.Add($"Commit: {build.Commit}");
         facts.Add(string.Create(CultureInfo.InvariantCulture, $"Took: {clock.Elapsed.TotalSeconds:0.0} s, up to {asked.MaxConcurrentGames} games at once"));
         fileSystem.File.WriteAllText(asked.MarkdownReportPath, MarkdownReport.RenderRunResults(goals, facts, played));
+        if (asked.OutcomeReasonsReportPath != null)
+            fileSystem.File.WriteAllText(asked.OutcomeReasonsReportPath, OutcomeDriversReport.Render(facts, played));
         return 0;
     }
 }
