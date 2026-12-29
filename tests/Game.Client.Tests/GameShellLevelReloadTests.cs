@@ -16,6 +16,7 @@ public sealed class GameShellLevelReloadTests(HeadlessDisplay display)
 {
     const int LevelChangeWaitFrames = 8;
 
+    // The first level has what the second has not: a monster drawn by the game (the wisp) and one with loaded sheets (the banshee).
     static OverlayLevelFiles MakeLevelFiles()
     {
         string withWisp = $$"""
@@ -27,6 +28,7 @@ public sealed class GameShellLevelReloadTests(HeadlessDisplay display)
                 { "name": "objects", "type": "objectgroup", "objects": [
                   { "type": "{{MapObjectTypes.HeroStart}}", "x": 5, "y": 5 },
                   { "type": "ember_wisp", "x": 45, "y": 5 },
+                  { "type": "{{MapObjectTypes.Banshee}}", "x": 35, "y": 5 },
                   { "type": "{{MapObjectTypes.Chest}}", "x": 25, "y": 5, "properties": [ { "name": "{{TiledMap.GoalProperty}}", "type": "bool", "value": true } ] }
                 ] }
               ]
