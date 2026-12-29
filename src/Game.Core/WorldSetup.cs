@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core.Balancing;
+using Game.Core.Heroes;
 using Game.Core.Items;
 using Game.Core.Maps;
 
@@ -16,4 +17,7 @@ public sealed record WorldSetup(TileMap Map, ulong Seed, Vec3 HeroStart, IEnumer
 
     /// <summary>The hero starts without the fire staff.</summary>
     public bool SwordOnly { get; init; }
+
+    /// <summary>What he brings from the level before; it replaces what the map gives him, <see cref="SwordOnly"/> included. Null for a new game.</summary>
+    public LevelCarryOver? Carried { get; init; }
 }
