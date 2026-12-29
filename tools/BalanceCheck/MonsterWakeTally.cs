@@ -19,7 +19,8 @@ public sealed class MonsterWakeTally(GameFigures figures, RoomLookup rooms)
     {
         const string woken = "monsters awake";
         var enemies = world.Entities.Where(entity => entity.IsEnemy).ToList();
-        foreach (var enemy in enemies) _startRooms.TryAdd(enemy.Id, rooms.AreaLabelAt(enemy.Pos));
+        foreach (var enemy in enemies)
+            if (!_startRooms.ContainsKey(enemy.Id)) _startRooms[enemy.Id] = rooms.AreaLabelAt(enemy.Pos);
         // A disguised ambusher is idle until it wakes, and an idle one has not noticed him.
         var awake = enemies.Where(enemy => enemy.IsAlive && enemy.Brain!.State is not (BrainState.Idle or BrainState.Dead))
             .Select(enemy => enemy.Id).ToHashSet();
