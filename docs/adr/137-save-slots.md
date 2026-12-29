@@ -6,12 +6,13 @@ Accepted, 29 Dec 2026. Not built, but for the new hero's state: step 6 of [plan-
 
 ## Context
 
-The plan had one saved game, the last level reached, loaded by a "CONTINUE" button. Since then a level can be picked on the start screen, and a player could overwrite his only save without being asked.
+The plan had one saved game, the last level reached, loaded by a "CONTINUE" button, which stays. Since then a level can be picked on the start screen, and a player could overwrite his only save without being asked.
 
 ## Decision
 
 Kieron decided, in the order he said it:
 
+- On this ADR's first draft, which dropped "CONTINUE": "136 says no more continue game, I disagree please review".
 - "3 slots for now".
 - "loading a new level just [loads] the state of the player like loading a saved game does, we just force save at the end of the level before clearing it all out and loading the next one".
 - "Maybe let's take a step back and simplify. You choose a slot then easy medium hard then load, if the slot already has that level you start there with the saved state at that time, if not you start with just the sword. Means our saved game saves state per level not overwrite tho". This replaces the earlier ideas about when a slot is asked for.
@@ -22,7 +23,8 @@ Kieron decided, in the order he said it:
 
 So:
 
-- The order on the start screen is slot, difficulty, level, load.
+- "CONTINUE" stays on the start screen: one tap goes on with the last level reached.
+- For anything else, the order on the start screen is slot, difficulty, level, load.
 - A slot holds at most one hero state for each level, under the level's file name. It is written on winning into that level.
 - One rule: the hero is the new hero's state overlaid with whatever state was loaded, which may be all of it, a part or none. A picked level the slot has nothing for is none.
 - There is one definition of the new hero's state, `HeroState.NewHero(balance)`: the level balance's full health, the sword and no fire staff, the torch carried and unlit, the other slots empty. It is built (#136), the rest of this ADR is not; the name is the agent's.
@@ -30,11 +32,10 @@ So:
 - There is one load path: win, save, tear the level down, load the next level and the hero from the save. Death and retry use the same load (relayed as "may"; the plan takes it).
 - The setting is `replay_overwrites_next_level_state`, in a developer's config file, with no control in the game. Its name is the agent's.
 
-The agent proposes, for Kieron to change: the setting defaults to replace, so the latest win counts. He has not given a default.
+The agent proposes, for Kieron to change: the setting defaults to replace, so the latest win counts. He has not given a default. And for "CONTINUE" with three slots: it goes on with the slot played last, so each slot remembers the level last reached and, as the one saved game did, the difficulty, the loop count and the seed.
 
 ## Consequences
 
-- No "CONTINUE" button: the game no longer reopens by itself at the last level reached.
 - With the setting at keep, the load after a win finds the older state, so he starts the next level with that and not with what he just finished with.
 - The save format must take more later (the metadata, XP) without losing old saves. It has its own version, and a new property has a default. The hero state inside it follows [ADR 132](132-carried-hero-json.md).
-- Still open: where the loop count of the hard+ ladder and the world seed are kept; what winning the last level writes; what a slot that cannot be used offers.
+- Still open: whether picking a difficulty for a slot starts its hard+ ladder again at no pluses; what winning the last level writes; what a slot that cannot be used offers.
