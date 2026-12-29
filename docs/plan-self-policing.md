@@ -283,7 +283,7 @@ Each is one PR by a developer agent. **S** (small) is one typical build and its 
 
 | # | Step | Size |
 |---|---|---|
-| 1 | Turn on the analyzers we already list, make warnings fail CI, fix what appears. Core and the bots show one breach. Unused usings, and the client, tests and tools, are **not measured**, so this could grow | M |
+| 1 | Turn on the analyzers we already list, make warnings fail CI, fix what appears. Core and the bots show one breach. Unused usings, and the client, tests and tools, are **not measured**, so this could grow. Since then [#124](https://github.com/stickleprojects/dungeon-crawler1/pull/124) added a whitespace format check to CI (not the style or analyzer rules) and reported 189 style warnings, 56 of them unused usings | M |
 | 2 | `tools/check_rules.py` with its own tests, in CI: `partial`, `is { }`, size limit, `private/`, package versions, "Breaks if", bare `Assert.Throws` | M |
 | 3 | The edit hook and `tools/pre-pr.sh` | S |
 | 4 | The queue: label, `tools/improve.py` with tests (add, vote, request, approve, next), the assessment, the pinned issue, the line in the developer's instructions | M |

@@ -1,6 +1,6 @@
 # Plan: level order
 
-28 Dec 2026. Kieron asked for "a simple config file so we can juggle the levels if we want": winning a level leads to the next one. He has [answered the questions](#decisions) of the first version. Nothing is built yet.
+28 Dec 2026. Kieron asked for "a simple config file so we can juggle the levels if we want": winning a level leads to the next one. He has [answered the questions](#decisions) of the first version. Step 1 is built ([#126](https://github.com/stickleprojects/dungeon-crawler1/pull/126)), and so is a level menu on the start screen ([#128](https://github.com/stickleprojects/dungeon-crawler1/pull/128)), with Cinder Halls in the list.
 
 ## The file
 

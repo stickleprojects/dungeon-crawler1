@@ -2,7 +2,7 @@
 
 Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommendations and its build order that day. This page tracks the work; the designs and reasons stay in the bestiary.
 
-**Next:** Kieron plays the three difficulties (P1), once the start screen (B5) is merged.
+**Next:** Kieron plays the three difficulties (P1) and the Cinder Halls (P2).
 
 **Keep it current:** each PR that does a step updates its row here.
 
@@ -35,13 +35,13 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 | B2. Allowed monster kinds for each level | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | – | ~S |
 | B3. Easy, medium, hard | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | A1 | ~M |
 | B4. Spawn chance | ☑ | [#82](https://github.com/stickleprojects/dungeon-crawler1/pull/82) | B1, B3 | ~S |
-| B5. Start screen with the difficulty choice | ◐ | [#84](https://github.com/stickleprojects/dungeon-crawler1/pull/84) | B3 | ~M |
+| B5. Start screen with the difficulty choice | ☑ | [#84](https://github.com/stickleprojects/dungeon-crawler1/pull/84) | B3 | ~M |
 
-- **B1:** the live seed is always 7 today, so the same monsters would appear every time. Log the seed, so a run can be repeated. Screenshots, stress runs and the playtester keep a fixed seed.
+- **B1:** before this step the live seed was always 7, so the same monsters appeared every time. Log the seed, so a run can be repeated. Screenshots, stress runs and the playtester keep a fixed seed.
 - **B2:** a map property. A placed monster that is not on the list is a load error that names it. A map without the property allows whatever it places.
 - **B3:** modifiers on top of the config file; medium is the balanced baseline. Chosen without a rebuild (a launch option on the desktop), and recorded with each result.
 - **B4:** each placed monster appears at 60% on easy, 80% on medium and 100% on hard. A map's only monster of a kind always appears.
-- **B5:** how the difficulty is picked on the phone (Kieron, 27 Dec). The game has no start screen today.
+- **B5:** how the difficulty is picked on the phone (Kieron, 27 Dec). The game had no start screen before.
 
 ## C. Balance changes
 
@@ -59,12 +59,12 @@ Started 27 Dec 2026. Kieron agreed the [bestiary](bestiary.md), its six recommen
 
 | Step | Status | PR | Needs | Size |
 |---|---|---|---|---|
-| D1. Look slots by level; load only its kinds | ◐ | [#87](https://github.com/stickleprojects/dungeon-crawler1/pull/87) | B2 | M |
-| D2. Terrain and elements, and lava that glows | ◐ | [#90](https://github.com/stickleprojects/dungeon-crawler1/pull/90) | – | M to L |
-| D3. Ember Wisp | ◐ | [#94](https://github.com/stickleprojects/dungeon-crawler1/pull/94) | D1, D2 | S to M |
-| D4. Slag Crawler | ◐ | [#96](https://github.com/stickleprojects/dungeon-crawler1/pull/96) | D1, D2 | M |
-| D5. Chests heal | ◐ | [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92) | A1 | ~S |
-| D6. Cinder Halls map | ◐ | [#125](https://github.com/stickleprojects/dungeon-crawler1/pull/125) | D3 to D5, P1 | S |
+| D1. Look slots by level; load only its kinds | ☑ | [#87](https://github.com/stickleprojects/dungeon-crawler1/pull/87) | B2 | M |
+| D2. Terrain and elements, and lava that glows | ☑ | [#90](https://github.com/stickleprojects/dungeon-crawler1/pull/90) | – | M to L |
+| D3. Ember Wisp | ☑ | [#94](https://github.com/stickleprojects/dungeon-crawler1/pull/94) | D1, D2 | S to M |
+| D4. Slag Crawler | ☑ | [#96](https://github.com/stickleprojects/dungeon-crawler1/pull/96) | D1, D2 | M |
+| D5. Chests heal | ☑ | [#92](https://github.com/stickleprojects/dungeon-crawler1/pull/92) | A1 | ~S |
+| D6. Cinder Halls map | ☑ | [#125](https://github.com/stickleprojects/dungeon-crawler1/pull/125) | D3 to D5, P1 | S |
 | **P2. Kieron plays: is lava fun?** | ▶ | – | D6 | – |
 | D7. Lava jets, the first hazard that hurts | ☐ | – | P2 | ~S to M |
 
