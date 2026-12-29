@@ -74,7 +74,7 @@ The bar at the top left is the hero's health. The one at the top right names a m
 
 ### Chests and potions
 
-Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer drops one when it dies, and nothing before. The potion lies there until the hero walks over it while hurt, and then gives back `healing_potion.heal` hit points (10 of his 30), never past full. At full health he leaves it where it is, so remember where it was. A chest the map says gives the fire staff drops nothing: the staff is his at once, and the same goes for the instant cast. If he has the one it gives already, it drops a healing potion instead. There is no inventory screen. The potion's picture is drawn by the game (`Rendering/Sprites/PotionTexels.cs`).
+Opening a chest drops a healing potion on the floor beside it; a Gnashing Coffer drops one when it dies, and nothing before. The potion lies there until the hero walks over it while hurt, and then gives back `healing_potion.heal` hit points (12 of his 36), never past full. At full health he leaves it where it is, so remember where it was. A chest the map says gives the fire staff drops nothing: the staff is his at once, and the same goes for the instant cast. If he has the one it gives already, it drops a healing potion instead. There is no inventory screen. The potion's picture is drawn by the game (`Rendering/Sprites/PotionTexels.cs`).
 
 ### Winning
 

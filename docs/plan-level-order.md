@@ -63,7 +63,7 @@ With n pluses: health factor = `hard.enemy_hp_factor` x (1 + 0.2 x n), and damag
 
 - **Speed stays at hard's.** The Coffer already does 3.96 units a second on hard and the hero does 4, so any more and he could not get away.
 - **The number of monsters stays too:** on hard, every placed monster already turns up.
-- **It ends by itself.** The hero has 30 hit points and is no stronger at hard+++ than on easy. From ten pluses, the Warden's hardest blow kills him from full health.
+- **It ends by itself.** The hero has 36 hit points and is no stronger at hard+++ than on easy. From thirteen pluses, the Warden's hardest blow kills him from full health.
 - The start screen keeps its three buttons. Steps past hard are reached only by winning, or with `--difficulty hard++` for a test.
 
 ### Save slots

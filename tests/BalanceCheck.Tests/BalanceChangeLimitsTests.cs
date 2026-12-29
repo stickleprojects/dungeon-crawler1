@@ -35,7 +35,7 @@ public class BalanceChangeLimitsTests
     // Breaks if a limit of the plan is not applied, or the refusal does not name the setting.
     [Theory]
     [InlineData("hollow_warden.hp 35", "hollow_warden.hp")]                 // locked
-    [InlineData("hero.hp 37", "hero.hp")]                                   // more than 20%
+    [InlineData("hero.hp 44", "hero.hp")]                                   // more than 20%
     [InlineData("gnashing_coffer.wind_up_ticks 8", "gnashing_coffer.wind_up_ticks")] // outside its range
     [InlineData("gnashing_coffer.speed 4.2;hero.speed 4", "gnashing_coffer.speed")] // hard would let it keep up
     [InlineData("cinder_shade.hp 13", "cinder_shade.hp")]                   // a third fireball
@@ -70,7 +70,7 @@ public class BalanceChangeLimitsTests
     // Breaks if the report cannot say what a proposal changed.
     [Fact]
     public void Changed_settings_are_listed() =>
-        Assert.Equal(["difficulty: medium -> hard", "hero.hp: 30 -> 33"],
+        Assert.Equal(["difficulty: medium -> hard", $"hero.hp: {TestBalance.Shipped.Hero.Hp} -> 33"],
             BalanceChangeLimits.ListChangedSettings(BalanceSettings.Parse(TestBalance.Text), BalanceSettings.Parse(Proposed("difficulty hard;hero.hp 33"))).Order());
 
     // Breaks if a bad limits file is accepted, or the error does not say what is wrong.

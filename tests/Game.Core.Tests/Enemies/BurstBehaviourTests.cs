@@ -172,7 +172,7 @@ public class BurstBehaviourTests
     {
         var banshee = BalanceKeys.Enemy(TypeTables.Entity(EntityKind.Banshee).Name);
         var balance = Balance.Parse(TestBalance.Text
-            .Replace("hero.hp = 30", "hero.hp = 1")
+            .Replace($"hero.hp = {TestBalance.Shipped.Hero.Hp}", "hero.hp = 1")
             .Replace($"{banshee.Hp.Name} = 12", $"{banshee.Hp.Name} = 1")
             .Replace($"{banshee.DamageMin.Name} = 2", $"{banshee.DamageMin.Name} = 0")
             .Replace($"{banshee.DamageMax.Name} = 4", $"{banshee.DamageMax.Name} = 0"));
