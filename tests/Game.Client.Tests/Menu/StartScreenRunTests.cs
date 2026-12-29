@@ -176,6 +176,24 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         Assert.Equal(HeroState.NewHero(world.Balance), world.HeroState());
     }
 
+    // Breaks if a level loaded in place of a picked one, the same or another, gives the hero what the map gives him.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void A_level_loaded_after_a_picked_one_starts_with_a_new_heros_state(int levelIndex)
+    {
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        StartGame(game, levelPlaces: 0);
+        var before = game.Running.World;
+        game.RequestLevelLoad(levelIndex);
+        Run(game, Frames);
+        var world = game.Running.World;
+        Assert.NotSame(before, world);
+        Assert.Equal(HeroState.NewHero(world.Balance), world.HeroState());
+    }
+
     // Breaks if a start screen that offers no levels takes the map's fire staff away.
     [Fact]
     public void A_level_named_at_launch_keeps_the_maps_fire_staff()

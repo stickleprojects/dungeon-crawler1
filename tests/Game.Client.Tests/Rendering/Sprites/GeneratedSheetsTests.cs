@@ -74,6 +74,25 @@ public sealed class GeneratedSheetsTests
         });
     }
 
+    // Breaks if a level's drawn textures outlive it, or if the floor's own, which the content manager holds, are released with them.
+    [Fact]
+    public void DisposingReleasesWhatItDrewAndNothingElse()
+    {
+        WithGenerated((generated, floor) =>
+        {
+            var lava = generated.Terrain(TerrainStyle.Lava);
+            var potion = generated.Pickup(PickupKind.HealingPotion);
+            var wisp = generated.Character(CharacterLooks.Of(EntityKind.EmberWisp));
+
+            generated.Dispose();
+
+            var drawn = new[] { lava.Colour, potion.Colour, potion.Normal, potion.Height }
+                .Concat(wisp.Animations.Values.SelectMany(sheet => new[] { sheet.Colour, sheet.Normal, sheet.Height }));
+            Assert.All(drawn, texture => Assert.True(texture.IsDisposed));
+            Assert.DoesNotContain(new[] { floor.Colour, floor.Normal, floor.Height }, texture => texture.IsDisposed);
+        });
+    }
+
     // Breaks if a terrain style added later is drawn as something else.
     [Fact]
     public void AnUnknownTerrainStyleIsRejected()

@@ -9,11 +9,12 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Game.Client.Rendering.Sprites;
 
 /// <summary>Makes the sheets the game draws itself instead of loading: a self-lit character, the floor in a terrain style, and the items lying on the floor.</summary>
-public sealed class GeneratedSheets
+public sealed class GeneratedSheets : IDisposable
 {
     readonly Sheet _floor;
     readonly Dictionary<TerrainStyle, Sheet> _terrain = new();
     readonly Dictionary<PickupKind, Sheet> _pickups = new();
+    readonly List<Texture2D> _drawnTextures = new();
 
     /// <param name="floor">The exported floor sheet: terrain takes its shape, normals and heights, and every texture is made on its graphics device.</param>
     public GeneratedSheets(Sheet floor) => _floor = floor;
@@ -133,10 +134,17 @@ public sealed class GeneratedSheets
         };
     }
 
+    /// <summary>Releases every texture drawn here. The floor's own, which terrain shares, stay with whoever loaded them.</summary>
+    public void Dispose()
+    {
+        foreach (var texture in _drawnTextures) texture.Dispose();
+    }
+
     Texture2D DrawnTexture(int width, Color[] texels)
     {
         var texture = new Texture2D(_floor.Colour.GraphicsDevice, width, texels.Length / width);
         texture.SetData(texels);
+        _drawnTextures.Add(texture);
         return texture;
     }
 }

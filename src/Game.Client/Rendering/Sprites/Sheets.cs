@@ -46,7 +46,7 @@ public sealed class Sheet
 public sealed record CharacterSheets(IReadOnlyDictionary<string, Sheet> Animations, IReadOnlyDictionary<string, bool> Loops);
 
 /// <summary>Holds the sprite sheets: the scenery, and the characters of one level. It loads the exported ones; <see cref="GeneratedSheets"/> makes the rest. Sizes, anchors, frame counts, loops and the pixels-per-unit all come from the exporter's JSON files (copied to the content folder).</summary>
-public sealed class Sheets
+public sealed class Sheets : IDisposable
 {
     /// <summary>Frames per row in a sheet. Must match the exporter (tools/sprites); a different value shifts every frame.</summary>
     public const int Cols = 12;
@@ -133,6 +133,9 @@ public sealed class Sheets
 
     /// <summary>The picture of an item on the floor (<see cref="GeneratedSheets.Pickup"/>).</summary>
     public Sheet Pickup(PickupKind kind) => _generated.Pickup(kind);
+
+    /// <summary>Releases the textures drawn for these sheets. The loaded ones are the content manager's.</summary>
+    public void Dispose() => _generated.Dispose();
 
     static JsonElement Json(string name)
     {
