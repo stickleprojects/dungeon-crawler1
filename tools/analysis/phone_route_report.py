@@ -1,4 +1,7 @@
-import re,sys,collections,math
+import re
+import sys
+import collections
+import math
 d=sys.argv[1]
 fr=[];cam=[]
 for l in open(d+'/log.txt',errors='ignore'):

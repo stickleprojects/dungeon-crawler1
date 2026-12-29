@@ -11,7 +11,11 @@ outline (export_sprites.py), so the small pictures are the pixels an export woul
 Every pose is rendered twice: at the game's pixel size, and LARGE times bigger to judge the shapes. The few close-ups a
 sheet needs (portrait, weapon illustrations) are rendered once more, PORTRAIT times bigger.
 """
-import argparse, math, os, sys, tempfile
+import argparse
+import math
+import os
+import sys
+import tempfile
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -21,7 +25,7 @@ import cinder_shade
 import faces
 import gnashing_coffer
 import hollow_warden
-from hollow_warden import add_mesh, ball, bind
+from hollow_warden import ball
 
 LARGE = 5               # the big pictures: this many times the game's pixels
 PORTRAIT = 18           # close-ups: this many times the game's pixels, so a sheet's portrait is never scaled up

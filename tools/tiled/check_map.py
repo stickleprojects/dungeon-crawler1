@@ -4,7 +4,9 @@
 
 Heights come from each tile's `height` property in the .tsx; the legend comes from tools/tiled/tileset.json.
 """
-import json, os, sys
+import json
+import os
+import sys
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +18,8 @@ def main(path):
     legend[0.0] = "."
     props, names = {}, {}
     for ts in m["tilesets"]:
-        root = ET.parse(os.path.join(os.path.dirname(path), ts["source"])).getroot()
+        # our own tileset file, not untrusted input, so no defusedxml dependency
+        root = ET.parse(os.path.join(os.path.dirname(path), ts["source"])).getroot()  # noqa: S314
         for tile in root.findall("tile"):
             gid = ts["firstgid"] + int(tile.get("id"))
             names[gid] = tile.get("type")

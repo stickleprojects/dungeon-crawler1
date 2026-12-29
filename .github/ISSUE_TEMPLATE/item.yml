@@ -1,0 +1,32 @@
+# The labels of the four textareas are REQUIRED_WORK_ITEM_HEADINGS in tools/issues/item_description.py.
+name: Item
+description: One piece of work (docs/ways-of-working.md). Rough notes under Problem are fine; add the refine label to shape them.
+body:
+  - type: markdown
+    attributes:
+      value: This repository is public. Put nothing private or copyrighted here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or wanted, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: "Numbered and checkable, one a line: AC1, AC2, ..."
+      placeholder: |
+        - AC1:
+        - AC2:
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this item does not do.
+  - type: textarea
+    id: open-questions
+    attributes:
+      label: Open questions
+      description: Anything only the owner can answer. Write "None" when there are none.

@@ -1,6 +1,8 @@
 """Post-process finished colour sheets: lift = gain and gamma on the RGB of opaque pixels (alpha kept).
 usage: python3 -I lift.py <src_dir> <dst_dir> <prefix> <gain> <gamma> [saturation]   (only *_colour.png of that prefix)"""
-import sys, glob, os
+import sys
+import glob
+import os
 import numpy as np
 from PIL import Image
 src, dst, prefix, gain, gamma = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5])

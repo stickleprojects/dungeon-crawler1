@@ -43,6 +43,8 @@ jobs:
           persist-credentials: false
       - name: Test the change classification
         run: tools/ci/changes-test.sh
+      - name: Test the changed path list
+        run: tools/ci/changed-paths-test.sh
       - name: Test the release numbering
         run: tools/ci/next-version-test.sh
       - name: Test the map generator
@@ -51,6 +53,8 @@ jobs:
         run: python3 -m unittest discover -s tools -p 'test_character_data.py'
       - name: Test the C# edit hook
         run: python3 -m unittest discover -s tools/hooks -p 'test_*.py'
+      - name: Test the issue workflow scripts
+        run: python3 -m unittest discover -s tools/issues -p 'test_*.py'
       - name: Work out what the change needs
         id: detect
         env:
@@ -58,14 +62,12 @@ jobs:
         run: |
           set -euo pipefail
           paths="$RUNNER_TEMP/paths"
-          : > "$paths"
-          # A pull request is checked out merged into its base (whichever branch that is), so the first parent is the base.
-          # --no-renames lists both ends of a move.
-          if [[ $EVENT == pull_request ]]; then
-            git rev-parse --verify --quiet HEAD^2 >/dev/null || { echo "HEAD is not the pull request's merge commit" >&2; exit 1; }
-            git diff --name-only --no-renames -z HEAD^1 HEAD > "$paths"
-          fi
+          tools/ci/changed-paths.sh "$EVENT" > "$paths"
           tools/ci/changes.sh "$EVENT" < "$paths" | tee -a "$GITHUB_OUTPUT"
+      # CodeQL, the security scan, is in codeql.yml.
+      - name: Check the Python (ruff.toml)
+        if: steps.detect.outputs.python_analysis == 'true'
+        run: pipx run ruff==0.17.8 check --output-format=github
 
   # Runs whatever changed: it needs no build or workload and takes seconds. Developers run the same tools/format.sh.
   format:

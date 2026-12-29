@@ -103,4 +103,5 @@ Done: milestones 1 to 5. The stress test passed (60 fps at height 176 with 8 lig
 - **MonoGame.Extended:** not adopted (flat 2D tilemaps do not fit our lit renderer). Spike only if camera helpers, collision shapes or bitmap fonts become the bottleneck; needs Kieron's approval as a dependency.
 - **Banshee art:** the stand-in ghost is parked.
 - **iOS:** needs a Mac.
+- **Scanning for docs** (Kieron, 29 Dec 2026: "we might add sast for docs later"): possible later, scope not decided.
 - **Theme packs** (Kieron, 27 Dec 2026; saved for the future, not scheduled): levels, monster definitions and numbers, sprites, and optionally one DLL of monster behaviours per theme. Needs: monster kinds defined in data instead of the `EntityKind` enum; sprites loaded from the pack folder; lighting slots assigned per level; behaviours behind a small interface in Core. Then an experiment: load one monster from a separate DLL on PC and the virtual phone in a Release build. Open points: Android trimming; Play Store rules very likely forbid downloading new code; only load packs we built; replays record the pack version; shaders stay shared, packs set values only.

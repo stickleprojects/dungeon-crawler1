@@ -1,0 +1,64 @@
+name: CodeQL
+
+# The security scan. A pull request scans only the languages its changes touch (tools/ci/changes.sh); a push to main
+# and the weekly run scan all of them, so main always has an analysis of each to compare against. Not part of "CI gate"
+# and not a required check. No "paths" filters, as in ci.yml.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1" # Mondays, for queries added since the code last changed
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect code changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      codeql_languages: ${{ steps.detect.outputs.codeql_languages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # the pull request's merge commit and its first parent, the base
+          persist-credentials: false
+      - name: Work out what to scan
+        id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          tools/ci/changed-paths.sh "$EVENT" > "$RUNNER_TEMP/paths"
+          tools/ci/changes.sh "$EVENT" < "$RUNNER_TEMP/paths" | tee -a "$GITHUB_OUTPUT"
+
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    needs: changes
+    if: needs.changes.outputs.codeql_languages != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # to upload the results
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ${{ fromJSON(needs.changes.outputs.codeql_languages) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
