@@ -213,9 +213,20 @@ A run stops when the screen is black, one colour or frozen, or three taps runnin
 
 ### Bots
 
-`src/Game.Bots` plays a whole level with the commands a player sends (step 8 of [the level 1 plan](docs/plan-level1.md); the many-game report and the balance targets are step 9 and not built). `BotGame.Play(setup, BotSettings.For(kind))` gives `Won`, `Died` or `TimedOut` (10 minutes of game time), the ticks taken and the health left; the difficulty is the balance's and the seed the setup's, and the same ones give the same game. There is no command to run it from yet.
+`src/Game.Bots` plays a whole level with the commands a player sends (step 8 of [the level 1 plan](docs/plan-level1.md); the many-game report is step 9, below). `BotGame.Play(setup, BotSettings.For(kind))` gives `Won`, `Died` or `TimedOut` (10 minutes of game time), the ticks taken and the health left; the difficulty is the balance's and the seed the setup's, and the same ones give the same game. The balance check runs it.
 
 The five kinds (`Beginner`, `Regular`, `Expert`, `SwordOnly`, `FireballOnly`) share their code and differ in `BotSettings`: reaction time, aim error, chance of dodging a warned blow, weapons, and what they know. The Beginner collects and kills everything he sees: he fetches a potion whenever he is hurt at all (the other four only under half health) and goes after each monster before he opens another chest. A bot uses only what is on its screen (the camera's 28 x 25 units, `ScreenView`, a copy of the client's numbers), remembers the chests, potions, monsters and walls it has seen, and takes a sleeping Coffer for a chest.
+
+### Balance check
+
+`tools/BalanceCheck` has each bot play a level many times at each difficulty and writes a Markdown report: the targets (met, missed or cannot tell, allowing for the sampling error), wins, deaths and time-outs, and for each room the health lost, the monster that did it and the share of sword and fireball (by where the hero stood).
+
+```
+~/.local/bin/heavy tools/BalanceCheck/run.sh --out /tmp/balance.md                      # 200 games a cell, all 15 cells
+~/.local/bin/heavy tools/BalanceCheck/run.sh --out /tmp/cell.md --bots expert --difficulties hard --games 1000
+```
+
+Options: `--map`, `--balance <file>` (proposed numbers, refused if they break `limits.cfg`), `--targets`, `--limits`, `--games` (200), `--first-seed` (1), `--bots` (`beginner,regular,expert,sword_only,fireball_only`), `--difficulties`, `--jobs` (half the cores), `--out`. The targets and rooms are in `tools/BalanceCheck/level-1-targets.cfg`. The same inputs give the same report but for its `Commit:` and `Took:` lines.
 
 ### Measuring
 
@@ -233,9 +244,10 @@ dotnet test tests/Game.Bots.Tests -p:CollectCoverage=true
 dotnet test tests/Game.Client.Tests -p:CollectCoverage=true
 dotnet test tests/ShaderCheck.Tests -p:CollectCoverage=true
 dotnet test tests/Playtest.Tests -p:CollectCoverage=true
+dotnet test tests/BalanceCheck.Tests -p:CollectCoverage=true
 ```
 
-A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Bots.Tests` measures `Game.Bots`; `Game.Client.Tests` measures the whole `Game.Client` library, rendering included. The rendering code is reached by tests that run `GameShell` in process (screenshot, play-script, debug passes, tune auto shot, jitter trace and stress modes), on a private virtual display; test files are excluded.
+A run below 90% line coverage fails. Reports (cobertura XML) go to `coverage/<project>/` (git-ignored). Scope: `Game.Core.Tests` measures `Game.Core`; `Game.Bots.Tests` measures `Game.Bots`; `BalanceCheck.Tests` measures the balance check; `Game.Client.Tests` measures the whole `Game.Client` library, rendering included. The rendering code is reached by tests that run `GameShell` in process (screenshot, play-script, debug passes, tune auto shot, jitter trace and stress modes), on a private virtual display; test files are excluded.
 
 **Headless rendering tests.** The `GameShell` tests need `Xvfb` (package `xvfb`) on the PATH. `HeadlessDisplay` starts its own `Xvfb`, points the native `DISPLAY` at it, unsets `WAYLAND_DISPLAY`, forces `SDL_VIDEODRIVER=x11`, reads the native `DISPLAY` back and throws before any window exists if it is not the private one. So `dotnet test tests/Game.Client.Tests` from a normal terminal never opens a window on your screen, and you do not wrap it in `xvfb-run`. Rendering runs on the software GL driver (Mesa) and the whole suite takes about 45 s. The tests use a mock file system and a captured console. One process can only end one `Game.Run()` (a second crashes the SDL layer), so the tests drive frames with `RunOneFrame` until `GameShell.IsFinished`. `coverlet.collector` is also installed, for `dotnet test --collect:"XPlat Code Coverage"` (it has no threshold).
 
