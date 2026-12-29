@@ -117,6 +117,8 @@ public static class HeroStateJson
             }
         }
         if (values.Count > 0) throw new InvalidHeroStateException(values.Keys.First(), "not a hero state value");
-        return new HeroState(hp, hasFireStaff, weapon, torchLit, items);
+        var state = new HeroState(hp, hasFireStaff, weapon, torchLit, items);
+        state.ValidateHealth(balance.MaxHpOf(EntityKind.Hero));
+        return state;
     }
 }

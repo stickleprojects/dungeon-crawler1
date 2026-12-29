@@ -25,7 +25,7 @@ public sealed class HeldGameTests
     [InlineData(false, new[] { WeaponKind.Melee, WeaponKind.Fireball })]
     public void TheFactsSayWhichWeaponsTheHeroCarries(bool swordOnly, WeaponKind[] carried)
     {
-        AddOneHeroMap(swordOnly);
+        WriteHeroStartMap(swordOnly);
         using var game = new HeldGame(new GameRequest(MapPath), _fileSystem, new EmbeddedLevelFiles(), null);
 
         Assert.Equal(carried, game.Facts.Carried);
@@ -36,7 +36,7 @@ public sealed class HeldGameTests
     public void TheRunStartsTheHeroAskedForAndRecordsHimAsHeStarted()
     {
         const string heroJson = """{"version":1,"hp":3}""";
-        AddOneHeroMap(swordOnly: false);
+        WriteHeroStartMap(swordOnly: false);
         string asked = HeroStateJson.Format(HeroStateJson.Parse(heroJson, TestBalance.Shipped));
         using var game = new HeldGame(new GameRequest(MapPath, HeroStartState: heroJson), _fileSystem, new EmbeddedLevelFiles(), null);
 
@@ -47,7 +47,7 @@ public sealed class HeldGameTests
         Assert.Equal(new[] { WeaponKind.Melee }, game.Facts.Carried);
     }
 
-    void AddOneHeroMap(bool swordOnly) =>
+    void WriteHeroStartMap(bool swordOnly) =>
         _fileSystem.AddFile(MapPath, new MockFileData($$"""
             {
               "orientation": "isometric", "width": 3, "height": 1, "tilewidth": 20, "tileheight": 10,

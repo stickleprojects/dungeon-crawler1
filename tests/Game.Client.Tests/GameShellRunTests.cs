@@ -331,7 +331,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
 
     static string RunStartHeroJson(GameShellHarness harness) => RunStartLine(harness).Split($" {RunningGameBuilder.HeroEntryStatePrefix}")[1];
 
-    static GameShellHarness PlayingAMap(HeadlessDisplay display, string? heroJson)
+    static GameShellHarness SoloMapHarness(HeadlessDisplay display, string? heroJson)
     {
         var harness = new GameShellHarness(display) { LevelSource = new OverlayLevelFiles(new() { ["plain.tmj"] = TestMaps.FileText() }) };
         harness.Options = new GameOptions { Run = new RunOptions { MapFile = "plain.tmj", HeroStartStateJson = heroJson } };
@@ -342,7 +342,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     [Fact]
     public void A_map_with_no_named_hero_gives_its_weapons_and_the_run_line_records_them()
     {
-        using var harness = PlayingAMap(display, heroJson: null);
+        using var harness = SoloMapHarness(display, heroJson: null);
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         game.RunOneFrame();
@@ -355,7 +355,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     [Fact]
     public void A_named_hero_state_starts_the_hero_and_is_recorded_as_it_was_named()
     {
-        using var harness = PlayingAMap(display, ChangedHeroJson);
+        using var harness = SoloMapHarness(display, ChangedHeroJson);
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         game.RunOneFrame();
@@ -367,7 +367,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     [Fact]
     public void What_a_named_hero_state_leaves_out_is_the_new_heros_not_the_maps()
     {
-        using var harness = PlayingAMap(display, """{"version":1,"hp":3}""");
+        using var harness = SoloMapHarness(display, """{"version":1,"hp":3}""");
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         game.RunOneFrame();
@@ -378,7 +378,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     [Fact]
     public void A_restart_gives_the_named_hero_state_again()
     {
-        using var harness = PlayingAMap(display, ChangedHeroJson);
+        using var harness = SoloMapHarness(display, ChangedHeroJson);
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         game.RunOneFrame();
@@ -396,8 +396,9 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
     [InlineData("nonsense", "nonsense")]
     public void A_bad_hero_state_stops_the_launch_naming_the_wrong_value(string heroJson, string property)
     {
-        using var harness = PlayingAMap(display, heroJson);
-        Assert.Equal(property, Assert.Throws<InvalidHeroStateException>(() => harness.RunFrames(1)).Property);
+        using var harness = SoloMapHarness(display, heroJson);
+        // At the launch: no frame has run, so no level has been built.
+        Assert.Equal(property, Assert.Throws<InvalidHeroStateException>(() => harness.NewGame(shotPrefix: null)).Property);
     }
 
     // Breaks if the file named at launch is not the one played, or a result does not say so.
