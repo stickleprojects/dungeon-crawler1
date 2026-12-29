@@ -29,6 +29,17 @@ public sealed class StartScreenPainter(SpriteBatch spriteBatch, UiAtlas atlas)
         spriteBatch.End();
     }
 
+    /// <summary>Draws the title and the loading line over the whole target, with no buttons.</summary>
+    public void DrawLoading(int width, int height, float density)
+    {
+        var layout = new StartMenuLayout(width, height, density, []);
+        spriteBatch.GraphicsDevice.Clear(Background);
+        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+        Centred(Title, width / 2, layout.TitleTop, layout.TitleScale, MenuButton.TitleColour);
+        Centred(Loading, width / 2, layout.SubtitleTop, layout.TextScale, MenuButton.TextColour);
+        spriteBatch.End();
+    }
+
     void Button(StartMenuLayout layout, Difficulty difficulty, bool selected) =>
         MenuButton.Draw(spriteBatch, atlas, layout.Button(difficulty), difficulty.Name(), layout.TextScale, selected);
 

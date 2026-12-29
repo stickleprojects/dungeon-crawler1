@@ -15,7 +15,7 @@ namespace Game.Client.Rendering.Scene;
 /// read back and saved as PNGs.
 /// It needs a graphics device, so it has no unit tests: the screenshots, the tune run and the jitter trace are its test (docs/plan-lookgame-split.md).
 /// </summary>
-sealed class SceneTargets
+sealed class SceneTargets : IDisposable
 {
     readonly GraphicsDevice _graphicsDevice;
     readonly SpriteBatch _spriteBatch;
@@ -65,6 +65,12 @@ sealed class SceneTargets
     public void EnsureTargetsFit()
     {
         if (CurrentFit() != _fit) CreateTargets();
+    }
+
+    public void Dispose()
+    {
+        DisposeTargets();
+        _scissorRaster.Dispose();
     }
 
     /// <summary>Scales the lit target up to the back buffer.</summary>
@@ -154,15 +160,20 @@ sealed class SceneTargets
     void CreateTargets()
     {
         _fit = CurrentFit();
-        Colour?.Dispose();
-        Normal?.Dispose();
-        Height?.Dispose();
-        Lit?.Dispose();
+        DisposeTargets();
         _camera.Configure(_camera.Ppu, InternalWidth, _internalHeight, Scale, _margin);
         Colour = NewTarget();
         Normal = NewTarget();
         Height = NewTarget();
         Lit = NewTarget();
+    }
+
+    void DisposeTargets()
+    {
+        Colour?.Dispose();
+        Normal?.Dispose();
+        Height?.Dispose();
+        Lit?.Dispose();
     }
 
     RenderTarget2D NewTarget() => new(_graphicsDevice, RenderTargetWidth, RenderTargetHeight, false, SurfaceFormat.Color, DepthFormat.None);
