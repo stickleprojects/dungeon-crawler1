@@ -1,6 +1,6 @@
 # Plan: level order
 
-28 Dec 2026. Kieron asked for "a simple config file so we can juggle the levels if we want": winning a level leads to the next one. He has [answered the questions](#decisions) of the first version. Step 1 is built ([#126](https://github.com/stickleprojects/dungeon-crawler1/pull/126)), and so is a level menu on the start screen ([#128](https://github.com/stickleprojects/dungeon-crawler1/pull/128)), with Cinder Halls in the list. Later on 29 Dec he chose [save slots](adr/000-save-slots.md), which changed the save and the steps that use it.
+28 Dec 2026. Kieron asked for "a simple config file so we can juggle the levels if we want": winning a level leads to the next one. He has [answered the questions](#decisions) of the first version. Step 1 is built ([#126](https://github.com/stickleprojects/dungeon-crawler1/pull/126)), and so is a level menu on the start screen ([#128](https://github.com/stickleprojects/dungeon-crawler1/pull/128)), with Cinder Halls in the list. Later on 29 Dec he chose [save slots](adr/137-save-slots.md), which changed the save and the steps that use it.
 
 ## The file
 
@@ -68,7 +68,7 @@ With n pluses: health factor = `hard.enemy_hp_factor` x (1 + 0.2 x n), and damag
 
 ### Save slots
 
-[ADR 000](adr/000-save-slots.md) has Kieron's words.
+[ADR 137](adr/137-save-slots.md) has Kieron's words.
 
 - **Three slots.** A slot holds one hero state for each level, under the level's file name, not its number, so changing the order is safe.
 - **The order on the start screen:** slot, difficulty, level, load. A level the slot has a state for starts with that state; any other is loaded with no state, so with a new hero's. Today the level is picked first and a difficulty button starts the game, so step 6 changes the screen. There is still no way back to the start screen without closing the game.
@@ -155,11 +155,11 @@ Kieron, 28 Dec 2026: "Keep Everything between levels, if you die we reload the l
 1. **After the last level:** "YOU WON", then start again from the first level, one step harder.
 2. **Death:** the level he is on is loaded again.
 3. **Between levels:** he keeps everything.
-4. **Closing the game:** it reopened at the last level he reached. Replaced on 29 Dec by [save slots](adr/000-save-slots.md): he picks a slot, a difficulty and a level.
+4. **Closing the game:** it reopened at the last level he reached. Replaced on 29 Dec by [save slots](adr/137-save-slots.md): he picks a slot, a difficulty and a level.
 5. **The ladder:** it climbs from the difficulty he chose; each + adds 20% monster health and 15% monster damage over hard, set in `balance.cfg`, with no cap.
 6. **Each round** starts fresh, with the sword only.
 
-7. **29 Dec:** three save slots with a hero state for each level, no state meaning a new hero, one load path, and a developer's setting for replacing a state ([ADR 000](adr/000-save-slots.md)).
+7. **29 Dec:** three save slots with a hero state for each level, no state meaning a new hero, one load path, and a developer's setting for replacing a state ([ADR 137](adr/137-save-slots.md)).
 
 **The agent's choices, for Kieron to change:** monster speed and numbers stay at hard's past hard; death gives back exactly what he had on entering the level, low health included; a state replaces a map's `sword_only`; a chest with something he has gives a potion; a win replaces the next level's saved state unless the setting says keep; a save that cannot be used is reported and not loaded.
 
