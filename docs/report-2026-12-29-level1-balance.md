@@ -47,15 +47,39 @@ With all three, on 1,000 seeds that were not used for tuning (20001 to 21000):
 
 "Near the top" and "near the bottom": the 95% range crosses the edge of the band, so 1,000 games cannot tell.
 
-What to weigh before accepting:
+Step by step (Regular bot). The first two rows were run on seeds 1 to 1000, which were also used for tuning:
 
-- **Easy and hard become much closer to medium.** Easy then differs mainly by having fewer monsters (60% against 80%) and 90% damage; hard by having all of them and 110% damage, with medium's hit points and speed.
-- **The Expert wins almost always**, hard included. The plan wants hard to be "hard but fair", which this meets, but a good player may find it easy.
-- **Hard is very sensitive.** The Regular bot goes from 0% with today's factors to about 58% with all three at 1.0 (medium settings from proposal 1, plus a Coffer change that was not kept).
+| Applied | Easy | Medium | Hard |
+|---|---|---|---|
+| Proposal 1 | 97.7 | 68.6 | 0.0 |
+| Proposals 1 and 2 | 91.7 | 68.6 | 0.0 |
+| All three (unseen seeds) | 90.2 | 69.4 | 30.4 |
+
+[proposed-balance.cfg](report-2026-12-29-level1-balance/proposed-balance.cfg) is the file behind the last row. Its eight changes are more than the limits allow at once, so that run used a copy of `limits.cfg` with `max_changed_settings 12`; every other limit applied.
+
+### Most of the new easy and hard factors round away
+
+Hit points and damage are rounded to whole numbers, so a factor near 1 often changes nothing. Hit points, then damage:
+
+| Monster | Easy, proposed | Medium | Hard, proposed |
+|---|---|---|---|
+| Banshee | 12, 2 to 4 | 12, 2 to 4 | 12, 2 to 4 |
+| Cinder Shade | 12, 3 to 5 | 12, 3 to 5 | 12, 3 to 6 |
+| Gnashing Coffer | 19, 4 to 5 | 20, 4 to 6 | 20, 4 to 7 |
+| Hollow Warden | 35, 6 to 9 | 36, 7 to 10 | 36, 8 to 11 |
+
+Banshees and Shades are 14 of the 18 monsters. Both are the same on easy as on medium, the Banshee is the same at all three, and speed is the same at all three. **With these proposals the difficulties differ mostly in how many monsters are present** (60%, 80%, 100%). You asked for medium and hard to be clearly harder: the Regular bot's win rates do separate (90, 69, 30), but the monsters you meet would feel almost the same.
+
+Also weigh:
+
+- **`balance.cfg` is used by every level.** Only level 1 was measured.
+- **The Expert wins almost always**, hard included.
+- **Hard is very sensitive.** The Regular bot goes from 0% with today's factors to about 58% with all three at 1.0 (with proposal 1, plus a Coffer change that was not kept).
+- Five of the eight changes are at the 20% limit.
 
 ## Single changes tried on medium
 
-Regular bot, 500 games each, from 34.7%. Useful if proposal 1 is not wanted.
+Regular bot, seeds 1 to 500, from 34.7%; each figure is good to about 4 points either way, so the lower rows cannot be ranked. Useful if proposal 1 is not wanted.
 
 | Change | Win rate |
 |---|---|
@@ -78,7 +102,7 @@ It loses almost every game under both sets of numbers, so no balance change with
 
 1. Have you looked at the level 1 map? These figures hold only for it as it is.
 2. Take the three proposals (step 12), or wait until the Regular bot is fitted to your games (steps 10 and 11)?
-3. Is it acceptable that easy and hard end up this close to medium? If not, the other lever is the share of monsters present.
+3. Is it acceptable that easy and hard monsters end up almost the same as medium's (table above)? If not, the factors need to be far enough from 1 to survive rounding, with the share of monsters present tuned to match.
 4. The Beginner: change its target to "reported only", or change what it does?
 5. The limits file (`tools/BalanceCheck/limits.cfg`) and the bands for the other bots are first guesses. Are they right?
 
