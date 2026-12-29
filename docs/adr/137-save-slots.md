@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 29 Dec 2026. Not built, but for the new hero's state: step 6 of [plan-level-order](../plan-level-order.md).
+Accepted, 29 Dec 2026. Where "CONTINUE" sits is changed by [ADR 140](140-continue-per-slot.md). Not built, but for the new hero's state: step 6 of [plan-level-order](../plan-level-order.md).
 
 ## Context
 
