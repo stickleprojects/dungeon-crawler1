@@ -23,7 +23,7 @@ internal sealed class WorldState
         Balance = setup.Balance;
         Seed = setup.Seed;
         Rng = new Rng(setup.Seed);
-        AddHero(setup.HeroStart, setup.SwordOnly, setup.Hero);
+        AddHero(setup.HeroStart, setup.Hero ?? HeroState.NewHero(setup.Balance, hasFireStaff: !setup.SwordOnly));
         int chests = 0;
         foreach (var chest in setup.Chests)
         {
@@ -66,16 +66,15 @@ internal sealed class WorldState
 
     public static PathWalker WalkerOf(Entity e) => e.Walker ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) does not walk");
 
-    void AddHero(Vec3 start, bool swordOnly, HeroState? state)
+    void AddHero(Vec3 start, HeroState state)
     {
         var hero = new Entity(_entities.Count, EntityKind.Hero, start, Balance.MaxHpOf(EntityKind.Hero))
         {
-            Control = new HeroControl(hasFireStaff: state?.HasFireStaff ?? !swordOnly),
+            Control = new HeroControl(state.HasFireStaff),
             Walker = new PathWalker(),
         };
-        hero.Loadout.Put(EquipSlot.Light, TypeTables.TorchItem); // carried from the start, put away
         _entities.Add(hero);
-        if (state != null) ApplyHeroState(state);
+        ApplyHeroState(state);
     }
 
     /// <summary>Gives the newly made hero the state he starts with.</summary>

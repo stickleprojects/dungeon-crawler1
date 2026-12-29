@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Balancing;
 using Game.Core.Combat;
 using Game.Core.Entities;
 
@@ -37,6 +38,17 @@ public sealed record HeroState
         TorchLit = torchLit;
         Items = Array.AsReadOnly(bySlot);
     }
+
+    /// <summary>
+    /// The one definition of a new hero: full health, the sword and no fire staff, the torch carried and unlit, the other slots empty.
+    /// He is who plays when there is no state to load, and what a loaded state leaves out is taken from him.
+    /// </summary>
+    public static HeroState NewHero(Balance balance) => NewHero(balance, hasFireStaff: false);
+
+    /// <summary>A new hero on a map played by itself, whose hero start says whether he has the fire staff too.</summary>
+    internal static HeroState NewHero(Balance balance, bool hasFireStaff) =>
+        new(balance.MaxHpOf(EntityKind.Hero), hasFireStaff, WeaponKind.Melee, torchLit: false,
+            new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem });
 
     public int Hp { get; }
     public bool HasFireStaff { get; }

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using Game.Core.Balancing;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Items;
@@ -13,7 +14,7 @@ namespace Game.Core.Heroes;
 /// <summary>
 /// The JSON of a <see cref="HeroState"/>, for a save, a log line and a command line argument, so it is one line with no spaces:
 /// <c>{"version":1,"hp":30,"fire_staff":true,"in_hand":"sword","torch_lit":false,"weapon":null,"body":null,"head":null,"light":"torch","charm":null}</c>.
-/// <see cref="Format"/> writes every property; <see cref="Parse"/> needs only the version and takes the rest from a new hero.
+/// <see cref="Format"/> writes every property; <see cref="Parse"/> needs only the version and takes the rest from <see cref="HeroState.NewHero(Balance)"/>.
 /// The properties and their rules are in <c>docs/adr/132-carried-hero-json.md</c>.
 /// </summary>
 public static class HeroStateJson
@@ -60,11 +61,13 @@ public static class HeroStateJson
     }
 
     /// <summary>
-    /// Reads what <see cref="Format"/> writes, or a part of it: what <paramref name="text"/> leaves out is as <paramref name="newHero"/> has it.
+    /// Reads what <see cref="Format"/> writes, or a part of it: what <paramref name="text"/> leaves out is as the new hero of
+    /// <paramref name="balance"/> has it.
     /// Throws <see cref="InvalidHeroStateException"/> naming what is wrong.
     /// </summary>
-    public static HeroState Parse(string text, HeroState newHero)
+    public static HeroState Parse(string text, Balance balance)
     {
+        var newHero = HeroState.NewHero(balance);
         JsonDocument document;
         try { document = JsonDocument.Parse(text); }
         catch (JsonException e) { throw new InvalidHeroStateException(text, $"not JSON: {e.Message}"); }

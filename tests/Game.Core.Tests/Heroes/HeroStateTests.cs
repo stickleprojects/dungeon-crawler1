@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Balancing;
 using Game.Core.Combat;
 using Game.Core.Entities;
 using Game.Core.Heroes;
@@ -31,6 +32,41 @@ public class HeroStateTests
         int? hp = null, bool hasFireStaff = true, WeaponKind weapon = WeaponKind.Melee, bool torchLit = false,
         IReadOnlyDictionary<EquipSlot, int>? items = null) =>
         new(hp ?? ShippedHeroMaxHitPoints, hasFireStaff, weapon, torchLit, items ?? new Dictionary<EquipSlot, int>());
+
+    // Breaks if a new hero's health is a number of its own, or he is given more or less than the sword and an unlit torch.
+    [Fact]
+    public void A_new_hero_has_the_balances_full_health_the_sword_and_an_unlit_torch()
+    {
+        int hp = ShippedHeroMaxHitPoints + 1;
+        var balance = Balance.Parse(TestBalance.Text.Replace($"hero.hp = {ShippedHeroMaxHitPoints}", $"hero.hp = {hp}"));
+
+        var expected = MakeHeroState(hp: hp, hasFireStaff: false, items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem });
+
+        Assert.Equal(expected, HeroState.NewHero(balance));
+    }
+
+    // Breaks if a run of a map by itself loses what its hero start says, or starts him as anything but a new hero otherwise.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_world_given_no_state_has_a_new_hero_with_the_maps_weapons(bool mapSwordOnly)
+    {
+        var w = new World(EmptyRoomWithHero with { SwordOnly = mapSwordOnly });
+
+        var expected = MakeHeroState(hasFireStaff: !mapSwordOnly, items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem });
+
+        Assert.Equal(expected, w.HeroState());
+    }
+
+    // Breaks if the map's fire staff is handed to a hero given the new hero's state, as a game from the start screen gives him.
+    [Fact]
+    public void A_world_given_the_new_hero_state_is_sword_only_whatever_the_map_says()
+    {
+        var given = new World(EmptyRoomWithHero with { Hero = HeroState.NewHero(TestBalance.Shipped) });
+        var swordOnlyMap = new World(EmptyRoomWithHero with { SwordOnly = true });
+
+        Assert.Equal(swordOnlyMap.StateHash(), given.StateHash());
+    }
 
     // Breaks if reading a world misses or mixes up anything: the next level would start him with something else.
     [Fact]
