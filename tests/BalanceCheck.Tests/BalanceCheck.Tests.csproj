@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Include>[BalanceCheck]*</Include>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
+    <PackageReference Include="System.IO.Abstractions.TestingHelpers" Version="$(SystemIoAbstractionsVersion)" />
+    <!-- The shipped balance and the tool's own data files, embedded so that the tests read no disk. -->
+    <EmbeddedResource Include="..\..\data\levels\balance.cfg" LogicalName="levels/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\tools\BalanceCheck\*.cfg" LogicalName="tool/%(Filename)%(Extension)" />
+    <Compile Include="..\Game.Core.Tests\Support\TestBalance.cs" Link="TestBalance.cs" />
+    <Compile Include="..\Game.Client.Tests\Support\EmbeddedLevelFiles.cs" Link="EmbeddedLevelFiles.cs" />
+    <Compile Include="..\Game.Client.Tests\Support\TestMaps.cs" Link="TestMaps.cs" />
+    <ProjectReference Include="..\..\tools\BalanceCheck\BalanceCheck.csproj" />
+  </ItemGroup>
+</Project>

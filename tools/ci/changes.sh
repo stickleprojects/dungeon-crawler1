@@ -32,6 +32,7 @@ classify() {
     tests/Game.Client.Tests/*) need client_tests ;;
     src/Game.Desktop/*) need client_tests desktop ;; # the client tests reference the desktop launcher
     tools/Playtest/* | tests/Playtest.Tests/*) need client_tests ;; # the playtester's tests run with the client's; it is never packaged
+    tools/BalanceCheck/* | tests/BalanceCheck.Tests/*) need client_tests ;; # the balance check, likewise
     src/Game.Android/*) need android ;;
     src/Game.Client/* | data/*) need client_tests desktop android ;;
     *) need "${parts[@]}" ;; # Game.Core, props and targets, the solution, workflows, tools/ci, anything unknown

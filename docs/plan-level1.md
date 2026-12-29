@@ -2,7 +2,7 @@
 
 27 Dec 2026. **A plan. Kieron answered its seven questions on 27 Dec; steps 1 to 8 and chest healing are built, the rest is not. Kieron has not yet approved the map (step 6).** It covers the map, the fireball's wind-up, the instant cast as an add-on, and a way to balance the game by playing it thousands of times.
 
-**Next:** Kieron looks at the map ([picture](../screenshots/level-1-map.png), or `data/levels/level-1.tmj` in Tiled), then step 9 of the [build order](#5-build-order). What Kieron agreed is in [section 6](#6-decisions).
+**Next:** Kieron looks at the map ([picture](../screenshots/level-1-map.png), or `data/levels/level-1.tmj` in Tiled) and answers the questions in the [balance run](report-2026-12-29-level1-balance.md) (step 9). What Kieron agreed is in [section 6](#6-decisions).
 
 ## What Kieron asked for (27 Dec 2026)
 
@@ -29,7 +29,7 @@ The [decisions](#6-decisions) are Kieron's too. Everything else below is **my pr
 | Start with the sword only | Built: `sword_only` on the hero start, and `gives` on a chest; level 1 uses both | 5, 6 |
 | A sleeping monster next door | Done in step 3: it notices him only when no wall hides him | 3 |
 | A monster that teaches a room is always there | Built: the mark `always` on a placed monster | 4 |
-| Bots that play well or badly, and a win rate | Built: `src/Game.Bots` plays one game at a time (won, died or timed out). Nothing yet plays many and reports win rates | 8, 9 |
+| Bots that play well or badly, and a win rate | Built: `src/Game.Bots` plays one game at a time (won, died or timed out). `tools/BalanceCheck` plays many and reports win rates against targets | 8, 9 |
 | Recordings of Kieron's games | Only the playtester keeps a replayable log | 10 |
 
 **Throwing into the next room already works**, see [below](#throwing-into-the-next-room).
@@ -295,7 +295,7 @@ For each bot and difficulty: win rate with its error, time, and health left. For
 | 7. The instant cast | ☑ | [#104](https://github.com/stickleprojects/dungeon-crawler1/pull/104) | 2, 5 | M |
 | **▶ Kieron plays level 1** | ▶ | – | 6, 7 | – |
 | 8. The bots, on `Game.Core` alone | ☑ | [#114](https://github.com/stickleprojects/dungeon-crawler1/pull/114) | 2, 4 | L |
-| 9. The balance run: targets, limits, report | ☐ | – | 8 | M |
+| 9. The balance run: targets, limits, report ([results](report-2026-12-29-level1-balance.md)) | ◐ | [#138](https://github.com/stickleprojects/dungeon-crawler1/pull/138) | 8 | M |
 | 10. Save played games, and replay them | ☐ | – | 2 | M |
 | 11. Fit the Regular bot to Kieron's games | ☐ | – | 9, 10, his games | S |
 | 12. First balance PR for level 1 | ☐ | – | 6, 7, 9; better after 11 | S |

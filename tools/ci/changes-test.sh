@@ -38,6 +38,7 @@ expect "core_tests" pull_request src/Game.Bots/BotBrain.cs tests/Game.Bots.Tests
 expect "client_tests" pull_request tests/Game.Client.Tests/Maps/RoomsTests.cs
 # Breaks if the playtester is not tested, or starts a package build.
 expect "client_tests" pull_request tools/Playtest/Session/PlaySession.cs tests/Playtest.Tests/Session/PlaySessionTests.cs
+expect "client_tests" pull_request tools/BalanceCheck/limits.cfg tests/BalanceCheck.Tests/WinShareTests.cs
 # Breaks if a desktop launcher change builds Android, or an Android one builds or tests the desktop.
 expect "client_tests desktop" pull_request src/Game.Desktop/Program.cs
 expect "android" pull_request src/Game.Android/MainActivity.cs
