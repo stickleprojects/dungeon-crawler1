@@ -7,6 +7,10 @@ A one-room, low-resolution mobile dungeon crawler prototype (MonoGame, C#). It e
 - **Gameplay style: Dungeon Madness** (Android, Google Play: https://play.google.com/store/apps/details?id=com.pancik.android.dungeonmadness). Dark mossy dungeon, real-time combat, a spell/skill bar along the bottom, floating damage numbers. Our graphics are at a different resolution (higher than Dungeon Madness, per Kieron); the reference is for the gameplay feel, not the pixel size.
 - **Visual target:** `reference/banshee-fireball-scene.gif` (diagonal brick room, torch light, a banshee and an orange fireball lighting the walls and floor).
 
+## How work is tracked (trial)
+
+Trial items are GitHub issues whose label is their state, and new decisions are ADRs in `docs/adr/`: see [docs/ways-of-working.md](docs/ways-of-working.md). `.github/workflows/issue-labels.yml`, `refine.yml` and `pr-criteria.yml` apply its rules with the scripts in `tools/issues` (tests: `python3 -m unittest discover -s tools/issues -p 'test_*.py'`). Refinement needs the `CLAUDE_CODE_OAUTH_TOKEN` secret.
+
 ## Layout
 
 - `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, terrain and how much it hinders, map checks), `Entities` (the entity, its parts for hero control, the enemy brain, opening and equipment, and the type tables, `TypeTables.cs`, which hold each enemy's behaviour and shape), `Balancing` (the numbers, read from the balance file), `Combat` (weapons, fireballs and damage), `Items` (chest rewards and floor items), `Movement` (footing, pathfinding, walking and the enemy crowd), `State` (what a world holds, its event log and state hash), `Heroes` (the hero's orders and turn) and `Enemies` (one class for each behaviour, and the enemies' turn); `World` (the only public entry to the simulation, which wires those together), the commands, events and settings stay at the top.
