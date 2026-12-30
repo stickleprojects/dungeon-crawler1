@@ -15,7 +15,6 @@ public sealed record BotSettings
 
     // The plan's table. A change here changes what the balance targets (step 9) mean.
     const int BeginnerReactionTicks = 20, RegularReactionTicks = 10, ExpertReactionTicks = 5;
-    const float BeginnerAimError = 1f, RegularAimError = 0.4f, ExpertAimError = 0f;
     const int BeginnerDodgePercent = 30, RegularDodgePercent = 65, ExpertDodgePercent = 95;
     /// <summary>"Seldom swaps": the Beginner keeps a weapon at least this long (10 s). The agent's number; shorter and he swaps as the Regular does.</summary>
     const int BeginnerSwapWaitTicks = 300;
@@ -26,7 +25,6 @@ public sealed record BotSettings
     static readonly BotSettings Beginner = new()
     {
         ReactionTicks = BeginnerReactionTicks,
-        AimError = BeginnerAimError,
         DodgePercent = BeginnerDodgePercent,
         SwapWaitTicks = BeginnerSwapWaitTicks,
         FetchesPotionsBelowPercent = BeginnerPotionPercent,
@@ -36,7 +34,6 @@ public sealed record BotSettings
     static readonly BotSettings Regular = new()
     {
         ReactionTicks = RegularReactionTicks,
-        AimError = RegularAimError,
         DodgePercent = RegularDodgePercent,
         FetchesPotionsBelowPercent = LowHealthPercent,
     };
@@ -44,7 +41,6 @@ public sealed record BotSettings
     static readonly BotSettings Expert = new()
     {
         ReactionTicks = ExpertReactionTicks,
-        AimError = ExpertAimError,
         DodgePercent = ExpertDodgePercent,
         FetchesPotionsBelowPercent = LowHealthPercent,
         ThrowsFromSpots = true,
@@ -53,7 +49,6 @@ public sealed record BotSettings
     };
 
     readonly int _reactionTicks;
-    readonly float _aimError;
     readonly int _dodgePercent;
     readonly BotWeapons _weapons;
     readonly int _swapWaitTicks;
@@ -64,13 +59,6 @@ public sealed record BotSettings
     {
         get => _reactionTicks;
         init => _reactionTicks = value >= 0 ? value : throw Bad(nameof(ReactionTicks), value, "must not be negative");
-    }
-
-    /// <summary>A fireball is aimed up to this far from where he means it to go.</summary>
-    public float AimError
-    {
-        get => _aimError;
-        init => _aimError = value >= 0f && float.IsFinite(value) ? value : throw Bad(nameof(AimError), value, "must be zero or more");
     }
 
     /// <summary>The chance that he gets out of the way of a warned blow.</summary>

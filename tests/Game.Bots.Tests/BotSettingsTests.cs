@@ -7,15 +7,14 @@ public class BotSettingsTests
 {
     // Breaks if a kind gets another kind's numbers: the plan's table is the source.
     [Theory]
-    [InlineData(BotKind.Beginner, 20, 1f, 30)]
-    [InlineData(BotKind.Regular, 10, 0.4f, 65)]
-    [InlineData(BotKind.Expert, 5, 0f, 95)]
-    public void Each_kind_reacts_aims_and_dodges_as_the_plan_says(BotKind kind, int reaction, float aimError, int dodge)
+    [InlineData(BotKind.Beginner, 20, 30)]
+    [InlineData(BotKind.Regular, 10, 65)]
+    [InlineData(BotKind.Expert, 5, 95)]
+    public void Each_kind_reacts_and_dodges_as_the_plan_says(BotKind kind, int reaction, int dodge)
     {
         var settings = BotSettings.For(kind);
 
         Assert.Equal(reaction, settings.ReactionTicks);
-        Assert.Equal(aimError, settings.AimError);
         Assert.Equal(dodge, settings.DodgePercent);
     }
 
@@ -60,7 +59,6 @@ public class BotSettingsTests
     // Each breaks if a bad value is taken and the game played with it; the error must name the value.
     [Theory]
     [InlineData(nameof(BotSettings.ReactionTicks))]
-    [InlineData(nameof(BotSettings.AimError))]
     [InlineData(nameof(BotSettings.DodgePercent))]
     [InlineData(nameof(BotSettings.SwapWaitTicks))]
     public void A_negative_value_is_refused_by_name(string property)
@@ -70,7 +68,6 @@ public class BotSettingsTests
         var error = Assert.Throws<ArgumentOutOfRangeException>(() => property switch
         {
             nameof(BotSettings.ReactionTicks) => good with { ReactionTicks = -1 },
-            nameof(BotSettings.AimError) => good with { AimError = -1f },
             nameof(BotSettings.DodgePercent) => good with { DodgePercent = -1 },
             _ => good with { SwapWaitTicks = -1 },
         });

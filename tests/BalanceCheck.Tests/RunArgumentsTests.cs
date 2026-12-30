@@ -25,10 +25,10 @@ public class RunArgumentsTests
     public void Every_option_is_read()
     {
         var asked = RunArguments.Parse(["--targets=t.cfg", "--out=r.md", "--map=m.tmj", "--balance=b.cfg", "--limits=l.cfg", "--games=7",
-            "--first-seed=9", "--bots=expert,sword_only", "--difficulties=hard", "--jobs=3", "--diagnostics=d.md", "--bot-settings=aim_error=0"]);
+            "--first-seed=9", "--bots=expert,sword_only", "--difficulties=hard", "--jobs=3", "--diagnostics=d.md", "--bot-settings=dodge_percent=0"]);
 
-        Assert.Equal(("d.md", "aim_error=0"), (asked.OutcomeReasonsReportPath, asked.OverrideRequest));
-        Assert.Equal(0f, asked.ApplyOverrides(BotSettings.For(BotKind.Beginner)).AimError);
+        Assert.Equal(("d.md", "dodge_percent=0"), (asked.OutcomeReasonsReportPath, asked.OverrideRequest));
+        Assert.Equal(0, asked.ApplyOverrides(BotSettings.For(BotKind.Beginner)).DodgePercent);
 
         Assert.Equal(("m.tmj", "b.cfg", "l.cfg", 7, 9UL, 3), (asked.MapPath, asked.ProposedBalancePath, asked.LimitsPath, asked.GamesPerPairing, asked.FirstSeed, asked.MaxConcurrentGames));
         Assert.Equal([BotKind.Expert, BotKind.SwordOnly], asked.BotsToRun);

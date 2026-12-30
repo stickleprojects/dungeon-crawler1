@@ -12,7 +12,7 @@ namespace Game.Bots.Tests;
 public class BotBrainTests
 {
     static readonly Vec3 Hero = Arena.At(10, 10);
-    static readonly BotSettings Regular = BotSettings.For(BotKind.Regular) with { AimError = 0f };
+    static readonly BotSettings Regular = BotSettings.For(BotKind.Regular);
     const int BansheeId = 1, ChestId = 2;
 
     static KnownMap Known(TileMap map, Vec3 hero)
@@ -85,17 +85,50 @@ public class BotBrainTests
         Assert.Equal(new SelectWeapon(WeaponKind.Melee), later);
     }
 
-    // Breaks if aim error is not applied to a throw, or an exact bot stops aiming at the monster itself.
-    [Fact]
-    public void Aim_error_moves_the_throw_off_the_monster()
-    {
-        var exact = Decide(Regular, Me(WeaponKind.Fireball), With(Monster(15, 10)));
-        var rough = Decide(Regular with { AimError = 1f }, Me(WeaponKind.Fireball), With(Monster(15, 10)));
+    // Breaks if a bot throws at the floor where it saw the monster, so that the ball lands where the monster was.
+    [Theory]
+    [InlineData(BotKind.Beginner)]
+    [InlineData(BotKind.Regular)]
+    [InlineData(BotKind.Expert)]
+    public void A_throw_is_released_on_the_monster(BotKind kind) =>
+        Assert.Equal(new Attack(BansheeId), Decide(BotSettings.For(kind), Me(WeaponKind.Fireball), With(Monster(15, 10))));
 
-        Assert.Equal(new Attack(BansheeId), exact);
-        var at = Assert.IsType<Attack>(rough).TargetPoint!.Value;
-        Assert.InRange(at.GroundDistanceTo(Arena.At(15, 10)), 0.001f, 1f);
+    // The hero stands on column 10, so a monster in this column of his row is that many units less 10 away.
+    const int InSwordReach = 11, PastSwordReach = 12, AtInstantCastRange = 14, BeyondInstantCastRange = 15;
+
+    // Breaks if the Regular bot never taps, or taps only within the sword's "near".
+    [Theory]
+    [InlineData(PastSwordReach)]
+    [InlineData(AtInstantCastRange)]
+    public void A_monster_just_out_of_sword_reach_gets_the_instant_cast(int column)
+    {
+        var seen = With(Monster(column, 10));
+
+        Assert.Equal(new SelectWeapon(WeaponKind.Fireball), Decide(Regular, Me(WeaponKind.Melee, instant: true), seen));
+        Assert.Equal(new InstantCast(BansheeId), Decide(Regular, Me(WeaponKind.Fireball, instant: true), seen));
     }
+
+    // Breaks if the weaker ball is thrown where the sword reaches.
+    [Fact]
+    public void A_monster_in_sword_reach_gets_the_sword_though_the_instant_cast_is_carried() =>
+        Assert.Equal(new Attack(BansheeId), Decide(Regular, Me(WeaponKind.Melee, instant: true), With(Monster(InSwordReach, 10))));
+
+    // Breaks if the weaker ball replaces the full cast at a distance.
+    [Fact]
+    public void A_far_monster_gets_the_full_cast_though_the_instant_cast_is_carried() =>
+        Assert.Equal(new Attack(BansheeId),
+            Decide(Regular, Me(WeaponKind.Fireball, instant: true), With(Monster(BeyondInstantCastRange, 10))));
+
+    // Breaks if a monster that has not noticed him, and so gives him time to wind up, gets the weaker ball.
+    [Fact]
+    public void A_monster_that_has_not_noticed_him_gets_the_full_cast() =>
+        Assert.Equal(new Attack(BansheeId),
+            Decide(Regular, Me(WeaponKind.Fireball, instant: true), With(Monster(AtInstantCastRange, 10, still: true))));
+
+    // Breaks if a bot without the instant cast leaves the sword for it.
+    [Fact]
+    public void Without_the_instant_cast_a_monster_just_out_of_sword_reach_gets_the_sword() =>
+        Assert.Equal(new Attack(BansheeId), Decide(Regular, Me(WeaponKind.Melee), With(Monster(PastSwordReach, 10))));
 
     // Breaks if a warned blow is not stepped away from.
     [Fact]
