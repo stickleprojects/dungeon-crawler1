@@ -7,6 +7,7 @@ using Game.Client.Input;
 using Game.Client.Runs;
 using Playtest.Recording;
 using Playtest.Session;
+using Playtest.Tests.Support;
 using Xunit;
 
 namespace Playtest.Tests.Recording;
@@ -116,6 +117,15 @@ public class RunRecordTests
         Assert.Equal("run.jsonl[0]", error.Property);
         Assert.Contains($"difficulty {value} ", error.Reason);
         Assert.Contains(Difficulties.Choices, error.Reason);
+    }
+
+    /// <summary>Breaks if a logged record gains an enum with no word converter, so renaming a value in code would change the log.</summary>
+    [Fact]
+    public void EveryLoggedEnumHasAWordConverter()
+    {
+        var missing = JsonEnumWordCheck.EnumPropertiesWithoutWordConverter(RunLog.Json, typeof(LogEntry));
+
+        Assert.True(missing.Count == 0, string.Join("\n", missing));
     }
 
     /// <summary>Breaks if a difficulty with no word is logged as something a replay cannot read.</summary>
