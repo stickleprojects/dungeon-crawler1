@@ -2,6 +2,8 @@
 
 Kieron asked for this on 29 Dec. It follows the [balance run](report-2026-12-29-level1-balance.md). The bot changes recommended here are **not applied**, and no balance number changes.
 
+**Added 30 Dec:** the Coffer fault is now fixed in the bots; at the shipped numbers the win rates equal the scratch copy's ([new results](report-2026-12-30-level1-coffer-fix/balance.md), [diagnostics](report-2026-12-30-level1-coffer-fix/diagnostics.md)). The other bot faults remain.
+
 ## Read this first
 
 **The bots have a fault.** When a bot orders a chest opened and it is a sleeping Coffer, the game refuses the order, and the bot then ignores the woken Coffer for 5 seconds while it bites (`LetBe` is shared by the errands and the fighter).

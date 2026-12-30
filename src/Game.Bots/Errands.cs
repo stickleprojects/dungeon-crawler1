@@ -27,12 +27,12 @@ internal sealed class Errands(BotSettings settings, Memory memory, LetBe letBe)
 
         if (settings.HuntsAllItSees)
         {
-            var monster = ByWalk(self, map, memory.Monsters.Where(m => !letBe.Holds(m.Id, self.Tick)), m => m.Pos).FirstOrDefault();
+            var monster = ByWalk(self, map, memory.Monsters.Where(m => !letBe.IsStrikeRecentlyRefused(m.Id, self.Tick)), m => m.Pos).FirstOrDefault();
             // The middle of its tile: a tap that moved with every step it takes would have him plan his walk again each tick.
             if (monster != null) return Walk(self, TileMap.CentreOf(monster.Pos.TileX, monster.Pos.TileZ), map);
         }
 
-        var chest = ByWalk(self, map, memory.ShutChests.Where(c => !letBe.Holds(c.Id, self.Tick)), c => c.Pos).FirstOrDefault();
+        var chest = ByWalk(self, map, memory.ShutChests.Where(c => !letBe.IsChestOpenRecentlyRefused(c.Id, self.Tick)), c => c.Pos).FirstOrDefault();
         if (chest != null)
         {
             if (!ScreenView.Shows(self.Pos, chest.Pos)) return Walk(self, chest.Pos, map);
