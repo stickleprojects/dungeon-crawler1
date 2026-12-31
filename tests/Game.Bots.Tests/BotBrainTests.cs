@@ -12,7 +12,7 @@ namespace Game.Bots.Tests;
 public class BotBrainTests
 {
     static readonly Vec3 Hero = Arena.At(10, 10);
-    static readonly BotSettings Regular = BotSettings.For(BotKind.Regular);
+    static readonly BotSettings Regular = BotSettings.For(BotKind.Regular) with { FireballAccuracyPercent = 100 };
     const int BansheeId = 1, ChestId = 2;
 
     static KnownMap Known(TileMap map, Vec3 hero)
@@ -90,8 +90,41 @@ public class BotBrainTests
     [InlineData(BotKind.Beginner)]
     [InlineData(BotKind.Regular)]
     [InlineData(BotKind.Expert)]
-    public void A_throw_is_released_on_the_monster(BotKind kind) =>
-        Assert.Equal(new Attack(BansheeId), Decide(BotSettings.For(kind), Me(WeaponKind.Fireball), With(Monster(15, 10))));
+    public void A_throw_that_does_not_miss_is_released_on_the_monster(BotKind kind) =>
+        Assert.Equal(new Attack(BansheeId),
+            Decide(BotSettings.For(kind) with { FireballAccuracyPercent = 100 }, Me(WeaponKind.Fireball), With(Monster(15, 10))));
+
+    // Breaks if the fighter never rolls for accuracy, or a miss is still released on the monster.
+    [Fact]
+    public void A_throw_that_misses_goes_to_the_floor_wide_of_the_monster()
+    {
+        var command = Decide(Regular with { FireballAccuracyPercent = 0 }, Me(WeaponKind.Fireball), With(Monster(15, 10)));
+
+        var at = Assert.IsType<Attack>(command).TargetPoint!.Value;
+        Assert.True(at.GroundDistanceTo(Arena.At(15, 10)) > Arena.Balance.Fireball.Splash, $"threw at {at}");
+    }
+
+    // Breaks if a tap, which is on the monster or is no throw at all, is made to miss.
+    [Fact]
+    public void A_tap_does_not_roll_for_accuracy() =>
+        Assert.Equal(new InstantCast(BansheeId),
+            Decide(Regular with { FireballAccuracyPercent = 0 }, Me(WeaponKind.Fireball, instant: true), With(Monster(12, 10))));
+
+    // Breaks if a throw from a spot is sure whatever the accuracy.
+    [Fact]
+    public void A_throw_from_a_spot_rolls_for_accuracy_too()
+    {
+        var (map, seen, hero) = BehindALowWall();
+        var one = seen with { Monsters = [seen.Monsters[0]] };
+        var brain = new BotBrain(Regular with { ThrowsFromSpots = true, FireballAccuracyPercent = 0 }, Arena.Balance, seed: 1);
+        var self = Me(WeaponKind.Fireball, pos: hero);
+
+        var command = brain.Decide(self, one, map);
+        if (command is MoveTo move) command = brain.Decide(self with { Pos = move.Target }, one with { From = move.Target }, map);
+
+        var at = Assert.IsType<Attack>(command).TargetPoint!.Value;
+        Assert.True(at.GroundDistanceTo(one.Monsters[0].Pos) > Arena.Balance.Fireball.Splash, $"threw at {at}");
+    }
 
     // The hero stands on column 10, so a monster in this column of his row is that many units less 10 away.
     const int SwordReachMonsterTileX = 11, JustBeyondSwordReachTileX = 12, MaxInstantCastTileX = 14, JustBeyondInstantCastTileX = 15;

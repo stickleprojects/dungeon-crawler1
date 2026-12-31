@@ -242,14 +242,14 @@ The file's numbers are medium, and easy and hard are factors on them. So tune **
 
 All send the same commands a player does. They differ in a few settings, not in code.
 
-| Bot | Reacts after | Dodges a warned blow | Knows |
-|---|---|---|---|
-| **Beginner** | 20 ticks | 30% | Attacks the nearest; seldom swaps; picks up every potion he can take, goes after every monster he has seen and opens every chest (Kieron, 28 Dec) |
-| **Regular** | 10 ticks | 65% | Fireball far, sword near, the instant cast between; fetches a potion when low |
-| **Expert** | 5 ticks | 95% | Also the throwing spots, pillars and leading a crowd |
-| **Sword only, fireball only** | As Regular | As Regular | One weapon |
+| Bot | Reacts after | Fireball accuracy | Dodges a warned blow | Knows |
+|---|---|---|---|---|
+| **Beginner** | 20 ticks | 70% | 30% | Attacks the nearest; seldom swaps; picks up every potion he can take, goes after every monster he has seen and opens every chest (Kieron, 28 Dec) |
+| **Regular** | 10 ticks | 85% | 65% | Fireball far, sword near, the instant cast between; fetches a potion when low |
+| **Expert** | 5 ticks | 100% | 95% | Also the throwing spots, pillars and leading a crowd |
+| **Sword only, fireball only** | As Regular | As Regular | As Regular | One weapon |
 
-Every bot releases a fireball on the monster (Kieron, 31 Dec), so there is no aim error.
+Every bot releases a fireball on the monster (Kieron, 31 Dec). Each throw is a roll against its accuracy, and a failed one goes wide.
 
 A bot may use only what is on its screen. A sleeping Coffer is a chest to it.
 

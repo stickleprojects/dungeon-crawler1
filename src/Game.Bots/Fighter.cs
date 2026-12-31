@@ -9,7 +9,7 @@ using Game.Core.Entities;
 namespace Game.Bots;
 
 /// <summary>Fights what is near enough to matter: picks the monster, the weapon and the throw.</summary>
-internal sealed class Fighter(BotSettings settings, Balance balance, LetBe letBe)
+internal sealed class Fighter(BotSettings settings, Balance balance, FireballAim aim, LetBe letBe)
 {
     /// <summary>A monster this near is met with the sword, or with a throw that needs no wind-up, in units. A banshee strikes from 1.2.</summary>
     const float NearUnits = 2.5f;
@@ -82,11 +82,12 @@ internal sealed class Fighter(BotSettings settings, Balance balance, LetBe letBe
         if (self.Order is CommandOrder.Attack or CommandOrder.InstantCast) return Choice.Wait; // the order given is not yet carried out
         if ((near && self.HasInstantCast) || IsInstantCastTarget(self, nearest)) return new Choice(new InstantCast(nearest.Id));
 
-        // Released on the monster, as a player's is: the ball goes to where it stands when the wind-up ends.
+        // Released on the monster, as a player's is: the ball goes to where it stands when the wind-up ends. A miss goes to the floor.
         var target = crowd ? ThickOf(targets) : nearest;
         float height = target.Pos.Y + balance.EnemyOf(target.Kind).AimHeight;
         if (!Lands(map, self.Pos, new Vec3(target.Pos.X, height, target.Pos.Z))) return WalkTo(self, target.Pos, map);
-        return new Choice(new Attack(target.Id));
+        var miss = aim.RollMissPoint(self.Pos, new Vec3(target.Pos.X, 0f, target.Pos.Z), map.Walls);
+        return new Choice(miss.HasValue ? new Attack(miss.Value) : new Attack(target.Id));
     }
 
     /// <summary>What the aim line shows: whether a throw from here gets there, or strikes a wall.</summary>

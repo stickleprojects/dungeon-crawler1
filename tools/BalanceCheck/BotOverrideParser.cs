@@ -37,6 +37,7 @@ public static class BotOverrideParser
             var change = name switch
             {
                 "reaction_ticks" => Whole((bot, ticks) => bot with { ReactionTicks = ticks }),
+                "fireball_accuracy_percent" => Whole((bot, percent) => bot with { FireballAccuracyPercent = percent }),
                 "dodge_percent" => Whole((bot, percent) => bot with { DodgePercent = percent }),
                 "swap_wait_ticks" => Whole((bot, ticks) => bot with { SwapWaitTicks = ticks }),
                 "potion_percent" => Whole((bot, percent) => bot with { FetchesPotionsBelowPercent = percent }),

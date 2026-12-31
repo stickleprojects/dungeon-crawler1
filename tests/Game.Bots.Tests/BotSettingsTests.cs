@@ -18,6 +18,25 @@ public class BotSettingsTests
         Assert.Equal(dodge, settings.DodgePercent);
     }
 
+    // Breaks if a kind gets another's accuracy, or the Expert is made to miss (ADR: the bots' accuracy).
+    [Theory]
+    [InlineData(BotKind.Beginner, 70)]
+    [InlineData(BotKind.Regular, 85)]
+    [InlineData(BotKind.Expert, 100)]
+    public void Each_kind_has_its_fireball_accuracy(BotKind kind, int percent) =>
+        Assert.Equal(percent, BotSettings.For(kind).FireballAccuracyPercent);
+
+    // Breaks if a chance outside 0 to 100 is taken.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public void An_accuracy_outside_nought_to_a_hundred_is_refused_by_name(int percent)
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => BotSettings.For(BotKind.Regular) with { FireballAccuracyPercent = percent });
+
+        Assert.Equal(nameof(BotSettings.FireballAccuracyPercent), error.ParamName);
+    }
+
     // Breaks if a one-weapon bot stops being the Regular bot with one weapon, so that it would measure skill and not the weapon.
     [Theory]
     [InlineData(BotKind.SwordOnly, BotWeapons.SwordOnly)]
