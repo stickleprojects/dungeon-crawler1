@@ -1,6 +1,6 @@
 # Level 1: tuning the fire staff (31 Dec 2026)
 
-Kieron asked for the staff to be tuned so that Fireball only wins at most 60 / 30 / 10% (easy / medium / hard) while the Regular wins 87-93 / 60-70 / 30-40%, changing staff numbers only. **No staff setting tried meets all six.** `balance.cfg` is not changed here; the choice between the candidates is his.
+Kieron asked for the staff to be tuned so that Fireball only wins at most 60 / 30 / 10% (easy / medium / hard) while the Regular wins 87-93 / 60-70 / 30-40%, changing staff numbers only. **No staff setting tried meets all six.** **Kieron chose C on 1 Jan 2027** ([ADR 148](../adr/148-fire-staff-tuning.md)), and `balance.cfg` now has its numbers. The rest of this report is as it was written before the choice: "Now" is the staff before C.
 
 ## Candidates
 
@@ -78,7 +78,7 @@ Regular and Fireball only, 300 games a cell (about 5 points either way), or 500 
 
 ## Running a candidate again
 
-A is inside `limits.cfg`. B and C are refused by it, so they need a loose copy:
+The limits are measured against the shipped file. Before C was applied, A was inside `limits.cfg` and B and C were refused by it, so they needed a loose copy:
 
 ```
 sed -E 's/^max_change_percent .*/max_change_percent 100/; s/^range (fire_staff\.[a-z_]+) .*/range \1 0 200/' tools/BalanceCheck/limits.cfg > LOOSE

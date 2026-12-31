@@ -50,7 +50,8 @@ public class ThrowerBehaviourTests
     [Fact]
     public void Being_hurt_wakes_it_from_beyond_its_aggro_range()
     {
-        var w = WorldWithShadeAt(Type.AggroRange + 1.5f);
+        // Past the staff's range the ball falls short, so the Shade must stand within its splash of where it lands.
+        var w = WorldWithShadeAt(Type.AggroRange + 1f);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         w.Submit(new Attack(Shade(w).Id));
         Run(w, GameConfig.TickRate * 2);
