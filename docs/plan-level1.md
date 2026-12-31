@@ -181,12 +181,12 @@ Nothing in the build order waits for this.
 Kieron changed this on 27 Dec: **only hold, aim and release casts.**
 
 1. Each release throws **one ball**. A tap never casts: on an enemy or the floor, it walks there. The sword is unchanged.
-2. The hero stops, faces the target and winds up for **15 ticks (half a second)**; the Warden's is 13.
+2. The hero stops, faces the target and winds up for **15 ticks (half a second)**; the Warden's is 13. (20 ticks since 1 Jan 2027, [ADR 148](adr/148-fire-staff-tuning.md).)
 3. The ball leaves at the end. At a monster, it goes to where the monster stands then, as the Shade's does. At the floor, it goes to the point aimed at.
 4. Moving during the wind-up cancels it: no ball, and no wait. Being hit does not.
-5. The wait of 45 ticks runs from the start of the wind-up, so the rate of fire stays the same. A release during the wait is remembered and thrown when it is over.
+5. The wait of 45 ticks runs from the start of the wind-up, so the rate of fire stays the same. (60 ticks since ADR 148.) A release during the wait is remembered and thrown when it is over.
 6. For a target beyond the range the ball flies as far as the range and he stays where he is (Kieron, 28 Dec; until then he walked closer first).
-7. Splash is 1.6 units (`fire_staff.splash`; it was 1.2).
+7. Splash is 1.6 units (`fire_staff.splash`; it was 1.2). (1.2 again since ADR 148.)
 
 In the code: the cast is state of `HeroControl`, in the state hash; the event `CastStarted` starts the animation, fitted to the wind-up as the Warden's is; `fire_staff.wind_up_ticks` is in `balance.cfg`.
 
