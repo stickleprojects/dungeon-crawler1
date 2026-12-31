@@ -10,7 +10,7 @@ using Game.Core.Maps;
 namespace Game.Bots;
 
 /// <summary>Knows the throwing spots: finds where a ball lobbed over a wall falls on monsters that have not noticed him, goes there and throws.</summary>
-internal sealed class SpotThrower(BotSettings settings, Balance balance, LetBe letBe)
+internal sealed class SpotThrower(BotSettings settings, Balance balance, FireballAim aim, LetBe letBe)
 {
     /// <summary>How far he will go to reach a spot, in units.</summary>
     const float DetourUnits = 6f;
@@ -54,7 +54,8 @@ internal sealed class SpotThrower(BotSettings settings, Balance balance, LetBe l
         if (self.Cooldown > 0) return Choice.Wait;
         _thrownAt.Add(plan.TargetId);
         _plan = null;
-        return new Choice(new Attack(new Vec3(target.X, 0f, target.Z)));
+        var intended = new Vec3(target.X, 0f, target.Z);
+        return new Choice(new Attack(aim.RollMissPoint(self.Pos, intended, map.Walls) ?? intended));
     }
 
     /// <summary>Too long about it, or the target is seen awake, or is gone from where the screen would show it.</summary>

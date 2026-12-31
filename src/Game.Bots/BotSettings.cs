@@ -16,6 +16,8 @@ public sealed record BotSettings
     // The plan's table. A change here changes what the balance targets (step 9) mean.
     const int BeginnerReactionTicks = 20, RegularReactionTicks = 10, ExpertReactionTicks = 5;
     const int BeginnerDodgePercent = 30, RegularDodgePercent = 65, ExpertDodgePercent = 95;
+    /// <summary>The roll each throw is made against (ADR 147). The agent's numbers. The Expert is not given one: he never misses.</summary>
+    const int BeginnerFireballAccuracyPercent = 70, RegularFireballAccuracyPercent = 85;
     /// <summary>"Seldom swaps": the Beginner keeps a weapon at least this long (10 s). The agent's number; shorter and he swaps as the Regular does.</summary>
     const int BeginnerSwapWaitTicks = 300;
     /// <summary>The share of full health under which a potion is fetched. Beginner: any hurt at all, since a full hero cannot take one (Kieron,
@@ -26,6 +28,7 @@ public sealed record BotSettings
     {
         ReactionTicks = BeginnerReactionTicks,
         DodgePercent = BeginnerDodgePercent,
+        FireballAccuracyPercent = BeginnerFireballAccuracyPercent,
         SwapWaitTicks = BeginnerSwapWaitTicks,
         FetchesPotionsBelowPercent = BeginnerPotionPercent,
         HuntsAllItSees = true,
@@ -35,6 +38,7 @@ public sealed record BotSettings
     {
         ReactionTicks = RegularReactionTicks,
         DodgePercent = RegularDodgePercent,
+        FireballAccuracyPercent = RegularFireballAccuracyPercent,
         FetchesPotionsBelowPercent = LowHealthPercent,
     };
 
@@ -51,6 +55,7 @@ public sealed record BotSettings
     readonly int _reactionTicks;
     readonly int _dodgePercent;
     readonly BotWeapons _weapons;
+    readonly int _fireballAccuracyPercent = WholePercent;
     readonly int _swapWaitTicks;
     readonly int _fetchesPotionsBelowPercent;
 
@@ -59,6 +64,14 @@ public sealed record BotSettings
     {
         get => _reactionTicks;
         init => _reactionTicks = value >= 0 ? value : throw Bad(nameof(ReactionTicks), value, "must not be negative");
+    }
+
+    /// <summary>The chance that an aimed fireball goes where he means it; each throw is a roll against it.</summary>
+    public int FireballAccuracyPercent
+    {
+        get => _fireballAccuracyPercent;
+        init => _fireballAccuracyPercent = value is >= 0 and <= WholePercent ? value
+            : throw Bad(nameof(FireballAccuracyPercent), value, "must be from 0 to 100");
     }
 
     /// <summary>The chance that he gets out of the way of a warned blow.</summary>

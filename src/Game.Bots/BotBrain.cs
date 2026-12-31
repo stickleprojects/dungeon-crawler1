@@ -9,8 +9,9 @@ namespace Game.Bots;
 /// </summary>
 public sealed class BotBrain
 {
-    // Turns the game's seed into a stream of the bot's own, so that its rolls move nothing in the fight. Changing it changes every bot game.
-    const ulong DodgeSalt = 0x424F_5444_4F44_4745UL;
+    // Turn the game's seed into streams of the bot's own, so that its rolls move nothing in the fight and aim and dodging do not move
+    // each other. Changing one changes every bot game.
+    const ulong AimSalt = 0x424F_5441_494D_5F5FUL, DodgeSalt = 0x424F_5444_4F44_4745UL;
 
     readonly LetBe _letBe = new();
     readonly Memory _memory = new();
@@ -22,8 +23,9 @@ public sealed class BotBrain
     public BotBrain(BotSettings settings, Balance balance, ulong seed)
     {
         _dodger = new Dodger(settings, balance, new Rng(seed ^ DodgeSalt));
-        _fighter = new Fighter(settings, balance, _letBe);
-        _spots = new SpotThrower(settings, balance, _letBe);
+        var aim = new FireballAim(settings.FireballAccuracyPercent, balance.Fireball.Splash, new Rng(seed ^ AimSalt));
+        _fighter = new Fighter(settings, balance, aim, _letBe);
+        _spots = new SpotThrower(settings, balance, aim, _letBe);
         _errands = new Errands(settings, _memory, _letBe);
     }
 
