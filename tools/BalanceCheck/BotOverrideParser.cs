@@ -29,11 +29,6 @@ public static class BotOverrideParser
                 int number = InputNumber.Convert(name, value, word => int.Parse(word, CultureInfo.InvariantCulture));
                 return bot => set(bot, number);
             }
-            Func<BotSettings, BotSettings> Number(Func<BotSettings, float, BotSettings> set)
-            {
-                float number = InputNumber.Float(name, value);
-                return bot => set(bot, number);
-            }
             Func<BotSettings, BotSettings> Flag(Func<BotSettings, bool, BotSettings> set)
             {
                 if (!bool.TryParse(value, out bool flag)) throw new InputFormatException(name, $"'{value}' is not true or false");
@@ -42,7 +37,6 @@ public static class BotOverrideParser
             var change = name switch
             {
                 "reaction_ticks" => Whole((bot, ticks) => bot with { ReactionTicks = ticks }),
-                "aim_error" => Number((bot, units) => bot with { AimError = units }),
                 "dodge_percent" => Whole((bot, percent) => bot with { DodgePercent = percent }),
                 "swap_wait_ticks" => Whole((bot, ticks) => bot with { SwapWaitTicks = ticks }),
                 "potion_percent" => Whole((bot, percent) => bot with { FetchesPotionsBelowPercent = percent }),
