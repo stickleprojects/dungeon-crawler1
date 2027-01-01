@@ -59,13 +59,19 @@ public sealed class Hud
     const string FireStaffBannerText = "FIRE STAFF FOUND";
     const string InstantCastBannerText = "INSTANT CAST FOUND";
     const string DeathBannerText = "YOU DIED - TAP TO RESTART";
-    const string ClearedBannerText = "LEVEL CLEARED - TAP TO RESTART";
+    const string ReplayLevelBannerText = "LEVEL CLEARED - TAP TO RESTART";
+    const string LevelClearedBannerText = "LEVEL CLEARED - TAP TO GO ON";
+    const string GameWonBannerText = "YOU WON - TAP FOR MAIN MENU";
+    readonly WinScreenTapDestination _winTapDestination;
     /// <summary>One cached label per character look, by look id, so a frame builds no string while the numbers stay.</summary>
     readonly Dictionary<string, HpLabel> _labels = new();
 
     /// <param name="showsOptionsButton">Only where a person can open the options: saved and measured pictures are without it.</param>
-    public Hud(SpriteBatch spriteBatch, UiAtlas atlas, float density, SafeArea safeArea, bool showsOptionsButton)
+    /// <param name="winTapDestination">Where a tap on the win screen leads, which its banner says.</param>
+    public Hud(SpriteBatch spriteBatch, UiAtlas atlas, float density, SafeArea safeArea, bool showsOptionsButton,
+        WinScreenTapDestination winTapDestination = WinScreenTapDestination.ReplayLevel)
     {
+        _winTapDestination = winTapDestination;
         _showsOptionsButton = showsOptionsButton;
         _spriteBatch = spriteBatch;
         _atlas = atlas;
@@ -198,10 +204,19 @@ public sealed class Hud
         {
             case WorldOutcome.Playing: break;
             case WorldOutcome.HeroDead: Banner(DeathBannerText, _deathTextColour, bw, bh, fontScale); break;
-            case WorldOutcome.LevelCleared: Banner(ClearedBannerText, _clearedTextColour, bw, bh, fontScale); break;
+            case WorldOutcome.LevelCleared: Banner(BannerTextFor(_winTapDestination), _clearedTextColour, bw, bh, fontScale); break;
             default: throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "this outcome has no banner");
         }
     }
+
+    /// <summary>The words of the win screen.</summary>
+    internal static string BannerTextFor(WinScreenTapDestination winTapDestination) => winTapDestination switch
+    {
+        WinScreenTapDestination.ReplayLevel => ReplayLevelBannerText,
+        WinScreenTapDestination.NextLevel => LevelClearedBannerText,
+        WinScreenTapDestination.StartScreen => GameWonBannerText,
+        _ => throw new ArgumentOutOfRangeException(nameof(winTapDestination), winTapDestination, "this destination has no banner"),
+    };
 
     /// <summary>A line of text on a dark strip across the screen.</summary>
     void Banner(string text, Color colour, int bw, int bh, int fontScale)
