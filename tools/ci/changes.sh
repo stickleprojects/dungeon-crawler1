@@ -29,6 +29,7 @@ classify() {
     tools/emulator-scroll-check.sh | tools/perf-desktop.sh | tools/phone-route.sh | tools/phone-stress.sh | tools/scroll_report.py | tools/test-changed.sh) ;;
     tests/Game.Core.Tests/*) need core_tests ;;
     src/Game.Bots/* | tests/Game.Bots.Tests/*) need core_tests ;; # no launcher or client references the bots; their tests run with Core's
+    src/Game.Screenplay/* | tests/Game.Screenplay.Tests/*) need core_tests ;; # only the bots use it, so likewise
     tests/Game.Client.Tests/*) need client_tests ;;
     src/Game.Desktop/*) need client_tests desktop ;; # the client tests reference the desktop launcher
     tools/Playtest/* | tests/Playtest.Tests/*) need client_tests ;; # the playtester's tests run with the client's; it is never packaged

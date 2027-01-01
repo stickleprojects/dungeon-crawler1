@@ -7,7 +7,7 @@
 # Each file name, less a "Tests" suffix or an interface "I", becomes a FullyQualifiedName~ filter. This is name
 # matching, not coverage: a test that uses a changed class under an unrelated name is not run, so run the whole
 # suite before a PR. A change in Game.Core runs the Core, bot and client tests; one in the bots, the bot tests;
-# anything else runs the client tests.
+# one in the Screenplay core, its tests and the bot tests; anything else runs the client tests.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -22,8 +22,9 @@ filter=$(xargs -n1 basename -s .cs <<< "$files" | sed -E 's/Tests$//; s/^I([A-Z]
 
 projects=(tests/Game.Client.Tests)
 if grep -qE '^(src|tests)/Game\.Core' <<< "$files"; then projects=(tests/Game.Core.Tests tests/Game.Bots.Tests tests/Game.Client.Tests)
-elif ! grep -qvE '^(src|tests)/Game\.Bots' <<< "$files"; then projects=(tests/Game.Bots.Tests)
-elif grep -qE '^(src|tests)/Game\.Bots' <<< "$files"; then projects+=(tests/Game.Bots.Tests); fi
+elif ! grep -qvE '^(src|tests)/Game\.(Bots|Screenplay)' <<< "$files"; then projects=(tests/Game.Bots.Tests)
+elif grep -qE '^(src|tests)/Game\.(Bots|Screenplay)' <<< "$files"; then projects+=(tests/Game.Bots.Tests); fi
+if grep -qE '^(src|tests)/Game\.Screenplay' <<< "$files"; then projects+=(tests/Game.Screenplay.Tests); fi
 if grep -qE '^(tools|tests)/Playtest|^src/Game\.Client' <<< "$files"; then projects+=(tests/Playtest.Tests); fi
 if grep -qE '^(tools|tests)/ShaderCheck' <<< "$files"; then projects+=(tests/ShaderCheck.Tests); fi
 
