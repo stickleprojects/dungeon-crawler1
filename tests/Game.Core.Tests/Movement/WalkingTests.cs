@@ -145,7 +145,7 @@ public class WalkingTests
         var enemy = Enemies(w).Single();
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         Assert.True(w.Submit(new Attack(enemy.Id)).Accepted);
-        Run(w, GameConfig.TickRate);
+        Run(w, w.Balance.Fireball.WindUpTicks + GameConfig.TickRate);
         Assert.True(enemy.Hp < enemy.MaxHp);
     }
 
