@@ -2782,6 +2782,11 @@
        "name": "always",
        "type": "bool",
        "value": true
+      },
+      {
+       "name": "difficulties",
+       "type": "string",
+       "value": "easy,medium"
       }
      ]
     },
@@ -3062,7 +3067,14 @@
      "rotation": 0,
      "visible": true,
      "x": 245,
-     "y": 285
+     "y": 285,
+     "properties": [
+      {
+       "name": "difficulties",
+       "type": "string",
+       "value": "easy,medium"
+      }
+     ]
     },
     {
      "id": 33,
