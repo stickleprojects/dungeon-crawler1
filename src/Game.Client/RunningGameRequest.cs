@@ -26,7 +26,8 @@ namespace Game.Client;
 /// <param name="Finish">Ends the run.</param>
 /// <param name="StageDone">Told as the sprites and then the shaders have loaded.</param>
 /// <param name="Devices">The speakers and saved choices of the person playing; null when nobody does (<see cref="RunChoice.PersonPlays"/>).</param>
+/// <param name="OnLevelWon">Told the hero's state at the moment the level is won; null where nothing is saved.</param>
 internal sealed record RunningGameRequest(
     GraphicsDevice GraphicsDevice, ContentManager Content, DisplaySettings DisplaySettings, Camera Camera, bool Smooth, RunMode Mode,
     Level Level, HeroState? StartingHero, Balance Balance, ulong Seed, StressRun? Stress, GameOptions Options, SafeArea SafeArea, IFileSystem FileSystem,
-    Action Finish, Action<LoadStage> StageDone, PlayerDevices? Devices);
+    Action Finish, Action<LoadStage> StageDone, PlayerDevices? Devices, Action<HeroState>? OnLevelWon = null);

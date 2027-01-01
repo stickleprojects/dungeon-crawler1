@@ -8,7 +8,7 @@ namespace Game.Client.Tests.Menu;
 
 public sealed class StartMenuInputTests
 {
-    static readonly StartMenuLayout _layout = new(1024, 704, 1f);
+    static readonly StartMenuLayout _layout = new(1024, 704, 1f, new StartMenu(Difficulty.Medium).ButtonRows);
     static readonly PointerState[] _noTouch = [];
 
     readonly StartMenu _menu = new(Difficulty.Medium);
@@ -20,13 +20,13 @@ public sealed class StartMenuInputTests
 
     void Mouse_(bool down, Difficulty over)
     {
-        var button = _layout.Button(over);
+        var button = _layout.Button(new DifficultyButton(over));
         _input.Read(_layout, default, _noTouch, down, button.CenterX, button.CenterY);
     }
 
     void Touch(PointerPhase phase, Difficulty over)
     {
-        var button = _layout.Button(over);
+        var button = _layout.Button(new DifficultyButton(over));
         _input.Read(_layout, default, [new PointerState(1, phase, button.CenterX, button.CenterY)], false, 0, 0);
     }
 
@@ -39,7 +39,7 @@ public sealed class StartMenuInputTests
         Keys_();
         Keys_(key);
         Keys_(key);
-        Assert.Equal(expected, _menu.SelectedDifficulty);
+        Assert.Equal(new DifficultyButton(expected), _menu.HighlightedButton);
     }
 
     [Theory]
@@ -49,15 +49,15 @@ public sealed class StartMenuInputTests
     {
         Keys_();
         Keys_(key);
-        Assert.Equal(Difficulty.Medium, _menu.Chosen);
+        Assert.Equal(Difficulty.Medium, _menu.Chosen?.Difficulty);
     }
 
     // Breaks if the Enter that launched the game from a terminal, or a button already held, answers the menu.
     [Fact]
     public void What_is_held_when_the_menu_opens_does_not_count()
     {
-        _input.Read(_layout, new KeyboardState(Keys.Enter), _noTouch, true, _layout.Button(Difficulty.Hard).CenterX, _layout.Button(Difficulty.Hard).CenterY);
-        _input.Read(_layout, new KeyboardState(Keys.Enter), _noTouch, false, _layout.Button(Difficulty.Hard).CenterX, _layout.Button(Difficulty.Hard).CenterY);
+        _input.Read(_layout, new KeyboardState(Keys.Enter), _noTouch, true, _layout.Button(new DifficultyButton(Difficulty.Hard)).CenterX, _layout.Button(new DifficultyButton(Difficulty.Hard)).CenterY);
+        _input.Read(_layout, new KeyboardState(Keys.Enter), _noTouch, false, _layout.Button(new DifficultyButton(Difficulty.Hard)).CenterX, _layout.Button(new DifficultyButton(Difficulty.Hard)).CenterY);
         Assert.Null(_menu.Chosen);
     }
 
@@ -69,7 +69,7 @@ public sealed class StartMenuInputTests
         Mouse_(true, Difficulty.Easy);
         Assert.Null(_menu.Chosen);
         Mouse_(false, Difficulty.Easy);
-        Assert.Equal(Difficulty.Easy, _menu.Chosen);
+        Assert.Equal(Difficulty.Easy, _menu.Chosen?.Difficulty);
     }
 
     // Breaks if a finger's tap does not choose.
@@ -78,7 +78,7 @@ public sealed class StartMenuInputTests
     {
         Touch(PointerPhase.Down, Difficulty.Hard);
         Touch(PointerPhase.Up, Difficulty.Hard);
-        Assert.Equal(Difficulty.Hard, _menu.Chosen);
+        Assert.Equal(Difficulty.Hard, _menu.Chosen?.Difficulty);
     }
 
     // Breaks if a touch the system takes away still starts a game.
@@ -101,33 +101,14 @@ public sealed class StartMenuInputTests
         Assert.Null(_menu.Chosen);
     }
 
-    // Breaks if up and down are dead, swapped, or move the difficulty.
+    // Breaks if up and down are dead or swapped.
     [Theory]
-    [InlineData(Keys.Up, 0)]
-    [InlineData(Keys.Down, 2)]
-    public void Up_or_down_moves_the_level_once_however_long_it_is_held(Keys key, int expected)
+    [InlineData(Keys.Up, Difficulty.Easy)]
+    [InlineData(Keys.Down, Difficulty.Hard)]
+    public void Up_or_down_moves_the_highlight_too(Keys key, Difficulty expected)
     {
-        var menu = new StartMenu(Difficulty.Medium, [new LevelChoice("first.tmj", 1), new LevelChoice("second.tmj", 2), new LevelChoice("third.tmj", 3)]);
-        var input = new StartMenuInput(menu);
-        menu.MoveLevel(1);
-        input.Read(_layout, default, _noTouch, false, 0, 0);
-        input.Read(_layout, new KeyboardState(key), _noTouch, false, 0, 0);
-        input.Read(_layout, new KeyboardState(key), _noTouch, false, 0, 0);
-        Assert.Equal((expected, Difficulty.Medium), (menu.SelectedLevelIndex, menu.SelectedDifficulty));
-    }
-
-    // Breaks if a tap on a level button is not matched to that level.
-    [Fact]
-    public void A_tap_on_a_level_button_selects_that_level()
-    {
-        LevelChoice[] levels = [new LevelChoice("first.tmj", 1), new LevelChoice("second.tmj", 2)];
-        var menu = new StartMenu(Difficulty.Medium, levels);
-        var layout = new StartMenuLayout(1024, 704, 1f, levels);
-        var button = layout.Button(new LevelButton(1));
-        var input = new StartMenuInput(menu);
-        input.Read(layout, default, [new PointerState(1, PointerPhase.Down, button.CenterX, button.CenterY)], false, 0, 0);
-        input.Read(layout, default, [new PointerState(1, PointerPhase.Up, button.CenterX, button.CenterY)], false, 0, 0);
-        Assert.Equal(1, menu.SelectedLevelIndex);
-        Assert.Null(menu.Chosen);
+        Keys_();
+        Keys_(key);
+        Assert.Equal(new DifficultyButton(expected), _menu.HighlightedButton);
     }
 }

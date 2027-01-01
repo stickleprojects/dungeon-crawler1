@@ -35,7 +35,7 @@ internal static class RunningGameBuilder
 
     public static RunningGame BuildAndStart(RunningGameRequest request)
     {
-        var (graphicsDevice, content, displaySettings, camera, smooth, mode, level, startingHero, balance, seed, stress, options, safeArea, fileSystem, finish, stageDone, devices) = request;
+        var (graphicsDevice, content, displaySettings, camera, smooth, mode, level, startingHero, balance, seed, stress, options, safeArea, fileSystem, finish, stageDone, devices, onLevelWon) = request;
         var time = TimeProvider.System;
         var cadence = new StepCadence(time);
         var profile = new DrawProfile(time);
@@ -49,7 +49,12 @@ internal static class RunningGameBuilder
         var anim = new Anim(sheets, balance);
         var audio = new AudioControls(devices?.Settings ?? new MemoryAudioSettingsStore());
         var sounds = new GameSounds(devices?.OpenSound() ?? new SilentSoundOutput(), audio, new Random());
-        var simulation = new Simulation(() => NewWorld(level, startingHero, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null, sounds.OnWorldEvent);
+        var simulation = new Simulation(() => NewWorld(level, startingHero, balance, seed, stress), smooth, anim, cadence, mode.Offscreen ? Console.Out : null, (worldEvent, world) =>
+        {
+            sounds.OnWorldEvent(worldEvent, world);
+            // Saved here, before any tap, so that closing the game cannot lose the win.
+            if (worldEvent.Kind == EventKind.LevelCleared) onLevelWon?.Invoke(world.HeroState());
+        });
         var session = simulation.Session;
         // A run with a person in front of it says what a replay of it needs: --seed, --difficulty and --hero.
         if (!mode.Offscreen) Console.WriteLine($"{RunStartTag} map={(stress == null ? level.FileName : stress.Room.Level.FileName)} {StressInfo.RunKeys(session.World)} {HeroEntryStatePrefix}{HeroStateJson.Format(session.World.HeroState())}");
