@@ -18,6 +18,14 @@ def record_approved_specification(issue_number, description):
     github_rest.send_rest_request("POST", f"repos/{{owner}}/{{repo}}/issues/{issue_number}/comments", {"body": comment})
 
 
+def approve(issue_number, description):
+    """The owner's approval given by comment. A label added by the workflow starts no rules run, so all is done here."""
+    labels = f"repos/{{owner}}/{{repo}}/issues/{issue_number}/labels"
+    github_rest.send_rest_request("POST", labels, {"labels": [WorkItemStageLabels.APPROVED]})
+    record_approved_specification(issue_number, description)
+    keep_single_stage_label(issue_number, WorkItemStageLabels.APPROVED)
+
+
 def keep_single_stage_label(issue_number, kept):
     """Removes every stage label but `kept`; with None, removes them all."""
     labels = f"repos/{{owner}}/{{repo}}/issues/{issue_number}/labels"

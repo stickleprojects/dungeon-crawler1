@@ -1,7 +1,7 @@
 name: Refine
 
-# Rewrites an issue into the sections of docs/ways-of-working.md when the owner adds `refine`, or comments on an item that
-# still has open questions. The repository is public,
+# Rewrites an issue into the sections of docs/ways-of-working.md when the owner adds `refine`, or comments on a refined item
+# that is not yet approved (a comment saying `approved` approves a ready one). The repository is public,
 # so the issue's text is untrusted: the model has no shell, no network tool and no GitHub access. It reads the
 # repository and writes files in .refine/, and tools/issues/refinement.py posts them after checking them.
 # `issues` and `issue_comment` workflows run the default branch's code, never a fork's.
