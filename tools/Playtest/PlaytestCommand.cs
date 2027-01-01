@@ -6,6 +6,7 @@ using Game.Core.Balancing;
 using Playtest.Recording;
 using Playtest.Session;
 using Playtest.Ai;
+using Playtest.Journey;
 using Playtest.Playback;
 using Playtest.Review;
 using System.IO;
@@ -15,7 +16,8 @@ using Playtest.Gates;
 namespace Playtest;
 
 /// <summary>Runs what the command line asks for. The protocol and results go to <paramref name="output"/>; the game's own console lines go to the run's game.log.</summary>
-public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, Func<GameRequest, IHeldGame> newGame, Func<string, IModel> newModel)
+public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, Func<GameRequest, IHeldGame> newGame, Func<string, IModel> newModel,
+    Func<ulong, string, IPlayableGame> newPlayableGame)
 {
     public const int Passed = 0, Failed = 1;
 
@@ -30,6 +32,7 @@ public sealed class PlaytestCommand(IFileSystem fileSystem, TimeProvider time, F
             ToolCommand.Replay => Replay(arguments, output),
             ToolCommand.Playback => PlayBack(arguments, output),
             ToolCommand.Review => Review(arguments, output),
+            ToolCommand.Journey => new JourneyCommand(fileSystem, time, newPlayableGame).Run(arguments, output),
             _ => Play(arguments, input, output),
         };
     }

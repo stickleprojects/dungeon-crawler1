@@ -49,6 +49,7 @@ public sealed class PlayController
     readonly bool _logCommands;
     readonly HitBoxBuilder _hitBoxes;
     readonly OptionsMenu? _menu; // only where a person plays
+    readonly Action<Command, CommandResult>? _receivePointerCommandResult;
     PlayInput _input;
     int _endedTick = NoTick; // when the hero died or won
     int _chestOpenedTick = LongAgoTick;
@@ -70,9 +71,12 @@ public sealed class PlayController
     /// <param name="logPointer">Write a PTR line for each pointer phase except Move.</param>
     /// <param name="logCommands">Write a CMD line for each command submitted.</param>
     /// <param name="menu">The options screen; null where there is none.</param>
+    /// <param name="receivePointerCommandResult">Told each command submitted and the world's answer; null = nobody asks.</param>
     public PlayController(WorldSession session, Camera camera, Func<(int Width, int Height)> viewSize, float density, Func<int> safeBottom, Func<float> alpha, Func<int, int, bool> isSeenThrough,
-        IReadOnlyList<ScriptStep> script, Action restart, TextWriter log, bool logPointer, bool logCommands, OptionsMenu? menu = null)
+        IReadOnlyList<ScriptStep> script, Action restart, TextWriter log, bool logPointer, bool logCommands, OptionsMenu? menu = null,
+        Action<Command, CommandResult>? receivePointerCommandResult = null)
     {
+        _receivePointerCommandResult = receivePointerCommandResult;
         _menu = menu;
         _session = session;
         _camera = camera;
@@ -277,6 +281,7 @@ public sealed class PlayController
     void SubmitInputCommand(Command command)
     {
         var result = _session.World.Submit(command);
+        _receivePointerCommandResult?.Invoke(command, result);
         if (command is MoveTo moveTo && result.Accepted) MoveMark = new MoveMark(moveTo.Target.X, moveTo.Target.Z, _session.World.TickCount);
         if (_logCommands) _log.WriteLine($"CMD t={_session.World.TickCount} {command} -> {(result.Accepted ? "ok" : "rejected: " + result.Reason)}");
     }

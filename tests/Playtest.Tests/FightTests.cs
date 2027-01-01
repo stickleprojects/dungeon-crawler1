@@ -34,7 +34,7 @@ public sealed class FightTests
     (int Exit, JsonElement Reply) Run(Func<GameRequest, IHeldGame> newGame, params string[] args)
     {
         var output = new StringWriter();
-        int exit = new PlaytestCommand(_fileSystem, TimeProvider.System, newGame, NoModel.Make).Run(args, TextReader.Null, output);
+        int exit = new PlaytestCommand(_fileSystem, TimeProvider.System, newGame, NoModel.Make, NoPlayableGame.Make).Run(args, TextReader.Null, output);
         return (exit, JsonDocument.Parse(output.ToString().Trim().Split(Environment.NewLine)[^1]).RootElement);
     }
 

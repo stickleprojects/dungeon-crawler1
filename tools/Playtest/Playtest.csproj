@@ -11,6 +11,9 @@
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6.1" />
     <PackageReference Include="System.IO.Abstractions" Version="$(SystemIoAbstractionsVersion)" />
     <ProjectReference Include="..\..\src\Game.Client\Game.Client.csproj" />
+    <!-- The journeys: the bots play the game by touch (docs/adr/159-screenplay.md). -->
+    <ProjectReference Include="..\..\src\Game.Bots\Game.Bots.csproj" />
+    <ProjectReference Include="..\..\src\Game.Screenplay\Game.Screenplay.csproj" />
     <!-- The desktop launcher builds the content and copies the levels the game loads, and reads command lines (ArgumentLine). -->
     <ProjectReference Include="..\..\src\Game.Desktop\Game.Desktop.csproj" />
     <InternalsVisibleTo Include="Playtest.Tests" />

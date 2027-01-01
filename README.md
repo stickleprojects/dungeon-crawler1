@@ -223,6 +223,21 @@ A run stops when the screen is black, one colour or frozen, or three taps runnin
 
 `review` sends each strip of a playback to a model (`--model`, default `sonnet`; through Claude Code, shut in as the player is), with what was meant to happen and the frame the code flagged. It writes each verdict (fault, fine or unsure, with a few words) to `review.json` and `report.md`, and fails on any fault or if it could not judge every strip and finding. It refuses a playback whose replay diverged. `--max-cost-usd` (default 0.75) limits it. Measured 26 Dec 2026 with sonnet (3 strips of a scripted fight): about 2,500 tokens in, 700 out and $0.017 a strip, so a full 33 strips is about $0.56. A strip is 6 frames, a tenth of a second, so it cannot show what happens over longer.
 
+#### Journeys
+
+A journey plays the real game by touch and passes or fails, naming the failed step (issue #159). There is one so far:
+
+```
+tools/Playtest/run.sh journey new-game   # start screen, slot 1, NEW GAME, easy, level 1: the Expert bot wins it, tap, the next level
+```
+
+It takes `--seed` (default 1) and `--out`; it takes about a minute and a half. The same seed gives the same inputs and the same final state. Its saves go to `saves/` in its run folder, never to your own. `journey.json` there holds the bot's settings, every pointer event with its frame, and the "unintended touches": where a finger could not do what the bot meant. They do not fail a journey. The known kinds:
+
+- a walk to floor hidden behind a wall, or off the screen: the finger taps the nearest usable floor towards the hero instead;
+- a walk or a chest tap on or beside an enemy: the game takes it as an attack or an instant cast;
+- a chest off the screen: the tap becomes a walk;
+- a tap on an enemy that has died since the bot saw it: the tap becomes a walk.
+
 ### Bots
 
 `src/Game.Bots` plays a whole level with the commands a player sends (step 8 of [the level 1 plan](docs/plan-level1.md); the many-game report is step 9, below). `BotGame.Play(setup, BotSettings.For(kind))` gives `Won`, `Died` or `TimedOut` (10 minutes of game time), the ticks taken and the health left; the difficulty is the balance's and the seed the setup's, and the same ones give the same game. The balance check runs it.

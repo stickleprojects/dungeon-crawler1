@@ -10,6 +10,7 @@ using Game.Core.Heroes;
 using Microsoft.Xna.Framework;
 using Game.Client.Cameras;
 using Game.Client.Input;
+using Game.Client.Menu;
 using Game.Client.Rendering.Looks;
 using Game.Client.Rendering.Scene;
 
@@ -21,11 +22,37 @@ namespace Game.Client.Runs;
 /// then read <see cref="Facts"/> and <see cref="Picture"/>. It looks and picks as live play does, at tick positions
 /// (alpha 0) unless a step asks for a point between two ticks.
 /// </summary>
-public sealed class HeldRun : RunMode
+/// <param name="isPlayed">Run it as a player's game: it opens on the start screen, where the steps' pointer is the finger, and goes from level to level.</param>
+public sealed class HeldRun(bool isPlayed = false) : RunMode
 {
     RunParts _parts = null!; // set by Start
     HeldStep _step;
     bool _betweenTicks; // the last frame was drawn off a tick
+    bool _isLastStepDone; // a level change draws no frame of the level, so the step is not cleared then
+    StartScreen? _startScreen; // only while it is up
+    readonly List<PointerOutcome> _pointerOutcomes = new();
+
+    public override bool IsPlayed => isPlayed;
+
+    /// <summary>The buttons of the start screen now up; none when a level is running.</summary>
+    public IReadOnlyList<StartButton> VisibleStartButtons => _startScreen?.Buttons ?? [];
+
+    /// <summary>How many levels have begun, a reload of the same one included.</summary>
+    public int LevelsStarted { get; private set; }
+
+    /// <summary>The commands the last frame's pointer gave the world, each with its answer.</summary>
+    public IReadOnlyList<PointerOutcome> PointerOutcomes => _pointerOutcomes;
+
+    /// <summary>The world being played, to be read only.</summary>
+    public World World => _parts.Session.World;
+
+    /// <summary>The screen pixel where a point of the floor is drawn in the last frame.</summary>
+    public (int X, int Y) FloorPointScreenPixel(Vec3 point)
+    {
+        var (width, height) = ScreenSize;
+        var (x, y) = _parts.Camera.WorldToScreen(point.X, 0f, point.Z, width, height);
+        return ((int)x, (int)y);
+    }
 
     public override bool UsesFixedScene => false;
 
@@ -60,8 +87,9 @@ public sealed class HeldRun : RunMode
     /// <summary>Names what the next frame does. A step not yet carried out would be lost, so asking twice throws.</summary>
     public void Ask(HeldStep step)
     {
-        if (_step != default) throw new System.InvalidOperationException("the last step has not been run yet");
+        if (_step != default && !_isLastStepDone) throw new System.InvalidOperationException("the last step has not been run yet");
         _step = step;
+        _isLastStepDone = false;
     }
 
     public HeldFacts Facts()
@@ -87,11 +115,39 @@ public sealed class HeldRun : RunMode
         _betweenTicks = false;
     }
 
+    /// <summary>The floor under a screen pixel as a tap there would pick it in the last frame; null where it picks a wall instead.</summary>
+    public Vec3? FloorPointAtPixel(int x, int y)
+    {
+        var (width, height) = ScreenSize;
+        var map = _parts.Session.World.Map;
+        var (floorX, floorZ, isWall) = _parts.Camera.ScreenToWorld(x, y, width, height,
+            (tileX, tileZ) => map.InBounds(tileX, tileZ) && !_parts.DrawList.SeeThrough.Contains(tileX, tileZ) ? map.HeightAt(tileX, tileZ) : 0f, SceneMetrics.MaxWallHeightUnits);
+        return isWall ? null : new Vec3(floorX, 0f, floorZ);
+    }
+
     internal override void Start(RunParts parts)
     {
         _parts = parts;
+        _step = default;
+        _betweenTicks = false;
+        _startScreen = null;
+        _pointerOutcomes.Clear();
+        LevelsStarted++;
         HeroAtStart = HeroStateJson.Format(parts.Session.World.HeroState());
     }
+
+    internal override void ApplyFrameInputToStartMenu(StartScreen startScreen, bool isActive)
+    {
+        _startScreen = startScreen;
+        var step = _step;
+        _step = default;
+        if (step.Pointer.HasValue) startScreen.Press(step.Pointer.Value.Phase, step.Pointer.Value.X, step.Pointer.Value.Y);
+    }
+
+    /// <summary>As a finger's is while the loading screen is up.</summary>
+    internal override void DiscardInputOnLevelChange() => _step = default;
+
+    internal override void ReceivePointerCommandResult(Command command, CommandResult result) => _pointerOutcomes.Add(new PointerOutcome(command, result));
 
     internal override float FrameSeconds(GameTime gameTime) => _step.Still ? 0f : GameConfig.TickSeconds;
 
@@ -103,6 +159,8 @@ public sealed class HeldRun : RunMode
 
     internal override void Update(GameTime gameTime, bool isActive)
     {
+        _isLastStepDone = true;
+        _pointerOutcomes.Clear();
         _parts.Cadence.Held(_step.Alpha);
         if (_betweenTicks && (_step.Advance || _step.Pointer.HasValue || _step.Key.HasValue)) LookAtTheTick();
         if (_step.Key == HeldKey.Restart) _parts.Restart();

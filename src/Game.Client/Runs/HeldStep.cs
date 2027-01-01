@@ -1,4 +1,5 @@
 using Game.Client.Input;
+using Game.Core;
 
 namespace Game.Client.Runs;
 
@@ -17,6 +18,9 @@ public readonly record struct HeldPointer(PointerPhase Phase, int X, int Y);
 /// <param name="Omit">The id of a character to leave out of the drawing; null = draw all.</param>
 /// <param name="OmitWalls">Leave the walls out of the drawing.</param>
 public readonly record struct HeldStep(bool Advance = false, HeldPointer? Pointer = null, HeldKey? Key = null, string? PicturePath = null, float Alpha = 0f, bool Look = false, bool Still = false, int? Omit = null, bool OmitWalls = false);
+
+/// <summary>A command the pointer produced and the world's answer to it.</summary>
+public readonly record struct PointerOutcome(Command Command, CommandResult Result);
 
 /// <summary>A drawn frame: packed RGBA pixels (red in the low byte), row by row.</summary>
 public sealed record HeldPicture(int Width, int Height, uint[] Pixels);
