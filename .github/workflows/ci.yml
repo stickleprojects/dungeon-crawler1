@@ -105,6 +105,9 @@ jobs:
       - name: Core tests (90% line coverage)
         if: needs.changes.outputs.core_tests == 'true'
         run: dotnet test tests/Game.Core.Tests -p:CollectCoverage=true
+      - name: Screenplay tests (90% line coverage)
+        if: needs.changes.outputs.core_tests == 'true'
+        run: dotnet test tests/Game.Screenplay.Tests -p:CollectCoverage=true
       - name: Bot tests (90% line coverage)
         if: needs.changes.outputs.core_tests == 'true'
         run: dotnet test tests/Game.Bots.Tests -p:CollectCoverage=true

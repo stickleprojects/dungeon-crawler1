@@ -35,6 +35,8 @@ expect "client_tests" pull_request screenshots/reference-room.hash
 expect "core_tests" pull_request tests/Game.Core.Tests/WorldTests.cs
 # Breaks if the bots change without their tests (run with the Core tests), or start a package build.
 expect "core_tests" pull_request src/Game.Bots/BotBrain.cs tests/Game.Bots.Tests/BotBrainTests.cs
+# Breaks if the Screenplay core changes without its tests, or starts a package build.
+expect "core_tests" pull_request src/Game.Screenplay/Actor.cs tests/Game.Screenplay.Tests/ActorTests.cs
 expect "client_tests" pull_request tests/Game.Client.Tests/Maps/RoomsTests.cs
 # Breaks if the playtester is not tested, or starts a package build.
 expect "client_tests" pull_request tools/Playtest/Session/PlaySession.cs tests/Playtest.Tests/Session/PlaySessionTests.cs
