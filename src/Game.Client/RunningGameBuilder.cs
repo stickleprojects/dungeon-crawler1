@@ -35,7 +35,8 @@ internal static class RunningGameBuilder
 
     public static RunningGame BuildAndStart(RunningGameRequest request)
     {
-        var (graphicsDevice, content, displaySettings, camera, smooth, mode, level, startingHero, balance, seed, stress, options, safeArea, fileSystem, finish, stageDone, devices, onLevelWon) = request;
+        var (graphicsDevice, content, displaySettings, camera, smooth, mode, level, startingHero, balance, seed, stress, options, safeArea, fileSystem, finish, stageDone, devices, onLevelWon,
+            requestLevelReload, requestLeaveWonLevel, winTapDestination) = request;
         var time = TimeProvider.System;
         var cadence = new StepCadence(time);
         var profile = new DrawProfile(time);
@@ -91,15 +92,22 @@ internal static class RunningGameBuilder
         if (!mode.Offscreen) TouchPanel.EnableMouseTouchPoint = true;
         // The options screen follows the version label's rule: where a person plays, so that it is in no saved or measured picture.
         OptionsMenu? menu = mode.ShowsVersion && measuredRun == null ? new OptionsMenu(audio, ViewSize, options.Render.Density, safeArea) : null;
-        var hud = new Hud(spriteBatch, atlas, options.Render.Density, safeArea, showsOptionsButton: menu != null);
-        var commands = CommandSourceFactory.Create(mode, session, camera, hud, overlays, ViewSize, () => cadence.Alpha, drawList.SeeThrough.Contains, simulation.Restart, stress, options.Run, options.Diagnostics, options.Render.Density, safeArea,
+        var hud = new Hud(spriteBatch, atlas, options.Render.Density, safeArea, showsOptionsButton: menu != null, winTapDestination);
+        // Death and R load the level again; the tap on a win screen leaves it. Where nobody loads levels, the world starts over.
+        Action reloadLevel = requestLevelReload ?? simulation.Restart;
+        Action continueAfterEnd = () =>
+        {
+            if (session.World.Outcome == WorldOutcome.LevelCleared && requestLeaveWonLevel != null) requestLeaveWonLevel();
+            else reloadLevel();
+        };
+        var commands = CommandSourceFactory.Create(mode, session, camera, hud, overlays, ViewSize, () => cadence.Alpha, drawList.SeeThrough.Contains, continueAfterEnd, stress, options.Run, options.Diagnostics, options.Render.Density, safeArea,
             menu, menu == null ? null : new OptionsPainter(spriteBatch, atlas, menu));
         simulation.SetCommandSource(commands);
         tune.Set(TuneStartSettings.Load(fileSystem, options.Run.TuneSet, options.Run.TuneValues, tune.Names));
         var game = new RunningGame(graphicsDevice, mode, session, camera, cadence, time, profile, recorder, drawList, targets, painter, overlays, atlas, commands, versionBadge,
-            simulation.Restart, [spriteBatch, sheets, targets, lightPass, glows]);
+            reloadLevel, [spriteBatch, sheets, targets, lightPass, glows]);
         mode.Start(new RunParts(graphicsDevice, targets, overlays, session, camera, cadence, tune, fileSystem, time, level, displaySettings.InternalHeightPx,
-            commands, simulation.Step, simulation.RebuildTo, simulation.Restart, finish, drawList, sheets));
+            commands, simulation.Step, simulation.RebuildTo, reloadLevel, finish, drawList, sheets));
         return game;
     }
 

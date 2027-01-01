@@ -40,10 +40,15 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly HeroState? _launchHero; // the hero the launch named; every level starts him so
     StartScreen? _startScreen; // only while the player is being asked
     readonly ulong _seed;
-    ActiveSaveSlot? _activeSaveSlot; // null where the run saves nothing
+    ActiveSaveSlot? _activeSaveSlot; // in memory only where the run writes nothing; null where a win leads nowhere
     readonly SaveSlotManager? _saveSlots; // null where the start screen offers no slots
     readonly TimeProvider _saveTimeProvider;
     readonly StressRun? _stress; // stress runs only
+    // The listed levels, in a run a person plays through them: there a win leads on to the next one. Null where it does not.
+    readonly IReadOnlyList<LevelChoice>? _campaignLevels;
+    readonly bool _isPersonPlaying; // then levels are loaded again by the shell, and not restarted in place
+    readonly DeveloperConfig? _developerConfig; // read only where a win leads on, so that only there can it matter
+    bool _isReturnToStartRequested;
     readonly GameOptions _options;
     readonly SafeArea _safeArea;
     LevelShownReport _levelShown; // a new one for each level
@@ -82,17 +87,22 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
             var choice = RunChoice.For(options.Run, playersGame,
                 repeatableSeed: options.Stress.Spec.HasValue ? StressWorld.Seed : Rooms.Seed, freshSeed: () => (ulong)Random.Shared.NextInt64());
             _seed = choice.Seed;
+            _isPersonPlaying = playersGame;
+            if (playersGame && order != null)
+            {
+                _campaignLevels = order.MapFileNames.Select(name => new LevelChoice(name, order.LineNumberOf(name))).ToArray();
+                _developerConfig = DeveloperConfig.Load(_levels);
+            }
             _balance = BalanceFile.Load(options.Run.BalanceFile, _fileSystem, _levels, choice.Difficulty);
             // Read now, so that a bad one stops the launch and not the first level.
             string? heroJson = options.Run.HeroStartStateJson;
             if (heroJson != null) _launchHero = HeroStateJson.Parse(heroJson, _balance);
             if (RunChoice.AsksOnStartScreen(options.Run, playersGame))
             {
-                var levelChoices = order?.MapFileNames.Select(name => new LevelChoice(name, order.LineNumberOf(name))).ToArray();
                 // Only a normal game saves: a run that names its map or its hero leaves the slots alone.
-                if (levelChoices != null && heroJson == null)
-                    _saveSlots = new SaveSlotManager(_devices?.SaveSlotStore ?? new MemorySaveSlotTextStore(), _balance, levelChoices, Console.Out);
-                StartMenu = new StartMenu(_balance.Difficulty, levelChoices, _saveSlots);
+                if (_campaignLevels != null && heroJson == null)
+                    _saveSlots = new SaveSlotManager(_devices?.SaveSlotStore ?? new MemorySaveSlotTextStore(), _balance, _campaignLevels, Console.Out);
+                StartMenu = CreateStartMenu();
             }
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, _levels))));
             // A stress run draws its own room, whatever map it names.
@@ -124,12 +134,14 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     public bool IsFinished { get; private set; }
 
     /// <summary>The start screen's choice; null when this run asks for none.</summary>
-    internal StartMenu? StartMenu { get; }
+    internal StartMenu? StartMenu { get; private set; }
 
     /// <summary>The built game; there is none before <see cref="LoadContent"/>, or while the start screen is up.</summary>
     internal RunningGame Running => _running ?? throw new InvalidOperationException("the game is not built yet");
 
     Level RunLevel => _playableLevels[_playingLevelIndex];
+
+    StartMenu CreateStartMenu() => new(_balance.Difficulty, _campaignLevels, _saveSlots);
 
     /// <summary>
     /// Asks for the level at this place in the play order, the running one included, to be loaded in place of it. The change is made
@@ -157,9 +169,19 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         _playingLevelIndex = chosen?.LevelIndex ?? 0;
         int? slotNumber = chosen?.SlotNumber;
         if (_saveSlots != null && slotNumber != null)
-            _activeSaveSlot = new ActiveSaveSlot(_saveSlots, slotNumber.Value, StartMenu!.Levels, chosen!.Difficulty, _seed, chosen.Save,
-                _saveTimeProvider, Console.Out);
+            _activeSaveSlot = new ActiveSaveSlot(_saveSlots, slotNumber.Value, _campaignLevels!, chosen!.Difficulty, _seed, chosen.Save,
+                _saveTimeProvider, Console.Out, _developerConfig!.ReplayOverwritesNextLevelState);
+        else if (_campaignLevels != null) _activeSaveSlot = CreateInMemorySaveSlot(_campaignLevels, chosen?.Difficulty ?? _balance.Difficulty);
         StartGame();
+    }
+
+    /// <summary>For a run that goes from level to level but must not write the player's files: the hero is carried in memory.</summary>
+    ActiveSaveSlot CreateInMemorySaveSlot(IReadOnlyList<LevelChoice> levels, Difficulty difficulty)
+    {
+        const int onlySlotNumber = 1;
+        var saveSlots = new SaveSlotManager(new MemorySaveSlotTextStore(), _balance, levels, Console.Out);
+        return new ActiveSaveSlot(saveSlots, onlySlotNumber, levels, difficulty, _seed, savedProgress: null, _saveTimeProvider, Console.Out,
+            _developerConfig!.ReplayOverwritesNextLevelState);
     }
 
     /// <summary>Builds the game, at the level and difficulty chosen on the start screen where the player was asked.</summary>
@@ -167,21 +189,39 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     {
         var chosen = StartMenu?.Chosen;
         if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen.Difficulty);
-        // One load path: the new hero's state overlaid with what was loaded, all of it, a part or none. The launch's hero wins over a
-        // saved one, and a run with no levels to pick from keeps the map's weapons.
+        // One load path, for the first load, a retry and the next level alike: the new hero's state overlaid with what was saved for the
+        // level, all of it, a part or none. The launch's hero wins over a saved one. With nothing saved, a run with no levels to pick
+        // from keeps the map's weapons.
         var level = RunLevel;
         var startingHero = _launchHero
-            ?? (StartMenu?.Levels.Count > 0 ? _activeSaveSlot?.GetHeroState(level.FileName) ?? HeroState.NewHero(_balance) : null);
+            ?? _activeSaveSlot?.GetHeroState(level.FileName)
+            ?? (StartMenu?.Levels.Count > 0 ? HeroState.NewHero(_balance) : null);
         var saveSlot = _activeSaveSlot;
         Action<HeroState>? onLevelWon = saveSlot == null ? null : state => saveSlot.RecordLevelWon(level.FileName, state);
+        var winTapDestination = _campaignLevels == null ? WinScreenTapDestination.ReplayLevel
+            : _playingLevelIndex + 1 < _campaignLevels.Count ? WinScreenTapDestination.NextLevel
+            : WinScreenTapDestination.StartScreen;
+        Action? requestLeaveWonLevel = winTapDestination switch
+        {
+            WinScreenTapDestination.NextLevel => () => RequestLevelLoad(_playingLevelIndex + 1),
+            WinScreenTapDestination.StartScreen => RequestReturnToStart,
+            _ => null,
+        };
+        Action? requestLevelReload = _isPersonPlaying ? () => RequestLevelLoad(_playingLevelIndex) : null;
         _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, level,
-            startingHero, _balance, saveSlot?.Seed ?? _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices, onLevelWon));
+            startingHero, _balance, saveSlot?.Seed ?? _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices, onLevelWon,
+            requestLevelReload, requestLeaveWonLevel, winTapDestination));
         _levelShown.StageDone(LoadStage.Setup);
     }
 
+    // Only noted: the tap that asks for it arrives in the middle of the running game's update.
+    // A reload already asked for in the same update (R with the tap) stands: both at once would leave one pending behind the start screen.
+    void RequestReturnToStart() => _isReturnToStartRequested = !_transition.IsTransitioning;
+
     protected override void Update(GameTime gameTime)
     {
-        if (_startScreen != null) UpdateStartScreen(_startScreen);
+        if (_isReturnToStartRequested) UnloadLevelAndShowStartScreen();
+        else if (_startScreen != null) UpdateStartScreen(_startScreen);
         else if (_transition.IsTransitioning) ContinueTransition();
         else Running.Update(gameTime, IsActive);
         base.Update(gameTime);
@@ -214,14 +254,33 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
         if (nextLevelIndex != _playingLevelIndex) Content.Unload();
     }
 
+    /// <summary>Goes back to where the launch began, with the slots as they are saved now.</summary>
+    void UnloadLevelAndShowStartScreen()
+    {
+        _isReturnToStartRequested = false;
+        _running?.Dispose();
+        _running = null;
+        Content.Unload();
+        _activeSaveSlot = null;
+        BeginLevelReport();
+        StartMenu = CreateStartMenu();
+        _startScreen = new StartScreen(GraphicsDevice, StartMenu, _density, Console.Out);
+    }
+
+    /// <summary>The report of a level loaded after the first: the maps and the device are ready already.</summary>
+    void BeginLevelReport()
+    {
+        _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(), Console.Out);
+        _levelShown.StageDone(LoadStage.Level);
+        _levelShown.StageDone(LoadStage.Device);
+    }
+
     /// <summary>Starts a level as at launch, but for the loading of the maps, which is done: a new camera, a new report and a new running game.</summary>
     void StartLevel(int levelIndex)
     {
         _levelLoadingScreen?.Dispose();
         _levelLoadingScreen = null;
-        _levelShown = new LevelShownReport(TimeProvider.System, ProcessStart.Utc(), Console.Out);
-        _levelShown.StageDone(LoadStage.Level);
-        _levelShown.StageDone(LoadStage.Device);
+        BeginLevelReport();
         _camera = CameraFactory.Create(_launchCameraSettings);
         if (levelIndex != _playingLevelIndex) Content.Unload(); // a later request may have changed the level since its teardown
         _playingLevelIndex = levelIndex;

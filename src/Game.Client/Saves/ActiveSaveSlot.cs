@@ -21,13 +21,16 @@ public sealed class ActiveSaveSlot
     readonly Difficulty _difficulty;
     readonly TimeProvider _time;
     readonly TextWriter _log;
+    readonly bool _replayOverwritesNextLevelState;
 
     /// <param name="levels">The levels in play order.</param>
     /// <param name="newGameSeed">The seed of a slot with no save yet; a saved slot keeps its own.</param>
     /// <param name="savedProgress">What the slot holds; null for a new game.</param>
+    /// <param name="replayOverwritesNextLevelState">See <see cref="DeveloperConfig"/>.</param>
     public ActiveSaveSlot(SaveSlotManager saveSlots, int slotNumber, IReadOnlyList<LevelChoice> levels, Difficulty difficulty,
-        ulong newGameSeed, SaveSlot? savedProgress, TimeProvider time, TextWriter log)
+        ulong newGameSeed, SaveSlot? savedProgress, TimeProvider time, TextWriter log, bool replayOverwritesNextLevelState)
     {
+        _replayOverwritesNextLevelState = replayOverwritesNextLevelState;
         _saveSlots = saveSlots;
         _slotNumber = slotNumber;
         _levels = levels;
@@ -47,8 +50,8 @@ public sealed class ActiveSaveSlot
     public HeroState? GetHeroState(string levelMapFile) => SavedProgress?.HeroStatesByLevel.GetValueOrDefault(levelMapFile);
 
     /// <summary>
-    /// Saves the slot at once with the state for the level after the won one. A win of the last level writes nothing: what it should
-    /// write is not decided yet (step 5 of the level order plan and later).
+    /// Saves the slot at once with the state for the level after the won one. A win of the last level writes nothing, so that
+    /// "CONTINUE" offers the last level again.
     /// </summary>
     public void RecordLevelWon(string wonLevelMapFile, HeroState state)
     {
@@ -59,7 +62,7 @@ public sealed class ActiveSaveSlot
             return;
         }
         var now = _time.GetLocalNow();
-        SavedProgress = SavedProgress?.WithWin(next.MapFileName, next.ButtonText, state, now)
+        SavedProgress = SavedProgress?.WithWin(next.MapFileName, next.ButtonText, state, now, _replayOverwritesNextLevelState)
             ?? new SaveSlot(next.MapFileName, next.ButtonText, _difficulty, loopCount: 0, Seed, now,
                 new Dictionary<string, HeroState> { [next.MapFileName] = state });
         _saveSlots.WriteSave(_slotNumber, SavedProgress);

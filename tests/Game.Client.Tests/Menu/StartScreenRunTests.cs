@@ -22,18 +22,18 @@ namespace Game.Client.Tests.Menu;
 [Collection(HeadlessCollection.Name)]
 public sealed class StartScreenRunTests(HeadlessDisplay display)
 {
-    const int Frames = 5;
+    internal const int Frames = 5;
     const int MaxFramesToWin = 600;
 
-    static string[] Lines(GameShellHarness harness, string tag) =>
+    internal static string[] Lines(GameShellHarness harness, string tag) =>
         harness.Output.Split('\n').Where(line => line.StartsWith($"{tag} ", StringComparison.Ordinal)).Select(line => line.TrimEnd()).ToArray();
 
-    static void Run(GameShell game, int frames)
+    internal static void Run(GameShell game, int frames)
     {
         for (int frame = 0; frame < frames; frame++) game.RunOneFrame();
     }
 
-    static void StartGame(GameShell game, int levelPlaces)
+    internal static void StartGame(GameShell game, int levelPlaces)
     {
         Run(game, 1);
         var menu = game.StartMenu!;
@@ -48,9 +48,9 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
     }
 
     /// <summary>Saved games handed to the run as a person's own, without any sound.</summary>
-    static PlayerDevices DevicesWith(ISaveSlotTextStore store) => new(() => new SilentSoundOutput(), new MemoryAudioSettingsStore(), store);
+    internal static PlayerDevices DevicesWith(ISaveSlotTextStore store) => new(() => new SilentSoundOutput(), new MemoryAudioSettingsStore(), store);
 
-    static MemorySaveSlotTextStore StoreWithASave(SaveSlot save)
+    internal static MemorySaveSlotTextStore StoreWithASave(SaveSlot save)
     {
         var store = new MemorySaveSlotTextStore();
         store.WriteSlotText(1, SaveSlotJson.Format(save));
@@ -58,7 +58,7 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
     }
 
     /// <summary>Has the hero open the chest beside him, which wins the level, and runs until it is won.</summary>
-    static void Win(GameShell game)
+    internal static void Win(GameShell game)
     {
         var world = game.Running.World;
         var chest = world.Entities.First(entity => entity.LooksLikeClosedChest);
@@ -71,7 +71,7 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
     }
 
     /// <summary>The repo's level files with a list of two made-up levels in place of the shipped one.</summary>
-    static OverlayLevelFiles TwoListedLevels() => new(new()
+    internal static OverlayLevelFiles TwoListedLevels() => new(new()
     {
         [LevelOrder.ListFileName] = "first.tmj\nsecond.tmj\n",
         ["first.tmj"] = TestMaps.FileText(),
@@ -233,6 +233,7 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         StartGame(game, levelPlaces: 1);
         var before = game.Running.World;
         game.Running.RestartLevel();
+        Run(game, GameShellLevelEndTests.LevelChangeFrameCount);
         var world = game.Running.World;
         Assert.NotSame(before, world);
         Assert.Equal(HeroState.NewHero(world.Balance), world.HeroState());

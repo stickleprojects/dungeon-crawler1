@@ -124,6 +124,21 @@ public class PlayControllerTests
         Assert.Equal(1, rig.Restarts);
     }
 
+    // Breaks if the click that loaded a level is taken as a press in it, or if the mouse stays deaf afterwards.
+    [Fact]
+    public void AMouseButtonHeldFromTheStartIsNotAPressUntilItIsPressedAgain()
+    {
+        var rig = Make();
+        rig.Play.IgnoreHeldMouseButton();
+
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 0, 0);
+        int pressesWhileHeld = rig.Lines($"PTR {PointerPhase.Down}").Length;
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: false, 0, 0);
+        rig.Play.Poll(Array.Empty<PointerState>(), mouseDown: true, 0, 0);
+
+        Assert.Equal((0, 1), (pressesWhileHeld, rig.Lines($"PTR {PointerPhase.Down}").Length));
+    }
+
     [Fact]
     public void ADownLessThanOneSecondAfterTheHeroDiedDoesNotRestart()
     {

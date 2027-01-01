@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Game.Client.Cameras;
 using Game.Client.Commands;
 using Game.Client.Diagnostics;
+using Game.Client.Input;
 using Game.Client.Rendering.Lighting;
 using Game.Client.Rendering.Overlay;
 using Game.Client.Rendering.Scene;
@@ -73,8 +74,11 @@ internal sealed class RunningGame : IDisposable
 
     public bool ShowsVersion => _versionBadge != null;
 
-    /// <summary>The world being played; another one after a restart.</summary>
+    /// <summary>The world being played; another one after a restart in place.</summary>
     public World World => _session.World;
+
+    /// <summary>One pointer event in physical pixels, handled as a finger's is.</summary>
+    public void ForwardPointerEvent(PointerPhase phase, int x, int y) => _commands.Press(phase, x, y);
 
     /// <summary>Starts the level over, as R and the tap after dying do.</summary>
     public void RestartLevel() => _restartLevel();

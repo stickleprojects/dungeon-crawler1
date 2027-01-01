@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 29 Dec 2026. Where "CONTINUE" sits is changed by [ADR 140](140-continue-per-slot.md). Built, 1 Jan 2027 (#137), but for the load of the next level and `replay_overwrites_next_level_state` (step 5 of [plan-level-order](../plan-level-order.md)): a win replaces the next level's state. Kieron's answers on #137 replace what is proposed below: a saved slot offers no new game and no difficulty, only continue, a level pick and delete (with a confirmation), and a save that cannot be used offers delete.
+Accepted, 29 Dec 2026. Where "CONTINUE" sits is changed by [ADR 140](140-continue-per-slot.md). Built, 1 Jan 2027: the slots by #137, the load of the next level and `replay_overwrites_next_level_state` (in `data/levels/developer.cfg`, shipped `true`) by #154 (step 5 of [plan-level-order](../plan-level-order.md)). Kieron's answers on #137 replace what is proposed below: a saved slot offers no new game and no difficulty, only continue, a level pick and delete (with a confirmation), and a save that cannot be used offers delete.
 
 ## Context
 
@@ -38,7 +38,7 @@ The agent proposes, for Kieron to change: the setting defaults to replace, so th
 
 - With the setting at keep, the load after a win finds the older state, so he starts the next level with that and not with what he just finished with.
 - The save format must take more later (the metadata, XP) without losing old saves. It has its own version, and a new property has a default. The hero state inside it follows [ADR 132](132-carried-hero-json.md).
-- Still open: what winning the last level writes (nothing is written for now). Closed on #137: a difficulty cannot be picked for a saved slot; a slot that cannot be used offers delete.
+- Winning the last level writes nothing (Kieron, on #154). Closed on #137: a difficulty cannot be picked for a saved slot; a slot that cannot be used offers delete.
 
 ## The save format
 

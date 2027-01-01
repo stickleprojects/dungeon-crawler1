@@ -15,7 +15,7 @@ public readonly record struct MoveMark(float X, float Z, int Tick);
 
 /// <summary>
 /// Turns pointer input into commands for the hero, and keeps the play state the HUD and the overlay show (move mark,
-/// hero death or win, chest banner). It decides which finger owns a press and when a tap after the game has ended restarts. The play script is
+/// hero death or win, chest banner). It decides which finger owns a press and when a tap after the game has ended counts. The play script is
 /// run by <see cref="PlayScriptRunner"/>, whose pointer events arrive here like a finger's; the hit boxes are made by <see cref="HitBoxBuilder"/>. It is not <see cref="PlayInput"/>: that class turns one finger's events into gestures (tap, hold to run,
 /// hold to aim); this one decides which events reach it and what the HUD shows around it.
 /// </summary>
@@ -65,7 +65,7 @@ public sealed class PlayController
     /// <param name="alpha">The interpolation alpha of the frame being stepped or drawn, for where a script target is on screen.</param>
     /// <param name="isSeenThrough">True for a wall tile that is faded in the frame just built; a tap passes through it.</param>
     /// <param name="script">The play script; empty for none.</param>
-    /// <param name="restart">The simulation's restart: new session world, cleared anim, accumulator reset, then <see cref="ResetAfterRestart"/>.</param>
+    /// <param name="restart">What a tap after the game has ended does: start the level over, here or by loading it, or leave a won one.</param>
     /// <param name="log">Where the PTR, SCRIPT and CMD lines go.</param>
     /// <param name="logPointer">Write a PTR line for each pointer phase except Move.</param>
     /// <param name="logCommands">Write a CMD line for each command submitted.</param>
@@ -134,6 +134,9 @@ public sealed class PlayController
         }
         FeedTouch(activeTouch.Value);
     }
+
+    /// <summary>A mouse button down when this is called is not a new press: only one made after it is released counts.</summary>
+    public void IgnoreHeldMouseButton() => _mouseDown = true;
 
     /// <summary>One pointer event in physical pixels, handled as a finger's or a script step's is: the path of a driver that holds the game (<see cref="Runs.HeldRun"/>).</summary>
     public void Press(PointerPhase phase, int x, int y) => Feed(phase, x, y);

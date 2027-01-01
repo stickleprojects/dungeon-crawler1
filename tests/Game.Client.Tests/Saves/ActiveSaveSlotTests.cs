@@ -4,6 +4,7 @@ using Game.Client.Menu;
 using Game.Client.Saves;
 using Game.Client.Tests.Support;
 using Game.Core.Balancing;
+using Game.Core.Heroes;
 using Game.Core.Saves;
 using Game.Core.Tests.Support;
 using Xunit;
@@ -22,8 +23,8 @@ public sealed class ActiveSaveSlotTests
     readonly StringWriter _log = new();
     readonly FakeClock _clock = new(SampleSaves.Date.AddDays(3));
 
-    ActiveSaveSlot Playing(SaveSlot? saved = null) => new(new SaveSlotManager(_store, TestBalance.Shipped, _levels, _log), Slot, _levels,
-        Difficulty.Easy, NewSeed, saved, _clock, _log);
+    ActiveSaveSlot Playing(SaveSlot? saved = null, bool replayOverwrites = true) => new(new SaveSlotManager(_store, TestBalance.Shipped, _levels, _log), Slot, _levels,
+        Difficulty.Easy, NewSeed, saved, _clock, _log, replayOverwrites);
 
     SaveSlot Written() => SaveSlotJson.Parse(_store.ReadSlotText(Slot)!, TestBalance.Shipped);
 
@@ -48,6 +49,18 @@ public sealed class ActiveSaveSlotTests
         var save = Written();
         Assert.Equal((Third, saved.Difficulty, 1, saved.Seed), (save.LastLevelMapFile, save.Difficulty, save.LoopCount, save.Seed));
         Assert.Equal(2, save.HeroStatesByLevel.Count);
+    }
+
+    // Breaks if the developer's setting does not reach the save: a replayed level would keep or replace the wrong state.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Winning_a_level_again_replaces_the_next_levels_state_only_when_set_to(bool replayOverwrites)
+    {
+        var playing = Playing(SampleSaves.SampleSaveSlot(Second), replayOverwrites);
+        var newer = HeroState.NewHero(TestBalance.Shipped);
+        playing.RecordLevelWon(First, newer);
+        Assert.Equal(replayOverwrites ? newer : SampleSaves.Veteran, Written().HeroStatesByLevel[Second]);
     }
 
     // Breaks if a win of the last level writes a level that does not exist, or overwrites the save.

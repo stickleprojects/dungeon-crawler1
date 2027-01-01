@@ -1,9 +1,9 @@
 <Project>
-  <!-- The level files, the level list and the balance file both launchers ship as plain files, listed once. LevelsFolderName matches FolderLevelFiles.FolderName. -->
+  <!-- The level files, the level list, the balance file and the developer's settings both launchers ship as plain files, listed once. LevelsFolderName matches FolderLevelFiles.FolderName. -->
   <PropertyGroup>
     <LevelsFolderName>levels</LevelsFolderName>
   </PropertyGroup>
   <ItemGroup>
-    <LevelFile Include="$(MSBuildThisFileDirectory)..\data\levels\*.tmj;$(MSBuildThisFileDirectory)..\data\levels\*.tsx;$(MSBuildThisFileDirectory)..\data\levels\balance.cfg;$(MSBuildThisFileDirectory)..\data\levels\levels.cfg" />
+    <LevelFile Include="$(MSBuildThisFileDirectory)..\data\levels\*.tmj;$(MSBuildThisFileDirectory)..\data\levels\*.tsx;$(MSBuildThisFileDirectory)..\data\levels\balance.cfg;$(MSBuildThisFileDirectory)..\data\levels\levels.cfg;$(MSBuildThisFileDirectory)..\data\levels\developer.cfg" />
   </ItemGroup>
 </Project>

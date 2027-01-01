@@ -23,7 +23,7 @@ Move a line to change the order; put `#` in front of it to leave a level out. Th
 | When | What happens |
 |---|---|
 | **He wins** | "LEVEL CLEARED - TAP TO GO ON"; his state is saved for the next level, this level is torn down, and the next is loaded with the hero from the save |
-| **He wins the last level** | "YOU WON - TAP TO PLAY AT HARD" (the next step's name); the first level loads with a fresh hero, [one step harder](#harder-after-each-win) |
+| **He wins the last level** | "YOU WON - TAP FOR MAIN MENU"; the tap returns to the start screen and nothing is written (#154). The [harder step](#harder-after-each-win) is step 7 |
 | **He dies**, or R is pressed | The level he is on starts again by the same load, so he has exactly what he had when he entered it |
 | **The game is closed and opened** | He picks a slot. Then "CONTINUE" loads that slot's last level reached, with what he had when he entered it; or "NEW GAME", then a difficulty and a level, and has the state the slot holds for that level, or a new hero's if it holds none |
 
@@ -142,7 +142,7 @@ Sizes as in [the bestiary](bestiary.md#7-build-order).
 | 7. The ladder: the formula and its two settings, the loop count in the game, `RUN_START` and the playtester's log (and the save, if it is kept there), and the step's name on the screen | 5 | M |
 | 8. Add Cinder Halls to the list, in the PR that makes its map (D6), with a potion chest near its start | 5, D6 | one line |
 
-Step 6 comes before step 5, because a win reaches the next level only through the save. Keeping everything, saving it and the ladder make this well over twice the first version, which had one M step; this has five. Steps 2 and 3 can be built at the same time. Until step 7, a win of the last level starts again at the same difficulty.
+Step 6 comes before step 5, because a win reaches the next level only through the save. Keeping everything, saving it and the ladder make this well over twice the first version, which had one M step; this has five. Steps 2 and 3 can be built at the same time. Until step 7, a win of the last level returns to the start screen (#154). Step 5 is built (#154); the developer's setting is in `data/levels/developer.cfg`.
 
 Steps 1 to 7 are tested with small maps, so they do not have to wait for Cinder Halls. Its line was added early, on 29 Dec 2026, with a level menu on the start screen (Kieron asked for both); step 8's potion chest is still not done.
 
