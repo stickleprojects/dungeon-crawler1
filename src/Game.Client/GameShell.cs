@@ -59,7 +59,8 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
 
     /// <param name="devices">The speakers, the saved choices and the saved games, for a game somebody plays; null = none is touched.</param>
     /// <param name="saveTimeProvider">Dates the saved games; null = the system's clock.</param>
-    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, GameOptions options, SafeArea safeArea, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null, PlayerDevices? devices = null, TimeProvider? saveTimeProvider = null)
+    /// <param name="newGameSeed">The seed of a played run whose launch names none; null = a random one.</param>
+    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, GameOptions options, SafeArea safeArea, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null, PlayerDevices? devices = null, TimeProvider? saveTimeProvider = null, Func<ulong>? newGameSeed = null)
     {
         _saveTimeProvider = saveTimeProvider ?? TimeProvider.System;
         _displaySettings = displaySettings;
@@ -85,7 +86,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
             bool playersGame = RunChoice.PersonPlays(mode.IsPlayed, options.Run, options.Stress.Spec.HasValue);
             _devices = playersGame ? devices?.WithLazySound() : null; // nobody else listens or changes settings
             var choice = RunChoice.For(options.Run, playersGame,
-                repeatableSeed: options.Stress.Spec.HasValue ? StressWorld.Seed : Rooms.Seed, freshSeed: () => (ulong)Random.Shared.NextInt64());
+                repeatableSeed: options.Stress.Spec.HasValue ? StressWorld.Seed : Rooms.Seed, freshSeed: newGameSeed ?? (() => (ulong)Random.Shared.NextInt64()));
             _seed = choice.Seed;
             _isPersonPlaying = playersGame;
             if (playersGame && order != null)
@@ -231,7 +232,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     {
         if (!startScreen.IsReadyToLoad)
         {
-            startScreen.Update(IsActive);
+            _mode.ApplyFrameInputToStartMenu(startScreen, IsActive);
             return;
         }
         _levelShown.WaitDone();
@@ -242,6 +243,7 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
 
     void ContinueTransition()
     {
+        _mode.DiscardInputOnLevelChange();
         if (_transition.TakeTeardown(out int nextLevelIndex)) UnloadLevel(nextLevelIndex);
         else if (_transition.TryTakeNextLevel(out int levelIndex)) StartLevel(levelIndex);
     }

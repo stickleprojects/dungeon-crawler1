@@ -11,6 +11,9 @@ using Microsoft.Xna.Framework.Input.Touch;
 
 namespace Game.Client.Menu;
 
+/// <summary>A button now on the start screen, and the pixel at its middle, where it can be tapped.</summary>
+public readonly record struct StartButton(StartScreenButton Button, int X, int Y);
+
 /// <summary>
 /// The screen a player's game opens on, while the <see cref="StartMenu"/> is unanswered: it reads the hardware each update and draws
 /// each frame. The first frame, and each frame with other buttons, writes a line saying where they are, which a script waits for and taps.
@@ -26,6 +29,7 @@ internal sealed class StartScreen : IDisposable
     const string SlotKeyPrefix = "slot"; // then the number
     const string NewGameKey = "new", ContinueKey = "continue", DeleteKey = "delete", ConfirmKey = "confirm", KeepKey = "keep";
     const string LevelKeyPrefix = "level:"; // then the map file name
+    const int FingerTouchId = 0; // a driver is one finger
 
     readonly StartMenu _menu;
     readonly float _density;
@@ -64,8 +68,28 @@ internal sealed class StartScreen : IDisposable
         _touches.Clear();
         foreach (var touch in TouchPanel.GetState()) _touches.Add(PointerState.From(touch));
         var mouse = Mouse.GetState();
-        _input.Read(new StartMenuLayout(_drawn.Width, _drawn.Height, _density, _menu.ButtonRows), Keyboard.GetState(), _touches, mouse.LeftButton == ButtonState.Pressed, mouse.X, mouse.Y);
+        _input.Read(ComputeButtonPlaces(), Keyboard.GetState(), _touches, mouse.LeftButton == ButtonState.Pressed, mouse.X, mouse.Y);
     }
+
+    /// <summary>One pointer event in physical pixels, handled as a finger's is: the path of a driver that holds the game.</summary>
+    public void Press(PointerPhase phase, int x, int y)
+    {
+        if (_drawn.Width == 0) throw new InvalidOperationException("the start screen has not been drawn, so there is nothing to point at");
+        _input.Read(ComputeButtonPlaces(), default, [new PointerState(FingerTouchId, phase, x, y)], mouseDown: false, 0, 0);
+    }
+
+    /// <summary>The buttons on the frame last drawn, each with the middle of its place; none before the first frame.</summary>
+    public IReadOnlyList<StartButton> Buttons
+    {
+        get
+        {
+            if (_drawn.Width == 0) return [];
+            var layout = ComputeButtonPlaces();
+            return _menu.ButtonRows.SelectMany(row => row).Select(button => new StartButton(button, layout.Button(button).CenterX, layout.Button(button).CenterY)).ToArray();
+        }
+    }
+
+    StartMenuLayout ComputeButtonPlaces() => new(_drawn.Width, _drawn.Height, _density, _menu.ButtonRows);
 
     public void Draw(int width, int height)
     {

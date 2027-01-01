@@ -1,5 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
+using Game.Client.Menu;
+using Game.Core;
 
 namespace Game.Client.Runs;
 
@@ -32,6 +34,15 @@ public abstract class RunMode
     internal abstract void Start(RunParts parts);
 
     internal abstract void Update(GameTime gameTime, bool isActive);
+
+    /// <summary>The start screen's one update of a frame: from the keyboard, touches and mouse, unless the mode's driver is the pointer.</summary>
+    internal virtual void ApplyFrameInputToStartMenu(StartScreen startScreen, bool isActive) => startScreen.Update(isActive);
+
+    /// <summary>A frame in which one level is replaced by another: no level takes this frame's input.</summary>
+    internal virtual void DiscardInputOnLevelChange() { }
+
+    /// <summary>Told each command the player's pointer produced and what the world answered; it must only read.</summary>
+    internal virtual void ReceivePointerCommandResult(Command command, CommandResult result) { }
 
     /// <summary>The frame time the camera moves by.</summary>
     internal virtual float FrameSeconds(GameTime gameTime) => Math.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, MinFrameSeconds, MaxFrameSeconds);
