@@ -15,7 +15,8 @@ Trial items are GitHub issues whose label is their state, and new decisions are 
 
 - `src/Game.Core`: simulation rules, no MonoGame, fixed 30 Hz timestep, seeded randomness. Its folders are its namespaces: `Maps` (tile map, the Tiled `.tmj` loader `TiledMap.cs`, terrain and how much it hinders, map checks), `Entities` (the entity, its parts for hero control, the enemy brain, opening and equipment, and the type tables, `TypeTables.cs`, which hold each enemy's behaviour and shape), `Balancing` (the numbers, read from the balance file), `Combat` (weapons, fireballs and damage), `Items` (chest rewards and floor items), `Movement` (footing, pathfinding, walking and the enemy crowd), `State` (what a world holds, its event log and state hash), `Heroes` (the hero's orders and turn) and `Enemies` (one class for each behaviour, and the enemies' turn); `World` (the only public entry to the simulation, which wires those together), the commands, events and settings stay at the top.
 - `tests/Game.Core.Tests`: xUnit tests for Core, in folders and namespaces that match Core's (`Maps`, `Entities`, `Combat`, `Movement`, `Items`, `State`, `Heroes`, `Enemies`, `Balancing`); tests of the top-level types stay at the top, and the shared helpers are in `Support`. The other test projects follow the same rule.
-- `src/Game.Bots`: players that are programs ("Bots", below). It references `Game.Core` only; `tests/Game.Bots.Tests` tests it on small inline maps.
+- `src/Game.Bots`: players that are programs ("Bots", below). It references `Game.Core` and `Game.Screenplay`; `tests/Game.Bots.Tests` tests it on small inline maps.
+- `src/Game.Screenplay`: our own small core of the Screenplay pattern (an actor, abilities, tasks, questions), with no dependencies ([why not a library](docs/adr/159-screenplay.md)); `tests/Game.Screenplay.Tests` tests it.
 - `tests/Game.ShaderCases`, `tests/Game.Android.ShaderTests`: the shader cases, and the separate test app that runs them on Android.
 - `src/Game.Client`: shared rendering, input and audio (no game rules). A real multi-target library (`net10.0` with MonoGame DesktopGL, `net10.0-android` with MonoGame Android) referenced by `Game.Desktop`, `Game.Android` and `Game.Client.Tests`. It also holds the typed launch options (`Launch/`) and reads Android's intent extras (`IntentOptions`); the desktop command line is read in `Game.Desktop` (`DesktopArguments`, System.CommandLine), so the launchers stay thin. Its folders are its namespaces; `Rendering` is divided into `Scene` (the draw list and its passes), `Lighting`, `Sprites` (sheets, generated pictures and animation), `Looks` and `Overlay` (HUD and overlays), and `Diagnostics` into `Stress`, `Frames` and `Jitter`, each with what fits none at its top.
 - `src/Game.Desktop`, `src/Game.Android`: thin launchers. Each ships the levels (listed once in `src/Levels.props`) as plain files: Desktop copies them to `levels/` beside the executable, Android packs them as `levels/` assets.
@@ -133,7 +134,7 @@ Every map that loads is checked (`src/Game.Core/Maps/MapRules.cs`; the numbers a
 
 To add a rule, implement `IMapRule` and list it in `MapValidator.Rules`.
 
-Core tests: `dotnet test tests/Game.Core.Tests`; bot tests: `dotnet test tests/Game.Bots.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`; shader build check: `dotnet test tests/ShaderCheck.Tests`.
+Core tests: `dotnet test tests/Game.Core.Tests`; bot tests: `dotnet test tests/Game.Bots.Tests`; Screenplay tests: `dotnet test tests/Game.Screenplay.Tests`; input logic tests: `dotnet test tests/Game.Client.Tests`; shader build check: `dotnet test tests/ShaderCheck.Tests`.
 
 **Shader cases on Android.** The shader tests are written once in `tests/Game.ShaderCases`; the client tests run them on the desktop, and `tools/emulator-shader-test.sh` runs them on the virtual phone (AVD `S24`, headless) in a separate test app, `tests/Game.Android.ShaderTests`, which is not part of the game. Run it after a shader change. CI does not.
 
@@ -147,7 +148,7 @@ The git tags are the one source of truth; the release workflow works out the nex
 
 ### CI and releases
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests; the playtester's tests run with the client's, and the balance check's with either, as it uses the bots), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, Screenplay, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests; the playtester's tests run with the client's, and the balance check's with either, as it uses the bots), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
 
 A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first) from the paths `tools/ci/changed-paths.sh` lists (tested by `tools/ci/changed-paths-test.sh`). Pushes to `main` and releases run everything. The format check covers all the C# and runs every time, whatever changed.
 
@@ -156,7 +157,7 @@ A pull request runs only what its own changes (against its base branch) need, as
 | Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `.gitignore`, the `*.png` and `*.tiled-project` files in `data/levels/`, `tools/` scripts CI does not use | | | | |
 | `screenshots/*.hash` | | yes | | |
 | `data/levels/balance.cfg` | yes | yes | yes | yes |
-| `tests/Game.Core.Tests/`, `src/Game.Bots/`, `tests/Game.Bots.Tests/` (the bot tests run with Core's) | yes | | | |
+| `tests/Game.Core.Tests/`, `src/Game.Bots/`, `tests/Game.Bots.Tests/`, `src/Game.Screenplay/`, `tests/Game.Screenplay.Tests/` (the bot and Screenplay tests run with Core's) | yes | | | |
 | `tests/Game.Client.Tests/` | | yes | | |
 | `src/Game.Desktop/` | | yes | yes | |
 | `src/Game.Android/` | | | | yes |
@@ -225,6 +226,8 @@ A run stops when the screen is black, one colour or frozen, or three taps runnin
 ### Bots
 
 `src/Game.Bots` plays a whole level with the commands a player sends (step 8 of [the level 1 plan](docs/plan-level1.md); the many-game report is step 9, below). `BotGame.Play(setup, BotSettings.For(kind))` gives `Won`, `Died` or `TimedOut` (10 minutes of game time), the ticks taken and the health left; the difficulty is the balance's and the seed the setup's, and the same ones give the same game. The balance check runs it.
+
+Each bot is a Screenplay actor (`BotPlayer`). Its turn (`PlayTick`) sees the game through one ability (`IGameView`) and sends commands through another (`IGameCommands`), so the turn does not know whether it plays a simulated world, as here, or something else; the deciding is `BotBrain`'s.
 
 The five kinds (`Beginner`, `Regular`, `Expert`, `SwordOnly`, `FireballOnly`) share their code and differ in `BotSettings`: reaction time, chance of dodging a warned blow, weapons, fireball accuracy, and what they know. A fireball is released on the monster, as a player's is, so it goes to where the monster stands when the wind-up ends. Each aimed throw is a seeded roll against the bot's accuracy (Beginner 70%, Regular and the one-weapon bots 85%, Expert 100%); a failed one lands on the floor wide of the splash. With the instant cast and the staff, a bot that uses both weapons taps a monster that has noticed it, out of the sword's reach and within 4 units. The Beginner collects and kills everything he sees: he fetches a potion whenever he is hurt at all (the other four only under half health) and goes after each monster before he opens another chest. A bot uses only what is on its screen (the camera's 28 x 25 units, `ScreenView`, a copy of the client's numbers), remembers the chests, potions, monsters and walls it has seen, and takes a sleeping Coffer for a chest.
 
