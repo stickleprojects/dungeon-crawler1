@@ -9,7 +9,7 @@ using Xunit.Abstractions;
 
 namespace Game.Core.Tests.Maps;
 
-/// <summary>The object properties: the goal chest, a monster that is always there, what a chest gives and a sword-only start.</summary>
+/// <summary>The object properties: the goal chest, a monster that is always there, the difficulties a monster is allowed on, what a chest gives and a sword-only start.</summary>
 public class MapMarkTests(ITestOutputHelper output)
 {
     MapBuilder _map = new MapBuilder(output).Object(MapObjectTypes.HeroStart);
@@ -189,5 +189,84 @@ public class MapMarkTests(ITestOutputHelper output)
         var plain = marked with { Objects = marked.Objects.Select(o => o with { Goal = false, Always = false }).ToList() };
 
         Assert.NotEqual(plain.ContentHash(), marked.ContentHash());
+    }
+
+    // Breaks if the words are read as other difficulties than they name, or the property is lost.
+    [Theory]
+    [InlineData("hard", DifficultySet.Hard)]
+    [InlineData("easy, medium", DifficultySet.Easy | DifficultySet.Medium)]
+    public void A_monster_is_allowed_on_the_difficulties_the_map_names(string words, DifficultySet expected)
+    {
+        Marked(MapObjectTypes.Banshee, TiledMap.MonsterDifficultiesProperty, words);
+
+        Assert.Equal(expected, _map.Load().Enemies.Single().AllowedDifficulties);
+    }
+
+    // Breaks if maps made before the property existed lose monsters on some difficulty.
+    [Fact]
+    public void A_monster_that_says_nothing_is_allowed_on_every_difficulty()
+    {
+        _map.Placed(MapObjectTypes.Banshee, 1, 1);
+
+        Assert.Equal(DifficultySet.All, _map.Load().Enemies.Single().AllowedDifficulties);
+    }
+
+    // Breaks if monsters added at the end for hard change what easy or medium gives for a seed.
+    [Theory]
+    [InlineData(Difficulty.Easy)]
+    [InlineData(Difficulty.Medium)]
+    public void Hard_only_monsters_added_at_the_end_leave_easier_setups_the_same(Difficulty difficulty)
+    {
+        const int Crowded = 10, Added = 3; // enough that the chance leaves some out, so a moved roll shows
+        const ulong SeedsTried = 50;
+        for (int i = 0; i < Crowded; i++) _map.Placed(MapObjectTypes.Banshee, 1, 1);
+        var balance = Balance.Parse(TestBalance.Text, difficulty);
+        var before = _map.Load();
+        for (int i = 0; i < Added; i++) Marked(MapObjectTypes.Banshee, TiledMap.MonsterDifficultiesProperty, Difficulty.Hard.Name());
+        var after = _map.Load();
+
+        for (ulong seed = 1; seed <= SeedsTried; seed++)
+            Assert.Equal(before.ToSetup(seed, balance).Enemies, after.ToSetup(seed, balance).Enemies);
+    }
+
+    // Breaks if the difficulty played is not the one the roll filters by.
+    [Fact]
+    public void The_setup_for_hard_has_the_hard_only_monster()
+    {
+        Marked(MapObjectTypes.Banshee, TiledMap.MonsterDifficultiesProperty, Difficulty.Hard.Name());
+
+        Assert.Single(_map.Load().ToSetup(1, Balance.Parse(TestBalance.Text, Difficulty.Hard)).Enemies);
+    }
+
+    [Theory]
+    [InlineData("hrad")]
+    [InlineData("hard,brutal")]
+    [InlineData("")]
+    [InlineData(" , ")]
+    [InlineData(1)]
+    public void Difficulties_that_are_not_difficulty_words_are_rejected(object words)
+    {
+        Marked(MapObjectTypes.Banshee, TiledMap.MonsterDifficultiesProperty, JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(words)));
+
+        Assert.Equal(PropertyAt(1, TiledMap.MonsterDifficultiesProperty), Rejected());
+    }
+
+    [Fact]
+    public void Difficulties_on_something_that_is_not_a_monster_are_rejected()
+    {
+        Marked(MapObjectTypes.Chest, TiledMap.MonsterDifficultiesProperty, Difficulty.Hard.Name());
+
+        Assert.Equal(PropertyAt(1, TiledMap.MonsterDifficultiesProperty), Rejected());
+    }
+
+    // Breaks if two maps that give a difficulty different monsters are recorded as the same one.
+    [Fact]
+    public void Limited_difficulties_change_the_content_hash()
+    {
+        Marked(MapObjectTypes.Banshee, TiledMap.MonsterDifficultiesProperty, Difficulty.Hard.Name());
+        var limited = _map.Load();
+        var plain = limited with { Objects = limited.Objects.Select(o => o with { AllowedDifficulties = DifficultySet.All }).ToList() };
+
+        Assert.NotEqual(plain.ContentHash(), limited.ContentHash());
     }
 }

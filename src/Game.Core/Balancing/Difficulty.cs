@@ -3,6 +3,10 @@ namespace Game.Core.Balancing;
 /// <summary>How hard a game is. <see cref="Medium"/> is the balanced baseline: the balance file's numbers as they are written.</summary>
 public enum Difficulty { Easy, Medium, Hard }
 
+/// <summary>Any of the difficulties together, such as those a map allows a monster on. The values are mixed into a map's content hash.</summary>
+[System.Flags]
+public enum DifficultySet { Easy = 1, Medium = 2, Hard = 4, All = Easy | Medium | Hard }
+
 /// <summary>The word for each difficulty, in the balance file, on the command line and in results.</summary>
 public static class Difficulties
 {
@@ -18,6 +22,16 @@ public static class Difficulties
         Difficulty.Hard => "hard",
         _ => throw new System.ArgumentOutOfRangeException(nameof(difficulty), difficulty, "unknown difficulty"),
     };
+
+    public static DifficultySet ToSet(this Difficulty difficulty) => difficulty switch
+    {
+        Difficulty.Easy => DifficultySet.Easy,
+        Difficulty.Medium => DifficultySet.Medium,
+        Difficulty.Hard => DifficultySet.Hard,
+        _ => throw new System.ArgumentOutOfRangeException(nameof(difficulty), difficulty, "unknown difficulty"),
+    };
+
+    public static bool Includes(this DifficultySet set, Difficulty difficulty) => (set & difficulty.ToSet()) != 0;
 
     public static bool TryParse(string? text, out Difficulty difficulty)
     {

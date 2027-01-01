@@ -13,7 +13,10 @@ public sealed record MapObject(string Type, Vec3 Pos, Facing Facing)
     /// <summary>A chest that wins the level when the hero opens it.</summary>
     public bool Goal { get; init; }
 
-    /// <summary>A monster that is there at every difficulty (see <see cref="SpawnRoll"/>).</summary>
+    /// <summary>The difficulties a monster can be there on; all of them unless the map says otherwise (see <see cref="SpawnRoll"/>).</summary>
+    public DifficultySet AllowedDifficulties { get; init; } = DifficultySet.All;
+
+    /// <summary>A monster that is there on every difficulty it is allowed on, whatever the chance (see <see cref="SpawnRoll"/>).</summary>
     public bool Always { get; init; }
 
     /// <summary>A hero start where he has no fire staff yet.</summary>
@@ -58,11 +61,11 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
                     chests.Add(o.Pos);
                     break;
                 default:
-                    if (TypeTables.TryEnemyNamed(o.Type, out var kind)) enemies.Add(new EnemyPlacement(kind, o.Pos, o.Always));
+                    if (TypeTables.TryEnemyNamed(o.Type, out var kind)) enemies.Add(new EnemyPlacement(kind, o.Pos, o.Always, o.AllowedDifficulties));
                     break;
             }
         if (hero is null) throw new MapFormatException("objects", $"map has no {MapObjectTypes.HeroStart} object");
-        return new WorldSetup(Map, seed, hero.Pos, SpawnRoll.Choose(enemies, balance.SpawnPercent, seed), chests, balance)
+        return new WorldSetup(Map, seed, hero.Pos, SpawnRoll.Choose(enemies, balance.SpawnPercent, balance.Difficulty, seed), chests, balance)
         {
             GoalChest = goalChest,
             ChestGifts = gifts,
@@ -110,7 +113,7 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
     }
 
     /// <summary>Mixed into <see cref="ContentHash"/> after an object that has the mark, so a map without marks hashes as it did before there were any.</summary>
-    const ulong GoalHashMark = 1, AlwaysHashMark = 2, SwordOnlyHashMark = 3, GivesHashMark = 4;
+    const ulong GoalHashMark = 1, AlwaysHashMark = 2, SwordOnlyHashMark = 3, GivesHashMark = 4, AllowedDifficultiesHashMark = 5;
 
     /// <summary>
     /// A hash of the parsed content: size, wall heights, and each object's type, position, facing and marks in file order.
@@ -137,6 +140,7 @@ public sealed record LoadedMap(TileMap Map, IReadOnlyList<MapObject> Objects)
             if (o.Always) Mix(AlwaysHashMark);
             if (o.SwordOnly) Mix(SwordOnlyHashMark);
             if (o.Gives != ChestContents.HealingPotion) { Mix(GivesHashMark); Mix((ulong)o.Gives); }
+            if (o.AllowedDifficulties != DifficultySet.All) { Mix(AllowedDifficultiesHashMark); Mix((ulong)o.AllowedDifficulties); }
         }
         return hash.Value;
     }
