@@ -5,6 +5,8 @@ from enum import StrEnum
 
 # Only this login's approval and comments count (docs/ways-of-working.md sections 2 and 6).
 APPROVER_GITHUB_LOGIN = "stickleprojects"
+# Who the workflows comment as (GITHUB_TOKEN).
+WORKFLOW_GITHUB_LOGIN = "github-actions[bot]"
 # Marks the comment holding the spec as approved. Comments already posted carry it, so do not change it.
 APPROVED_SPEC_COMMENT_MARKER = "<!-- approved-spec -->"
 
