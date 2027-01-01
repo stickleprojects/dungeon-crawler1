@@ -5,7 +5,8 @@
 # What it does: boots the AVD, installs the app afresh, then launches it twice (the first launch after the install, then
 # a second one after a force-stop). Each time it waits for the LEVEL_SHOWN line, prints it, and takes a screenshot shortly
 # after. Both name the difficulty (medium), so they skip the start screen and time the load alone. A third launch names none:
-# it waits for the start screen, takes a screenshot, taps the hard button and checks that a hard game is what starts.
+# it waits for the start screen, takes a screenshot and taps slot 1 (empty after the fresh install), "NEW GAME", hard and the
+# first level, and checks that a hard game is what starts.
 # It fails loudly, with the app's log, if a line does not come. The emulator is always shut down at the end.
 # The times are software GL on a PC: compare them with each other, not with a real phone. Output in $OUT (default /tmp/emulator-smoke).
 set -euo pipefail
@@ -85,14 +86,23 @@ launch() { # <label>
   capture "$1"
   times+=("$1: $LEVEL_SHOWN_LINE")
 }
+tap_button() { # <button> <pattern of its key>: waits for a screen with the button and taps it
+  wait_start_screen "$OUT" "$2"
+  local at
+  at=$(sed -n "s/.* $2=\([0-9]*\),\([0-9]*\).*/\1 \2/p" <<<"$START_SCREEN_LINE")
+  [[ -n $at ]] || { echo "emulator smoke: no $1 button in '$START_SCREEN_LINE'" >&2; exit 1; }
+  $A shell input tap $at
+}
 launch_from_start_screen() {
   start_app
   wait_start_screen "$OUT"
   capture start-screen
-  local at
-  at=$(sed -n "s/.* $TAPPED_DIFFICULTY=\([0-9]*\),\([0-9]*\).*/\1 \2/p" <<<"$START_SCREEN_LINE")
-  [[ -n $at ]] || { echo "emulator smoke: no $TAPPED_DIFFICULTY button in '$START_SCREEN_LINE'" >&2; exit 1; }
-  $A shell input tap $at
+  local first_screen=$START_SCREEN_LINE
+  tap_button "slot 1" slot1
+  tap_button "new game" new
+  tap_button $TAPPED_DIFFICULTY $TAPPED_DIFFICULTY
+  tap_button "first level" 'level:[^ =]*'
+  START_SCREEN_LINE=$first_screen
   wait_level_shown "$OUT"
   capture after-tap
   grep -q "RUN_START .* difficulty=$TAPPED_DIFFICULTY " "$OUT/after-tap.log" \
