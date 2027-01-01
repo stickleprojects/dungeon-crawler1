@@ -14,7 +14,7 @@ public sealed class StartMenuLayout
 {
     // Sizes in dp. A button must be at least HudLayout.MinHitDp high to be tapped reliably. Three rows of buttons, the most there
     // are, must fit a phone held sideways (360 dp high) without shrinking much.
-    const float ButtonWidthDp = 160f, SlotWidthDp = 200f, ContinueWidthDp = 240f;
+    const float ButtonWidthDp = 160f, SlotWidthDp = 200f, ContinueWidthDp = 272f;
     const float ButtonHeightDp = 64f, SlotHeightDp = 72f, LevelHeightDp = 48f;
     const float ButtonGapDp = 24f, RowGapDp = 12f, TitleGapDp = 20f, PromptGapDp = 12f, MarginDp = 16f, TextPaddingDp = 8f;
     // Pixel-font pixels per dp of each text. A button's text is smaller still where it would not fit.

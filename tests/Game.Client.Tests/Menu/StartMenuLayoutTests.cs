@@ -87,6 +87,16 @@ public sealed class StartMenuLayoutTests
         Assert.True(PixelFont.TextWidth(question, layout.PromptScale(question)) <= width);
     }
 
+    // Breaks if "CONTINUE" with a shipped level's name is written smaller than the buttons beside it.
+    [Fact]
+    public void Continue_with_a_long_level_name_is_as_large_as_the_other_buttons()
+    {
+        var rows = SavedSlotRows(1);
+        var layout = new StartMenuLayout(1024, 704, 1f, rows);
+        Assert.Equal(layout.ButtonTextScale(new RequestDeleteButton(), ["DELETE"]),
+            layout.ButtonTextScale(new ContinueButton(), ["CONTINUE", "CINDER HALLS, MEDIUM"]));
+    }
+
     // Breaks if a button that is not on the screen is given a place on it.
     [Fact]
     public void A_button_that_is_not_on_the_screen_is_refused_by_name()
