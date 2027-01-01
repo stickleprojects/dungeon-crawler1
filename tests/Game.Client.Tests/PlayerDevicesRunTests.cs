@@ -2,6 +2,7 @@ using System;
 using Game.Client.Audio;
 using Game.Client.Diagnostics.Stress;
 using Game.Client.Launch;
+using Game.Client.Saves;
 using Game.Client.Tests.Audio;
 using Game.Client.Tests.Support;
 using Xunit;
@@ -32,7 +33,7 @@ public sealed class PlayerDevicesRunTests(HeadlessDisplay display)
     {
         _opened++;
         return new RecordingSoundOutput();
-    }, new CountingStore(() => _loaded++));
+    }, new CountingStore(() => _loaded++), new MemorySaveSlotTextStore());
 
     [Fact]
     public void A_played_game_opens_the_sound_and_reads_the_choices()

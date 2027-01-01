@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.IO.Abstractions;
+using System.Linq;
 
 namespace Game.Client.Audio;
 
@@ -10,8 +10,6 @@ namespace Game.Client.Audio;
 public sealed class FileAudioSettingsStore : IAudioSettingsStore
 {
     public const string FileName = "settings.cfg";
-    const string AppFolderName = "dungeon-crawler1";
-    const string TemporarySuffix = ".new";
     const char Separator = '=';
     const string MusicLevel = "music_level", MusicMuted = "music_muted", EffectsLevel = "sound_level", EffectsMuted = "sound_muted";
 
@@ -26,7 +24,7 @@ public sealed class FileAudioSettingsStore : IAudioSettingsStore
 
     /// <summary>The file in this user's application data (on Android, the app's private files).</summary>
     public static FileAudioSettingsStore InUserData() =>
-        new(new FileSystem(), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), AppFolderName, FileName));
+        new(new FileSystem(), PlayerDataPaths.FullPath(FileName));
 
     /// <summary>A setting the file does not have keeps its default. A line that cannot be understood throws, naming it.</summary>
     public AudioSettings Load()
@@ -56,20 +54,13 @@ public sealed class FileAudioSettingsStore : IAudioSettingsStore
     }
 
     /// <summary>Written beside the file and then moved over it, so that a game stopped half way does not leave half a file.</summary>
-    public void Save(AudioSettings settings)
+    public void Save(AudioSettings settings) => AtomicFile.ReplaceText(_fileSystem, _path, string.Concat(new[]
     {
-        string folder = _fileSystem.Path.GetDirectoryName(_path) ?? throw new InvalidOperationException($"'{_path}' is in no folder");
-        if (folder.Length > 0) _fileSystem.Directory.CreateDirectory(folder);
-        string written = _path + TemporarySuffix;
-        _fileSystem.File.WriteAllLines(written, new[]
-        {
-            Line(MusicLevel, settings.Music.Level.ToString(CultureInfo.InvariantCulture)),
-            Line(MusicMuted, settings.Music.Muted ? bool.TrueString : bool.FalseString),
-            Line(EffectsLevel, settings.Effects.Level.ToString(CultureInfo.InvariantCulture)),
-            Line(EffectsMuted, settings.Effects.Muted ? bool.TrueString : bool.FalseString),
-        });
-        _fileSystem.File.Move(written, _path, overwrite: true);
-    }
+        Line(MusicLevel, settings.Music.Level.ToString(CultureInfo.InvariantCulture)),
+        Line(MusicMuted, settings.Music.Muted ? bool.TrueString : bool.FalseString),
+        Line(EffectsLevel, settings.Effects.Level.ToString(CultureInfo.InvariantCulture)),
+        Line(EffectsMuted, settings.Effects.Muted ? bool.TrueString : bool.FalseString),
+    }.Select(line => line + Environment.NewLine)));
 
     static string Line(string name, string value) => $"{name} {Separator} {value}";
 

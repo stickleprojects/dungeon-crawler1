@@ -2,107 +2,96 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Client.Rendering.Overlay;
-using Game.Core.Balancing;
 
 namespace Game.Client.Menu;
 
 /// <summary>
-/// Where the start screen's title and buttons are, in physical pixels. From the top: the title, the level buttons in rows (none when no
-/// levels are offered), the line saying what to do and the row of difficulty buttons, the whole block in the middle of the screen. Sizes
-/// are in dp times the density, scaled down when the screen is too small for them.
+/// Where the start screen's title, prompt and buttons are, in physical pixels: the title, the line saying what to do and then the rows of
+/// buttons, the whole block in the middle of the screen. Sizes are in dp times the density, scaled down when the screen is too small
+/// for them.
 /// </summary>
-public readonly record struct StartMenuLayout
+public sealed class StartMenuLayout
 {
-    // Sizes in dp. A button must be at least HudLayout.MinHitDp high to be tapped reliably.
-    const float ButtonWidthDp = 160f, ButtonHeightDp = 72f, ButtonGapDp = 24f, TitleGapDp = 32f, SubtitleGapDp = 16f, MarginDp = 16f;
-    // Level buttons are lower, so that several rows fit a phone held sideways (360 dp high) without shrinking much.
-    const float LevelButtonHeightDp = 56f, LevelRowGapDp = 16f, LevelTextPaddingDp = 8f;
-    // Pixel-font pixels per dp of each text. A level's text is smaller still where the longest would not fit its button.
-    const float TitleTextPerDp = 5f, TextPerDp = 3f, LevelTextPerDp = 2f;
-    const int MaxLevelsPerRow = 4; // as many as fit a 1024 px wide window at density 1
-
-    static readonly int _difficultyButtons = Enum.GetValues<Difficulty>().Length;
+    // Sizes in dp. A button must be at least HudLayout.MinHitDp high to be tapped reliably. Three rows of buttons, the most there
+    // are, must fit a phone held sideways (360 dp high) without shrinking much.
+    const float ButtonWidthDp = 160f, SlotWidthDp = 200f, ContinueWidthDp = 272f;
+    const float ButtonHeightDp = 64f, SlotHeightDp = 72f, LevelHeightDp = 48f;
+    const float ButtonGapDp = 24f, RowGapDp = 12f, TitleGapDp = 20f, PromptGapDp = 12f, MarginDp = 16f, TextPaddingDp = 8f;
+    // Pixel-font pixels per dp of each text. A button's text is smaller still where it would not fit.
+    const float TitleTextPerDp = 5f, TextPerDp = 3f, ButtonTextPerDp = 2f;
 
     readonly int _width;
     readonly float _pixelsPerDp;
-    readonly int _levelButtonCount;
-    readonly int _longestLevelLabelChars;
-    readonly int _levelButtonsTop;
-    readonly int _difficultyButtonsTop;
+    readonly Dictionary<StartScreenButton, PxRect> _buttons = new();
 
-    public StartMenuLayout(int width, int height, float density, IReadOnlyList<LevelChoice>? levels = null)
+    public StartMenuLayout(int width, int height, float density, IReadOnlyList<IReadOnlyList<StartScreenButton>> rows)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(density);
         _width = width;
-        _levelButtonCount = levels?.Count ?? 0;
-        _longestLevelLabelChars = levels?.Select(level => level.ButtonText.Length).DefaultIfEmpty().Max() ?? 0;
-        int levelRows = (_levelButtonCount + MaxLevelsPerRow - 1) / MaxLevelsPerRow;
-        float rowDp = Math.Max(RowWidth(_difficultyButtons), RowWidth(Math.Min(_levelButtonCount, MaxLevelsPerRow))) + 2 * MarginDp;
-        float columnDp = 2 * MarginDp + (TitleTextPerDp + TextPerDp) * PixelFont.H + TitleGapDp + SubtitleGapDp + ButtonHeightDp
-            + (levelRows == 0 ? 0 : levelRows * (LevelButtonHeightDp + LevelRowGapDp));
-        _pixelsPerDp = Math.Min(density, Math.Min(width / rowDp, height / columnDp));
+        float widestRowDp = rows.Select(row => row.Sum(WidthDp) + (row.Count - 1) * ButtonGapDp).DefaultIfEmpty().Max() + 2 * MarginDp;
+        float columnDp = 2 * MarginDp + (TitleTextPerDp + TextPerDp) * PixelFont.H + TitleGapDp + PromptGapDp
+            + rows.Sum(row => HeightDp(row[0])) + Math.Max(0, rows.Count - 1) * RowGapDp;
+        _pixelsPerDp = Math.Min(density, Math.Min(width / widestRowDp, height / columnDp));
 
-        int titleToLevels = PixelFont.H * TitleScale + Px(TitleGapDp);
-        int levelBlock = levelRows == 0 ? 0 : levelRows * (Px(LevelButtonHeightDp) + Px(LevelRowGapDp));
-        int subtitleToDifficulty = PixelFont.H * TextScale + Px(SubtitleGapDp);
-        int blockHeight = titleToLevels + levelBlock + subtitleToDifficulty + Px(ButtonHeightDp);
-        _levelButtonsTop = (height - blockHeight) / 2 + titleToLevels;
-        _difficultyButtonsTop = _levelButtonsTop + levelBlock + subtitleToDifficulty;
-    }
-
-    public PxRect Button(Difficulty difficulty)
-    {
-        int width = Px(ButtonWidthDp), gap = Px(ButtonGapDp);
-        return new PxRect(RowLeft(_difficultyButtons) + (int)difficulty * (width + gap), _difficultyButtonsTop, width, Px(ButtonHeightDp));
-    }
-
-    /// <summary>The button of a level; a place in the list that has none throws.</summary>
-    public PxRect Button(LevelButton level)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(level.Index, nameof(level));
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(level.Index, _levelButtonCount, nameof(level));
-        int width = Px(ButtonWidthDp), height = Px(LevelButtonHeightDp);
-        int row = level.Index / MaxLevelsPerRow;
-        int inRow = Math.Min(MaxLevelsPerRow, _levelButtonCount - row * MaxLevelsPerRow); // the last row is centred too
-        return new PxRect(RowLeft(inRow) + level.Index % MaxLevelsPerRow * (width + Px(ButtonGapDp)),
-            _levelButtonsTop + row * (height + Px(LevelRowGapDp)), width, height);
-    }
-
-    /// <summary>The button at this pixel; null when there is none.</summary>
-    public StartScreenButton? ButtonAt(int x, int y)
-    {
-        foreach (var difficulty in Enum.GetValues<Difficulty>())
+        int titleToPrompt = PixelFont.H * TitleScale + Px(TitleGapDp);
+        int promptToRows = PixelFont.H * TextScale + Px(PromptGapDp);
+        int rowsHeight = rows.Sum(row => Px(HeightDp(row[0]))) + Math.Max(0, rows.Count - 1) * Px(RowGapDp);
+        TitleTop = (height - titleToPrompt - promptToRows - rowsHeight) / 2;
+        PromptTop = TitleTop + titleToPrompt;
+        int top = PromptTop + promptToRows;
+        foreach (var row in rows)
         {
-            if (Button(difficulty).Contains(x, y)) return new DifficultyButton(difficulty);
+            int left = (width - row.Sum(button => Px(WidthDp(button))) - (row.Count - 1) * Px(ButtonGapDp)) / 2; // each row is centred
+            foreach (var button in row)
+            {
+                _buttons.Add(button, new PxRect(left, top, Px(WidthDp(button)), Px(HeightDp(button))));
+                left += Px(WidthDp(button)) + Px(ButtonGapDp);
+            }
+            top += Px(HeightDp(row[0])) + Px(RowGapDp);
         }
-        for (int index = 0; index < _levelButtonCount; index++)
-        {
-            var level = new LevelButton(index);
-            if (Button(level).Contains(x, y)) return level;
-        }
-        return null;
     }
 
-    /// <summary>The text scale of the difficulty labels and the subtitle.</summary>
-    public int TextScale => Scale(TextPerDp);
+    public int TitleTop { get; }
+
+    /// <summary>The top of the line that says what to do.</summary>
+    public int PromptTop { get; }
 
     public int TitleScale => Scale(TitleTextPerDp);
 
-    /// <summary>The text scale of the level buttons: the same on all, and small enough for the longest.</summary>
-    public int LevelTextScale => _longestLevelLabelChars == 0 ? Scale(LevelTextPerDp) : Math.Max(1, Math.Min(Scale(LevelTextPerDp),
-        (Px(ButtonWidthDp) - 2 * Px(LevelTextPaddingDp)) / (_longestLevelLabelChars * PixelFont.W)));
+    /// <summary>The place of a button; one that is not on the screen throws.</summary>
+    public PxRect Button(StartScreenButton button) => _buttons.TryGetValue(button, out var place)
+        ? place
+        : throw new ArgumentOutOfRangeException(nameof(button), button, "not on the screen");
 
-    /// <summary>The top of the line above the difficulty buttons.</summary>
-    public int SubtitleTop => _difficultyButtonsTop - Px(SubtitleGapDp) - PixelFont.H * TextScale;
+    /// <summary>The button at this pixel; null when there is none.</summary>
+    public StartScreenButton? ButtonAt(int x, int y) => _buttons.FirstOrDefault(entry => entry.Value.Contains(x, y)).Key;
 
-    public int TitleTop => _levelButtonsTop - Px(TitleGapDp) - PixelFont.H * TitleScale;
+    /// <summary>The text scale of the line that says what to do: smaller where it would not fit the screen.</summary>
+    public int PromptScale(string prompt) => LargestFittingScale(Scale(TextPerDp), _width - 2 * Px(MarginDp), prompt.Length);
 
-    static float RowWidth(int buttons) => buttons * ButtonWidthDp + Math.Max(0, buttons - 1) * ButtonGapDp;
+    /// <summary>The text scale of a button: small enough for its longest line.</summary>
+    public int ButtonTextScale(StartScreenButton button, IReadOnlyList<string> lines) =>
+        LargestFittingScale(Scale(ButtonTextPerDp), Button(button).W - 2 * Px(TextPaddingDp), lines.Max(line => line.Length));
 
-    /// <summary>The left edge of a row of this many buttons, centred.</summary>
-    int RowLeft(int buttons) => (_width - (buttons * Px(ButtonWidthDp) + (buttons - 1) * Px(ButtonGapDp))) / 2;
+    int TextScale => Scale(TextPerDp);
+
+    static int LargestFittingScale(int preferredScale, int widthPx, int chars) => Math.Max(1, Math.Min(preferredScale, widthPx / (chars * PixelFont.W)));
+
+    static float WidthDp(StartScreenButton button) => button switch
+    {
+        SaveSlotButton => SlotWidthDp,
+        ContinueButton => ContinueWidthDp,
+        _ => ButtonWidthDp,
+    };
+
+    static float HeightDp(StartScreenButton button) => button switch
+    {
+        SaveSlotButton => SlotHeightDp,
+        LevelButton => LevelHeightDp,
+        _ => ButtonHeightDp,
+    };
 
     int Px(float dp) => (int)MathF.Round(dp * _pixelsPerDp);
 

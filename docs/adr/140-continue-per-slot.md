@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 29 Dec 2026. Not built: step 6 of [plan-level-order](../plan-level-order.md).
+Accepted, 29 Dec 2026. Built, 1 Jan 2027 (#137). On #137 Kieron changed one point: "NEW GAME" is offered only for an empty slot; a saved one offers "CONTINUE", a level pick and "DELETE".
 
 ## Context
 

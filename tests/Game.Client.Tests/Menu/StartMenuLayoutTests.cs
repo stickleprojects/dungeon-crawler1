@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Client.Menu;
 using Game.Client.Rendering.Overlay;
@@ -9,116 +10,98 @@ namespace Game.Client.Tests.Menu;
 
 public sealed class StartMenuLayoutTests
 {
-    // Breaks if the screen is laid out off the edge, or the title over the buttons, on a phone, a desktop window or a tiny one.
-    [Theory]
-    [InlineData(2340, 1080, 3f)]
-    [InlineData(1024, 704, 1f)]
-    [InlineData(400, 240, 3f)]
-    public void The_title_and_the_buttons_fit_the_screen_without_overlapping(int width, int height, float density)
-    {
-        var layout = new StartMenuLayout(width, height, density);
-        var screen = new PxRect(0, 0, width, height);
-        var easy = layout.Button(Difficulty.Easy);
-        var medium = layout.Button(Difficulty.Medium);
-        var hard = layout.Button(Difficulty.Hard);
-        Assert.All(new[] { easy, medium, hard }, button => Assert.Equal(button, PxRect.Intersect(button, screen)));
-        Assert.True(easy.Right < medium.X && medium.Right < hard.X);
-        Assert.True(layout.TitleTop >= 0);
-        Assert.True(layout.TitleTop + PixelFont.H * layout.TitleScale < layout.SubtitleTop);
-        Assert.True(layout.SubtitleTop + PixelFont.H * layout.TextScale < easy.Y);
-    }
+    static readonly StartScreenButton[] _slots = [new SaveSlotButton(1), new SaveSlotButton(2), new SaveSlotButton(3)];
+    static readonly StartScreenButton[] _difficulties = Enum.GetValues<Difficulty>().Select(value => (StartScreenButton)new DifficultyButton(value)).ToArray();
 
-    // Breaks if buttons stop growing with the screen's density and become too small for a finger.
-    [Fact]
-    public void A_button_is_at_least_a_finger_high_on_a_phone()
-    {
-        const float density = 3f;
-        var button = new StartMenuLayout(2340, 1080, density).Button(Difficulty.Medium);
-        Assert.True(button.H >= HudLayout.MinHitDp * density);
-    }
+    /// <summary>The fullest screen: a saved slot with its choices and this many rows of levels.</summary>
+    static IReadOnlyList<IReadOnlyList<StartScreenButton>> SavedSlotRows(int levels) =>
+    [
+        _slots, [new ContinueButton(), new RequestDeleteButton()],
+        .. Enumerable.Range(0, levels).Select(index => (StartScreenButton)new LevelButton(index)).Chunk(4),
+    ];
 
-    // Breaks if a tap is matched to another button than the one drawn there.
-    [Theory]
-    [InlineData(Difficulty.Easy)]
-    [InlineData(Difficulty.Medium)]
-    [InlineData(Difficulty.Hard)]
-    public void The_button_at_its_centre_is_itself(Difficulty difficulty)
-    {
-        var layout = new StartMenuLayout(1024, 704, 1f);
-        var button = layout.Button(difficulty);
-        Assert.Equal(new DifficultyButton(difficulty), layout.ButtonAt(button.CenterX, button.CenterY));
-    }
-
-    [Fact]
-    public void There_is_no_button_in_a_corner() => Assert.Null(new StartMenuLayout(1024, 704, 1f).ButtonAt(0, 0));
-
-    [Theory]
-    [InlineData(0, 704, 1f, "width")]
-    [InlineData(1024, 0, 1f, "height")]
-    [InlineData(1024, 704, 0f, "density")]
-    public void A_size_that_is_not_positive_is_refused_by_name(int width, int height, float density, string name) =>
-        Assert.Equal(name, Assert.Throws<ArgumentOutOfRangeException>(() => new StartMenuLayout(width, height, density)).ParamName);
-
-    // Breaks if level buttons leave the screen, overlap each other or what is below and above them, for a few levels or many.
+    // Breaks if the screen is laid out off the edge, or buttons over each other or the text, on a phone, a desktop window or a tiny one.
     [Theory]
     [InlineData(2340, 1080, 3f, 2)]
     [InlineData(2340, 1080, 3f, 12)]
     [InlineData(1024, 704, 1f, 2)]
     [InlineData(1024, 704, 1f, 12)]
     [InlineData(400, 240, 3f, 7)]
-    public void The_level_buttons_fit_between_the_title_and_the_prompt(int width, int height, float density, int count)
+    public void The_title_the_prompt_and_the_buttons_fit_the_screen_without_overlapping(int width, int height, float density, int levels)
     {
-        var levels = Enumerable.Range(1, count).Select(number => new LevelChoice($"level-{number}.tmj", number)).ToArray();
-        var layout = new StartMenuLayout(width, height, density, levels);
+        var rows = SavedSlotRows(levels);
+        var layout = new StartMenuLayout(width, height, density, rows);
         var screen = new PxRect(0, 0, width, height);
-        var buttons = Enumerable.Range(0, count).Select(index => layout.Button(new LevelButton(index))).ToArray();
+        var buttons = rows.SelectMany(row => row).Select(layout.Button).ToArray();
         Assert.All(buttons, button => Assert.Equal(button, PxRect.Intersect(button, screen)));
-        Assert.All(buttons, button => Assert.True(button.Y > layout.TitleTop + PixelFont.H * layout.TitleScale && button.Bottom < layout.SubtitleTop));
         Assert.All(buttons, button => Assert.Single(buttons, other => PxRect.Intersect(button, other) is { W: > 0, H: > 0 }));
         Assert.True(layout.TitleTop >= 0);
-        Assert.True(layout.Button(Difficulty.Easy).Bottom <= height);
+        Assert.True(layout.TitleTop + PixelFont.H * layout.TitleScale < layout.PromptTop);
+        Assert.All(buttons, button => Assert.True(layout.PromptTop + PixelFont.H * layout.PromptScale("A") < button.Y));
     }
 
-    // Breaks if a level button is too small for a finger on a phone.
+    // Breaks if buttons stop growing with the screen's density and become too small for a finger.
     [Fact]
-    public void A_level_button_is_at_least_a_finger_high_on_a_phone()
+    public void Every_button_of_the_fullest_screen_is_at_least_a_finger_high_on_a_phone()
     {
         const float density = 3f;
-        var layout = new StartMenuLayout(2340, 1080, density, [new LevelChoice("level-1.tmj", 1)]);
-        Assert.True(layout.Button(new LevelButton(0)).H >= HudLayout.MinHitDp * density);
+        var rows = SavedSlotRows(2);
+        var layout = new StartMenuLayout(2340, 1080, density, rows);
+        Assert.All(rows.SelectMany(row => row), button => Assert.True(layout.Button(button).H >= HudLayout.MinHitDp * density));
     }
 
-    // Breaks if a long map name is written over the edges of its button.
-    [Theory]
-    [InlineData(2340, 1080, 3f)]
-    [InlineData(1024, 704, 1f)]
-    public void The_longest_level_text_fits_its_button(int width, int height, float density)
-    {
-        var level = new LevelChoice("the-very-long-proving-hall.tmj", 1);
-        var layout = new StartMenuLayout(width, height, density, [level]);
-        Assert.True(PixelFont.TextWidth(level.ButtonText, layout.LevelTextScale) < layout.Button(new LevelButton(0)).W);
-    }
-
-    // Breaks if a tap is matched to another level than the one drawn there.
+    // Breaks if a tap is matched to another button than the one drawn there.
     [Fact]
-    public void The_level_button_at_its_centre_is_itself()
+    public void The_button_at_its_centre_is_itself()
     {
-        var levels = Enumerable.Range(1, 6).Select(number => new LevelChoice($"level-{number}.tmj", number)).ToArray();
-        var layout = new StartMenuLayout(1024, 704, 1f, levels);
-        Assert.All(Enumerable.Range(0, levels.Length), index =>
+        var rows = SavedSlotRows(6);
+        var layout = new StartMenuLayout(1024, 704, 1f, rows);
+        Assert.All(rows.SelectMany(row => row), button =>
         {
-            var button = layout.Button(new LevelButton(index));
-            Assert.Equal(new LevelButton(index), layout.ButtonAt(button.CenterX, button.CenterY));
+            var place = layout.Button(button);
+            Assert.Equal(button, layout.ButtonAt(place.CenterX, place.CenterY));
         });
     }
 
-    // Breaks if a level that is not on the screen is given a place on it.
+    [Fact]
+    public void There_is_no_button_in_a_corner() => Assert.Null(new StartMenuLayout(1024, 704, 1f, [_difficulties]).ButtonAt(0, 0));
+
     [Theory]
-    [InlineData(-1)]
-    [InlineData(1)]
-    public void A_level_that_has_no_button_is_refused_by_name(int index)
+    [InlineData(0, 704, 1f, "width")]
+    [InlineData(1024, 0, 1f, "height")]
+    [InlineData(1024, 704, 0f, "density")]
+    public void A_size_that_is_not_positive_is_refused_by_name(int width, int height, float density, string name) =>
+        Assert.Equal(name, Assert.Throws<ArgumentOutOfRangeException>(() => new StartMenuLayout(width, height, density, [_difficulties])).ParamName);
+
+    // Breaks if a long name is written over the edges of its button, or a long question off the screen.
+    [Theory]
+    [InlineData(2340, 1080, 3f)]
+    [InlineData(1024, 704, 1f)]
+    [InlineData(400, 240, 1f)]
+    public void Long_text_fits_its_button_and_the_screen(int width, int height, float density)
     {
-        var layout = new StartMenuLayout(1024, 704, 1f, [new LevelChoice("level-1.tmj", 1)]);
-        Assert.Equal("level", Assert.Throws<ArgumentOutOfRangeException>(() => layout.Button(new LevelButton(index))).ParamName);
+        var button = new LevelButton(0);
+        var layout = new StartMenuLayout(width, height, density, [[button]]);
+        const string name = "THE VERY LONG PROVING HALL", question = "DELETE SLOT 1? IT CANNOT BE UNDONE";
+        Assert.True(PixelFont.TextWidth(name, layout.ButtonTextScale(button, [name])) <= layout.Button(button).W);
+        Assert.True(PixelFont.TextWidth(question, layout.PromptScale(question)) <= width);
+    }
+
+    // Breaks if "CONTINUE" with a shipped level's name is written smaller than the buttons beside it.
+    [Fact]
+    public void Continue_with_a_long_level_name_is_as_large_as_the_other_buttons()
+    {
+        var rows = SavedSlotRows(1);
+        var layout = new StartMenuLayout(1024, 704, 1f, rows);
+        Assert.Equal(layout.ButtonTextScale(new RequestDeleteButton(), ["DELETE"]),
+            layout.ButtonTextScale(new ContinueButton(), ["CONTINUE", "CINDER HALLS, MEDIUM"]));
+    }
+
+    // Breaks if a button that is not on the screen is given a place on it.
+    [Fact]
+    public void A_button_that_is_not_on_the_screen_is_refused_by_name()
+    {
+        var layout = new StartMenuLayout(1024, 704, 1f, [_difficulties]);
+        Assert.Equal("button", Assert.Throws<ArgumentOutOfRangeException>(() => layout.Button(new NewGameButton())).ParamName);
     }
 }

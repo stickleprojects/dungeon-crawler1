@@ -35,7 +35,9 @@ sealed class GameShellHarness : IDisposable
     /// <summary>Where the game reads its level files from; the repo's own unless a test sets it.</summary>
     public ILevelFiles LevelSource { get; set; } = new EmbeddedLevelFiles();
     public string Output => _output.ToString();
-    /// <summary>A live run opens on the start screen. The harness answers it with the highlighted choice before the first frame, unless a test wants the screen.</summary>
+    /// <summary>Dates the saves a run writes.</summary>
+    public FakeClock SaveClock { get; } = new(SampleSaves.Date);
+    /// <summary>A live run opens on the start screen. The harness answers it before the first frame with a new game in the first slot, unless a test wants the screen.</summary>
     public bool LeaveStartScreenUp { get; set; }
 
     public GameShellHarness(HeadlessDisplay display)
@@ -138,8 +140,8 @@ sealed class GameShellHarness : IDisposable
 
     public GameShell NewGame(string? shotPrefix, bool debugPasses = false)
     {
-        var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, LevelSource, Devices);
-        if (!LeaveStartScreenUp) game.StartMenu?.Confirm();
+        var game = new GameShell(DisplaySettingsFor(shotPrefix), CameraSettingsFor(shotPrefix), ModeFor(shotPrefix, debugPasses), Options, new SafeArea(), FileSystem, LevelSource, Devices, SaveClock);
+        if (!LeaveStartScreenUp) game.StartMenu?.PickNewGameInFirstSlot();
         return game;
     }
 

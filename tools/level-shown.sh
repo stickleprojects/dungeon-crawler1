@@ -20,18 +20,19 @@ wait_level_shown() {
   LEVEL_SHOWN_LINE=$APP_LINE
 }
 
-# wait_start_screen <out-dir>: sets START_SCREEN_LINE from the log. Clear the log before the launch.
+# wait_start_screen <out-dir> [button]: sets START_SCREEN_LINE from the log, to the first line, or the first that has the button.
+# Clear the log before the launch.
 wait_start_screen() {
-  wait_app_line "$START_SCREEN_TAG" "$1" || return 1
+  wait_app_line "$START_SCREEN_TAG${2:+ .* $2=[0-9]}" "$1" || return 1
   START_SCREEN_LINE=$APP_LINE
 }
 
-# wait_app_line <tag> <out-dir>: sets APP_LINE to the app's first log line with that first word. If it does not come in time, or
+# wait_app_line <pattern> <out-dir>: sets APP_LINE to the app's first log line that starts as the pattern (a grep one) says. If it does not come in time, or
 # the app dies, prints the app's log, keeps the whole log in <out-dir>/logcat-failed.txt and returns 1.
 wait_app_line() {
-  local tag=$1 out=$2 started=$SECONDS reason="no $1 line within $LEVEL_SHOWN_TIMEOUT_S s"
+  local tag=$1 out=$2 started=$SECONDS reason="no '$1' line within $LEVEL_SHOWN_TIMEOUT_S s"
   while :; do
-    APP_LINE=$($A logcat -d -s "$APP_LOG_TAG" | tr -d '\r' | grep -m1 -o "$tag .*" || true)
+    APP_LINE=$($A logcat -d -s "$APP_LOG_TAG" | tr -d '\r' | grep -m1 -o "$tag.*" || true)
     [[ -z $APP_LINE ]] || return 0
     ((SECONDS - started < LEVEL_SHOWN_TIMEOUT_S)) || break
     if ((SECONDS - started >= APP_START_GRACE_S)) && ! $A shell pidof "$PKG" >/dev/null; then

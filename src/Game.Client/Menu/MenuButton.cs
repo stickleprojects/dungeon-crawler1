@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Client.Rendering.Overlay;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -16,12 +17,18 @@ public static class MenuButton
     static readonly Color _panel = new(32, 26, 42);
 
     /// <summary>A panel with a border and a label; a highlighted one has a thicker gold border and gold text. The sprite batch has been begun.</summary>
-    public static void Draw(SpriteBatch spriteBatch, UiAtlas atlas, PxRect rect, string text, int textScale, bool highlighted)
+    public static void Draw(SpriteBatch spriteBatch, UiAtlas atlas, PxRect rect, string text, int textScale, bool highlighted) =>
+        Draw(spriteBatch, atlas, rect, [text], textScale, highlighted);
+
+    /// <summary>As above with a label of several lines, centred as a block.</summary>
+    public static void Draw(SpriteBatch spriteBatch, UiAtlas atlas, PxRect rect, IReadOnlyList<string> lines, int textScale, bool highlighted)
     {
         var bounds = new Rectangle(rect.X, rect.Y, rect.W, rect.H);
         atlas.Fill(spriteBatch, bounds, _panel);
         atlas.Border(spriteBatch, bounds, textScale * (highlighted ? BorderPerTextScale : 1), highlighted ? SelectedBorder : IdleBorder);
-        Centred(spriteBatch, atlas, text, rect.CenterX, rect.CenterY - PixelFont.H * textScale / 2, textScale, highlighted ? SelectedBorder : TextColour);
+        int top = rect.CenterY - lines.Count * PixelFont.H * textScale / 2;
+        for (int line = 0; line < lines.Count; line++)
+            Centred(spriteBatch, atlas, lines[line], rect.CenterX, top + line * PixelFont.H * textScale, textScale, highlighted ? SelectedBorder : TextColour);
     }
 
     public static void Centred(SpriteBatch spriteBatch, UiAtlas atlas, string text, int centreX, int top, int scale, Color colour) =>

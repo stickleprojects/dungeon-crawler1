@@ -14,6 +14,7 @@ using Game.Client.Maps;
 using Game.Client.Menu;
 using Game.Client.Rendering;
 using Game.Client.Runs;
+using Game.Client.Saves;
 using Game.Client.Diagnostics.Stress;
 
 namespace Game.Client;
@@ -39,6 +40,9 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly HeroState? _launchHero; // the hero the launch named; every level starts him so
     StartScreen? _startScreen; // only while the player is being asked
     readonly ulong _seed;
+    ActiveSaveSlot? _activeSaveSlot; // null where the run saves nothing
+    readonly SaveSlotManager? _saveSlots; // null where the start screen offers no slots
+    readonly TimeProvider _saveTimeProvider;
     readonly StressRun? _stress; // stress runs only
     readonly GameOptions _options;
     readonly SafeArea _safeArea;
@@ -48,9 +52,11 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     readonly PlayerDevices? _devices;
     RunningGame? _running; // made in LoadContent: it needs the graphics device and the content
 
-    /// <param name="devices">The speakers and the saved choices, for a game somebody plays; null = neither is touched.</param>
-    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, GameOptions options, SafeArea safeArea, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null, PlayerDevices? devices = null)
+    /// <param name="devices">The speakers, the saved choices and the saved games, for a game somebody plays; null = none is touched.</param>
+    /// <param name="saveTimeProvider">Dates the saved games; null = the system's clock.</param>
+    public GameShell(DisplaySettings displaySettings, CameraSettings cameraSettings, RunMode mode, GameOptions options, SafeArea safeArea, IFileSystem? fileSystem = null, ILevelFiles? levelFiles = null, PlayerDevices? devices = null, TimeProvider? saveTimeProvider = null)
     {
+        _saveTimeProvider = saveTimeProvider ?? TimeProvider.System;
         _displaySettings = displaySettings;
         _options = options;
         _safeArea = safeArea;
@@ -80,8 +86,14 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
             // Read now, so that a bad one stops the launch and not the first level.
             string? heroJson = options.Run.HeroStartStateJson;
             if (heroJson != null) _launchHero = HeroStateJson.Parse(heroJson, _balance);
-            if (RunChoice.AsksOnStartScreen(options.Run, playersGame)) StartMenu = new StartMenu(_balance.Difficulty,
-                order?.MapFileNames.Select(name => new LevelChoice(name, order.LineNumberOf(name))).ToArray());
+            if (RunChoice.AsksOnStartScreen(options.Run, playersGame))
+            {
+                var levelChoices = order?.MapFileNames.Select(name => new LevelChoice(name, order.LineNumberOf(name))).ToArray();
+                // Only a normal game saves: a run that names its map or its hero leaves the slots alone.
+                if (levelChoices != null && heroJson == null)
+                    _saveSlots = new SaveSlotManager(_devices?.SaveSlotStore ?? new MemorySaveSlotTextStore(), _balance, levelChoices, Console.Out);
+                StartMenu = new StartMenu(_balance.Difficulty, levelChoices, _saveSlots);
+            }
             if (options.Stress.Spec.HasValue) _stress = new StressRun(options.Stress.Spec.Value, new StressWorld(mapCheck.Check(Level.Load(Rooms.StressMap, _fileSystem, _levels))));
             // A stress run draws its own room, whatever map it names.
             if (order != null) _playableLevels = LevelListLoader.LoadInOrder(order, _levels, mapCheck, _balance, _seed);
@@ -141,7 +153,12 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     /// <summary>Builds the game at the level picked on the start screen; the first where nobody was asked.</summary>
     void StartPickedLevel()
     {
-        _playingLevelIndex = StartMenu?.SelectedLevelIndex ?? 0;
+        var chosen = StartMenu?.Chosen;
+        _playingLevelIndex = chosen?.LevelIndex ?? 0;
+        int? slotNumber = chosen?.SlotNumber;
+        if (_saveSlots != null && slotNumber != null)
+            _activeSaveSlot = new ActiveSaveSlot(_saveSlots, slotNumber.Value, StartMenu!.Levels, chosen!.Difficulty, _seed, chosen.Save,
+                _saveTimeProvider, Console.Out);
         StartGame();
     }
 
@@ -149,11 +166,16 @@ public sealed class GameShell : Microsoft.Xna.Framework.Game
     void StartGame()
     {
         var chosen = StartMenu?.Chosen;
-        if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen);
-        // The launch's hero wins. Else a game on a level picked here loads no state yet, so it starts with a new hero's; any other run keeps the map's weapons.
-        var startingHero = _launchHero ?? (StartMenu?.Levels.Count > 0 ? HeroState.NewHero(_balance) : null);
-        _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, RunLevel,
-            startingHero, _balance, _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices));
+        if (chosen != null) _balance = BalanceFile.Load(_options.Run.BalanceFile, _fileSystem, _levels, chosen.Difficulty);
+        // One load path: the new hero's state overlaid with what was loaded, all of it, a part or none. The launch's hero wins over a
+        // saved one, and a run with no levels to pick from keeps the map's weapons.
+        var level = RunLevel;
+        var startingHero = _launchHero
+            ?? (StartMenu?.Levels.Count > 0 ? _activeSaveSlot?.GetHeroState(level.FileName) ?? HeroState.NewHero(_balance) : null);
+        var saveSlot = _activeSaveSlot;
+        Action<HeroState>? onLevelWon = saveSlot == null ? null : state => saveSlot.RecordLevelWon(level.FileName, state);
+        _running = RunningGameBuilder.BuildAndStart(new RunningGameRequest(GraphicsDevice, Content, _displaySettings, _camera, _smooth, _mode, level,
+            startingHero, _balance, saveSlot?.Seed ?? _seed, _stress, _options, _safeArea, _fileSystem, FinishRun, _levelShown.StageDone, _devices, onLevelWon));
         _levelShown.StageDone(LoadStage.Setup);
     }
 

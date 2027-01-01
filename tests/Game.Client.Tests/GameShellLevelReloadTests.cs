@@ -3,6 +3,7 @@ using Game.Client.Audio;
 using Game.Client.Diagnostics;
 using Game.Client.Launch;
 using Game.Client.Maps;
+using Game.Client.Saves;
 using Game.Client.Tests.Audio;
 using Game.Client.Tests.Support;
 using Game.Core.Heroes;
@@ -177,7 +178,7 @@ public sealed class GameShellLevelReloadTests(HeadlessDisplay display)
         {
             opened++;
             return new RecordingSoundOutput();
-        }, new MemoryAudioSettingsStore());
+        }, new MemoryAudioSettingsStore(), new MemorySaveSlotTextStore());
         using var harness = new GameShellHarness(display) { LevelSource = MakeLevelFiles(), Devices = devices };
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);

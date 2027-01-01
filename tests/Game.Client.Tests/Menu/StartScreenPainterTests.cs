@@ -1,4 +1,7 @@
+using System.IO;
 using Game.Client.Menu;
+using Game.Client.Saves;
+using Game.Core.Tests.Support;
 using Game.Client.Rendering.Overlay;
 using Game.Core.Balancing;
 using Game.Client.Tests.Support;
@@ -27,42 +30,44 @@ public sealed class StartScreenPainterTests(HeadlessDisplay display)
             using var spriteBatch = new SpriteBatch(device);
             using var atlas = new UiAtlas(device);
             device.SetRenderTarget(target);
-            new StartScreenPainter(spriteBatch, atlas).Draw(Width, Height, 1f, new StartMenu(selected));
+            var menu = new StartMenu(selected);
+            new StartScreenPainter(spriteBatch, atlas).Draw(Width, Height, 1f, menu);
             device.SetRenderTarget(null);
             var pixels = new Color[Width * Height];
             target.GetData(pixels);
-            var layout = new StartMenuLayout(Width, Height, 1f);
-            Color CornerOf(Difficulty difficulty) => pixels[layout.Button(difficulty).Y * Width + layout.Button(difficulty).X];
+            var layout = new StartMenuLayout(Width, Height, 1f, menu.ButtonRows);
+            Color CornerOf(Difficulty difficulty) => CornerAt(pixels, layout.Button(new DifficultyButton(difficulty)));
             return (CornerOf(selected), CornerOf(Difficulty.Medium));
         });
         Assert.Equal(MenuButton.SelectedBorder, selectedCorner);
         Assert.Equal(MenuButton.IdleBorder, mediumCorner);
     }
 
-    // Breaks if the level highlight is drawn on another button than the selected level's.
+    // Breaks if the picked slot loses its mark when the highlight is on what it offers, or another slot has one.
     [Fact]
-    public void Only_the_selected_level_has_the_highlight_border()
+    public void The_picked_slot_and_the_highlighted_button_have_the_highlight_border()
     {
         using var harness = new GameShellHarness(display);
-        var (first, second) = harness.RunOneFrameThen(game =>
+        var (picked, other, offered) = harness.RunOneFrameThen(game =>
         {
             var device = game.GraphicsDevice;
             using var target = new RenderTarget2D(device, Width, Height);
             using var spriteBatch = new SpriteBatch(device);
             using var atlas = new UiAtlas(device);
-            LevelChoice[] levels = [new LevelChoice("first.tmj", 1), new LevelChoice("second.tmj", 2)];
-            var menu = new StartMenu(Difficulty.Medium, levels);
-            menu.MoveLevel(1);
+            LevelChoice[] levels = [new LevelChoice("first.tmj", 1)];
+            var menu = new StartMenu(Difficulty.Medium, levels, new SaveSlotManager(new MemorySaveSlotTextStore(), TestBalance.Shipped, levels, TextWriter.Null));
+            menu.ClickButton(new SaveSlotButton(2));
             device.SetRenderTarget(target);
             new StartScreenPainter(spriteBatch, atlas).Draw(Width, Height, 1f, menu);
             device.SetRenderTarget(null);
             var pixels = new Color[Width * Height];
             target.GetData(pixels);
-            var layout = new StartMenuLayout(Width, Height, 1f, levels);
-            Color CornerOf(int index) => pixels[layout.Button(new LevelButton(index)).Y * Width + layout.Button(new LevelButton(index)).X];
-            return (CornerOf(0), CornerOf(1));
+            var layout = new StartMenuLayout(Width, Height, 1f, menu.ButtonRows);
+            return (CornerAt(pixels, layout.Button(new SaveSlotButton(2))), CornerAt(pixels, layout.Button(new SaveSlotButton(1))),
+                CornerAt(pixels, layout.Button(new NewGameButton())));
         });
-        Assert.Equal(MenuButton.IdleBorder, first);
-        Assert.Equal(MenuButton.SelectedBorder, second);
+        Assert.Equal((MenuButton.SelectedBorder, MenuButton.IdleBorder, MenuButton.SelectedBorder), (picked, other, offered));
     }
+
+    static Color CornerAt(Color[] pixels, PxRect button) => pixels[button.Y * Width + button.X];
 }

@@ -1,12 +1,16 @@
 using System;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Game.Client.Audio;
 using Game.Client.Diagnostics;
+using Game.Client.Saves;
 using Game.Client.Launch;
 using Game.Client.Maps;
 using Game.Client.Menu;
 using Game.Core.Balancing;
+using Game.Core;
 using Game.Core.Heroes;
+using Game.Core.Saves;
 using Game.Client.Diagnostics.Stress;
 using Game.Client.Tests.Support;
 using Game.Core.Tests.Support;
@@ -19,6 +23,7 @@ namespace Game.Client.Tests.Menu;
 public sealed class StartScreenRunTests(HeadlessDisplay display)
 {
     const int Frames = 5;
+    const int MaxFramesToWin = 600;
 
     static string[] Lines(GameShellHarness harness, string tag) =>
         harness.Output.Split('\n').Where(line => line.StartsWith($"{tag} ", StringComparison.Ordinal)).Select(line => line.TrimEnd()).ToArray();
@@ -31,9 +36,38 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
     static void StartGame(GameShell game, int levelPlaces)
     {
         Run(game, 1);
-        game.StartMenu!.MoveLevel(levelPlaces);
-        game.StartMenu.Confirm();
+        var menu = game.StartMenu!;
+        if (menu.ButtonRows[0][0] is SaveSlotButton first)
+        {
+            menu.ClickButton(first);
+            menu.ClickButton(new NewGameButton());
+        }
+        menu.Confirm(); // the highlighted difficulty
+        if (menu.Chosen == null) menu.ClickButton(new LevelButton(levelPlaces));
         Run(game, Frames);
+    }
+
+    /// <summary>Saved games handed to the run as a person's own, without any sound.</summary>
+    static PlayerDevices DevicesWith(ISaveSlotTextStore store) => new(() => new SilentSoundOutput(), new MemoryAudioSettingsStore(), store);
+
+    static MemorySaveSlotTextStore StoreWithASave(SaveSlot save)
+    {
+        var store = new MemorySaveSlotTextStore();
+        store.WriteSlotText(1, SaveSlotJson.Format(save));
+        return store;
+    }
+
+    /// <summary>Has the hero open the chest beside him, which wins the level, and runs until it is won.</summary>
+    static void Win(GameShell game)
+    {
+        var world = game.Running.World;
+        var chest = world.Entities.First(entity => entity.LooksLikeClosedChest);
+        Assert.True(world.Submit(new OpenChest(chest.Id)).Accepted);
+        for (int frame = 0; world.Outcome != WorldOutcome.LevelCleared; frame++)
+        {
+            Assert.True(frame < MaxFramesToWin, "the level was not won");
+            game.RunOneFrame();
+        }
     }
 
     /// <summary>The repo's level files with a list of two made-up levels in place of the shipped one.</summary>
@@ -44,15 +78,16 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         ["second.tmj"] = TestMaps.FileText(),
     });
 
-    // Breaks if a game is started before the player answers, or the line a script waits for is missing, repeated or renamed.
+    // Breaks if a game is started before the player answers, a slot is highlighted for him, or the line a script waits for is missing,
+    // repeated or renamed.
     [Fact]
-    public void A_live_run_waits_at_the_start_screen_with_the_files_difficulty_highlighted()
+    public void A_live_run_waits_at_the_start_screen_on_the_slots_with_none_highlighted()
     {
         using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true };
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         Run(game, Frames);
-        Assert.StartsWith($"{StartScreen.Tag} selected={Difficulty.Medium.Name()} easy=", Assert.Single(Lines(harness, StartScreen.Tag)));
+        Assert.Matches($"^{StartScreen.Tag} selected=none slot1=\\d+,\\d+ slot2=\\d+,\\d+ slot3=\\d+,\\d+$", Assert.Single(Lines(harness, StartScreen.Tag)));
         Assert.Empty(Lines(harness, RunningGameBuilder.RunStartTag));
         Assert.Empty(Lines(harness, LevelShownReport.Tag));
     }
@@ -65,8 +100,11 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         Run(game, 1);
-        game.StartMenu!.MoveDifficulty(1);
-        game.StartMenu.Confirm();
+        var menu = game.StartMenu!;
+        menu.ClickButton(new SaveSlotButton(1));
+        menu.ClickButton(new NewGameButton());
+        menu.ClickButton(new DifficultyButton(Difficulty.Hard));
+        menu.ClickButton(new LevelButton(0));
         Run(game, Frames);
         Assert.Contains($" difficulty={Difficulty.Hard.Name()} seed=", Assert.Single(Lines(harness, RunningGameBuilder.RunStartTag)));
         Assert.Single(Lines(harness, LevelShownReport.Tag));
@@ -80,10 +118,7 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         var second = game.StartMenu!.Levels[1];
-        Run(game, 1);
-        game.StartMenu.MoveLevel(1);
-        game.StartMenu.Confirm();
-        Run(game, Frames);
+        StartGame(game, levelPlaces: 1);
         Assert.Contains($" map={second.MapFileName} ", Assert.Single(Lines(harness, RunningGameBuilder.RunStartTag)));
         Assert.Contains($" map={second.MapFileName} ", Assert.Single(Lines(harness, LevelShownReport.Tag)));
     }
@@ -105,18 +140,26 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         Assert.EndsWith(RunningGameBuilder.HeroEntryStatePrefix + HeroStateJson.Format(entered), Assert.Single(Lines(harness, RunningGameBuilder.RunStartTag)));
     }
 
-    // Breaks if a script cannot find a level's button to tap, or the highlighted level is not said.
+    // Breaks if a script cannot find a button to tap: each screen with other buttons must say where they are.
     [Fact]
-    public void The_screen_line_says_where_each_level_button_is()
+    public void Each_screen_says_where_its_buttons_are()
     {
         using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels() };
         using var game = harness.NewGame(shotPrefix: null);
         using var release = new TextureRelease(game);
         Run(game, Frames);
-        var levels = game.StartMenu!.Levels;
-        string line = Assert.Single(Lines(harness, StartScreen.Tag));
-        Assert.Contains($" selectedLevel={levels[0].MapFileName} ", line);
-        Assert.All(levels, level => Assert.Matches($" level:{Regex.Escape(level.MapFileName)}=\\d+,\\d+( |$)", line));
+        var menu = game.StartMenu!;
+        menu.ClickButton(new SaveSlotButton(1));
+        Run(game, Frames);
+        menu.ClickButton(new NewGameButton());
+        Run(game, Frames);
+        menu.Confirm();
+        Run(game, Frames);
+        var lines = Lines(harness, StartScreen.Tag);
+        Assert.Equal(4, lines.Length);
+        Assert.Matches(" new=\\d+,\\d+$", lines[1]);
+        Assert.Matches($" {Difficulty.Easy.Name()}=\\d+,\\d+ ", lines[2]);
+        Assert.All(menu.Levels, level => Assert.Matches($" level:{Regex.Escape(level.MapFileName)}=\\d+,\\d+( |$)", lines[3]));
     }
 
     // Breaks if a run that names its map offers levels it did not load.
@@ -127,6 +170,7 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         harness.Options = new GameOptions { Run = new RunOptions { MapFile = Rooms.ScreenshotMap } };
         using var game = harness.NewGame(shotPrefix: null);
         Assert.Empty(game.StartMenu!.Levels);
+        Assert.IsType<DifficultyButton>(game.StartMenu.ButtonRows[0][0]); // no slots: nothing is saved
     }
 
     public static TheoryData<RunOptions> NamedRuns => new()
@@ -235,5 +279,71 @@ public sealed class StartScreenRunTests(HeadlessDisplay display)
         using var release = new TextureRelease(game);
         Run(game, 1);
         Assert.True(game.Running.World.HeroControl.HasFireStaff);
+    }
+
+    // Breaks if "CONTINUE" loads another level, hero, difficulty or seed than the slot kept.
+    [Fact]
+    public void Continue_plays_the_slots_last_level_with_what_it_saved()
+    {
+        var save = SampleSaves.SampleSaveSlot("second.tmj");
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels(), Devices = DevicesWith(StoreWithASave(save)) };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        game.StartMenu!.ClickButton(new SaveSlotButton(1));
+        game.StartMenu.Confirm();
+        Run(game, Frames);
+        Assert.Equal(SampleSaves.Veteran, game.Running.World.HeroState());
+        var line = Assert.Single(Lines(harness, RunningGameBuilder.RunStartTag));
+        Assert.Contains(" map=second.tmj ", line);
+        Assert.Contains($" difficulty={save.Difficulty.Name()} seed={save.Seed} ", line);
+    }
+
+    // Breaks if a picked level does not start with its saved state, or one with none gets another level's or the map's.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void A_level_picked_on_a_saved_slot_starts_with_its_state_or_a_new_heros(int levelIndex, bool hasState)
+    {
+        var store = StoreWithASave(SampleSaves.SampleSaveSlot("second.tmj"));
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels(), Devices = DevicesWith(store) };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        game.StartMenu!.ClickButton(new SaveSlotButton(1));
+        game.StartMenu.ClickButton(new LevelButton(levelIndex));
+        Run(game, Frames);
+        var world = game.Running.World;
+        Assert.Equal(hasState ? SampleSaves.Veteran : HeroState.NewHero(world.Balance), world.HeroState());
+    }
+
+    // Breaks if a win is not saved at the moment it happens, with no tap, or is saved for another level.
+    [Fact]
+    public void Winning_saves_the_next_level_at_once()
+    {
+        var store = new MemorySaveSlotTextStore();
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels(), Devices = DevicesWith(store) };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        StartGame(game, levelPlaces: 0);
+        Assert.Null(store.ReadSlotText(1)); // only a win writes a save
+        Win(game);
+        var save = SaveSlotJson.Parse(store.ReadSlotText(1)!, TestBalance.Shipped);
+        Assert.Equal(("second.tmj", harness.SaveClock.GetLocalNow()), (save.LastLevelMapFile, save.SavedAt));
+        Assert.Equal(game.Running.World.HeroState(), save.HeroStatesByLevel["second.tmj"]);
+    }
+
+    // Breaks if a run that names its map or its hero reads or writes the player's saves.
+    [Theory]
+    [InlineData("first.tmj", null)]
+    [InlineData(null, """{"version":1,"hp":3}""")]
+    public void A_run_that_names_its_map_or_hero_leaves_the_saves_alone(string? map, string? heroJson)
+    {
+        var store = new MemorySaveSlotTextStore();
+        using var harness = new GameShellHarness(display) { LeaveStartScreenUp = true, LevelSource = TwoListedLevels(), Devices = DevicesWith(store) };
+        harness.Options = new GameOptions { Run = new RunOptions { MapFile = map, HeroStartStateJson = heroJson } };
+        using var game = harness.NewGame(shotPrefix: null);
+        using var release = new TextureRelease(game);
+        StartGame(game, levelPlaces: 0);
+        Win(game);
+        Assert.All(Enumerable.Range(1, ISaveSlotTextStore.SlotCount), slot => Assert.Null(store.ReadSlotText(slot)));
     }
 }

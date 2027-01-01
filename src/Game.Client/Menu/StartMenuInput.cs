@@ -5,8 +5,8 @@ using Microsoft.Xna.Framework.Input;
 namespace Game.Client.Menu;
 
 /// <summary>
-/// Turns one frame's keys, touches and mouse into moves on the <see cref="StartMenu"/>. Up and down move the level highlight, left and
-/// right the difficulty's, Enter or space start. Only a key or button that goes down while the menu is up counts: the first frame is just remembered.
+/// Turns one frame's keys, touches and mouse into moves on the <see cref="StartMenu"/>. The arrows move the highlight, Enter or space
+/// press the highlighted button. Only a key or button that goes down while the menu is up counts: the first frame is just remembered.
 /// </summary>
 public sealed class StartMenuInput(StartMenu menu)
 {
@@ -35,10 +35,8 @@ public sealed class StartMenuInput(StartMenu menu)
     void ReadKeys(KeyboardState now, KeyboardState before)
     {
         bool Pressed(Keys key) => now.IsKeyDown(key) && before.IsKeyUp(key);
-        if (Pressed(Keys.Left)) menu.MoveDifficulty(-1);
-        if (Pressed(Keys.Right)) menu.MoveDifficulty(1);
-        if (Pressed(Keys.Up)) menu.MoveLevel(-1);
-        if (Pressed(Keys.Down)) menu.MoveLevel(1);
+        if (Pressed(Keys.Left) || Pressed(Keys.Up)) menu.MoveHighlight(-1);
+        if (Pressed(Keys.Right) || Pressed(Keys.Down)) menu.MoveHighlight(1);
         if (Pressed(Keys.Enter) || Pressed(Keys.Space)) menu.Confirm();
     }
 
