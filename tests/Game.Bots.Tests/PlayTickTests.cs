@@ -103,4 +103,29 @@ public class PlayTickTests
 
         Assert.NotEqual(refused, Turn(turn));
     }
+
+    // Breaks if a refusal that arrives after its tick, as a touched command's does, is forgotten.
+    [Fact]
+    public void A_target_refused_after_the_tick_is_let_be()
+    {
+        var turn = NewTurn(SwordAtOnce);
+        var sent = Turn(turn);
+        turn.Refused(sent!, _view.Hero.Tick);
+
+        Assert.NotEqual(sent, Turn(turn));
+    }
+
+    // Breaks if the ticks a bot only watches do not count towards his reaction time, or if watching sends a command.
+    [Fact]
+    public void A_tick_only_watched_counts_towards_the_reaction_time()
+    {
+        var turn = NewTurn(SwordAtOnce with { ReactionTicks = 1 });
+        var actor = new Actor();
+        actor.Can(_view);
+
+        turn.ObserveTick(actor);
+
+        Assert.Empty(_commands.ReceivedCommands);
+        Assert.NotNull(Turn(turn));
+    }
 }
