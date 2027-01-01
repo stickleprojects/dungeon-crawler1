@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Our own small Screenplay core, with no dependencies (docs/adr/159-screenplay.md). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Game.Screenplay</RootNamespace>
+  </PropertyGroup>
+</Project>
