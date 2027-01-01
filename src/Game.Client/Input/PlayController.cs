@@ -135,6 +135,9 @@ public sealed class PlayController
         FeedTouch(activeTouch.Value);
     }
 
+    /// <summary>A mouse button down when this is called is not a new press: only one made after it is released counts.</summary>
+    public void IgnoreHeldMouseButton() => _mouseDown = true;
+
     /// <summary>One pointer event in physical pixels, handled as a finger's or a script step's is: the path of a driver that holds the game (<see cref="Runs.HeldRun"/>).</summary>
     public void Press(PointerPhase phase, int x, int y) => Feed(phase, x, y);
 

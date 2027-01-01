@@ -27,6 +27,7 @@ internal static class CommandSourceFactory
         IReadOnlyList<ScriptStep> script = run.PlayScript != null ? PlayScriptParser.Parse(run.PlayScript) : Array.Empty<ScriptStep>();
         var play = new PlayController(session, camera, viewSize, density, () => safeArea.Bottom, alpha, isSeenThrough, script, restart, Console.Out,
             logPointer: diagnostics.LogCommands, logCommands: mode.Offscreen || diagnostics.LogCommands, menu);
+        play.IgnoreHeldMouseButton(); // the click that left the level before must not move the hero in this one
         if (stress == null) return new PlayerCommands(play, session, hud, overlays, options);
         return new StressBotCommands(play, session, hud, overlays, new StressBot(stress.Room.Patrol));
     }
