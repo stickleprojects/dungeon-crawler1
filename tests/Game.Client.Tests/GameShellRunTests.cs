@@ -384,6 +384,7 @@ public sealed class GameShellRunTests(HeadlessDisplay display)
         game.RunOneFrame();
         var first = game.Running.World;
         game.Running.RestartLevel();
+        for (int frame = 0; frame < GameShellLevelEndTests.LevelChangeFrameCount; frame++) game.RunOneFrame();
         Assert.NotSame(first, game.Running.World);
         Assert.Equal(HeroStateJson.Parse(ChangedHeroJson, TestBalance.Shipped), game.Running.World.HeroState());
     }

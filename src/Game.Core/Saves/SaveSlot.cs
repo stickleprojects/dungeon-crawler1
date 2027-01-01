@@ -43,10 +43,12 @@ public sealed record SaveSlot
     /// <summary>At most one state for each level, under its map file name: not its number, so that changing the order is safe.</summary>
     public IReadOnlyDictionary<string, HeroState> HeroStatesByLevel { get; }
 
-    /// <summary>This slot after a win that reaches <paramref name="levelMapFile"/> with this state, which replaces any kept for that level.</summary>
-    public SaveSlot WithWin(string levelMapFile, string levelName, HeroState state, DateTimeOffset savedAt)
+    /// <summary>This slot after a win that reaches <paramref name="levelMapFile"/> with this state.</summary>
+    /// <param name="replacesSavedState">Whether the state replaces one already kept for that level; without one it is always kept.</param>
+    public SaveSlot WithWin(string levelMapFile, string levelName, HeroState state, DateTimeOffset savedAt, bool replacesSavedState)
     {
-        var states = new Dictionary<string, HeroState>(HeroStatesByLevel, StringComparer.Ordinal) { [levelMapFile] = state };
+        var states = new Dictionary<string, HeroState>(HeroStatesByLevel, StringComparer.Ordinal);
+        if (replacesSavedState || !states.ContainsKey(levelMapFile)) states[levelMapFile] = state;
         return new SaveSlot(levelMapFile, levelName, Difficulty, LoopCount, Seed, savedAt, states);
     }
 }

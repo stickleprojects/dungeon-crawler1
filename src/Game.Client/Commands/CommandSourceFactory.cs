@@ -16,7 +16,7 @@ internal static class CommandSourceFactory
     /// <param name="viewSize">The physical view, read on every call.</param>
     /// <param name="alpha">The interpolation alpha of the frame being stepped or drawn.</param>
     /// <param name="isSeenThrough">True for a wall tile faded in the frame just built.</param>
-    /// <param name="restart">The simulation's restart.</param>
+    /// <param name="restart">What a tap after the game has ended does.</param>
     /// <param name="stress">The stress run, else null.</param>
     /// <param name="menu">The options screen and what draws it; both null where there is none.</param>
     public static CommandSource Create(RunMode mode, WorldSession session, Camera camera, Hud hud, OverlayPainter overlays,
