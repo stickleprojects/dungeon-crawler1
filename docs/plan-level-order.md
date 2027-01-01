@@ -1,6 +1,6 @@
 # Plan: level order
 
-28 Dec 2026. Kieron asked for "a simple config file so we can juggle the levels if we want": winning a level leads to the next one. He has [answered the questions](#decisions) of the first version. Step 1 is built ([#126](https://github.com/stickleprojects/dungeon-crawler1/pull/126)), and so is a level menu on the start screen ([#128](https://github.com/stickleprojects/dungeon-crawler1/pull/128)), with Cinder Halls in the list. Later on 29 Dec he chose [save slots](adr/137-save-slots.md), which changed the save and the steps that use it.
+28 Dec 2026. Kieron asked for "a simple config file so we can juggle the levels if we want": winning a level leads to the next one. He has [answered the questions](#decisions) of the first version. Step 1 is built ([#126](https://github.com/stickleprojects/dungeon-crawler1/pull/126)), and so is a level menu on the start screen ([#128](https://github.com/stickleprojects/dungeon-crawler1/pull/128)), with Cinder Halls in the list. Later on 29 Dec he chose [save slots](adr/137-save-slots.md), which changed the save and the steps that use it. Steps 1 to 6 and 8 are now built; step 7 (credits and hard+, [#156](https://github.com/stickleprojects/dungeon-crawler1/issues/156)) is deferred until most of the game is there (Kieron, 1 Jan 2027).
 
 ## The file
 
@@ -142,9 +142,13 @@ Sizes as in [the bestiary](bestiary.md#7-build-order).
 | 7. The ladder: the formula and its two settings, the loop count in the game, `RUN_START` and the playtester's log (and the save, if it is kept there), and the step's name on the screen | 5 | M |
 | 8. Add Cinder Halls to the list, in the PR that makes its map (D6), with a potion chest near its start | 5, D6 | one line |
 
-Step 6 comes before step 5, because a win reaches the next level only through the save. Keeping everything, saving it and the ladder make this well over twice the first version, which had one M step; this has five. Steps 2 and 3 can be built at the same time. Until step 7, a win of the last level returns to the start screen (#154). Step 5 is built (#154); the developer's setting is in `data/levels/developer.cfg`.
+Step 6 comes before step 5, because a win reaches the next level only through the save. Keeping everything, saving it and the ladder make this well over twice the first version, which had one M step; this has five. Steps 2 and 3 can be built at the same time.
 
-Steps 1 to 7 are tested with small maps, so they do not have to wait for Cinder Halls. Its line was added early, on 29 Dec 2026, with a level menu on the start screen (Kieron asked for both); step 8's potion chest is still not done.
+**Built:** steps 1 to 6 and 8. Step 5 is #154, and the developer's setting is in `data/levels/developer.cfg`. Step 8's potion chest is #157, in the Gatehouse beside the start.
+
+**Deferred:** step 7, credits and hard+ ([#156](https://github.com/stickleprojects/dungeon-crawler1/issues/156)), until most of the game is there (Kieron, 1 Jan 2027). Until then a win of the last level returns to the start screen (#154).
+
+Steps 1 to 7 are tested with small maps, so they do not have to wait for Cinder Halls. Its line was added early, on 29 Dec 2026, with a level menu on the start screen (Kieron asked for both); step 8's potion chest followed (#157).
 
 Tests check the list's reader with small made-up lists. For the real file they check only that every entry loads and can be won, never the order, so the levels can be moved about freely.
 
