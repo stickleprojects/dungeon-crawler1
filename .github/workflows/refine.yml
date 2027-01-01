@@ -1,12 +1,15 @@
 name: Refine
 
-# Rewrites an issue into the sections of docs/ways-of-working.md when the owner adds `refine`. The repository is public,
+# Rewrites an issue into the sections of docs/ways-of-working.md when the owner adds `refine`, or comments on an item that
+# still has open questions. The repository is public,
 # so the issue's text is untrusted: the model has no shell, no network tool and no GitHub access. It reads the
 # repository and writes files in .refine/, and tools/issues/refinement.py posts them after checking them.
-# An `issues` workflow runs the default branch's code, never a fork's.
+# `issues` and `issue_comment` workflows run the default branch's code, never a fork's.
 on:
   issues:
     types: [labeled]
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: read
@@ -15,7 +18,11 @@ permissions:
 jobs:
   refine:
     name: Refine the issue
-    if: github.event.label.name == 'refine' && github.event.sender.login == 'stickleprojects'
+    # Only the owner's label or comment starts a run. A comment on a pull request is an issue_comment too.
+    if: >-
+      github.event.sender.login == 'stickleprojects' &&
+      (github.event.label.name == 'refine' ||
+      (github.event_name == 'issue_comment' && !github.event.issue.pull_request))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency:
@@ -44,8 +51,9 @@ jobs:
         if: steps.token.outputs.present == 'true'
         id: input
         run: python3 tools/issues/refinement.py write
+      # No prompt means a comment that calls for no refinement: the two steps below are skipped.
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
-        if: steps.token.outputs.present == 'true'
+        if: steps.input.outputs.prompt != ''
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }} # so that no Claude GitHub App is needed
@@ -60,7 +68,7 @@ jobs:
             --allowedTools "Edit(.refine/**)"
             --disallowedTools "Bash,WebFetch,WebSearch,Task,Read(//proc/**)"
       - name: Put the result on the issue
-        if: steps.token.outputs.present == 'true'
+        if: steps.input.outputs.prompt != ''
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }} # only to refuse text that holds it
         run: python3 tools/issues/refinement.py publish

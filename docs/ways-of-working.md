@@ -17,7 +17,7 @@ The issue body is the change document.
 | Out of scope | what this item does not do |
 | Open questions | anything only Kieron can answer |
 
-Rough notes are fine when the issue is opened. Refinement turns them into this shape.
+Rough notes are fine when the issue is opened. Refinement turns them into this shape. If it leaves open questions, Kieron answers in a comment, and that comment refines the item again.
 
 ## 2. Labels are the state
 

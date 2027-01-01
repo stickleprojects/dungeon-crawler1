@@ -32,6 +32,32 @@ class RefinementFileExchange(unittest.TestCase):
             refinement.main("write", 7, None, files.__setitem__, ())
         self.assertEqual(files[refinement.OWNER_COMMENTS_FILE_NAME], "Use oak.\n")
 
+    def prompt_after_a_comment(self, labels=(), **sections):
+        """The model's instructions when the owner comments on an item with these sections and labels."""
+        issue = {"title": "t", "body": work_item_description_markdown(**sections),
+                 "labels": [{"name": name} for name in labels]}
+        with mock.patch("github_rest.send_rest_request",
+                        lambda method, path: [] if path.endswith("comments") else issue):
+            return refinement.main("write", 7, None, {}.__setitem__, (), started_by_comment=True)
+
+    # Breaks if the owner's answer does not start another refinement.
+    def test_a_comment_refines_an_item_with_open_questions(self):
+        self.assertIsNotNone(self.prompt_after_a_comment(open_questions="Which door?"))
+
+    # Breaks if any remark on a finished item rewrites it.
+    def test_a_comment_leaves_an_item_without_questions_alone(self):
+        self.assertIsNone(self.prompt_after_a_comment(open_questions="None"))
+
+    # Breaks if a comment rewrites rough notes that the owner has not asked to have refined.
+    def test_a_comment_leaves_an_unrefined_item_alone(self):
+        self.assertIsNone(self.prompt_after_a_comment(out_of_scope="", open_questions="Which door?"))
+
+    # Breaks if a comment rewrites an item that is already being built from.
+    def test_a_comment_leaves_a_settled_item_alone(self):
+        for stage in refinement.STAGES_A_COMMENT_LEAVES_ALONE:
+            with self.subTest(stage=stage):
+                self.assertIsNone(self.prompt_after_a_comment(labels=[stage], open_questions="Which door?"))
+
     # Breaks if a finished item is not marked ready, or stays `refine`.
     def test_no_open_questions_makes_the_item_ready(self):
         requests = self.publish(self.description_file())
