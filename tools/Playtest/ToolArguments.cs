@@ -2,17 +2,18 @@ using System.Globalization;
 using Game.Client;
 using Game.Core.Balancing;
 using Game.Desktop;
+using Playtest.Journey;
 
 namespace Playtest;
 
-public enum ToolCommand { Session, Scripted, Replay, Playback, Ai, Review }
+public enum ToolCommand { Session, Scripted, Replay, Playback, Ai, Review, Journey }
 
 /// <summary>What the command line asks of the playtester.</summary>
 /// <param name="Folder">The run folder to replay, play back or review; null for the other commands.</param>
 public sealed record ToolArguments(ToolCommand Command, string? Map, int DelayTicks, int HashIntervalTicks, string? Out, int MaxTurns, string? Folder,
     double MaxCostUsd = ToolArguments.DefaultMaxCostUsd, string Model = ToolArguments.DefaultModel, ulong? Seed = null, Difficulty? Difficulty = null)
 {
-    public const string SessionWord = "session", ScriptedWord = "scripted", ReplayWord = "replay", PlaybackWord = "playback", AiWord = "ai", ReviewWord = "review";
+    public const string SessionWord = "session", ScriptedWord = "scripted", ReplayWord = "replay", PlaybackWord = "playback", AiWord = "ai", ReviewWord = "review", JourneyWord = "journey";
     public const string MapOption = "--map", DelayOption = "--delay-ticks", HashOption = "--hash-interval", OutOption = "--out", TurnsOption = "--max-turns";
     public const string CostOption = "--max-cost-usd", ModelOption = "--model";
     public const string SeedOption = "--seed", DifficultyOption = "--difficulty";
@@ -39,8 +40,15 @@ public sealed record ToolArguments(ToolCommand Command, string? Map, int DelayTi
             PlaybackWord => ToolCommand.Playback,
             AiWord => ToolCommand.Ai,
             ReviewWord => ToolCommand.Review,
-            _ => throw new InputFormatException(CommandProperty, $"'{word}' is not {SessionWord}, {ScriptedWord}, {ReplayWord}, {PlaybackWord}, {AiWord} or {ReviewWord}"),
+            JourneyWord => ToolCommand.Journey,
+            _ => throw new InputFormatException(CommandProperty, $"'{word}' is not {SessionWord}, {ScriptedWord}, {ReplayWord}, {PlaybackWord}, {AiWord}, {ReviewWord} or {JourneyWord}"),
         };
+        if (command == ToolCommand.Journey)
+        {
+            if (args.Length < 2 || args[1] != JourneyCommand.NewGameWord) throw new InputFormatException(word, $"needs the journey's name: {JourneyCommand.NewGameWord}");
+            var rest = new ArgumentLine(args[2..], [], [OutOption, SeedOption]);
+            return new ToolArguments(command, null, DefaultDelayTicks, DefaultHashIntervalTicks, rest.Value(OutOption), DefaultMaxTurns, null, Seed: WorldSeed(rest));
+        }
         if (command is ToolCommand.Replay or ToolCommand.Playback)
         {
             if (args.Length != 2) throw new InputFormatException(word, "needs the run folder and nothing else");

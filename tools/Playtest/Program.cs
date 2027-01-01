@@ -11,7 +11,8 @@ var output = Console.Out; // held before the command points the console at the r
 try
 {
     return new PlaytestCommand(fileSystem, TimeProvider.System, request => new HeldGame(request, fileSystem),
-        model => new ClaudeCodeModel(model, fileSystem, (start, input) => ClientProcess.Run(start, input, ClientProcess.AnswerWithin))).Run(args, Console.In, output);
+        model => new ClaudeCodeModel(model, fileSystem, (start, input) => ClientProcess.Run(start, input, ClientProcess.AnswerWithin)),
+        (seed, saveFolder) => HeldGame.CreateFromStartScreen(seed, saveFolder, fileSystem)).Run(args, Console.In, output);
 }
 catch (InputFormatException error)
 {

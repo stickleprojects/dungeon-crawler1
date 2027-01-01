@@ -35,7 +35,7 @@ public sealed class ReviewCommandTests
     (int Exit, JsonElement Done) Command(FakeModel model, params string[] args)
     {
         var output = new StringWriter();
-        var command = new PlaytestCommand(_fileSystem, TimeProvider.System, _ => new FakeGame { Pictures = _fileSystem }, _ => model);
+        var command = new PlaytestCommand(_fileSystem, TimeProvider.System, _ => new FakeGame { Pictures = _fileSystem }, _ => model, NoPlayableGame.Make);
         int exit = command.Run(args, TextReader.Null, output);
         return (exit, JsonDocument.Parse(output.ToString().Trim()).RootElement);
     }
