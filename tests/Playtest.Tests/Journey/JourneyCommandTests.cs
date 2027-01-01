@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Bots;
 using System.IO;
 using System.IO.Abstractions.TestingHelpers;
 using System.Text.Json;
@@ -28,16 +31,39 @@ public sealed class JourneyCommandTests
     {
         var output = new StringWriter();
         var command = new PlaytestCommand(_fileSystem, TimeProvider.System, _ => new FakeGame(), NoModel.Make,
-            (seed, saveFolder) => new PointerSwallowingGame(HeldGame.CreateFromStartScreen(seed, saveFolder, _fileSystem, new EmbeddedLevelFiles())));
+            OpenSwallowingGame);
 
         int exit = command.Run(["journey", "new-game", "--out", Out, "--seed", "5"], TextReader.Null, output);
 
         var line = JsonDocument.Parse(output.ToString().Trim()).RootElement;
+        var record = JsonDocument.Parse(_fileSystem.File.ReadAllText(_fileSystem.Path.Combine(line.GetProperty("folder").GetString()!, "journey.json"))).RootElement;
         Assert.Equal(PlaytestCommand.Failed, exit);
         Assert.False(line.GetProperty("passed").GetBoolean());
-        Assert.Equal(NewGameJourney.PickSaveSlotOne, line.GetProperty("failedStep").GetString());
+        Assert.Equal(JourneyRun.PickSaveSlotOne, line.GetProperty("failedStep").GetString());
         Assert.Equal(5ul, line.GetProperty("seed").GetUInt64());
-        Assert.True(_fileSystem.File.Exists(_fileSystem.Path.Combine(line.GetProperty("folder").GetString()!, "journey.json")));
+        var settings = record.GetProperty("settings");
+        var expert = BotSettings.For(BotKind.Expert);
+        Assert.Equal(5ul, record.GetProperty("seed").GetUInt64());
+        Assert.Equal((expert.ReactionTicks, expert.DodgePercent, expert.FireballAccuracyPercent),
+            (settings.GetProperty("reactionTicks").GetInt32(), settings.GetProperty("dodgePercent").GetInt32(), settings.GetProperty("fireballAccuracyPercent").GetInt32()));
+    }
+
+    IPlayableGame OpenSwallowingGame(ulong seed, string saveFolder, IReadOnlyList<string> mapFileNames) => new PointerSwallowingGame(
+        HeldGame.CreateFromStartScreen(seed, saveFolder, _fileSystem, new JourneyLevelFiles(new EmbeddedLevelFiles(), mapFileNames)));
+
+    /// <summary>Breaks if the one command leaves a journey out, stops at the first failure or gives them one result between them.</summary>
+    [Fact]
+    public void AllRunsEveryJourneyWithItsOwnResult()
+    {
+        var output = new StringWriter();
+        var command = new PlaytestCommand(_fileSystem, TimeProvider.System, _ => new FakeGame(), NoModel.Make, OpenSwallowingGame);
+
+        int exit = command.Run(["journey", "all", "--out", Out], TextReader.Null, output);
+
+        var lines = output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => JsonDocument.Parse(line).RootElement).ToList();
+        Assert.Equal(PlaytestCommand.Failed, exit);
+        Assert.Equal(["new-game", "die-and-retry", "continue", "potion-chest", "attacks"], lines.Select(line => line.GetProperty("journey").GetString()));
+        Assert.All(lines, line => Assert.False(line.GetProperty("passed").GetBoolean()));
     }
 
     /// <summary>Breaks if a journey that does not exist is run as another one, or silently does nothing.</summary>

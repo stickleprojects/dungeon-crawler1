@@ -2,7 +2,8 @@
 # The AI playtester on a private X display, so that no window ever opens on the desktop (docs/plan-playtest-ai.md).
 # Usage: tools/Playtest/run.sh session|scripted|ai [options]   or   tools/Playtest/run.sh replay|playback <run folder>
 #        tools/Playtest/run.sh review <run folder> [options]
-#        tools/Playtest/run.sh journey new-game [--seed n] [--out folder]   pass or fail, naming the failed step
+#        tools/Playtest/run.sh journey <name>|all [--seed n] [--out folder]   pass or fail for each, naming the failed step
+#        names: new-game die-and-retry continue potion-chest attacks
 # Build first: dotnet build tools/Playtest
 set -euo pipefail
 dll=$(cd "$(dirname "$0")" && pwd)/bin/Debug/net10.0/Playtest.dll

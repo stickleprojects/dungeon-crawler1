@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO.Abstractions.TestingHelpers;
-using Game.Bots;
 using Game.Client.Runs;
 using Game.Client.Tests.Support;
 using Game.Core;
+using Game.Core.Balancing;
 using Game.Core.Combat;
 using Playtest.Journey;
 using Playtest.Session;
@@ -18,22 +18,25 @@ public sealed class FingerDriverTests : IDisposable
 {
     const float TapDistanceFromHeroUnits = 1.5f;
     const string SaveFolderPath = "/saves";
+    const string RecordFolderPath = "/record";
 
+    readonly MockFileSystem _fileSystem = new();
     readonly HeldGame _game;
 
     public FingerDriverTests(HeadlessDisplay display)
     {
         ArgumentNullException.ThrowIfNull(display); // without it a window could open on the real screen
-        _game = HeldGame.CreateFromStartScreen(JourneyCommand.DefaultSeed, SaveFolderPath, new MockFileSystem(), new EmbeddedLevelFiles());
+        _game = HeldGame.CreateFromStartScreen(JourneyCommand.DefaultSeed, SaveFolderPath, _fileSystem, new EmbeddedLevelFiles());
     }
 
     public void Dispose() => _game.Dispose();
 
-    /// <summary>The journey up to the level, which it then gives no time to win.</summary>
+    /// <summary>The first level of a new game, reached as the journeys reach it.</summary>
     DesktopGame ReachLevelOne()
     {
-        new NewGameJourney(_game, BotSettings.For(BotKind.Expert), maxTicksToWinLevel: 0).PlayAndReport();
-        return new DesktopGame(_game);
+        var run = new JourneyRun(() => _game, new StepRecorder(_fileSystem, RecordFolderPath));
+        run.StartNewGame(Difficulty.Easy);
+        return run.Game;
     }
 
     static IReadOnlyList<PointerOutcome> PerformCommandWithFinger(DesktopGame game, Command command)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using Game.Client;
 using Game.Core.Balancing;
@@ -13,6 +14,9 @@ public enum ToolCommand { Session, Scripted, Replay, Playback, Ai, Review, Journ
 public sealed record ToolArguments(ToolCommand Command, string? Map, int DelayTicks, int HashIntervalTicks, string? Out, int MaxTurns, string? Folder,
     double MaxCostUsd = ToolArguments.DefaultMaxCostUsd, string Model = ToolArguments.DefaultModel, ulong? Seed = null, Difficulty? Difficulty = null)
 {
+    /// <summary>The journeys to run, new ones; none for the other commands.</summary>
+    public IReadOnlyList<IJourney> Journeys { get; init; } = [];
+
     public const string SessionWord = "session", ScriptedWord = "scripted", ReplayWord = "replay", PlaybackWord = "playback", AiWord = "ai", ReviewWord = "review", JourneyWord = "journey";
     public const string MapOption = "--map", DelayOption = "--delay-ticks", HashOption = "--hash-interval", OutOption = "--out", TurnsOption = "--max-turns";
     public const string CostOption = "--max-cost-usd", ModelOption = "--model";
@@ -45,9 +49,9 @@ public sealed record ToolArguments(ToolCommand Command, string? Map, int DelayTi
         };
         if (command == ToolCommand.Journey)
         {
-            if (args.Length < 2 || args[1] != JourneyCommand.NewGameWord) throw new InputFormatException(word, $"needs the journey's name: {JourneyCommand.NewGameWord}");
+            var journeys = JourneyCommand.ParseJourneys(args.Length > 1 ? args[1] : null);
             var rest = new ArgumentLine(args[2..], [], [OutOption, SeedOption]);
-            return new ToolArguments(command, null, DefaultDelayTicks, DefaultHashIntervalTicks, rest.Value(OutOption), DefaultMaxTurns, null, Seed: WorldSeed(rest));
+            return new ToolArguments(command, null, DefaultDelayTicks, DefaultHashIntervalTicks, rest.Value(OutOption), DefaultMaxTurns, null, Seed: WorldSeed(rest)) { Journeys = journeys };
         }
         if (command is ToolCommand.Replay or ToolCommand.Playback)
         {
