@@ -89,7 +89,7 @@ launch() { # <label>
 tap_button() { # <button> <pattern of its key>: waits for a screen with the button and taps it
   wait_start_screen "$OUT" "$2"
   local at
-  at=$(sed -n "s/.* $2=\([0-9]*\),\([0-9]*\).*/\1 \2/p" <<<"$START_SCREEN_LINE")
+  at=$(grep -o " $2=[0-9]*,[0-9]*" <<<"$START_SCREEN_LINE" | head -n1 | sed 's/.*=//; s/,/ /') # the first: "level:" matches each level
   [[ -n $at ]] || { echo "emulator smoke: no $1 button in '$START_SCREEN_LINE'" >&2; exit 1; }
   $A shell input tap $at
 }
