@@ -141,6 +141,7 @@ public sealed class HeldRun(bool isPlayed = false) : RunMode
         _startScreen = startScreen;
         var step = _step;
         _step = default;
+        if (step.Look) Picture = startScreen.CapturePicture(); // before the pointer, so of the screen it will press
         if (step.Pointer.HasValue) startScreen.Press(step.Pointer.Value.Phase, step.Pointer.Value.X, step.Pointer.Value.Y);
     }
 
