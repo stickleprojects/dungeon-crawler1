@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Balancing;
 
 namespace Game.Core;
 
@@ -11,15 +12,17 @@ public static class SpawnRoll
     const int WholePercent = 100;
 
     /// <summary>
-    /// Each placed monster turns up with a chance of <paramref name="percent"/> in 100, and a map's only monster of a kind and one marked <see cref="EnemyPlacement.Always"/> always do.
+    /// Only the monsters allowed on <paramref name="difficulty"/> are there at all: the others draw no roll and are not counted as one of a kind.
+    /// Each of the rest turns up with a chance of <paramref name="percent"/> in 100, and a map's only monster of a kind and one marked <see cref="EnemyPlacement.Always"/> always do.
     /// The same arguments give the same monsters; with one seed, those of a lower chance are among those of a higher. None is ever added.
     /// </summary>
-    public static IReadOnlyList<EnemyPlacement> Choose(IReadOnlyList<EnemyPlacement> placed, int percent, ulong seed)
+    public static IReadOnlyList<EnemyPlacement> Choose(IReadOnlyList<EnemyPlacement> placed, int percent, Difficulty difficulty, ulong seed)
     {
         var rng = new Rng(seed ^ StreamSalt);
-        var alone = placed.GroupBy(enemy => enemy.Kind).Where(kind => kind.Count() == 1).Select(kind => kind.Key).ToHashSet();
+        var allowed = placed.Where(enemy => enemy.AllowedDifficulties.Includes(difficulty)).ToList();
+        var alone = allowed.GroupBy(enemy => enemy.Kind).Where(kind => kind.Count() == 1).Select(kind => kind.Key).ToHashSet();
         var present = new List<EnemyPlacement>();
-        foreach (var enemy in placed)
+        foreach (var enemy in allowed)
         {
             // Drawn for every monster, one that is there anyway too, so that no monster's roll depends on what else the map holds before it.
             int roll = rng.NextInt(0, WholePercent);

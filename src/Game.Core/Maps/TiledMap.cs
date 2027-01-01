@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Xml.Linq;
+using Game.Core.Balancing;
 using Game.Core.Entities;
 using Game.Core.Items;
 
@@ -17,7 +18,8 @@ namespace Game.Core.Maps;
 /// The map property <see cref="AllowedMonstersProperty"/> (text, names separated by commas) lists the monsters the level may place;
 /// a map without it allows whatever it places.
 /// An object's properties: <c>facing</c>; <see cref="GoalProperty"/> on one chest at most; <see cref="GivesProperty"/> on a chest (a name of
-/// <see cref="ChestContentsNames"/>); <see cref="AlwaysProperty"/> on a monster; <see cref="SwordOnlyProperty"/> on the hero start.
+/// <see cref="ChestContentsNames"/>); <see cref="AlwaysProperty"/> on a monster; <see cref="MonsterDifficultiesProperty"/> on a monster (text,
+/// difficulty words separated by commas; without it, every difficulty); <see cref="SwordOnlyProperty"/> on the hero start.
 /// The hero can have one fire staff, so a chest may give it only to a hero start that is sword only, and only one chest may.
 /// Core has no file access: the caller passes the map text and a function that returns a tileset (.tsx) by its `source` path.
 /// Every rejection is a <see cref="MapFormatException"/> naming the property that is wrong.
@@ -33,11 +35,13 @@ public static class TiledMap
     public const string AllowedMonstersProperty = "allowed_monsters";
     /// <summary>The object properties (true or false) that mark the chest that wins the level and a monster that is always there.</summary>
     public const string GoalProperty = "goal", AlwaysProperty = "always";
+    /// <summary>The difficulties a monster can be there on (text).</summary>
+    public const string MonsterDifficultiesProperty = "difficulties";
     /// <summary>What a chest gives (text), and that the hero starts without the fire staff (true or false).</summary>
     public const string GivesProperty = "gives", SwordOnlyProperty = "sword_only";
     /// <summary>What a <see cref="MapFormatException"/> about that property names.</summary>
     public const string AllowedMonstersPath = "properties." + AllowedMonstersProperty;
-    const char MonsterSeparator = ',';
+    const char ListSeparator = ',';
 
     /// <summary><see cref="Terrain"/> is <see cref="TerrainType.Open"/> for a tile that does not belong in the terrain layer.</summary>
     sealed record TileInfo(float Height, string? Type, Facing Facing, TerrainType Terrain, string? Style);
@@ -112,6 +116,7 @@ public static class TiledMap
                 var facing = info?.Facing ?? Facing.South;   // the tile's default; an object's own property overrides it
                 bool goal = false, always = false, swordOnly = false;
                 var gives = ChestContents.HealingPotion;
+                var difficulties = DifficultySet.All;
                 if (o.TryGetProperty("properties", out var props))
                     foreach (var p in props.EnumerateArray())
                         switch (Str(p, "name", at + ".properties"))
@@ -132,6 +137,11 @@ public static class TiledMap
                                 if (!TypeTables.TryEnemyNamed(type, out _)) throw new MapFormatException(alwaysAt, $"only a monster can be always there, not a {type}");
                                 always = Bool(p, alwaysAt);
                                 break;
+                            case MonsterDifficultiesProperty:
+                                string difficultiesAt = $"{at}.properties.{MonsterDifficultiesProperty}";
+                                if (!TypeTables.TryEnemyNamed(type, out _)) throw new MapFormatException(difficultiesAt, $"only a monster is limited to difficulties, not a {type}");
+                                difficulties = ParseDifficulties(p, difficultiesAt);
+                                break;
                             case GivesProperty:
                                 string givesAt = $"{at}.properties.{GivesProperty}";
                                 if (type != MapObjectTypes.Chest) throw new MapFormatException(givesAt, $"only a {MapObjectTypes.Chest} gives something, not a {type}");
@@ -145,7 +155,7 @@ public static class TiledMap
                         }
                 // x and y are always written by Tiled for an object (unlike the optional custom `properties`); a file without them is malformed.
                 var position = new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight));
-                placed.Add(new MapObject(type, position, facing) { Goal = goal, Always = always, Gives = gives, SwordOnly = swordOnly });
+                placed.Add(new MapObject(type, position, facing) { Goal = goal, Always = always, Gives = gives, SwordOnly = swordOnly, AllowedDifficulties = difficulties });
             }
         }
         CheckOneFireStaff(placed);
@@ -196,7 +206,7 @@ public static class TiledMap
         {
             if (Str(property, "name", "properties") != AllowedMonstersProperty) continue;
             var allowed = new HashSet<EntityKind>();
-            foreach (string name in Str(property, "value", AllowedMonstersPath).Split(MonsterSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            foreach (string name in Str(property, "value", AllowedMonstersPath).Split(ListSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                 allowed.Add(TypeTables.TryEnemyNamed(name, out var kind) ? kind
                     : throw new MapFormatException(AllowedMonstersPath, $"'{name}' is not a monster (expected one of {string.Join(", ", TypeTables.AllEnemies.Select(enemy => enemy.Name))})"));
             return allowed;
@@ -210,6 +220,15 @@ public static class TiledMap
             if (layer.TryGetProperty("type", out var t) && t.GetString() == type && layer.TryGetProperty("name", out var n) && n.GetString() == name)
                 return layer;
         return null;
+    }
+
+    static DifficultySet ParseDifficulties(JsonElement property, string path)
+    {
+        var set = default(DifficultySet);
+        foreach (string word in Str(property, "value", path).Split(ListSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            set |= Difficulties.TryParse(word, out var difficulty) ? difficulty.ToSet()
+                : throw new MapFormatException(path, $"'{word}' is not {Difficulties.Choices}");
+        return set != default ? set : throw new MapFormatException(path, $"names no difficulty (expected {Difficulties.Choices})");
     }
 
     static ChestContents Contents(JsonElement property, string path)
