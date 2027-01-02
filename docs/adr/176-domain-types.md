@@ -1,8 +1,8 @@
-# 176. No domain types or compiler-checked cases in Game.Core
+# 176. Domain types and compiler-checked cases are not adopted wholesale
 
 ## Status
 
-Rejected, 3 Jan 2027.
+The spike is rejected as a whole, 3 Jan 2027. Parts may be taken case by case.
 
 ## Context
 
@@ -12,7 +12,7 @@ Kieron wanted three things from it: less guesswork when analysing a change, fewe
 
 ## Decision
 
-Kieron: do not adopt it, whole or in part.
+Kieron: do not adopt it as a whole. A part of it may be adopted case by case, as its own item, where it earns its place.
 
 ## Why
 
@@ -27,6 +27,7 @@ The measurements are in [the report](176-domain-types/report.md).
 
 ## Consequences
 
-- Do not run this again without a new reason, such as C# 15 closed hierarchies on .NET 11 (#179) or a bug the types would have caught.
+- Do not run the whole spike again without a new reason, such as C# 15 closed hierarchies on .NET 11 (#179) or a bug the types would have caught.
+- A candidate part: CS8509 and CS8846 as errors, without the `_` arms, so a switch expression that misses an enum value fails the build. It needs neither the id types nor .NET 11.
 - One finding stands: `WorldEvent.OtherId` holds either an entity id or a pickup id.
 - Result types were not tried.

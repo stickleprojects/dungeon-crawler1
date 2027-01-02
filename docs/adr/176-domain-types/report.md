@@ -2,7 +2,7 @@
 
 Measured 2 to 3 Jan 2027 on the shared laptop (8 threads), while the owner was using it, so timings are noisy. Base is `origin/main`; branch is this spike.
 
-**Outcome: not adopted (Kieron, 3 Jan 2027).** The code is not on `main`; it is on PR #181, closed without merging (branch `spike/176-domain-types`). "Branch", "this change" and the file names below mean that code. See the [decision](../176-domain-types.md).
+**Outcome: not adopted as a whole; parts may be taken case by case (Kieron, 3 Jan 2027).** The code is not on `main`; it is on PR #181, closed without merging (branch `spike/176-domain-types`). "Branch", "this change" and the file names below mean that code. See the [decision](../176-domain-types.md).
 
 ## The spike's recommendation, before the decision: narrow
 
