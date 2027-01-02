@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Game.Core.Entities;
 using Game.Core.Maps;
 
 namespace Game.Core.Movement;
@@ -8,24 +7,25 @@ namespace Game.Core.Movement;
 /// <summary>An enemy that another one must keep its distance from: where it is and how far apart its type keeps.</summary>
 public readonly record struct Neighbour(Vec3 Pos, float Spacing, bool Solid = false);
 
+/// <summary>When a creature moves among the others, by what it is doing: the lower moves first.</summary>
+public enum CrowdMovePriority
+{
+    /// <summary>Held where it is: attacking, winding up, recovering or waking.</summary>
+    Busy,
+    Walking,
+    Idle,
+}
+
 /// <summary>Who goes first. The lowest rank is the front one: it is never blocked or pushed by the others.</summary>
-public readonly record struct EnemyRank(BrainState State, float PathLeft, int Id) : IComparable<EnemyRank>
+public readonly record struct EnemyRank(CrowdMovePriority Priority, float PathLeft, int Id) : IComparable<EnemyRank>
 {
     public int CompareTo(EnemyRank other)
     {
-        int byState = Order(State).CompareTo(Order(other.State));
-        if (byState != 0) return byState;
+        int byPriority = Priority.CompareTo(other.Priority);
+        if (byPriority != 0) return byPriority;
         int byPath = PathLeft.CompareTo(other.PathLeft);
         return byPath != 0 ? byPath : Id.CompareTo(other.Id);
     }
-
-    static int Order(BrainState state) => state switch
-    {
-        BrainState.Attack or BrainState.WindUp or BrainState.Recover or BrainState.Waking => 0,
-        BrainState.Approach => 1,
-        BrainState.Idle => 2,
-        _ => throw new ArgumentOutOfRangeException(nameof(state), state, "only living enemies are ranked"),
-    };
 }
 
 /// <summary>

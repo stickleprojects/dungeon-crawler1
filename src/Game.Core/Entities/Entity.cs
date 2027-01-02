@@ -38,6 +38,8 @@ public sealed class Entity
 
     /// <summary>Orders, weapon and cooldown; only the hero has it.</summary>
     public HeroControl? Control { get; init; }
+    /// <summary>A monster's own numbers (its stat block); null for anything that is not one.</summary>
+    public EnemyType? StatBlock { get; init; }
     /// <summary>State and cooldown of something that acts for itself; null for anything that does not.</summary>
     public Brain? Brain { get; init; }
     /// <summary>Whether it has been opened; null for anything that cannot be.</summary>

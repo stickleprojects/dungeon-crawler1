@@ -29,7 +29,9 @@ The names to use in code, documents and talk. Decided by the owner. Nothing has 
 | area of effect | Where a spell or a death spreads its effect: an initial effect, a radius and a dropoff. Replaces splash, burst and blast radius. |
 | hit points (`Hp`) | How much damage something can still take (SRD p. 16). At 0 it is dead. |
 | wind-up, cooldown | The warning time before a blow or throw; the ticks before the next one. |
-| behaviour | The way one type of monster fights. |
+| behaviour | The way one type of monster fights: the set of states it is built from. |
+| state | What a creature is doing now (idle, approaching, winding up), and when it moves on. |
+| stat block | A creature's numbers: reach, speed, damage. |
 | range | The greatest distance at which something works, in units. |
 | notice range | How near a monster notices the hero. |
 | attack cancel range | The distance past which a monster gives up an attack it has started. |

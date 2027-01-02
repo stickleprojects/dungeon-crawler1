@@ -1,6 +1,7 @@
 using Game.Core.Balancing;
 using Game.Core.Entities;
 using Game.Core.Maps;
+using Game.Core.State;
 
 namespace Game.Core.Movement;
 
@@ -29,5 +30,9 @@ internal sealed class Footing
     public bool IsOnHome(Entity e, HomeGround home) => _map.TerrainAt(e.Pos.TileX, e.Pos.TileZ) == home.Terrain;
 
     /// <summary>An enemy's speed where it stands: a home dweller is faster at home.</summary>
-    public float SpeedOf(Entity e, EnemyType type) => type.Home != null && IsOnHome(e, type.Home) ? type.Home.Speed : type.Speed;
+    public float SpeedOf(Entity e)
+    {
+        var type = WorldState.StatBlockOf(e);
+        return type.Home != null && IsOnHome(e, type.Home) ? type.Home.Speed : type.Speed;
+    }
 }
