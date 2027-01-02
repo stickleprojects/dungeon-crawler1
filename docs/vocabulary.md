@@ -101,12 +101,13 @@ Counts are approximate uses in `src` and `tools`, without tests or comments; one
 | `DropOrder` | `CancelOrder` | 16 | No |
 | `HeroOrders` | name to be chosen (Still open) | 3 | No |
 | `Enemy*`, `IsEnemy`, `LivingEnemies` (D1) | `Monster*` | 400 | **Yes:** `EVENT` names `EnemyAttack`, `EnemyWindUp`, `EnemyWoke` |
-| `EnemyType`; `ItemType` (D17) | `MonsterStatBlock` (SRD "stat block", p. 188); `ItemStats` | 30; 4 | No |
+| `EnemyType`; `ItemType` (D17) | `MonsterStatBlock` (SRD "stat block", p. 188); `ItemDefinition` | 30; 4 | No |
 | `WeaponKind.Melee`, `.Fireball` (D2) | `WeaponType.Sword`, `.FireStaff` | 65 | Saves already write `sword`, `fire_staff` |
 | `FireballOnly` (bot and weapon choice) | `FireStaffOnly` | 7 | **Yes:** `journey.json`, balance reports |
 | weapon labelled `"fireball"` in hit-point figures | `"fire staff"` | 1 | **Yes:** balance report |
 | `WeaponKind`, `EventKind`, `BotKind`, `PickKind`, `PickupKind` (D17) | `…Type` | 230 | Check JSON property names; the values do not change |
-| `EntityKind` | `EntityType`, once the record of that name is renamed (Still open) | 90 | No |
+| record `EntityType`; then `EntityKind` (D25) | `EntityDefinition`; then `EntityType` | 90 | No |
+| `LevelOrder`, `DrawOrder` (a sequence) (D25) | `LevelList`, `DrawSequence` | not counted | Check data keys and file names |
 | `ThrownBall`, `SeenBall`, `Balls`, `GatheringBall` (D2) | `…Missile` | 40 | No |
 | `HasShot` | `HasClearThrow` | 2 | No |
 | `FireballTrace` (D24) | `MissileFlight` | 10 | No |
@@ -169,7 +170,7 @@ Counts are approximate uses in `src` and `tools`, without tests or comments; one
 | D14 | Spawn is creation during play; presence is for placed monsters. `spawn_percent` stays. |
 | D15 | Restart, replay (recorded runs only), refuse. |
 | D16 | Share, percent, factor, scale (drawn size only). |
-| D17 | Type is which one. `MonsterStatBlock`, `ItemStats`. `TerrainType`, the list, keeps its name. |
+| D17 | Type is which one. `MonsterStatBlock`, `ItemDefinition` (it holds no stats). `TerrainType`, the list, keeps its name. |
 | D18 | Pointer, touch, tap. |
 | D19 | Select, pick, highlight. |
 | D20 | Mark only something drawn; `CommentPrefix`, `RecordHit`, `StartLap`. |
@@ -177,12 +178,11 @@ Counts are approximate uses in `src` and `tools`, without tests or comments; one
 | D22 | `NoticeRange`, `AttackCancelRange`; settings `notice_range`, `attack_cancel_range`. |
 | D23 | Text only for writing a person reads, or a file's unparsed contents. |
 | D24 | Trace is a recording; `FireballTrace` is `MissileFlight`. |
+| D25 | Order means only what is given to a creature: a sequence is `LevelList`, `DrawSequence`. The `EntityType` record is `EntityDefinition`, which frees `EntityType` for `EntityKind`. |
 
 ## Still open
 
-- **The `EntityType` record** (`EntityKind`, name, appearance, monster shape) holds the name D17 gives to `EntityKind`. It needs its own first: `EntityDefinition` is suggested.
 - **`HeroOrders`** needs its new name.
-- **"Order" as sequence:** `LevelOrder` and `DrawOrder` clash with D3. Suggested: `LevelList`, `DrawSequence`.
 - **Burst as an act:** `EnemyBehaviour.Burst`, `EventKind.Burst`, `SoundCue.FireballBurst`, `ImpactBurstTicks`. D9 covers the area, not the explosion or its flash.
 - **Setting and log keys the decisions do not cover:** `fire_staff.splash`, `*.ball_splash`, `*.burst_radius`, `enemy_hp_factor`, `enemy_damage_factor`, `enemy_speed_factor`, `music_level`, `sound_level`, the sound `fireball_burst`, and `enemies=` in result lines.
 - **`ScriptStep.TargetText`** is one value, which D23 rules out, but it is not always a name (`floor@x,z`).
