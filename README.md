@@ -140,6 +140,8 @@ Core tests: `dotnet test tests/Game.Core.Tests`; bot tests: `dotnet test tests/G
 
 While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.
 
+**Mutation testing.** `~/.local/bin/heavy tools/run-mutation-tests.sh` (without `heavy` elsewhere) checks what the Core tests notice: [Stryker.NET](https://github.com/stryker-mutator/stryker-net) (5.3.0, Apache-2.0, a local tool in `dotnet-tools.json`, not part of the game) plants one small fault at a time in `src/Game.Core` and the script lists those no test failed on, with the score; the HTML report is in `coverage/mutation/reports/`. All of Core takes about half an hour; `--since:main` mutates only the files changed since `main`. It needs `jq`. On a pull request that touches Core or its tests, `.github/workflows/mutation.yml` does the same for the change and puts the list in the run's summary; no score fails it (`docs/adr/173-mutation-testing.md`).
+
 Run `tools/format.sh` before every push: it formats the C# as `.editorconfig` says (whitespace and layout). CI runs `tools/format.sh --check` and fails on anything it would change.
 
 ### Version

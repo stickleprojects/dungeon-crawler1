@@ -1,0 +1,54 @@
+name: Mutation tests
+
+# Mutation testing of the Core code a pull request changes (tools/run-mutation-tests.sh, ADR 173). The faults no test
+# noticed are in the run's summary. No score fails it: it informs and does not block, so keep it out of the required
+# checks and of CI gate. It is a workflow of its own so that no required check waits for it.
+on:
+  pull_request:
+    paths:
+      - src/Game.Core/**
+      - src/Directory.Build.props
+      - tests/Game.Core.Tests/**
+      - tests/Directory.Build.props
+      - tests/Directory.Build.targets
+      - dotnet-tools.json
+      - tools/run-mutation-tests.sh
+      - tools/ci/run-mutation-tests-test.sh
+      - .github/workflows/mutation.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  mutation:
+    name: Mutants in the changed Core code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60 # the whole of Core took 27 minutes on 3 sessions (ADR 173)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Stryker compares with the base; the version stamp reads the tags
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Test the script
+        run: tools/ci/run-mutation-tests-test.sh
+      # The checkout is the pull request merged into its base, so the first parent is the base.
+      - name: Mutate what the pull request changes
+        run: tools/run-mutation-tests.sh "--since:$(git rev-parse HEAD^1)" -c 4 # the runner has 4 cores
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutation-report
+          path: coverage/mutation/reports/
+          if-no-files-found: ignore
+          retention-days: 14
