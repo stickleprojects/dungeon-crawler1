@@ -240,6 +240,8 @@ tools/Playtest/run.sh journey <name>        # one of them
 | `potion-chest` | hurt, he opens the chest, takes the potion and is healed | own small map |
 | `attacks` | the sword, an aimed fireball and an instant cast each hurt a monster | own small map |
 
+Each journey is a class that implements `IJourney`; `journey all` finds them all and runs them in the order of their names. Every step states what must be true before it (he is whole, no potion is lying, the monsters took the hit points he lost), so that it cannot pass for another reason.
+
 The small maps are in `tools/Playtest/Journey/Levels`; balance and tile sets are the shipped ones. A journey takes `--seed` (default 1) and `--out`. All of them take about three and a half minutes, most of it `new-game`. The same seed gives the same inputs and the same final state.
 
 Each run folder has one folder per journey: `journey.json` (pass or fail, seed, the bot and its settings, every pointer event with its frame, and the "unintended touches"), `steps.jsonl` (a line per named step, with its tick, inputs and picture), `pictures/`, `game.log` and `saves/` (never your own). "Close and open again" is a new game object over the same save files in one process.

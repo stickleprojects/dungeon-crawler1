@@ -8,9 +8,12 @@ using Playtest.Session;
 
 namespace Playtest.Tests.Support;
 
-/// <summary>A fault planted on purpose: the real game, but no pointer event reaches it.</summary>
+/// <summary>
+/// A fault planted on purpose: the real game, but the pointer events (a finger's touches) are dropped and never reach it. A journey
+/// against it must fail, naming the step whose tap did nothing.
+/// </summary>
 /// <param name="onlyInLevels">The start screen is left working, so that a journey gets into its level.</param>
-sealed class PointerSwallowingGame(IPlayableGame wrappedGame, bool onlyInLevels = false) : IPlayableGame, IDisposable
+sealed class PointerEventDroppingGame(IPlayableGame wrappedGame, bool onlyInLevels = false) : IPlayableGame, IDisposable
 {
     readonly IPlayableGame _wrappedGame = wrappedGame;
 
@@ -31,6 +34,7 @@ sealed class PointerSwallowingGame(IPlayableGame wrappedGame, bool onlyInLevels 
     public int LevelsStarted => _wrappedGame.LevelsStarted;
     public IReadOnlyList<PointerOutcome> PointerOutcomes => _wrappedGame.PointerOutcomes;
     public World World => _wrappedGame.World;
+    public IReadOnlyList<WorldEvent> LastTickEvents => _wrappedGame.LastTickEvents;
     public string MapName => _wrappedGame.MapName;
     public string HeroAtStart => _wrappedGame.HeroAtStart;
     public (int Width, int Height) ScreenSize => _wrappedGame.ScreenSize;

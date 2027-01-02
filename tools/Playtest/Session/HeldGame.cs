@@ -72,6 +72,8 @@ public sealed class HeldGame : IPlayableGame, IDisposable
 
     public World World => _run.World;
 
+    public IReadOnlyList<WorldEvent> LastTickEvents => _run.LastTickEvents;
+
     public string MapName => _run.MapName;
 
     public string HeroAtStart => _run.HeroAtStart;

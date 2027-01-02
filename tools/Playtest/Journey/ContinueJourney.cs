@@ -14,7 +14,11 @@ namespace Playtest.Journey;
 /// </summary>
 public sealed class ContinueJourney : IJourney
 {
-    public string Word => "continue";
+    public const string CommandLineId = "continue";
+
+    public string Id => CommandLineId;
+
+    public const string PressContinue = "press CONTINUE";
 
     public IReadOnlyList<string> MapFileNames => ["journey-vault.tmj", "journey-landing.tmj"];
 
@@ -22,15 +26,13 @@ public sealed class ContinueJourney : IJourney
     {
         var game = run.Game;
         run.StartNewGame(Difficulty.Easy);
+        string heroAtStart = game.View.HeroAtStart;
         var chests = game.View.World.Entities.Where(entity => entity.Openable != null).ToList();
-        run.RunStep(JourneyRun.OpenFireStaffChest, () =>
-        {
-            run.OpenChest(chests.Single(chest => chest.Openable!.Contents == ChestContents.FireStaff));
-            JourneyRun.Require(game.View.World.HeroControl.HasFireStaff, "he has no fire staff");
-        });
+        run.RunStep(JourneyRun.OpenFireStaffChest, () => run.OpenFireStaffFrom(chests.Single(chest => chest.Openable!.Contents == ChestContents.FireStaff)));
         run.EquipFireStaff();
         run.RunStep("open the goal chest", () =>
         {
+            JourneyRun.Require(game.View.World.Outcome == WorldOutcome.Playing, $"the level is {game.View.World.Outcome} before the goal chest");
             run.OpenChest(chests.Single(chest => chest.Openable!.IsGoal));
             JourneyRun.Require(game.View.World.Outcome == WorldOutcome.LevelCleared, "the level is not cleared");
         });
@@ -40,16 +42,19 @@ public sealed class ContinueJourney : IJourney
         {
             game.Relaunch();
             run.RunToStartScreen();
+            JourneyRun.Require(game.View.LevelsStarted == 0, "a level is running without CONTINUE");
         });
         run.RunStep("pick the saved slot", () => run.TapStartButtonAndWaitFor(new SaveSlotButton(JourneyRun.SaveSlotNumber), new ContinueButton()));
-        run.RunStep("press CONTINUE", () =>
+        run.RunStep(PressContinue, () =>
         {
+            JourneyRun.Require(game.View.LevelsStarted == 0, $"{game.View.LevelsStarted} levels have started before CONTINUE");
             run.Actor.AttemptsTo(new TapStartButton(new ContinueButton()));
             run.RunFramesUntil(() => game.View.LevelsStarted == 1, "no level loaded");
         });
         run.RunStep("go on where he saved", () =>
         {
             var view = game.View;
+            JourneyRun.Require(wonWith != heroAtStart, "he won as he began, so this shows nothing carried");
             JourneyRun.Require(view.MapName == MapFileNames[^1], $"{view.MapName} was loaded, not {MapFileNames[^1]}");
             JourneyRun.Require(view.World.Balance.Difficulty == Difficulty.Easy, $"the level is not on easy but on {view.World.Balance.Difficulty.Name()}");
             JourneyRun.Require(view.HeroAtStart == wonWith, $"he won with {wonWith} and continued with {view.HeroAtStart}");

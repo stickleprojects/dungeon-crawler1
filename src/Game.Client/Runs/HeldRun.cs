@@ -43,6 +43,9 @@ public sealed class HeldRun(bool isPlayed = false) : RunMode
     /// <summary>The commands the last frame's pointer gave the world, each with its answer.</summary>
     public IReadOnlyList<PointerOutcome> PointerOutcomes => _pointerOutcomes;
 
+    /// <summary>What happened in the world on the last frame's tick; none where the frame stepped no tick.</summary>
+    public IReadOnlyList<WorldEvent> LastTickEvents { get; private set; } = [];
+
     /// <summary>The world being played, to be read only.</summary>
     public World World => _parts.Session.World;
 
@@ -90,6 +93,7 @@ public sealed class HeldRun(bool isPlayed = false) : RunMode
         if (_step != default && !_isLastStepDone) throw new System.InvalidOperationException("the last step has not been run yet");
         _step = step;
         _isLastStepDone = false;
+        LastTickEvents = [];
     }
 
     public HeldFacts Facts()
@@ -167,7 +171,9 @@ public sealed class HeldRun(bool isPlayed = false) : RunMode
         if (_step.Key == HeldKey.Restart) _parts.Restart();
         if (_step.Key == HeldKey.Torch) _parts.Commands.PressTorchKey();
         if (_step.Pointer.HasValue) _parts.Commands.Press(_step.Pointer.Value.Phase, _step.Pointer.Value.X, _step.Pointer.Value.Y);
-        if (_step.Advance) _parts.StepWorld();
+        if (!_step.Advance) return;
+        _parts.StepWorld();
+        LastTickEvents = _parts.Session.StepEvents.ToArray();
     }
 
     internal override void AfterPresent()

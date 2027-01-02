@@ -20,6 +20,9 @@ public interface IPlayableGame : IHeldGame
     /// <summary>The world being played, to be read only. There is none before the first level.</summary>
     World World { get; }
 
+    /// <summary>What happened in the world on the last frame's tick; none where the frame stepped no tick.</summary>
+    IReadOnlyList<WorldEvent> LastTickEvents { get; }
+
     string MapName { get; }
 
     /// <summary>The hero's state when the running level began.</summary>

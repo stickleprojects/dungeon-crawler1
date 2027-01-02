@@ -32,14 +32,21 @@ public sealed class StepRecorder
     {
         _fileSystem = fileSystem;
         _folder = folder;
-        fileSystem.Directory.CreateDirectory(fileSystem.Path.Combine(folder, PicturesFolderName));
+        string log = fileSystem.Path.Combine(folder, LogFileName);
+        // Lines would be added after the old ones and the pictures overwritten: two runs in one record.
+        if (fileSystem.File.Exists(log)) throw new ArgumentException($"'{log}' already holds a journey's steps", nameof(folder));
+        fileSystem.Directory.CreateDirectory(fileSystem.Path.Combine(folder, PicturesFolderName)); // and the folder; either may exist
     }
+
+    /// <summary>Where the picture of a step is, relative to the journey's folder.</summary>
+    /// <param name="number">The step's, counting from 1.</param>
+    public static string RelativeScreenshotPath(int number) => $"{PicturesFolderName}/step-{number.ToString("D2", CultureInfo.InvariantCulture)}.png";
 
     /// <param name="failure">Null for a step that passed. A passed step that cannot be pictured throws.</param>
     public void WriteStep(string step, string? failure, DesktopGame game)
     {
         int number = _stepsWritten + 1;
-        string? screenshot = $"{PicturesFolderName}/step-{number.ToString("D2", CultureInfo.InvariantCulture)}.png", screenshotError = null;
+        string? screenshot = RelativeScreenshotPath(number), screenshotError = null;
         try
         {
             SaveScreenshot(screenshot, game);

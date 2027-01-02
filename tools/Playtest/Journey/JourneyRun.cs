@@ -81,7 +81,23 @@ public sealed class JourneyRun : IDisposable
         }
     }
 
-    /// <summary>For use inside a step, which names the failure.</summary>
+    /// <summary>
+    /// For use inside a step: fails unless monsters' damage accounts for all the hit points the hero has lost, and nothing else hurt him.
+    /// </summary>
+    /// <param name="healthBefore">His hit points at the earlier moment.</param>
+    /// <param name="eventsBefore">How long <see cref="DesktopGame.WorldHistory"/> was then.</param>
+    public void RequireHealthLossOnlyFromMonsters(int healthBefore, int eventsBefore)
+    {
+        var world = Game.View.World;
+        var monsters = world.Entities.Where(entity => entity.IsEnemy).Select(entity => entity.Id).ToHashSet();
+        string? unexplained = MonsterDamageCheck.FindUnexplainedHealthLoss(Game.WorldHistory.Skip(eventsBefore), world.Hero.Id, monsters, healthBefore - world.Hero.Hp);
+        Require(unexplained == null, unexplained ?? "");
+    }
+
+    /// <summary>
+    /// For a state that must hold now; <see cref="RunFramesUntil"/> is for one the game takes frames to reach. For use inside a step,
+    /// which names the failure.
+    /// </summary>
     public static void Require(bool held, string otherwise)
     {
         if (!held) throw new JourneyStepFailedException("", otherwise);
@@ -102,6 +118,7 @@ public sealed class JourneyRun : IDisposable
         RunStep($"choose {difficulty.Name()}", () => TapStartButtonAndWaitFor(new DifficultyButton(difficulty), new LevelButton(FirstLevelIndex)));
         RunStep("choose level 1", () =>
         {
+            Require(Game.View.LevelsStarted == 0, $"{Game.View.LevelsStarted} levels have started before one is chosen");
             Actor.AttemptsTo(new TapStartButton(new LevelButton(FirstLevelIndex)));
             RunFramesUntil(() => Game.View.LevelsStarted == 1, "the level did not load");
             Require(Game.View.World.Balance.Difficulty == difficulty, $"the level is not on {difficulty.Name()} but on {Game.View.World.Balance.Difficulty.Name()}");
@@ -117,9 +134,23 @@ public sealed class JourneyRun : IDisposable
         RunFramesUntil(() => chest.IsOpened, "the chest is still shut", MaxWorldEventFrames);
     }
 
+    /// <summary>For use inside a step: opens a chest and fails unless a hero who had no fire staff now has one.</summary>
+    public void OpenFireStaffFrom(Entity chest)
+    {
+        Require(!Game.View.World.HeroControl.HasFireStaff, "he has a fire staff already");
+        OpenChest(chest);
+        Require(Game.View.World.HeroControl.HasFireStaff, "he has no fire staff");
+    }
+
     /// <summary>A step: the fire staff's button is tapped.</summary>
-    public void EquipFireStaff() =>
-        RunStep("take the fire staff in hand", () => Actor.AttemptsTo(new DeliverTouchCommand(new SelectWeapon(WeaponKind.Fireball))));
+    public void EquipFireStaff() => RunStep("take the fire staff in hand", () =>
+    {
+        var control = Game.View.World.HeroControl;
+        Require(control.HasFireStaff, "he has no fire staff");
+        Require(control.Weapon != WeaponKind.Fireball, "he holds the fire staff already");
+        Actor.AttemptsTo(new DeliverTouchCommand(new SelectWeapon(WeaponKind.Fireball)));
+        Require(control.Weapon == WeaponKind.Fireball, $"he holds {control.Weapon}, not the fire staff");
+    });
 
     /// <summary>A step for a won level: a tap, and the next level loads.</summary>
     public void LoadNextLevel() => RunStep("tap to go on from LEVEL CLEARED", () =>

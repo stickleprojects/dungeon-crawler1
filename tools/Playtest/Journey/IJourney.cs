@@ -3,11 +3,14 @@ using Game.Bots;
 
 namespace Playtest.Journey;
 
-/// <summary>One scripted way through the game by touch, made of named steps. One serves one run.</summary>
+/// <summary>
+/// One scripted way through the game by touch, made of named steps. One serves one run. <see cref="JourneyCatalog"/> finds every class that
+/// implements this; each needs a constructor with no parameters.
+/// </summary>
 public interface IJourney
 {
     /// <summary>What the command line calls it, and its folder in a run.</summary>
-    string Word { get; }
+    string Id { get; }
 
     /// <summary>The maps it is played on, in play order, from the journey maps built into the tool; none for the game's shipped levels.</summary>
     IReadOnlyList<string> MapFileNames => [];
