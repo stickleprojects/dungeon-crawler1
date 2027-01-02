@@ -31,7 +31,7 @@ The names to use in code, documents and talk. Decided by the owner. Nothing has 
 | wind-up, cooldown | The warning time before a blow or throw; the ticks before the next one. |
 | behaviour | The way one type of monster fights: the set of states it is built from. |
 | state | What a creature is doing now (idle, approaching, winding up), and when it moves on. |
-| stat block | A creature's numbers: reach, speed, damage (SRD p. 188). |
+| stat block | A creature's numbers: reach, speed, damage. |
 | range | The greatest distance at which something works, in units. |
 | notice range | How near a monster notices the hero. |
 | attack cancel range | The distance past which a monster gives up an attack it has started. |
