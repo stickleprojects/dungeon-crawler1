@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Usage: tools/ci/changes.sh <github event name> < paths (NUL-separated, relative to the repository root)
-# Says which parts of CI a change needs, as core_tests/client_tests/desktop/android=true|false lines, then which static
-# analyses, as csharp_analysis/python_analysis/actions_analysis=true|false lines and codeql_languages=<JSON list>.
+# Says which parts of CI a change needs, as core_tests/client_tests/desktop/android/desktop_journeys=true|false lines,
+# then which static analyses, as csharp_analysis/python_analysis/actions_analysis=true|false lines and codeql_languages=<JSON list>.
 # Only a pull request is narrowed, by the paths it changes; a push, a tag or any other event gets everything.
 # A path that no rule below names gets every build and test, so a new folder is built until someone decides otherwise.
 # It gets no analysis unless its name says it holds code that one of them reads.
 set -euo pipefail
 event=${1:?usage: changes.sh <github event name> < NUL-separated paths}
-parts=(core_tests client_tests desktop android)
+parts=(core_tests client_tests desktop android desktop_journeys)
 languages=(csharp python actions) # CodeQL's names; each has a <language>_analysis flag
 analyses=("${languages[@]/%/_analysis}")
 # shellcheck disable=SC2034 # set and read by name (printf -v, ${!part})
-core_tests=false client_tests=false desktop=false android=false
+core_tests=false client_tests=false desktop=false android=false desktop_journeys=false
 # shellcheck disable=SC2034
 csharp_analysis=false python_analysis=false actions_analysis=false
 
@@ -24,18 +24,20 @@ classify() {
     # Read by no build and no test.
     *.md | docs/* | reference/* | assets/* | screenshots/* | .gitignore) ;;
     data/levels/*.png | data/levels/*.tiled-project) ;; # for the Tiled editor: only *.tmj, *.tsx and the *.cfg files ship
-    data/levels/balance.cfg) need core_tests client_tests desktop android ;; # the Core tests play their fights with it
+    data/levels/balance.cfg) need "${parts[@]}" ;; # the Core tests play their fights with it
     tools/analysis/* | tools/sprites/* | tools/tiled/* | tools/tune/* | tools/verify/*) ;;
     tools/emulator-scroll-check.sh | tools/perf-desktop.sh | tools/phone-route.sh | tools/phone-stress.sh | tools/scroll_report.py | tools/test-changed.sh) ;;
     tests/Game.Core.Tests/*) need core_tests ;;
-    src/Game.Bots/* | tests/Game.Bots.Tests/*) need core_tests ;; # no launcher or client references the bots; their tests run with Core's
-    src/Game.Screenplay/* | tests/Game.Screenplay.Tests/*) need core_tests ;; # only the bots use it, so likewise
+    # No launcher or client references the bots or Screenplay, and their tests run with Core's; the journeys play with both.
+    src/Game.Bots/* | src/Game.Screenplay/*) need core_tests desktop_journeys ;;
+    tests/Game.Bots.Tests/* | tests/Game.Screenplay.Tests/*) need core_tests ;;
     tests/Game.Client.Tests/*) need client_tests ;;
-    src/Game.Desktop/*) need client_tests desktop ;; # the client tests reference the desktop launcher
-    tools/Playtest/* | tests/Playtest.Tests/*) need client_tests ;; # the playtester's tests run with the client's; it is never packaged
+    src/Game.Desktop/*) need client_tests desktop desktop_journeys ;; # the client tests reference the desktop launcher
+    tools/Playtest/*) need client_tests desktop_journeys ;; # the journeys are part of the playtester, which is never packaged
+    tests/Playtest.Tests/*) need client_tests ;; # the playtester's tests run with the client's
     tools/BalanceCheck/* | tests/BalanceCheck.Tests/*) need client_tests ;; # the balance check, likewise
     src/Game.Android/*) need android ;;
-    src/Game.Client/* | data/*) need client_tests desktop android ;;
+    src/Game.Client/* | data/*) need client_tests desktop android desktop_journeys ;;
     *) need "${parts[@]}" ;; # Game.Core, props and targets, the solution, workflows, tools/ci, anything unknown
   esac
 }

@@ -36,6 +36,7 @@ jobs:
       client_tests: ${{ steps.detect.outputs.client_tests }}
       desktop: ${{ steps.detect.outputs.desktop }}
       android: ${{ steps.detect.outputs.android }}
+      desktop_journeys: ${{ steps.detect.outputs.desktop_journeys }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -177,10 +178,42 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  desktop_journeys:
+    name: Desktop journeys
+    needs: changes
+    if: needs.changes.outputs.desktop_journeys == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Build the playtester
+        run: dotnet build tools/Playtest
+      - name: Play every journey by touch (under Xvfb)
+        id: journeys
+        # Shorter than the job's limit, so that a hung journey fails this step and what it kept is still uploaded.
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/journeys"
+          mkdir -p "$out"
+          tools/Playtest/run.sh journey all --out "$out" 2>&1 | tee "$out/journeys.log"
+      # A failed journey is when its pictures and logs are wanted most. Skipped only when no journey was started.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.journeys.outcome != 'skipped'
+        with:
+          name: journey-evidence-desktop
+          path: ${{ runner.temp }}/journeys
+          if-no-files-found: error
+          retention-days: 14
+
   # The one check to require: it always reports, and a job skipped because the change does not need it passes.
   gate:
     name: CI gate
-    needs: [changes, format, test, desktop, android]
+    needs: [changes, format, test, desktop, android, desktop_journeys]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -192,16 +225,18 @@ jobs:
           CLIENT_TESTS: ${{ needs.changes.outputs.client_tests }}
           DESKTOP: ${{ needs.changes.outputs.desktop }}
           ANDROID: ${{ needs.changes.outputs.android }}
+          DESKTOP_JOURNEYS: ${{ needs.changes.outputs.desktop_journeys }}
           FORMAT_RESULT: ${{ needs.format.result }}
           TEST_RESULT: ${{ needs.test.result }}
           DESKTOP_RESULT: ${{ needs.desktop.result }}
           ANDROID_RESULT: ${{ needs.android.result }}
+          DESKTOP_JOURNEYS_RESULT: ${{ needs.desktop_journeys.result }}
         run: |
           set -euo pipefail
           fail() { echo "$1" >&2; exit 1; }
           # without it the other jobs are skipped, which would look like a pass
           [[ $CHANGES == success ]] || fail "change detection: $CHANGES"
-          for wanted in "$CORE_TESTS" "$CLIENT_TESTS" "$DESKTOP" "$ANDROID"; do
+          for wanted in "$CORE_TESTS" "$CLIENT_TESTS" "$DESKTOP" "$ANDROID" "$DESKTOP_JOURNEYS"; do
             [[ $wanted == true || $wanted == false ]] || fail "change detection said '$wanted', not true or false"
           done
           # check <job> <needed: true or false> <result>: a needed job must succeed, the others are skipped
@@ -217,3 +252,4 @@ jobs:
           check tests "$tests" "$TEST_RESULT"
           check desktop "$DESKTOP" "$DESKTOP_RESULT"
           check android "$ANDROID" "$ANDROID_RESULT"
+          check desktop_journeys "$DESKTOP_JOURNEYS" "$DESKTOP_JOURNEYS_RESULT"
