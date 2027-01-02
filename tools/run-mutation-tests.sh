@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Usage: tools/run-mutation-tests.sh [Stryker options, such as --since:<commit> or -c 2]
+# Usage: tools/run-mutation-tests.sh [Stryker options, such as --since:<branch or full commit id> or -c 2]
+# --since mutates only the files changed since then. Give a full id: Stryker 5.3.0 read "HEAD" as origin/HEAD.
 # Mutation testing of src/Game.Core: Stryker.NET (pinned in dotnet-tools.json) plants one small fault at a time and runs
 # the Core tests against it. Prints the faults no test noticed, and the score. Nothing fails on a low score (ADR 173).
 # It keeps several cores busy: on the shared laptop run it as ~/.local/bin/heavy tools/run-mutation-tests.sh
