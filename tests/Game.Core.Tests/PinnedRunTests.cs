@@ -50,7 +50,7 @@ public class PinnedRunTests
         return rows;
     }
 
-    static Balance FrozenBalance()
+    internal static Balance FrozenBalance()
     {
         using var stream = typeof(PinnedRunTests).Assembly.GetManifestResourceStream(BalanceResource)
             ?? throw new FileNotFoundException($"no embedded resource '{BalanceResource}'", BalanceResource);
