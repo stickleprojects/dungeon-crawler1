@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted, 2 Jan 2027.
+Superseded by [170](170-issue-status.md), 2 Jan 2027.
 
 ## Context
 
