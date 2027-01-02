@@ -1,0 +1,30 @@
+name: Issue status
+
+# Gives each issue the GitHub status its stage label implies (docs/ways-of-working.md section 4), for the changes that
+# neither Issue labels nor Refine sees: a label removed, an issue reopened. Those two set the status themselves as their
+# last step, as a label they add with GITHUB_TOKEN starts no run.
+on:
+  issues:
+    types: [unlabeled, reopened]
+  workflow_dispatch: # backfill: every open issue
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  status:
+    name: Set the issue status
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set the issue status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }} # none on a backfill
+          CHANGED_LABEL: ${{ github.event.label.name }}
+        run: python3 tools/issues/set_issue_status_from_stage_label.py

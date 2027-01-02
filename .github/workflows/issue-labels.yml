@@ -24,3 +24,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python3 tools/issues/label_rules.py
+      - name: Set the issue status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          CHANGED_LABEL: ${{ github.event.label.name }}
+        run: python3 tools/issues/set_issue_status_from_stage_label.py
