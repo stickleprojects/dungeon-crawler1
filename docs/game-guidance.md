@@ -23,7 +23,6 @@ Rules that apply to this project only. `CLAUDE.md` imports this file and the cod
 - **The reference map is a checksum.** It feeds the screenshot and performance baselines, so a change must be loud and its cause clear. One test hashes the *parsed* map (wall heights, objects, positions, facing, not the raw file, so a Tiled re-save does not trip it) and compares it with the pinned value beside the baselines. The failure says: "reference map changed: regenerate screenshot and performance baselines". The screenshot byte comparison (`cmp`) stays as the end-to-end check.
 - **Results record what they ran on.** Performance and stress output records the map (file name, width, depth, wall tile count, object counts by type, parsed-map hash) plus the lights and enemies counts, computed from the loaded map. Then old and new results cannot be confused, and no size test is needed.
 - **Fixtures:** builders take tile coordinates and write pixels from one `TileHeight` constant. The pixel-to-tile conversion is tested once, explicitly, including a different tileheight.
-- Use `w.Hero.Id`, never `0`, for the hero.
 
 ## Working on a change
 

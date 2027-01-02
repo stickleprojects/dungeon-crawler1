@@ -71,3 +71,7 @@ dotnet_diagnostic.CA1822.severity = suggestion
 
 # Not enforced by a built-in analyzer, so still a review point: magic numbers, one reason to change,
 # no `partial` split of a class, line length. (Magic numbers would need a package such as SonarAnalyzer S109.)
+
+[src/Game.Core/**.cs]
+# a switch statement names every value of its enum (and has a default): see Game.Core.csproj
+dotnet_diagnostic.IDE0010.severity = error
