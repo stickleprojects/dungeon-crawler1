@@ -42,7 +42,7 @@ A GitHub Project board holds the order; Kieron drags to reorder. During the tria
 
 The board is [project 5](https://github.com/users/stickleprojects/projects/5). Agents cannot see its order: it belongs to a user account, which a GitHub App token most likely cannot read (that needs a classic token with the `project` scope, which only the board workflow holds: [ADR 167](adr/167-project-board-token.md)). Agents and `/summary` read issues and labels, and say the order is not visible to them.
 
-A card's Status column follows its stage label (`.github/workflows/board-status.yml`): `refine` and `ready` are Backlog, `approved` is Ready, `building` is In progress. Move an item by its label, not by dragging it to another column. Closed items go to Done by the board's own automation. Kieron sets the token up once, and again when it expires, with `tools/issues/set-project-token.sh`.
+A card's Status column follows its stage label (`.github/workflows/board-status.yml`): `refine` and `ready` are Backlog, `approved` is Ready, `building` is In progress. Move an item by its label, not by dragging it to another column. Closed items go to Done by the board's own automation. Kieron sets the token up once, and again when it expires, by running `project-token.sh set stickleprojects/dungeon-crawler1` from an agent-identity checkout. The board is filled by `gh workflow run board-status.yml --repo stickleprojects/dungeon-crawler1`.
 
 ## 5. Decisions are ADRs
 
