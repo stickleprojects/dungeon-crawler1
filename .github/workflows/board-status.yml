@@ -24,7 +24,7 @@ jobs:
     if: github.event.workflow_run.conclusion != 'skipped'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    # Holds PROJECT_TOKEN, for runs on main only (tools/issues/set-project-token.sh).
+    # Holds PROJECT_TOKEN, for runs on main only (set by the owner: project-token.sh set stickleprojects/dungeon-crawler1, from an agent-identity checkout).
     environment: project-board
     # One at a time. A waiting run that a newer one replaces loses nothing: each does all open issues.
     concurrency:
