@@ -17,16 +17,16 @@ public class WinningTests
     static readonly Vec3 _far = new(19.5f, 0f, 4.5f);
     const int ManyTicks = GameConfig.TickRate * 10;
 
-    static WorldSetup Setup(int? goal, EntityKind? enemy = null, Vec3? at = null) => new(
+    internal static WorldSetup Setup(int? goal, EntityKind? enemy = null, Vec3? at = null) => new(
         TestWorlds.Map(TestWorlds.OpenRoom(22, 8)), 1, _hero,
         enemy.HasValue ? [new EnemyPlacement(enemy.Value, at!.Value)] : [], [_chest], TestBalance.Shipped)
     { GoalChest = goal };
 
-    static World WithGoal(EntityKind? enemy = null, Vec3? at = null) => new(Setup(0, enemy, at));
+    internal static World WithGoal(EntityKind? enemy = null, Vec3? at = null) => new(Setup(0, enemy, at));
 
-    static Entity Chest(World w) => w.Entities.Single(e => e.Kind == EntityKind.Chest);
+    internal static Entity Chest(World w) => w.Entities.Single(e => e.Kind == EntityKind.Chest);
 
-    static List<WorldEvent> Open(World w)
+    internal static List<WorldEvent> Open(World w)
     {
         Assert.True(w.Submit(new OpenChest(Chest(w).Id)).Accepted);
         var events = new List<WorldEvent>();
@@ -80,27 +80,12 @@ public class WinningTests
         Assert.True(w.Hero.Hp < w.Hero.MaxHp);
         Open(w);
         int hp = w.Hero.Hp;
+        w.DrainEvents();
 
-        TestWorlds.Run(w, ManyTicks);
+        var events = TestWorlds.Run(w, ManyTicks);
 
+        Assert.Empty(events);
         Assert.Equal(hp, w.Hero.Hp);
-        Assert.Equal(BrainState.Idle, w.Entities.Single(e => e.IsEnemy).Brain!.State);
-    }
-
-    // Breaks if something already on its way (a lit fuse) can still hurt him after he has won.
-    [Fact]
-    public void A_burst_already_lit_does_not_hurt_him_after_the_win()
-    {
-        var w = WithGoal(EntityKind.EmberWisp, _beside);
-        var wisp = w.Entities.Single(e => e.Kind == EntityKind.EmberWisp);
-        for (int i = 0; i < ManyTicks && wisp.Brain!.State != BrainState.WindUp; i++) w.Tick();
-        Open(w);
-        Assert.True(wisp.IsAlive, "the fuse must still be burning for this test to mean anything");
-
-        TestWorlds.Run(w, ManyTicks);
-
-        Assert.False(wisp.IsAlive);
-        Assert.Equal(w.Hero.MaxHp, w.Hero.Hp);
     }
 
     [Fact]

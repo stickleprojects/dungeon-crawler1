@@ -14,7 +14,6 @@ internal sealed class MeleeBehaviour(WorldState state, EventLog events, Awarenes
     {
         var hero = state.Hero;
         var brain = WorldState.BrainOf(e);
-        if (!state.HeroInPlay) { brain.Become(BrainState.Idle); return; }
 
         switch (brain.State)
         {

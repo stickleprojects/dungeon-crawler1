@@ -26,10 +26,9 @@ internal sealed class AmbushBehaviour(WorldState state, Crowd crowd, Blows blows
                 if (brain.Cooldown == 0) brain.Become(BrainState.Approach);
                 break;
             case BrainState.Approach:
-                if (grounded && (!state.HeroInPlay || state.Map.InReach(e.Pos, hero.Pos, type.AttackRange)))
+                if (grounded && state.Map.InReach(e.Pos, hero.Pos, type.AttackRange))
                 {
                     brain.SetHopTick(0);
-                    if (!state.HeroInPlay) { WorldState.WalkerOf(e).Stop(); break; }
                     e.Face(hero.Pos);
                     if (brain.Cooldown == 0) blows.StartWindUp(e, type);
                     else WorldState.WalkerOf(e).Stop();
@@ -53,7 +52,7 @@ internal sealed class AmbushBehaviour(WorldState state, Crowd crowd, Blows blows
         float height = 0f;
         if (tick < gait.AirTicks)
         {
-            if (state.HeroInPlay && !state.Map.InReach(e.Pos, hero.Pos, type.AttackRange)) crowd.Approach(e, type, hero.Pos, ahead);
+            if (!state.Map.InReach(e.Pos, hero.Pos, type.AttackRange)) crowd.Approach(e, type, hero.Pos, ahead);
             height = gait.Height * MathF.Max(0f, DeterministicMath.Sin(MathF.PI * (tick + 1) / gait.AirTicks));
         }
         e.SetHeight(height);

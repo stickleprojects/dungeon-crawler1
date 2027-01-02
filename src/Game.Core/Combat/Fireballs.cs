@@ -54,22 +54,33 @@ internal sealed class Fireballs(WorldState state, EventLog events, Damage damage
         events.Emit(EventKind.FireballLaunched, thrower.Id, -1, from, 0);
     }
 
-    public void Tick()
+    /// <summary>One for each ball in flight, the last thrown first: it flies a tick further, and comes down if it is due.</summary>
+    public IEnumerable<Action> TickActions()
     {
         for (int i = _fireballs.Count - 1; i >= 0; i--)
         {
-            var f = _fireballs[i];
-            f.Age++;
-            if (f.Age < f.Duration) continue;
-            _fireballs.RemoveAt(i);
-            if (f.Result.Outcome == FireballOutcome.HitWall)
-            {
-                events.Emit(EventKind.FireballHitWall, f.OwnerId, -1, f.Result.Impact, 0);
-                continue;
-            }
-            events.Emit(EventKind.FireballLanded, f.OwnerId, -1, f.Result.Impact, 0);
-            Splash(f);
+            var ball = _fireballs[i];
+            yield return () => Advance(ball);
         }
+    }
+
+    void Advance(Fireball f)
+    {
+        f.Age++;
+        if (f.Age < f.Duration) return;
+        _fireballs.Remove(f);
+        Land(f);
+    }
+
+    void Land(Fireball f)
+    {
+        if (f.Result.Outcome == FireballOutcome.HitWall)
+        {
+            events.Emit(EventKind.FireballHitWall, f.OwnerId, -1, f.Result.Impact, 0);
+            return;
+        }
+        events.Emit(EventKind.FireballLanded, f.OwnerId, -1, f.Result.Impact, 0);
+        Splash(f);
     }
 
     /// <summary>The hero's ball hurts the enemies round the impact, disguised ones too; an enemy's hurts only the hero.</summary>

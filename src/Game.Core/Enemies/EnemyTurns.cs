@@ -35,27 +35,38 @@ internal sealed class EnemyTurns
         _homeGround = new HomeGroundBehaviour(state, footing, crowd, blows, _windUp, new Refuges(state, footing));
     }
 
-    /// <summary>Living enemies act in rank order (front first), each keeping its distance from those ahead; then leftover overlap is pushed out.</summary>
-    public void Tick()
+    /// <summary>
+    /// Wakes the ambushers; then living enemies act in rank order (front first), each keeping its distance from those ahead; then leftover
+    /// overlap is pushed out. Each action is to be run before the next is asked for.
+    /// </summary>
+    public IEnumerable<Action> TickActions()
     {
-        WakeAmbushers();
+        yield return WakeAmbushers;
         var ranked = _crowd.RankedEnemies();
         var ahead = new List<Neighbour>(ranked.Count);
         foreach (var b in ranked)
+            yield return () =>
+            {
+                if (!b.IsAlive) return; // a burst earlier in this tick can have killed it
+                TakeTurn(b, ahead);
+                if (b.IsAlive) ahead.Add(_crowd.NeighbourOf(b));
+            };
+        yield return () =>
         {
-            if (!b.IsAlive) continue; // a burst earlier in this tick can have killed it
-            var type = _state.Balance.EnemyOf(b.Kind);
-            BehaviourOf(b, type).Tick(b, type, ahead);
-            if (b.IsAlive) ahead.Add(_crowd.NeighbourOf(b));
-        }
-        ranked.RemoveAll(e => !e.IsAlive);
-        _crowd.PushApart(ranked);
+            ranked.RemoveAll(e => !e.IsAlive);
+            _crowd.PushApart(ranked);
+        };
+    }
+
+    void TakeTurn(Entity e, IReadOnlyList<Neighbour> ahead)
+    {
+        var type = _state.Balance.EnemyOf(e.Kind);
+        BehaviourOf(e, type).Tick(e, type, ahead);
     }
 
     /// <summary>A disguised one is no enemy yet, so it is neither ranked nor in anything's way; it only watches for the hero.</summary>
     void WakeAmbushers()
     {
-        if (!_state.HeroInPlay) return;
         foreach (var e in _state.Entities)
             if (e.IsDisguised && _awareness.Notices(e, _state.Balance.EnemyOf(e.Kind))) _awareness.Wake(e);
     }

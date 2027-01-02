@@ -139,14 +139,4 @@ public class WindUpBehaviourTests
         Assert.False(EnemySpacing.BreaksSolidRule(mover, EastOfHero(0.6f), other));
         Assert.True(EnemySpacing.BreaksSolidRule(mover, EastOfHero(0.4f), other));
     }
-
-    [Fact]
-    public void It_goes_idle_when_the_hero_is_dead()
-    {
-        var w = WorldWithWardenAt(1.5f);
-        RunToWindUp(w);
-        w.Hero.LoseHp(w.Hero.MaxHp);
-        Run(w, 1);
-        Assert.Equal(BrainState.Idle, Warden(w).Brain!.State);
-    }
 }
