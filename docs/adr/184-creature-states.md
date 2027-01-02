@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed, 3 Jan 2027. Issue #184. Builds on #186 (everyone stops when the game ends), which goes first.
+Accepted when its PR merges (3 Jan 2027). Issue #184. Builds on #186 (everyone stops when the game ends), which goes first.
 
 ## Terms
 
