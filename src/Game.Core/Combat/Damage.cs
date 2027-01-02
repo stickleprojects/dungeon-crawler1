@@ -12,7 +12,7 @@ internal sealed class Damage(WorldState state, EventLog events, Awareness awaren
 {
     public void Deal(Entity e, int amount, int sourceId)
     {
-        if (!e.IsAlive || (e == state.Hero && state.LevelCleared)) return; // a ball still in the air cannot undo a win
+        if (!e.IsAlive) return;
         awareness.Rouse(e);
         if (state.Immortal) { e.MarkHit(state.TickCount); events.Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
         e.LoseHp(amount);

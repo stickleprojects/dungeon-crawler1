@@ -56,10 +56,7 @@ internal sealed class ChestRewards(WorldState state, EventLog events, Footing fo
         events.Emit(EventKind.PickupDropped, chest.Id, pickup.Id, pickup.Pos, 0);
     }
 
-    public void TakePickups()
-    {
-        if (state.HeroInPlay) _pickups.TakeWithin(state.Hero.Pos, GameConfig.PickupRange, TryTake);
-    }
+    public void TakePickups() => _pickups.TakeWithin(state.Hero.Pos, GameConfig.PickupRange, TryTake);
 
     /// <summary>A tile with a chest (or what passes for one) or an item already on it.</summary>
     bool HoldsSomething(int tileX, int tileZ) =>

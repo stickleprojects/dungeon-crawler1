@@ -53,7 +53,7 @@ internal sealed class WorldState
     /// <summary>The goal chest has been opened.</summary>
     public bool LevelCleared { get; private set; }
     public WorldOutcome Outcome => LevelCleared ? WorldOutcome.LevelCleared : Hero.IsAlive ? WorldOutcome.Playing : WorldOutcome.HeroDead;
-    /// <summary>He takes orders and enemies go for him: the game is neither won nor lost.</summary>
+    /// <summary>The game is neither won nor lost: he takes orders, and a tick has something to do.</summary>
     public bool HeroInPlay => Outcome == WorldOutcome.Playing;
 
     public void ClearLevel() => LevelCleared = true;

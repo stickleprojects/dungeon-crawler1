@@ -107,20 +107,36 @@ public sealed class World
     /// <summary>For the client's aiming: where a fireball fired now with this aim would land or hit.</summary>
     public FireballResult PreviewFireball(Vec3 aim) => _fireballs.Preview(aim);
 
+    /// <summary>One step of time. Once the game has ended only the clock moves on: whatever ends it is the last thing to happen.</summary>
     public void Tick()
     {
         _state.NextTick();
+        foreach (var act in TickActions())
+        {
+            if (!_state.HeroInPlay) return; // asked here alone, so that nothing which takes part in a tick has to
+            act();
+        }
+    }
+
+    /// <summary>A hash of the whole state, for the determinism test and for spotting desyncs.</summary>
+    public ulong StateHash() => StateHasher.Hash(_state, _fireballs.Items, _rewards.Items);
+
+    /// <summary>What a tick does, one actor at a time, in order.</summary>
+    IEnumerable<Action> TickActions()
+    {
+        yield return AdvanceCooldowns;
+        yield return _heroTurn.Tick;
+        foreach (var act in _enemyTurns.TickActions()) yield return act;
+        foreach (var act in _fireballs.TickActions()) yield return act;
+        yield return _rewards.TakePickups; // after every blow, so one that hurts him while he stands on an item counts
+    }
+
+    void AdvanceCooldowns()
+    {
         foreach (var e in _state.Entities)
         {
             e.Control?.CoolDown();
             e.Brain?.CoolDown();
         }
-        _heroTurn.Tick();
-        _enemyTurns.Tick();
-        _fireballs.Tick();
-        _rewards.TakePickups(); // after every blow, so one that hurts him while he stands on an item counts
     }
-
-    /// <summary>A hash of the whole state, for the determinism test and for spotting desyncs.</summary>
-    public ulong StateHash() => StateHasher.Hash(_state, _fireballs.Items, _rewards.Items);
 }

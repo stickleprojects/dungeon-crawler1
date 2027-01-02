@@ -21,7 +21,7 @@ internal sealed class HomeGroundBehaviour(
         var brain = WorldState.BrainOf(e);
         SeekOrLeaveRefuge(e, home);
         if (brain.Refuge.HasValue) HealAtHome(e, home);
-        bool fleeing = brain.Refuge.HasValue && state.HeroInPlay && !CutOff(e, type, brain.Refuge.Value);
+        bool fleeing = brain.Refuge.HasValue && !CutOff(e, type, brain.Refuge.Value);
         // It does not stand out a bite's cooldown where it is, as one with no home does.
         if (fleeing && brain.State == BrainState.Recover) brain.Become(BrainState.Approach);
         if (!fleeing || brain.State != BrainState.Approach)

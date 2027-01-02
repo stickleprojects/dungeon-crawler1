@@ -15,7 +15,6 @@ internal sealed class HeroTurn(
     {
         var h = state.Hero;
         var control = state.HeroControl;
-        if (!state.HeroInPlay) { h.DropOrder(); cast.Cancel(); return; }
         if (control.IsCasting) { cast.Tick(h); return; } // he stands and winds up; an order waits
         switch (control.Order)
         {

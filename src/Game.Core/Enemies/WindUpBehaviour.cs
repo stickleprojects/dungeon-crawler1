@@ -14,7 +14,6 @@ internal sealed class WindUpBehaviour(WorldState state, Awareness awareness, Cro
     {
         var hero = state.Hero;
         var brain = WorldState.BrainOf(e);
-        if (!state.HeroInPlay) { brain.Become(BrainState.Idle); return; }
 
         switch (brain.State)
         {
