@@ -220,6 +220,153 @@ internal sealed class HomeGroundApproach(...) : WindUpApproach
 - To read one creature you follow its states into several files; the composition line is the index.
 - Inheritance can hide behaviour. Keep it shallow: the deepest above is `HomeGroundApproach`, three below `CreatureState`.
 
+## The state machine, formally
+
+This is the machine as the code behaves today, with two changes already decided: no state asks whether the game is on (#186), and a state acts on a target. It holds for either design in the comparison below.
+
+### Definition
+
+- **States** (`BrainState`): Idle, Approach, Attack, WindUp, Recover, Waking, Dead.
+- **Start state:** Idle, for every creature. **Final state:** Dead; nothing leaves it.
+- **State held for each creature:** the state, its cooldown, and for some behaviours how far it is through a hop, or the refuge it has chosen.
+- **Events:** a tick, being hurt, being opened, and dying. A change of state on a tick is decided by a **guard**, checked in the state's turn. A guard listed first wins.
+- **Cooldown** counts down in the world, once a tick, not in any state.
+
+| Guard | True when |
+|---|---|
+| noticed | a target is within the notice range, with no wall hiding it |
+| in reach | the target is within the attack range |
+| out of reach | the target is beyond the (longer) range at which an attack is given up |
+| clear throw | in reach, and no wall would stop a ball thrown now |
+| warned | the wind-up has lasted its ticks |
+| cooled | the cooldown is 0 |
+| grounded | a hopper is on the ground |
+| fleeing | it has a refuge, and the target has not cut it off from it |
+
+### From any living state
+
+| Event | Guard | Action | To |
+|---|---|---|---|
+| hurt | in Idle, and passes for a chest | wake (below) | Waking |
+| hurt | in Idle, and wakes when hurt | | Approach |
+| opened | passes for a chest | wake: face the target, start the waking time, report it | Waking |
+| dies | | stop walking, report it; a coffer leaves its chest, a burster explodes | Dead |
+
+### Transitions on a tick, by behaviour
+
+"Start a wind-up" means: stop, face the target, start the cooldown, report it. A row with no "To" stays in its state.
+
+**Melee**
+
+| From | Guard | Action | To |
+|---|---|---|---|
+| Idle | noticed | | Approach |
+| Approach | in reach | | Attack |
+| Approach | otherwise | walk to the target | |
+| Attack | out of reach | | Approach |
+| Attack | cooled | face, strike, start the cooldown | |
+
+**Wind-up**
+
+| From | Guard | Action | To |
+|---|---|---|---|
+| Idle | noticed | | Approach |
+| Approach | not in reach | walk to the target | |
+| Approach | cooled | start a wind-up | WindUp |
+| WindUp | warned | strike, if still in reach and in front | Recover |
+| Recover | cooled | | Approach |
+
+**Thrower**
+
+| From | Guard | Action | To |
+|---|---|---|---|
+| Idle | noticed | | Approach |
+| Approach | cooled and clear throw | start a wind-up | WindUp |
+| Approach | otherwise | keep its distance | |
+| WindUp | not warned | face the target | |
+| WindUp | warned | throw at where the target stands | Approach |
+
+**Ambush**
+
+| From | Guard | Action | To |
+|---|---|---|---|
+| Idle | noticed | wake | Waking |
+| Waking | cooled | | Approach |
+| Approach | grounded, in reach and cooled | start a wind-up | WindUp |
+| Approach | grounded and in reach | stand and face | |
+| Approach | otherwise | one tick of a hop | |
+| WindUp | not warned | face the target | |
+| WindUp | warned | strike | Approach |
+
+**Burst**
+
+| From | Guard | Action | To |
+|---|---|---|---|
+| Idle | noticed | | Approach |
+| Approach | in reach | start a wind-up (the fuse) | WindUp |
+| Approach | otherwise | walk to the target | |
+| WindUp | cooled | die, which explodes it | Dead |
+| WindUp | cooled, in the stress run | explode and survive | Approach |
+
+**Home ground**: the wind-up table, with these rows checked first. Before any of them, on every tick, it picks or forgets a refuge and heals.
+
+| From | Guard | Action | To |
+|---|---|---|---|
+| Recover | fleeing | go on to the Approach rows in the same tick | Approach |
+| Approach | fleeing, not at the refuge | walk to the refuge | |
+| Approach | fleeing, at the refuge, in reach and cooled | start a wind-up | WindUp |
+| Approach | fleeing, at the refuge | face the target | |
+
+**Losing the target:** Approach and Attack go to Idle. This cannot happen today, as the target is always the hero.
+
+### Diagrams
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Idle
+    Idle --> Approach: noticed
+    Approach --> WindUp: wind up
+    WindUp --> Recover: wind-up
+    Recover --> Approach: wind-up
+    WindUp --> Approach: thrower, ambush
+    Idle --> Waking: ambush
+    Waking --> Approach: ambush
+    Approach --> Attack: melee
+    Attack --> Approach: melee
+    WindUp --> Dead: burst
+```
+
+Dying leads to Dead from every state, and is left out of the drawing.
+
+## Comparison: classes or a transition table
+
+Both keep state on the creature and share everything else.
+
+A table design would hold each behaviour's transitions as data, with the per-tick actions beside it:
+
+```csharp
+// One table for each behaviour, shared by every creature that has it.
+static readonly Transition[] _melee =
+[
+    new(From: Idle,     When: Noticed,    To: Approach),
+    new(From: Approach, When: InReach,    To: Attack),
+    new(From: Attack,   When: OutOfReach, To: Approach),
+];
+```
+
+| | State classes (chosen) | Our own transition table | Stateless (rejected) |
+|---|---|---|---|
+| Finding every way between states | Read each state class | One table for each behaviour | One set-up for each behaviour |
+| Finding what a state does | Its class | A method named in the table | A method named in the set-up |
+| A change of state that should not happen | Not caught | Caught | Caught |
+| Sharing between behaviours | Inheritance | Copy or join tables | Parent states, inherited set-up |
+| Diagrams from the code | No | If we write it | Yes |
+| State per creature, logic shared | Yes | Yes | Only with a wrapper |
+| New dependency | No | No | Yes |
+
+**The one thing the chosen design lacks** is catching a change of state that should not happen. The tables above can cover that in tests: one test for each row, and a check over seeded runs that no creature makes a change that is not in its table.
+
 ## A signal to watch: ECS
 
 Building a behaviour from parts looks much like composing an entity in an entity component system (ECS). It is not ECS: these parts hold behaviour and swap as a whole, where ECS parts are data worked on by separate systems.
