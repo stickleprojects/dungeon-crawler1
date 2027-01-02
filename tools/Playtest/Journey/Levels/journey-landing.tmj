@@ -1,0 +1,33 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "orientation": "isometric",
+ "renderorder": "right-down",
+ "infinite": false,
+ "width": 10,
+ "height": 10,
+ "tilewidth": 20,
+ "tileheight": 10,
+ "nextlayerid": 3,
+ "nextobjectid": 3,
+ "properties": [{"name": "note", "type": "string", "value": "Continue: the level after journey-vault."}],
+ "tilesets": [{"firstgid": 1, "source": "dungeon-tiles.tsx"}, {"firstgid": 10, "source": "dungeon-objects.tsx"}],
+ "layers": [
+  {"id": 1, "name": "walls", "type": "tilelayer", "x": 0, "y": 0, "width": 10, "height": 10, "opacity": 1, "visible": true, "data": [
+   8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 6, 6, 6, 6, 6, 6, 6, 6, 6
+  ]},
+  {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+   {"id": 1, "name": "hero_start", "type": "hero_start", "x": 35.0, "y": 35.0, "properties": [{"name": "sword_only", "type": "bool", "value": true}]},
+   {"id": 2, "name": "chest", "type": "chest", "x": 75.0, "y": 75.0, "properties": [{"name": "goal", "type": "bool", "value": true}]}
+  ]}
+ ]
+}

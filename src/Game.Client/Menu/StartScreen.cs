@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using Game.Client.Input;
 using Game.Client.Rendering.Overlay;
+using Game.Client.Runs;
+using Microsoft.Xna.Framework;
 using Game.Core.Balancing;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -97,6 +99,20 @@ internal sealed class StartScreen : IDisposable
         if (_lastLoggedRows != _menu.ButtonRows) LogButtons(width, height);
         _drawn = (width, height);
         _loadingDrawn = _menu.Chosen != null;
+    }
+
+    /// <summary>The screen as it is now, drawn off screen; null before the first frame. Only for a driver that holds the game.</summary>
+    public HeldPicture? CapturePicture()
+    {
+        if (_drawn.Width == 0) return null;
+        var device = _spriteBatch.GraphicsDevice;
+        using var target = new RenderTarget2D(device, _drawn.Width, _drawn.Height);
+        device.SetRenderTarget(target);
+        _painter.Draw(_drawn.Width, _drawn.Height, _density, _menu);
+        device.SetRenderTarget(null);
+        var colours = new Color[_drawn.Width * _drawn.Height];
+        target.GetData(colours);
+        return new HeldPicture(_drawn.Width, _drawn.Height, colours.Select(colour => colour.PackedValue).ToArray());
     }
 
     void LogButtons(int width, int height)

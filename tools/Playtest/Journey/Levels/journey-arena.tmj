@@ -1,0 +1,36 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "orientation": "isometric",
+ "renderorder": "right-down",
+ "infinite": false,
+ "width": 10,
+ "height": 10,
+ "tilewidth": 20,
+ "tileheight": 10,
+ "nextlayerid": 3,
+ "nextobjectid": 6,
+ "properties": [{"name": "note", "type": "string", "value": "Die and retry: wardens beside the hero start kill a hero who stands still."}],
+ "tilesets": [{"firstgid": 1, "source": "dungeon-tiles.tsx"}, {"firstgid": 10, "source": "dungeon-objects.tsx"}],
+ "layers": [
+  {"id": 1, "name": "walls", "type": "tilelayer", "x": 0, "y": 0, "width": 10, "height": 10, "opacity": 1, "visible": true, "data": [
+   8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 0, 0, 0, 0, 0, 0, 0, 0, 6,
+   8, 6, 6, 6, 6, 6, 6, 6, 6, 6
+  ]},
+  {"id": 2, "name": "objects", "type": "objectgroup", "draworder": "topdown", "x": 0, "y": 0, "opacity": 1, "visible": true, "objects": [
+   {"id": 1, "name": "hero_start", "type": "hero_start", "x": 35.0, "y": 45.0},
+   {"id": 2, "name": "hollow_warden", "type": "hollow_warden", "x": 45.0, "y": 45.0},
+   {"id": 3, "name": "hollow_warden", "type": "hollow_warden", "x": 35.0, "y": 55.0},
+   {"id": 4, "name": "hollow_warden", "type": "hollow_warden", "x": 35.0, "y": 35.0},
+   {"id": 5, "name": "chest", "type": "chest", "x": 85.0, "y": 85.0, "properties": [{"name": "goal", "type": "bool", "value": true}]}
+  ]}
+ ]
+}
