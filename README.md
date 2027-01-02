@@ -150,21 +150,23 @@ The git tags are the one source of truth; the release workflow works out the nex
 
 ### CI and releases
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, Screenplay, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests; the playtester's tests run with the client's, and the balance check's with either, as it uses the bots), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. The Windows build is cross-published on Linux and is not run by CI.
+`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`: the Core, Screenplay, bot, client and shader check tests with the coverage gate (the shader check's run with the Core tests; the playtester's tests run with the client's, and the balance check's with either, as it uses the bots), then, side by side, `tools/ci/package.sh desktop` (self-contained Linux and Windows builds, and a screenshot run of the packaged Linux build) and `tools/ci/package.sh android` (the APK, and a check of its version stamp). The packages are kept as workflow artifacts for 14 days. Beside them, `tools/Playtest/run.sh journey all` plays the desktop [journeys](#journeys), when the game or the journeys changed; a failed journey fails CI. Passed or failed, their run folders and `journeys.log` (the printed result lines) are kept for 14 days as the artifact `journey-evidence-desktop`. The Windows build is cross-published on Linux and is not run by CI.
 
 A pull request runs only what its own changes (against its base branch) need, as decided by `tools/ci/changes.sh` (tested by `tools/ci/changes-test.sh`, which CI runs first) from the paths `tools/ci/changed-paths.sh` lists (tested by `tools/ci/changed-paths-test.sh`). Pushes to `main` and releases run everything. The format check covers all the C# and runs every time, whatever changed.
 
-| Changed | Core tests | Client tests | Desktop build | Android build |
-|---|---|---|---|---|
-| Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `.gitignore`, the `*.png` and `*.tiled-project` files in `data/levels/`, `tools/` scripts CI does not use | | | | |
-| `screenshots/*.hash` | | yes | | |
-| `data/levels/balance.cfg` | yes | yes | yes | yes |
-| `tests/Game.Core.Tests/`, `src/Game.Bots/`, `tests/Game.Bots.Tests/`, `src/Game.Screenplay/`, `tests/Game.Screenplay.Tests/` (the bot and Screenplay tests run with Core's) | yes | | | |
-| `tests/Game.Client.Tests/` | | yes | | |
-| `src/Game.Desktop/` | | yes | yes | |
-| `src/Game.Android/` | | | | yes |
-| `src/Game.Client/`, the rest of `data/` | | yes | yes | yes |
-| Anything else (`src/Game.Core/`, props and targets, the solution, `.github/`, `tools/ci/`, an unknown path) | yes | yes | yes | yes |
+| Changed | Core tests | Client tests | Desktop build | Android build | Desktop journeys |
+|---|---|---|---|---|---|
+| Docs only: `*.md`, `docs/`, `reference/`, `assets/`, `screenshots/` (not `*.hash`), `.gitignore`, the `*.png` and `*.tiled-project` files in `data/levels/`, `tools/` scripts CI does not use | | | | | |
+| `screenshots/*.hash` | | yes | | | |
+| `data/levels/balance.cfg` | yes | yes | yes | yes | yes |
+| `tests/Game.Core.Tests/`, `tests/Game.Bots.Tests/`, `tests/Game.Screenplay.Tests/` (the bot and Screenplay tests run with Core's) | yes | | | | |
+| `src/Game.Bots/`, `src/Game.Screenplay/` | yes | | | | yes |
+| `tests/Game.Client.Tests/`, `tests/Playtest.Tests/`, `tests/BalanceCheck.Tests/`, `tools/BalanceCheck/` | | yes | | | |
+| `tools/Playtest/` (the journeys are part of it) | | yes | | | yes |
+| `src/Game.Desktop/` | | yes | yes | | yes |
+| `src/Game.Android/` | | | | yes | |
+| `src/Game.Client/`, the rest of `data/` | | yes | yes | yes | yes |
+| Anything else (`src/Game.Core/`, props and targets, the solution, `.github/`, `tools/ci/`, an unknown path) | yes | yes | yes | yes | yes |
 
 Static analysis runs only for the code a pull request changes (`tools/ci/changes.sh` decides this too):
 

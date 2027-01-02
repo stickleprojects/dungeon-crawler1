@@ -24,7 +24,7 @@ expect_analyses() {
   wanted_list="[$({ [[ -z $want ]] || printf '"%s"\n' $want; } | paste -sd,)]"
   [[ $flags == "$want" && $list == "$wanted_list" ]] || { echo "FAIL analyses $event $*: wanted '$want', got '$flags' and $list" >&2; cat "$errors" >&2; failures=$((failures + 1)); }
 }
-all="core_tests client_tests desktop android"
+all="core_tests client_tests desktop android desktop_journeys"
 every="csharp python actions"
 
 # Breaks if documentation or art starts a build.
@@ -33,22 +33,26 @@ expect "" pull_request README.md DECISIONS.md docs/plan.md docs/spike-evidence/s
 expect "client_tests" pull_request screenshots/reference-room.hash
 # Breaks if a test-only change skips its own suite, or builds packages.
 expect "core_tests" pull_request tests/Game.Core.Tests/WorldTests.cs
-# Breaks if the bots change without their tests (run with the Core tests), or start a package build.
-expect "core_tests" pull_request src/Game.Bots/BotBrain.cs tests/Game.Bots.Tests/BotBrainTests.cs
-# Breaks if the Screenplay core changes without its tests, or starts a package build.
-expect "core_tests" pull_request src/Game.Screenplay/Actor.cs tests/Game.Screenplay.Tests/ActorTests.cs
+# Breaks if the bots or Screenplay change without their tests (run with the Core tests) or the journeys, or start a package build.
+expect "core_tests desktop_journeys" pull_request src/Game.Bots/BotBrain.cs
+expect "core_tests desktop_journeys" pull_request src/Game.Screenplay/Actor.cs
+# Breaks if a change to their tests alone runs the journeys.
+expect "core_tests" pull_request tests/Game.Bots.Tests/BotBrainTests.cs tests/Game.Screenplay.Tests/ActorTests.cs
 expect "client_tests" pull_request tests/Game.Client.Tests/Maps/RoomsTests.cs
-# Breaks if the playtester is not tested, or starts a package build.
-expect "client_tests" pull_request tools/Playtest/Session/PlaySession.cs tests/Playtest.Tests/Session/PlaySessionTests.cs
+# Breaks if the playtester, which holds the journeys, changes without its tests or the journeys, or starts a package build.
+expect "client_tests desktop_journeys" pull_request tools/Playtest/Journey/JourneyRun.cs
+expect "client_tests desktop_journeys" pull_request tools/Playtest/Journey/Levels/journey-arena.tmj
+# Breaks if a change to its tests or its documentation alone runs the journeys.
+expect "client_tests" pull_request tests/Playtest.Tests/Session/PlaySessionTests.cs tools/Playtest/NOTES.md
 expect "client_tests" pull_request tools/BalanceCheck/limits.cfg tests/BalanceCheck.Tests/WinShareTests.cs
-# Breaks if a desktop launcher change builds Android, or an Android one builds or tests the desktop.
-expect "client_tests desktop" pull_request src/Game.Desktop/Program.cs
+# Breaks if a desktop launcher change builds Android, or an Android one builds, tests or plays the desktop.
+expect "client_tests desktop desktop_journeys" pull_request src/Game.Desktop/Program.cs
 expect "android" pull_request src/Game.Android/MainActivity.cs
-expect "client_tests desktop android" pull_request src/Game.Desktop/Program.cs src/Game.Android/MainActivity.cs
-# Breaks if shared code or data skips something that depends on it.
-expect "client_tests desktop android" pull_request src/Game.Client/GameShell.cs
-expect "client_tests desktop android" pull_request data/levels/proving-hall.tmj
-expect "client_tests desktop android" pull_request data/levels/dungeon-tiles.tsx
+expect "client_tests desktop android desktop_journeys" pull_request src/Game.Desktop/Program.cs src/Game.Android/MainActivity.cs
+# Breaks if shared code or data skips something that depends on it, the journeys included.
+expect "client_tests desktop android desktop_journeys" pull_request src/Game.Client/GameShell.cs
+expect "client_tests desktop android desktop_journeys" pull_request data/levels/proving-hall.tmj
+expect "client_tests desktop android desktop_journeys" pull_request data/levels/dungeon-tiles.tsx
 expect "$all" pull_request data/levels/balance.cfg
 expect "$all" pull_request src/Game.Core/World.cs
 # Breaks if build settings, CI itself or an unknown path is taken as harmless.
