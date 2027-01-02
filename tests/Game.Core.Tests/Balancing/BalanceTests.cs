@@ -103,6 +103,15 @@ public class BalanceTests
         Assert.Equal(13, balance.MaxHpOf(EntityKind.Banshee));
     }
 
+    // Breaks if a kind with no name is given hit points, or refused without saying which.
+    [Fact]
+    public void A_kind_with_no_name_has_no_hit_points_and_is_named()
+    {
+        var unknown = (EntityKind)int.MaxValue;
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => TestBalance.Shipped.MaxHpOf(unknown));
+        Assert.Equal(unknown, error.ActualValue);
+    }
+
     [Fact]
     public void A_wind_up_enemy_gets_its_warning_and_its_strike_angle()
     {
