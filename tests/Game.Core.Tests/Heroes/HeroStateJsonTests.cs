@@ -15,7 +15,7 @@ public class HeroStateJsonTests
     const string HeroStateJsonLine = """{"version":1,"hp":7,"fire_staff":true,"in_hand":"fire_staff","torch_lit":true,"weapon":"sword","body":null,"head":null,"light":"torch","charm":"instant_cast"}""";
 
     /// <summary>What <see cref="HeroStateJsonLine"/> says: every value differs from a new hero's but the light.</summary>
-    static HeroState NonDefaultHero => new(7, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, int>
+    static HeroState NonDefaultHero => new(7, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, ItemId?>
     {
         [EquipSlot.Weapon] = TypeTables.AllItems.Single(item => item.Name == ItemNames.Sword).Id,
         [EquipSlot.Light] = TypeTables.TorchItem,
@@ -42,7 +42,7 @@ public class HeroStateJsonTests
     {
         var read = HeroStateJson.Parse("""{"version":1,"hp":3}""", TestBalance.Shipped);
 
-        Assert.Equal(new HeroState(3, false, WeaponKind.Melee, false, new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem }), read);
+        Assert.Equal(new HeroState(3, false, WeaponKind.Melee, false, new Dictionary<EquipSlot, ItemId?> { [EquipSlot.Light] = TypeTables.TorchItem }), read);
     }
 
     // Breaks if what is left out is filled from the map, or from anywhere but the new hero, who has no fire staff.
@@ -57,7 +57,7 @@ public class HeroStateJsonTests
     {
         var read = HeroStateJson.Parse("""{"version":1,"light":null}""", TestBalance.Shipped);
 
-        Assert.Equal(TypeTables.NoItem, read.Items[(int)EquipSlot.Light]);
+        Assert.Null(read.Items[(int)EquipSlot.Light]);
     }
 
     // Each breaks if bad JSON is read as something, or blames the wrong value.

@@ -102,7 +102,7 @@ public sealed class HeldRun(bool isPlayed = false) : RunMode
         var world = session.World;
         var hero = world.Hero;
         var control = world.HeroControl;
-        return new HeldFacts(session.ShotClock, world.StateHash(), world.Outcome, hero.Hp, control.Cooldown, control.Order, control.OrderTargetId, control.Weapon,
+        return new HeldFacts(session.ShotClock, world.StateHash(), world.Outcome, hero.Hp, control.Cooldown, control.Order, control.OrderTargetId?.Value, control.Weapon,
             Enum.GetValues<WeaponKind>().Where(control.Carries).ToArray(), hero.Loadout.TorchLit, Things());
     }
 
@@ -201,7 +201,7 @@ public sealed class HeldRun(bool isPlayed = false) : RunMode
             var sheet = item.Frame.Sheet;
             var entity = session.World.Entities.First(candidate => candidate.Id == item.EntityId);
             var (animation, loops) = _parts.Sheets.AnimationOf(sheet);
-            characters.Add(new DrawnCharacter(entity.Id, entity.Kind, entity.IsAlive, animation, sheet.FrameAt(item.Frame.Source.X, item.Frame.Source.Y), sheet.Frames,
+            characters.Add(new DrawnCharacter(entity.Id.Value, entity.Kind, entity.IsAlive, animation, sheet.FrameAt(item.Frame.Source.X, item.Frame.Source.Y), sheet.Frames,
                 loops, item.TopLeft.X + item.Frame.AnchorX, item.TopLeft.Y + item.Frame.AnchorY, item.Ground));
         }
         IReadOnlyList<WorldEvent> events = step.Advance ? session.StepEvents.ToArray() : [];
@@ -226,7 +226,7 @@ public sealed class HeldRun(bool isPlayed = false) : RunMode
             float radius = (look?.BodyHalfWidthUnits ?? ChestShape.HalfWidthUnits) * pixelsPerUnit;
             // Up is foreshortened by the camera's 30 degrees, as in the body the taps are picked against.
             float halfHeight = centreHeight * Camera.Cos30 * pixelsPerUnit;
-            things.Add(new HeldThing(entity.Id, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius, halfHeight));
+            things.Add(new HeldThing(entity.Id.Value, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, entity.Hp, entity.IsAlive, entity.IsOpened, x, y, radius, halfHeight));
         }
         return things;
     }

@@ -186,7 +186,7 @@ public sealed class DrawListBuilder<TSheet>
     void AddChestItem(Entity chest, float fractionalTick)
     {
         var lid = chest.IsOpened ? ChestLid.Open
-            : chest.IsDisguised && ChestTell.IsLifted(chest.Id, fractionalTick) ? ChestLid.Lifted
+            : chest.IsDisguised && ChestTell.IsLifted(chest.Id.Value, fractionalTick) ? ChestLid.Lifted
             : ChestLid.Shut;
         _standingItems.Add(MakeItem(_sprites.Chest(lid), chest.Pos, chest.Pos.X + chest.Pos.Z + DrawOrder.Standing, false));
     }
@@ -197,7 +197,7 @@ public sealed class DrawListBuilder<TSheet>
         var renderPos = _session.RenderPos(character, alpha);
         // Feet at the entity's height (some enemies float).
         var item = MakeItem(frame, renderPos, renderPos.X + renderPos.Z + DrawOrder.Standing, false);
-        _standingItems.Add(item with { IsCharacter = true, SelfLit = CharacterLooks.Of(character.Kind).SelfLit, LookSlot = _looks.SlotOf(character.Kind), Lift = character.Pos.Y, EntityId = character.Id, Ground = renderPos, Dissolved = dissolved });
+        _standingItems.Add(item with { IsCharacter = true, SelfLit = CharacterLooks.Of(character.Kind).SelfLit, LookSlot = _looks.SlotOf(character.Kind), Lift = character.Pos.Y, EntityId = character.Id.Value, Ground = renderPos, Dissolved = dissolved });
     }
 
     /// <summary>The hole faded round the hero: walls in front of him that overlap him fade out around him.</summary>

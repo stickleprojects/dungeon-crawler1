@@ -25,7 +25,7 @@ static class SoundWorlds
         return new World(new WorldSetup(TileMap.FromRows(rows), 1, Hero, enemies, new List<Vec3>(), TestBalance.Shipped));
     }
 
-    public static int IdOf(World world, EntityKind kind) => world.Entities.First(entity => entity.Kind == kind).Id;
+    public static EntityId IdOf(World world, EntityKind kind) => world.Entities.First(entity => entity.Kind == kind).Id;
 
     /// <summary>A point this far from the hero, to the right of him on the screen (negative: to the left).</summary>
     public static Vec3 ScreenRight(float units)
@@ -34,5 +34,5 @@ static class SoundWorlds
         return new Vec3(Hero.X + step, 0f, Hero.Z - step);
     }
 
-    public static WorldEvent Event(EventKind kind, int entityId, Vec3 pos, int tick = 1) => new(tick, kind, entityId, -1, pos, 0);
+    public static WorldEvent Event(EventKind kind, EntityId entityId, Vec3 pos, int tick = 1) => new(tick, kind, entityId, null, pos, 0);
 }

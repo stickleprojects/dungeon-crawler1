@@ -78,12 +78,12 @@ public sealed class World
     /// <summary>Whether the hero can stand at this point: not in a wall, and not on terrain that bars him, such as lava.</summary>
     public bool HeroCanEnter(Vec3 point) => _footing.HeroGround.IsFloor(point.TileX, point.TileZ);
 
-    /// <summary>Puts an item (a <see cref="TypeTables"/> id, or <see cref="TypeTables.NoItem"/>) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
-    public bool Equip(int entityId, EquipSlot slot, int itemId)
+    /// <summary>Puts an item (a <see cref="TypeTables"/> id, or null to empty it) in an equipment slot. False if the entity or item is unknown or the item does not fit the slot.</summary>
+    public bool Equip(EntityId entityId, EquipSlot slot, ItemId? itemId)
     {
         var e = _state.Find(entityId);
         if (e == null) return false;
-        if (itemId != TypeTables.NoItem && TypeTables.Item(itemId)?.Slot != slot) return false;
+        if (itemId != null && TypeTables.Item(itemId)?.Slot != slot) return false;
         e.Loadout.Put(slot, itemId);
         return true;
     }

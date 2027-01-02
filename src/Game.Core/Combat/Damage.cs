@@ -10,7 +10,7 @@ namespace Game.Core.Combat;
 /// <summary>Hurting and killing, with what a death sets off: a burster's blast, an ambusher's chest.</summary>
 internal sealed class Damage(WorldState state, EventLog events, Awareness awareness, ChestRewards rewards)
 {
-    public void Deal(Entity e, int amount, int sourceId)
+    public void Deal(Entity e, int amount, EntityId sourceId)
     {
         if (!e.IsAlive || (e == state.Hero && state.LevelCleared)) return; // a ball still in the air cannot undo a win
         awareness.Rouse(e);
@@ -22,7 +22,7 @@ internal sealed class Damage(WorldState state, EventLog events, Awareness awaren
     }
 
     /// <summary>Also how a burster goes when its fuse runs out: no blow is reported, only the death.</summary>
-    public void Die(Entity e, int sourceId)
+    public void Die(Entity e, EntityId sourceId)
     {
         e.LoseHp(e.Hp);
         e.MarkHit(state.TickCount); // the corpse's fade counts from here
@@ -42,14 +42,14 @@ internal sealed class Damage(WorldState state, EventLog events, Awareness awaren
     public void Explode(Entity burster, EnemyType type)
     {
         var at = new Vec3(burster.Pos.X, burster.Pos.Y + type.AimHeight, burster.Pos.Z);
-        events.Emit(EventKind.Burst, burster.Id, -1, at, 0);
+        events.Emit(EventKind.Burst, burster.Id, null, at, 0);
         foreach (var e in state.Entities.ToArray())
             if ((e == state.Hero || TypeTables.IsEnemy(e.Kind)) && e != burster && e.IsAlive && state.Map.InReach(burster.Pos, e.Pos, type.BurstRadius))
                 Deal(e, type.DamageMin + state.Rng.NextInt(0, type.DamageSpread), burster.Id);
     }
 
     /// <summary>A dead ambusher drops where it is and lies open: its reward is the one a chest gives.</summary>
-    void LeaveChest(Entity e, int sourceId)
+    void LeaveChest(Entity e, EntityId sourceId)
     {
         e.SetHeight(0f);
         rewards.Give(e, sourceId);

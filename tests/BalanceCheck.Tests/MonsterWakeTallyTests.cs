@@ -34,6 +34,6 @@ public class MonsterWakeTallyTests
         Assert.Equal(1, figures.SortedFigures[("death: the crowd", "start rooms they came from")]);
         Assert.Equal(2, figures.SortedFigures[("death: monsters awake, by kind", "banshee")]);
         Assert.Equal(1, figures.SortedFigures[("death: where he stood", "room 4")]);
-        Assert.Equal(RoomLookup.NoRoom, wakes.StartRoomOf(3));
+        Assert.Equal(RoomLookup.NoRoom, wakes.StartRoomOf(EntityId.From(3)));
     }
 }

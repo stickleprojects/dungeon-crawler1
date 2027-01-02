@@ -35,6 +35,10 @@ internal sealed class ThrowerBehaviour(WorldState state, Footing footing, Awaren
                 fireballs.Launch(e, ball.LaunchHeight, new Vec3(hero.Pos.X, 0f, hero.Pos.Z), ball.Speed, ball.Splash, type.DamageMin, type.DamageSpread);
                 brain.Become(BrainState.Approach);
                 break;
+            case BrainState.Attack or BrainState.Dead or BrainState.Recover or BrainState.Waking:
+                break; // states this behaviour never acts in
+            default:
+                throw new InvalidOperationException($"enemy {e.Kind} is in unknown state {brain.State}");
         }
     }
 

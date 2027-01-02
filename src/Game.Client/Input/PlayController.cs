@@ -29,7 +29,6 @@ public sealed class PlayController
     // A tick far enough back that no timer built on it (the 90-tick banner, the 15-tick mark) is still running.
     const int LongAgoTick = -1000;
     const int NoTouchId = -1; // no finger owns the press; real touch ids are never negative
-    const int NoEntityId = -1; // a pick that hit the floor, not an entity
 
     const int ChestBannerSeconds = 3;
 
@@ -308,7 +307,7 @@ public sealed class PlayController
         var map = _session.World.Map;
         var (floorX, floorZ, _) = _camera.ScreenToWorld(px, py, width, height, (x, z) => map.InBounds(x, z) && !_isSeenThrough(x, z) ? map.HeightAt(x, z) : 0f, SceneMetrics.MaxWallHeightUnits);
         var hit = HitTester.Pick(_hitBoxes.Boxes, internalX, internalY, HudLayout.MinHitDp * _density / view.Scale);
-        if (!hit.HasValue) return new PickResult(PickKind.Floor, NoEntityId, floorX, floorZ);
+        if (!hit.HasValue) return new PickResult(PickKind.Floor, null, floorX, floorZ);
         var picked = new PickResult(hit.Value.Kind, hit.Value.Id, floorX, floorZ);
         if (hit.Value.Kind != PickKind.Enemy) return picked;
         var pos = _session.World.Entities.First(entity => entity.Id == hit.Value.Id).Pos;

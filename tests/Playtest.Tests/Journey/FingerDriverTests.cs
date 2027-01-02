@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System;
 using System.Collections.Generic;
 using System.IO.Abstractions.TestingHelpers;
@@ -103,7 +104,7 @@ public sealed class FingerDriverTests : IDisposable
     {
         var game = ReachLevelOne();
 
-        var error = Assert.Throws<ArgumentOutOfRangeException>(() => TouchPoints.PixelFor(new OpenChest(-1), game.View));
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => TouchPoints.PixelFor(new OpenChest(EntityId.From(-1)), game.View));
 
         Assert.Equal("id", error.ParamName);
     }

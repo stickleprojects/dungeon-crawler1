@@ -12,7 +12,7 @@ public class LoadoutTests
         var loadout = new Loadout();
         loadout.Put(EquipSlot.Light, TypeTables.TorchItem);
         loadout.ToggleTorch();
-        loadout.Put(EquipSlot.Light, TypeTables.NoItem);
+        loadout.Put(EquipSlot.Light, null);
         Assert.False(loadout.TorchLit);
     }
 
@@ -23,7 +23,7 @@ public class LoadoutTests
         var loadout = new Loadout();
         loadout.Put(EquipSlot.Light, TypeTables.TorchItem);
         loadout.ToggleTorch();
-        loadout.Put(EquipSlot.Head, TypeTables.NoItem);
+        loadout.Put(EquipSlot.Head, null);
         Assert.True(loadout.TorchLit);
     }
 }

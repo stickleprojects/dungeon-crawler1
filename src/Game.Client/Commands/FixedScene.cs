@@ -19,10 +19,10 @@ public static class FixedScene
         {
             case 0:
                 yield return new SelectWeapon(WeaponKind.Fireball);
-                if (FirstEnemyId(world) is int firstTarget) yield return new Attack(firstTarget);
+                if (FirstEnemyId(world) is EntityId firstTarget) yield return new Attack(firstTarget);
                 break;
             case 46:
-                if (FirstEnemyId(world) is int secondTarget) yield return new Attack(secondTarget);
+                if (FirstEnemyId(world) is EntityId secondTarget) yield return new Attack(secondTarget);
                 break;
             default:
                 var (walkTicks, chestTick) = Schedule(world.Balance.Hero.Speed);
@@ -31,15 +31,15 @@ public static class FixedScene
                 if (tick == chestTick)
                 {
                     yield return new SelectWeapon(WeaponKind.Melee);
-                    if (FirstId(world, EntityKind.Chest) is int chest) yield return new OpenChest(chest);
+                    if (FirstId(world, EntityKind.Chest) is EntityId chest) yield return new OpenChest(chest);
                 }
                 break;
         }
     }
 
-    static int? FirstId(World world, EntityKind kind) => world.Entities.FirstOrDefault(entity => entity.Kind == kind)?.Id;
+    static EntityId? FirstId(World world, EntityKind kind) => world.Entities.FirstOrDefault(entity => entity.Kind == kind)?.Id;
 
-    static int? FirstEnemyId(World world) => world.Entities.FirstOrDefault(entity => entity.IsEnemy)?.Id;
+    static EntityId? FirstEnemyId(World world) => world.Entities.FirstOrDefault(entity => entity.IsEnemy)?.Id;
 
     // After the enemy is dead the hero walks a loop of open floor tiles (about 8 s), then goes to the chest.
     // Tick 100 is the first leg and is unchanged from before. Each next leg starts when the straight walk

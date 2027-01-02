@@ -7,7 +7,7 @@ using Game.Core.Entities;
 namespace BalanceCheck;
 
 /// <summary>Counts the fighting of one game: what the hero did with his weapons and what was done to him.</summary>
-public sealed class CombatTally(GameFigures figures, HitPointLedger ledger, RoomLookup rooms, Func<int, string> startRoomOf)
+public sealed class CombatTally(GameFigures figures, HitPointLedger ledger, RoomLookup rooms, Func<EntityId, string> startRoomOf)
 {
     /// <summary>After a blow he counts as under attack this long (1 s).</summary>
     const int UnderAttackTicks = GameConfig.TickRate;
@@ -17,14 +17,14 @@ public sealed class CombatTally(GameFigures figures, HitPointLedger ledger, Room
     const string WarnedBlowsHeading = "warned blows, a game";
     const string HeroActivityWhenHitHeading = "blows taken, by what he was doing";
 
-    readonly Dictionary<int, bool> _walkedSinceWarning = new();
-    readonly Dictionary<int, int> _lastHitTickByMonster = new();
+    readonly Dictionary<EntityId, bool> _walkedSinceWarning = new();
+    readonly Dictionary<EntityId, int> _lastHitTickByMonster = new();
     Vec3? _previousHeroPosition;
 
     public void RecordCommand(Command command, CommandResult result)
     {
         if (!result.Accepted || command is not MoveTo) return;
-        foreach (int id in _walkedSinceWarning.Where(warning => !warning.Value).Select(warning => warning.Key).ToList())
+        foreach (var id in _walkedSinceWarning.Where(warning => !warning.Value).Select(warning => warning.Key).ToList())
         {
             _walkedSinceWarning[id] = true;
             figures.Increase(WarnedBlowsHeading, "warnings followed by a walk order");
@@ -124,7 +124,7 @@ public sealed class CombatTally(GameFigures figures, HitPointLedger ledger, Room
     /// <summary>A warning is over once its monster has left the wind-up and has no ball in the air.</summary>
     void RemoveFinishedWarnings(World world)
     {
-        foreach (int id in _walkedSinceWarning.Keys.ToList())
+        foreach (var id in _walkedSinceWarning.Keys.ToList())
         {
             var brain = world.Entities.First(entity => entity.Id == id).Brain!;
             if (brain.State != BrainState.WindUp && world.Fireballs.All(ball => ball.OwnerId != id)) _walkedSinceWarning.Remove(id);

@@ -18,13 +18,13 @@ internal sealed class Dodger(BotSettings settings, Balance balance, Rng rng)
     readonly record struct Danger(Vec3 From, float Radius, float Facing, float HalfAngle, bool Thrower);
 
     /// <summary>For each attacker now warning, whether this warning is one he gets out of the way of.</summary>
-    readonly SortedDictionary<int, bool> _heeded = new();
+    readonly SortedDictionary<EntityId, bool> _heeded = new();
     Vec3? _goingTo;
 
     public Choice? Decide(Self self, Sighting seen, KnownMap map)
     {
         var dangers = DangersIn(seen).ToList();
-        foreach (int over in _heeded.Keys.Where(id => dangers.All(d => d.Source != id)).ToList()) _heeded.Remove(over);
+        foreach (var over in _heeded.Keys.Where(id => dangers.All(d => d.Source != id)).ToList()) _heeded.Remove(over);
         foreach (var (source, _) in dangers)
             if (!_heeded.ContainsKey(source)) _heeded[source] = rng.NextInt(0, WholePercent) < settings.DodgePercent;
 
@@ -41,7 +41,7 @@ internal sealed class Dodger(BotSettings settings, Balance balance, Rng rng)
         return _goingTo.HasValue ? new Choice(new MoveTo(_goingTo.Value)) : null; // nowhere to go: fight on
     }
 
-    IEnumerable<(int Source, Danger Danger)> DangersIn(Sighting seen)
+    IEnumerable<(EntityId Source, Danger Danger)> DangersIn(Sighting seen)
     {
         foreach (var monster in seen.Monsters.Where(m => m.Warning))
         {

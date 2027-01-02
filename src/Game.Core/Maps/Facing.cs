@@ -11,7 +11,7 @@ public static class FacingExtensions
         Facing.North => (0f, -1f),
         Facing.East => (1f, 0f),
         Facing.West => (-1f, 0f),
-        _ => (0f, 1f),
+        Facing.South => (0f, 1f),
     };
 
     /// <summary>Reads Tiled's "N", "E", "S" or "W"; null or empty means South. False for anything else.</summary>

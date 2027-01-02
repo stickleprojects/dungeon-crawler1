@@ -107,16 +107,15 @@ public sealed record HopGait(int AirTicks, int RestTicks, float Height, int Wake
 public sealed record HomeGround(TerrainType Terrain, float Speed, int RetreatPercent, int HealIntervalTicks);
 
 /// <summary>A kind of item. <see cref="Look"/> is the client's layer id.</summary>
-public sealed record ItemType(int Id, string Name, string Look, EquipSlot Slot);
+public sealed record ItemType(ItemId Id, string Name, string Look, EquipSlot Slot);
 
-/// <summary>The data tables. Item id 0 means "nothing equipped".</summary>
+/// <summary>The data tables. An equipment slot with no item id (null) is empty.</summary>
 public static class TypeTables
 {
-    public const int NoItem = 0;
     /// <summary>The torch the hero carries.</summary>
-    public const int TorchItem = 3;
+    public static readonly ItemId TorchItem = ItemId.From(3);
     /// <summary>What lets a tap on a monster throw a fireball at once.</summary>
-    public const int InstantCastItem = 4;
+    public static readonly ItemId InstantCastItem = ItemId.From(4);
 
     /// <summary>A chest cannot be hurt, so any hit points above none will do.</summary>
     public const int ChestHp = 1;
@@ -171,8 +170,8 @@ public static class TypeTables
 
     static readonly ItemType[] Items =
     {
-        new(1, ItemNames.Sword, "sword", EquipSlot.Weapon),
-        new(2, ItemNames.FireStaff, "fire_staff", EquipSlot.Weapon),
+        new(ItemId.From(1), ItemNames.Sword, "sword", EquipSlot.Weapon),
+        new(ItemId.From(2), ItemNames.FireStaff, "fire_staff", EquipSlot.Weapon),
         new(TorchItem, ItemNames.Torch, "torch", EquipSlot.Light),
         new(InstantCastItem, ItemNames.InstantCast, "instant_cast", EquipSlot.Charm),
     };
@@ -200,8 +199,8 @@ public static class TypeTables
     public static EnemyShape ShapeOf(EntityKind kind) =>
         Entity(kind).Enemy ?? throw new ArgumentOutOfRangeException(nameof(kind), kind, "not an enemy type");
 
-    /// <summary>The item with this id, or null for <see cref="NoItem"/> or an unknown id.</summary>
-    public static ItemType? Item(int id)
+    /// <summary>The item with this id, or null for no id (an empty slot) or an unknown one.</summary>
+    public static ItemType? Item(ItemId? id)
     {
         foreach (var i in Items) if (i.Id == id) return i;
         return null;

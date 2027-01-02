@@ -3,5 +3,7 @@
   <PropertyGroup>
     <SystemIoAbstractionsVersion>23.1.1</SystemIoAbstractionsVersion>
     <SystemCommandLineVersion>3.0.1</SystemCommandLineVersion>
+    <!-- Vogen (Apache-2.0): makes the id types of Game.Core. -->
+    <VogenVersion>8.0.7</VogenVersion>
   </PropertyGroup>
 </Project>

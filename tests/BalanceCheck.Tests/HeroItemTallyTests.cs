@@ -18,7 +18,7 @@ public class HeroItemTallyTests
         const int gained = 5;
 
         new HeroItemTally(figures, new HitPointLedger()).RecordTick(world,
-            new List<WorldEvent> { new(1, EventKind.PickupTaken, world.Hero.Id, 0, world.Hero.Pos, gained) });
+            new List<WorldEvent> { new(1, EventKind.PickupTaken, world.Hero.Id, null, world.Hero.Pos, gained) });
 
         Assert.Equal(gained, figures.SortedFigures[("potions and chests, a game", "hit points gained")]);
         Assert.Equal(TestBalance.Shipped.HealingPotion.Heal - gained,

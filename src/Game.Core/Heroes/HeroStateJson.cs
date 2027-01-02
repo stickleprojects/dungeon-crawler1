@@ -25,22 +25,24 @@ public static class HeroStateJson
     /// <summary>Goes up when a property changes its meaning, not when one is added: older saves must keep loading.</summary>
     const int ShapeVersion = 1;
 
-    internal static string KeyFor(EquipSlot slot) => slot switch
-    {
-        EquipSlot.Weapon => "weapon",
-        EquipSlot.Body => "body",
-        EquipSlot.Head => "head",
-        EquipSlot.Light => "light",
-        EquipSlot.Charm => "charm",
-        _ => throw new ArgumentOutOfRangeException(nameof(slot), slot, "no key for this equipment slot"),
-    };
+    internal static string KeyFor(EquipSlot slot) =>
+        !Enum.IsDefined(slot) ? throw new ArgumentOutOfRangeException(nameof(slot), slot, "no key for this equipment slot")
+        : slot switch
+        {
+            EquipSlot.Weapon => "weapon",
+            EquipSlot.Body => "body",
+            EquipSlot.Head => "head",
+            EquipSlot.Light => "light",
+            EquipSlot.Charm => "charm",
+        };
 
-    static string ItemName(WeaponKind weapon) => weapon switch
-    {
-        WeaponKind.Melee => ItemNames.Sword,
-        WeaponKind.Fireball => ItemNames.FireStaff,
-        _ => throw new ArgumentOutOfRangeException(nameof(weapon), weapon, "no item name for this weapon"),
-    };
+    static string ItemName(WeaponKind weapon) =>
+        !Enum.IsDefined(weapon) ? throw new ArgumentOutOfRangeException(nameof(weapon), weapon, "no item name for this weapon")
+        : weapon switch
+        {
+            WeaponKind.Melee => ItemNames.Sword,
+            WeaponKind.Fireball => ItemNames.FireStaff,
+        };
 
     public static string Format(HeroState state)
     {
@@ -103,12 +105,12 @@ public static class HeroStateJson
             weapon = named.Length == 1 ? named[0] : throw Wrong(WieldedWeaponKey, inHand, "a weapon he can hold");
         }
         bool torchLit = TakeBool(TorchLitKey, newHero.TorchLit);
-        var items = new Dictionary<EquipSlot, int>();
+        var items = new Dictionary<EquipSlot, ItemId?>();
         foreach (var slot in Enum.GetValues<EquipSlot>())
         {
             var key = KeyFor(slot);
             if (!values.Remove(key, out var value)) items[slot] = newHero.Items[(int)slot];
-            else if (value.ValueKind == JsonValueKind.Null) items[slot] = TypeTables.NoItem;
+            else if (value.ValueKind == JsonValueKind.Null) items[slot] = null;
             else
             {
                 var name = Word(key, value);

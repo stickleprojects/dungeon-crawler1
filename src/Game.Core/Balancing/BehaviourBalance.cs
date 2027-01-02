@@ -58,17 +58,17 @@ internal sealed record BehaviourBalance(Func<EnemyKeys, BalanceKey[]> Keys, Func
                 read.Settings.Whole(read.Keys.RetreatPercent), read.Settings.Whole(read.Keys.HealInterval)),
         });
 
-    /// <summary>The definition of this behaviour; throws, naming it, for one that has none.</summary>
-    public static BehaviourBalance Of(EnemyBehaviour behaviour) => behaviour switch
-    {
-        EnemyBehaviour.Melee => Melee,
-        EnemyBehaviour.WindUp => WindUp,
-        EnemyBehaviour.KeepDistance => KeepDistance,
-        EnemyBehaviour.Ambush => Ambush,
-        EnemyBehaviour.Burst => Burst,
-        EnemyBehaviour.HomeGround => HomeGround,
-        _ => throw new ArgumentOutOfRangeException(nameof(behaviour), behaviour, "unknown enemy behaviour"),
-    };
+    /// <summary>The definition of this behaviour; a behaviour with none does not compile, and a number that names no behaviour throws.</summary>
+    public static BehaviourBalance Of(EnemyBehaviour behaviour) =>
+        !Enum.IsDefined(behaviour) ? throw new ArgumentOutOfRangeException(nameof(behaviour), behaviour, "unknown enemy behaviour") : behaviour switch
+        {
+            EnemyBehaviour.Melee => Melee,
+            EnemyBehaviour.WindUp => WindUp,
+            EnemyBehaviour.KeepDistance => KeepDistance,
+            EnemyBehaviour.Ambush => Ambush,
+            EnemyBehaviour.Burst => Burst,
+            EnemyBehaviour.HomeGround => HomeGround,
+        };
 
     static float LeashFactor(EnemyReading read)
     {

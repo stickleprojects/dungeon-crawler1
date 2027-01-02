@@ -45,7 +45,7 @@ public sealed class AllAttacksJourney : IJourney
     static void AttackAndAwaitDamage(JourneyRun run, Command attack, Entity monster, EventKind attackEvent)
     {
         var game = run.Game;
-        int heroId = game.View.World.Hero.Id;
+        EntityId heroId = game.View.World.Hero.Id;
         JourneyRun.Require(monster.IsAlive, "the monster is already dead");
         int health = monster.Hp, eventsBefore = game.WorldHistory.Count;
         run.Actor.AttemptsTo(new DeliverTouchCommand(attack));

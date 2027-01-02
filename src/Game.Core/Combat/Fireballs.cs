@@ -51,7 +51,7 @@ internal sealed class Fireballs(WorldState state, EventLog events, Damage damage
             Result = result,
             Duration = duration,
         });
-        events.Emit(EventKind.FireballLaunched, thrower.Id, -1, from, 0);
+        events.Emit(EventKind.FireballLaunched, thrower.Id, null, from, 0);
     }
 
     public void Tick()
@@ -64,10 +64,10 @@ internal sealed class Fireballs(WorldState state, EventLog events, Damage damage
             _fireballs.RemoveAt(i);
             if (f.Result.Outcome == FireballOutcome.HitWall)
             {
-                events.Emit(EventKind.FireballHitWall, f.OwnerId, -1, f.Result.Impact, 0);
+                events.Emit(EventKind.FireballHitWall, f.OwnerId, null, f.Result.Impact, 0);
                 continue;
             }
-            events.Emit(EventKind.FireballLanded, f.OwnerId, -1, f.Result.Impact, 0);
+            events.Emit(EventKind.FireballLanded, f.OwnerId, null, f.Result.Impact, 0);
             Splash(f);
         }
     }

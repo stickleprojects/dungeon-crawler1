@@ -4,7 +4,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>Game.Core</RootNamespace>
+    <!-- A switch that misses a named enum value fails the build: CS8509 for a switch expression, IDE0010 (.editorconfig) for a
+         statement, which needs EnforceCodeStyleInBuild. So an enum switch has no catch-all that would hide a new value. CS8524 asks
+         for one anyway, for numbers that name no value, which only a cast can make: those throw SwitchExpressionException. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- CS8846 is what a missing name becomes when the switch has a `when` arm, so it is an error too. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509;CS8846</WarningsAsErrors>
+    <!-- EnableGenerateDocumentationFile: the style rules in the build ask for XML documentation output, which nothing reads. -->
+    <NoWarn>$(NoWarn);CS8524;EnableGenerateDocumentationFile</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Vogen" Version="$(VogenVersion)" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Game.Core.Tests" />
   </ItemGroup>

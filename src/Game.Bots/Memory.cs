@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
@@ -7,9 +8,9 @@ namespace Game.Bots;
 /// <summary>The chests, potions and monsters a bot has seen and not yet seen gone.</summary>
 public sealed class Memory
 {
-    readonly SortedDictionary<int, SeenChest> _chests = new();
+    readonly SortedDictionary<EntityId, SeenChest> _chests = new();
     readonly List<Vec3> _potions = new();
-    readonly SortedDictionary<int, SeenMonster> _monsters = new();
+    readonly SortedDictionary<EntityId, SeenMonster> _monsters = new();
 
     public IReadOnlyList<SeenChest> ShutChests => _chests.Values.Where(c => !c.Open).ToList();
     public IReadOnlyList<Vec3> Potions => _potions;

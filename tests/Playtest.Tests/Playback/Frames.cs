@@ -24,7 +24,7 @@ sealed class Frames
     {
         int tick = worldTick ?? _index / PlaybackRun.FramesPerTick;
         var happened = new List<WorldEvent>();
-        foreach (var kind in events ?? []) happened.Add(new WorldEvent(tick, kind, DrawnHero.Id, 0, default, 0));
+        foreach (var kind in events ?? []) happened.Add(new WorldEvent(tick, kind, EntityId.From(DrawnHero.Id), null, default, 0));
         var drawn = new DrawnFrame(tick, tick, 0f, cameraX, 0f, Ppu, AnimationFps, characters ?? [], happened);
         detector.Look(new PlaybackFrame(_index++, picture ?? Picture(), drawn), Found);
     }

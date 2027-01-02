@@ -34,7 +34,7 @@ public class AmbushBehaviourTests
         return events;
     }
 
-    static int Damage(IEnumerable<WorldEvent> events, int id) =>
+    static int Damage(IEnumerable<WorldEvent> events, EntityId id) =>
         events.Where(e => e.Kind == EventKind.EntityDamaged && e.EntityId == id).Sum(e => e.Amount);
 
     [Fact]

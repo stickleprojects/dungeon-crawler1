@@ -14,7 +14,7 @@ public sealed class Entity
     /// <summary>Below this squared ground distance there is no direction to face (units squared; float noise).</summary>
     const float NoDirectionDistanceSquared = 1e-8f;
 
-    public Entity(int id, EntityKind kind, Vec3 pos, int maxHp)
+    public Entity(EntityId id, EntityKind kind, Vec3 pos, int maxHp)
     {
         Id = id;
         Kind = kind;
@@ -22,7 +22,7 @@ public sealed class Entity
         Hp = MaxHp = maxHp;
     }
 
-    public int Id { get; }
+    public EntityId Id { get; }
     public EntityKind Kind { get; }
     public Vec3 Pos { get; private set; }
     /// <summary>The direction it faces on the ground, in radians: atan2(dx, dz).</summary>

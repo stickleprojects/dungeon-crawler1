@@ -9,7 +9,7 @@ namespace Game.Core.Movement;
 public readonly record struct Neighbour(Vec3 Pos, float Spacing, bool Solid = false);
 
 /// <summary>Who goes first. The lowest rank is the front one: it is never blocked or pushed by the others.</summary>
-public readonly record struct EnemyRank(BrainState State, float PathLeft, int Id) : IComparable<EnemyRank>
+public readonly record struct EnemyRank(BrainState State, float PathLeft, EntityId Id) : IComparable<EnemyRank>
 {
     public int CompareTo(EnemyRank other)
     {
@@ -24,7 +24,7 @@ public readonly record struct EnemyRank(BrainState State, float PathLeft, int Id
         BrainState.Attack or BrainState.WindUp or BrainState.Recover or BrainState.Waking => 0,
         BrainState.Approach => 1,
         BrainState.Idle => 2,
-        _ => throw new ArgumentOutOfRangeException(nameof(state), state, "only living enemies are ranked"),
+        BrainState.Dead => throw new ArgumentOutOfRangeException(nameof(state), state, "only living enemies are ranked"),
     };
 }
 
@@ -59,7 +59,7 @@ public sealed class EnemySpacing(TileMap map, float wallClearance)
     /// <paramref name="to"/> if that brings it too close to nobody; else a step of <paramref name="step"/> units round the one in
     /// the way, on the side towards <paramref name="aim"/>; else <paramref name="from"/> (wait).
     /// </summary>
-    public Vec3 Step(int id, Vec3 from, Vec3 to, Vec3 aim, float spacing, float step, IReadOnlyList<Neighbour> ahead)
+    public Vec3 Step(EntityId id, Vec3 from, Vec3 to, Vec3 aim, float spacing, float step, IReadOnlyList<Neighbour> ahead)
     {
         if (!TryFindBlocker(from, to, spacing, ahead, out var blocker)) return to;
         var slid = Clear(from, SlideRound(id, from, blocker.Pos, aim, step));
@@ -69,7 +69,7 @@ public sealed class EnemySpacing(TileMap map, float wallClearance)
     }
 
     /// <summary>Where an enemy ends up after it is moved out of the higher-ranked ones it overlaps, at most <paramref name="step"/> units.</summary>
-    public Vec3 Push(int id, Vec3 pos, float spacing, float step, IReadOnlyList<Neighbour> ahead)
+    public Vec3 Push(EntityId id, Vec3 pos, float spacing, float step, IReadOnlyList<Neighbour> ahead)
     {
         float pushX = 0f, pushZ = 0f;
         foreach (var other in ahead)
@@ -104,14 +104,14 @@ public sealed class EnemySpacing(TileMap map, float wallClearance)
     }
 
     /// <summary>A step along the circle round the blocker, on the side that leads towards the aim; exactly in line, even ids go one way and odd ids the other.</summary>
-    static Vec3 SlideRound(int id, Vec3 from, Vec3 blocker, Vec3 aim, float step)
+    static Vec3 SlideRound(EntityId id, Vec3 from, Vec3 blocker, Vec3 aim, float step)
     {
         float rx = from.X - blocker.X, rz = from.Z - blocker.Z;
         float d = MathF.Sqrt(rx * rx + rz * rz);
         var (nx, nz) = d > Epsilon ? (rx / d, rz / d) : DirectionOf(id);
         float tx = -nz, tz = nx;
         float towards = tx * (aim.X - from.X) + tz * (aim.Z - from.Z);
-        bool otherSide = MathF.Abs(towards) <= Epsilon ? id % 2 != 0 : towards < 0f;
+        bool otherSide = MathF.Abs(towards) <= Epsilon ? id.Value % 2 != 0 : towards < 0f;
         if (otherSide) { tx = -tx; tz = -tz; }
         return new Vec3(from.X + tx * step, from.Y, from.Z + tz * step);
     }
@@ -140,5 +140,5 @@ public sealed class EnemySpacing(TileMap map, float wallClearance)
         return true;
     }
 
-    static (float X, float Z) DirectionOf(int id) => (DeterministicMath.Cos(id * GoldenAngle), DeterministicMath.Sin(id * GoldenAngle));
+    static (float X, float Z) DirectionOf(EntityId id) => (DeterministicMath.Cos(id.Value * GoldenAngle), DeterministicMath.Sin(id.Value * GoldenAngle));
 }

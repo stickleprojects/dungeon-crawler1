@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -48,7 +49,7 @@ public sealed class AnimationDetector : IDetector
             _lastEvent.Clear();
         }
         _lastWorldTick = drawn.WorldTick;
-        foreach (var happened in drawn.Events) _lastEvent[(happened.EntityId, happened.Kind)] = drawn.WorldTick;
+        foreach (var happened in drawn.Events) _lastEvent[(happened.EntityId.Value, happened.Kind)] = drawn.WorldTick;
 
         float ticksPerFrame = GameConfig.TickRate / drawn.AnimationFps;
         // Playback frames one animation frame lasts, and one spare for where the two clocks meet.

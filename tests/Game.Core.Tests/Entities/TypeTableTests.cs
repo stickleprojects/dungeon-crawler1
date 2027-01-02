@@ -67,21 +67,21 @@ public class TypeTableTests
     // ---- the item table ----
 
     [Fact]
-    public void Item_ids_are_unique_and_not_the_no_item_id()
+    public void Item_ids_are_unique_and_none_hashes_as_an_empty_slot()
     {
-        // Item ids go into the state hash and the empty slot is NoItem, so a duplicate or a zero would corrupt both.
+        // Item ids go into the state hash and an empty slot hashes as 0, so a duplicate or a zero would corrupt both.
         var ids = TypeTables.AllItems.Select(i => i.Id).ToList();
         Assert.Equal(ids.Count, ids.Distinct().Count());
-        Assert.DoesNotContain(TypeTables.NoItem, ids);
+        Assert.DoesNotContain(ItemId.From(0), ids);
     }
 
     [Fact]
     public void An_item_is_found_by_its_id_and_an_unknown_id_or_no_item_is_not()
     {
-        int unknown = TypeTables.AllItems.Max(i => i.Id) + 1;
+        var unknown = ItemId.From(TypeTables.AllItems.Max(i => i.Id.Value) + 1);
         Assert.Equal(Sword, TypeTables.Item(Sword.Id));
         Assert.Null(TypeTables.Item(unknown));
-        Assert.Null(TypeTables.Item(TypeTables.NoItem));
+        Assert.Null(TypeTables.Item(null));
     }
 
     // ---- equipping: World.Equip works on any entity by id, not only the hero ----
@@ -101,7 +101,7 @@ public class TypeTableTests
         var banshee = w.Entities.First(e => e.Kind == EntityKind.Banshee);
         Assert.True(w.Equip(banshee.Id, Sword.Slot, Sword.Id));
         Assert.Equal(Sword.Id, banshee.Loadout[Sword.Slot]);
-        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[Sword.Slot]);
+        Assert.Null(w.Hero.Loadout[Sword.Slot]);
     }
 
     [Fact]
@@ -109,8 +109,8 @@ public class TypeTableTests
     {
         var w = NewWorld();
         w.Equip(w.Hero.Id, Sword.Slot, Sword.Id);
-        Assert.True(w.Equip(w.Hero.Id, Sword.Slot, TypeTables.NoItem));
-        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[Sword.Slot]);
+        Assert.True(w.Equip(w.Hero.Id, Sword.Slot, null));
+        Assert.Null(w.Hero.Loadout[Sword.Slot]);
     }
 
     [Fact]
@@ -119,23 +119,23 @@ public class TypeTableTests
         var w = NewWorld();
         var wrongSlot = Enum.GetValues<EquipSlot>().First(s => s != Sword.Slot);
         Assert.False(w.Equip(w.Hero.Id, wrongSlot, Sword.Id));
-        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[wrongSlot]);
+        Assert.Null(w.Hero.Loadout[wrongSlot]);
     }
 
     [Fact]
     public void Equip_refuses_an_unknown_item()
     {
         var w = NewWorld();
-        int unknownItem = TypeTables.AllItems.Max(i => i.Id) + 1;
+        var unknownItem = ItemId.From(TypeTables.AllItems.Max(i => i.Id.Value) + 1);
         Assert.False(w.Equip(w.Hero.Id, Sword.Slot, unknownItem));
-        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[Sword.Slot]);
+        Assert.Null(w.Hero.Loadout[Sword.Slot]);
     }
 
     [Fact]
     public void Equip_refuses_an_unknown_entity()
     {
         var w = NewWorld();
-        int unknownEntity = w.Entities.Max(e => e.Id) + 1;
+        var unknownEntity = EntityId.From(w.Entities.Max(e => e.Id.Value) + 1);
         Assert.False(w.Equip(unknownEntity, Sword.Slot, Sword.Id));
     }
 

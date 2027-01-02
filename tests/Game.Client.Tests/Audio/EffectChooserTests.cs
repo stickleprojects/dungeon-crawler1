@@ -12,7 +12,7 @@ public class EffectChooserTests
 {
     readonly World _world = SoundWorlds.Create();
 
-    SoundRequest? Choose(EventKind kind, int entityId, Vec3 pos, int tick = 1) => new EffectChooser().Choose(Event(kind, entityId, pos, tick), _world);
+    SoundRequest? Choose(EventKind kind, EntityId entityId, Vec3 pos, int tick = 1) => new EffectChooser().Choose(Event(kind, entityId, pos, tick), _world);
 
     // Breaks if a new event kind is added with neither a sound nor a silence: it would throw in play.
     [Fact]

@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System;
 using System.Collections.Generic;
 using Game.Core;
@@ -11,8 +12,8 @@ namespace Game.Client.Input;
 
 public enum PickKind { Floor, Enemy, Chest }
 
-/// <summary>What is under a pixel: an enemy or chest (with its id), else the floor. X and Z are the floor point under the pixel.</summary>
-public readonly record struct PickResult(PickKind Kind, int Id, float X, float Z)
+/// <summary>What is under a pixel: an enemy or chest (with its id), else the floor (no id). X and Z are the floor point under the pixel.</summary>
+public readonly record struct PickResult(PickKind Kind, EntityId? Id, float X, float Z)
 {
     /// <summary>For an enemy: where it stands, which is where a tap that does not attack it walks to. The floor under the pixel is behind it.</summary>
     public Vec3? Feet { get; init; }
@@ -22,7 +23,7 @@ public readonly record struct PickResult(PickKind Kind, int Id, float X, float Z
 }
 
 /// <summary>A tappable box in internal pixels (character or chest), before the minimum-size inflation.</summary>
-public readonly record struct HitBox(PickKind Kind, int Id, float X, float Y, float W, float H);
+public readonly record struct HitBox(PickKind Kind, EntityId Id, float X, float Y, float W, float H);
 
 public static class HitTester
 {
@@ -171,7 +172,7 @@ public sealed class PlayInput
         _downPick = _pick(x, y);
         if (_downPick.Kind == PickKind.Chest)
         {
-            commands.Add(new OpenChest(_downPick.Id));
+            commands.Add(new OpenChest(_downPick.Id!.Value));
             _mode = Mode.ChestOrEnemyDone;
             return;
         }
@@ -187,7 +188,7 @@ public sealed class PlayInput
         }
         if (_downPick.Kind == PickKind.Enemy)
         {
-            commands.Add(new Attack(_downPick.Id));
+            commands.Add(new Attack(_downPick.Id!.Value));
             _mode = Mode.ChestOrEnemyDone;
             return;
         }
@@ -227,10 +228,10 @@ public sealed class PlayInput
         {
             if (_buttonAt(_x, _y) != null) return; // released over a HUD button: cancel the aim
             var picked = _pick(_x, _y);
-            commands.Add(picked.Kind == PickKind.Enemy ? new Attack(picked.Id) : new Attack(new Vec3(picked.X, 0f, picked.Z)));
+            commands.Add(picked.Kind == PickKind.Enemy ? new Attack(picked.Id!.Value) : new Attack(new Vec3(picked.X, 0f, picked.Z)));
         }
-        else if (instantCast && _downPick.Kind == PickKind.Enemy) commands.Add(new InstantCast(_downPick.Id));
-        else if (_downPick.OverBarredGround) commands.Add(new Attack(_downPick.Id)); // nowhere to walk to, so the full cast
+        else if (instantCast && _downPick.Kind == PickKind.Enemy) commands.Add(new InstantCast(_downPick.Id!.Value));
+        else if (_downPick.OverBarredGround) commands.Add(new Attack(_downPick.Id!.Value)); // nowhere to walk to, so the full cast
         // Otherwise a tap never casts: on an enemy as on the floor, he walks there.
         else commands.Add(new MoveTo(_downPick.Feet ?? new Vec3(_downPick.X, 0f, _downPick.Z)));
     }

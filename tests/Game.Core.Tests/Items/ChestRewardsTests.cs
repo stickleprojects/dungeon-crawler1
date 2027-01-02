@@ -53,7 +53,7 @@ public class ChestRewardsTests
         var potion = Assert.Single(w.Pickups);
         Assert.Equal(PickupKind.HealingPotion, potion.Kind);
         Assert.InRange(potion.Pos.GroundDistanceTo(_chest), 0.5f, 1.5f);
-        Assert.Equal(potion.Id, Assert.Single(events, e => e.Kind == EventKind.PickupDropped).OtherId);
+        Assert.Equal(potion.Id, Assert.Single(events, e => e.Kind == EventKind.PickupDropped).PickupId);
     }
 
     // Breaks if the potion goes away by itself.

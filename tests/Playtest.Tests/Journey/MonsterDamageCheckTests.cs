@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System.Collections.Generic;
 using Game.Core;
 using Playtest.Journey;
@@ -7,11 +8,12 @@ namespace Playtest.Tests.Journey;
 
 public sealed class MonsterDamageCheckTests
 {
-    const int HeroId = 4, MonsterId = 7, OtherId = 9, Damage = 10;
+    const int Damage = 10;
+    static readonly EntityId HeroId = EntityId.From(4), MonsterId = EntityId.From(7), OtherId = EntityId.From(9);
 
-    static readonly IReadOnlySet<int> Monsters = new HashSet<int> { MonsterId };
+    static readonly IReadOnlySet<EntityId> Monsters = new HashSet<EntityId> { MonsterId };
 
-    static WorldEvent Hit(int target, int source) => new(0, EventKind.EntityDamaged, target, source, default, Damage);
+    static WorldEvent Hit(EntityId target, EntityId source) => new(0, EventKind.EntityDamaged, target, source, default, Damage);
 
     /// <summary>Breaks if damage by monsters that makes up the loss is refused, a killing blow harder than he had left included.</summary>
     [Theory]

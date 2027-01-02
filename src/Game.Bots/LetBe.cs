@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System.Collections.Generic;
 using Game.Core;
 
@@ -12,8 +13,8 @@ internal sealed class LetBe
     /// <summary>5 s: long enough to do something else, short enough to try again once things have moved.</summary>
     const int Ticks = 5 * GameConfig.TickRate;
 
-    readonly Dictionary<int, int> _leftAloneUntilTick = new();
-    readonly Dictionary<int, int> _refusedUntilTickByChestId = new();
+    readonly Dictionary<EntityId, int> _leftAloneUntilTick = new();
+    readonly Dictionary<EntityId, int> _refusedUntilTickByChestId = new();
 
     public void Refused(Command command, int tick)
     {
@@ -22,16 +23,16 @@ internal sealed class LetBe
             _refusedUntilTickByChestId[open.ChestId] = tick + Ticks;
             return;
         }
-        int? target = command switch
+        EntityId? target = command switch
         {
             Attack attack => attack.TargetId,
             InstantCast cast => cast.TargetId,
             _ => null,
         };
-        if (target is int id) _leftAloneUntilTick[id] = tick + Ticks;
+        if (target is EntityId id) _leftAloneUntilTick[id] = tick + Ticks;
     }
 
-    public bool IsStrikeRecentlyRefused(int creatureId, int tick) => _leftAloneUntilTick.TryGetValue(creatureId, out int until) && tick < until;
+    public bool IsStrikeRecentlyRefused(EntityId creatureId, int tick) => _leftAloneUntilTick.TryGetValue(creatureId, out int until) && tick < until;
 
-    public bool IsChestOpenRecentlyRefused(int chestId, int tick) => _refusedUntilTickByChestId.TryGetValue(chestId, out int until) && tick < until;
+    public bool IsChestOpenRecentlyRefused(EntityId chestId, int tick) => _refusedUntilTickByChestId.TryGetValue(chestId, out int until) && tick < until;
 }

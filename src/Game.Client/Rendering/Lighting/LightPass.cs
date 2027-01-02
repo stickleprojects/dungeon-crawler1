@@ -101,9 +101,9 @@ sealed class LightPass : IDisposable
             if (!entity.IsAlive) continue;
             var renderPos = _session.RenderPos(entity, alpha);
             var screen = _camera.Proj(renderPos.X, renderPos.Y, renderPos.Z);
-            _shadowCasters.Add(new CasterCandidate(entity.Id, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
+            _shadowCasters.Add(new CasterCandidate(entity.Id.Value, entity.LooksLikeChest ? EntityKind.Chest : entity.Kind, renderPos.X, renderPos.Y, renderPos.Z, screen.X, screen.Y));
         }
-        return _shadowCasters.Select(_session.World.Hero.Id, targets.RenderTargetWidth, targets.RenderTargetHeight, ShadowReachUnits * _camera.Ppu);
+        return _shadowCasters.Select(_session.World.Hero.Id.Value, targets.RenderTargetWidth, targets.RenderTargetHeight, ShadowReachUnits * _camera.Ppu);
     }
 
     void SetLitEffectParameters(SceneTargets targets, LightBuffer lights, int torchCount, float shaderFlicker)

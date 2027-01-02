@@ -24,7 +24,7 @@ public sealed class WorldSession
     readonly bool _smooth;
     readonly Action<WorldEvent> _onEvent;
     readonly TextWriter? _eventLog;
-    readonly Dictionary<int, Vec3> _previousPositions = new();
+    readonly Dictionary<EntityId, Vec3> _previousPositions = new();
     readonly List<Impact> _impacts = new();
     readonly List<WorldEvent> _stepEvents = new();
     int _clockOffset;

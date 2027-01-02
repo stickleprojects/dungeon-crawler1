@@ -18,15 +18,15 @@ public static class TerrainTypes
     /// <summary>The words that can be read, as a refusal lists them.</summary>
     public static string Choices { get; } = string.Join(", ", _hinderingKinds.Select(terrain => terrain.Name()));
 
-    public static string Name(this TerrainType terrain) => terrain switch
-    {
-        TerrainType.Open => "open",
-        TerrainType.Fire => "fire",
-        TerrainType.Chasm => "chasm",
-        TerrainType.Water => "water",
-        TerrainType.Mud => "mud",
-        _ => throw new ArgumentOutOfRangeException(nameof(terrain), terrain, "unknown terrain"),
-    };
+    public static string Name(this TerrainType terrain) =>
+        !Enum.IsDefined(terrain) ? throw new ArgumentOutOfRangeException(nameof(terrain), terrain, "unknown terrain") : terrain switch
+        {
+            TerrainType.Open => "open",
+            TerrainType.Fire => "fire",
+            TerrainType.Chasm => "chasm",
+            TerrainType.Water => "water",
+            TerrainType.Mud => "mud",
+        };
 
     public static bool TryParse(string? word, out TerrainType terrain)
     {
@@ -51,15 +51,15 @@ public static class Elements
     /// <summary>The words there are, as a refusal lists them.</summary>
     public static string Choices { get; } = string.Join(", ", _allElements.Select(element => element.Name()));
 
-    public static string Name(this Element element) => element switch
-    {
-        Element.Earth => "earth",
-        Element.Air => "air",
-        Element.Fire => "fire",
-        Element.Water => "water",
-        Element.Spirit => "spirit",
-        _ => throw new ArgumentOutOfRangeException(nameof(element), element, "unknown element"),
-    };
+    public static string Name(this Element element) =>
+        !Enum.IsDefined(element) ? throw new ArgumentOutOfRangeException(nameof(element), element, "unknown element") : element switch
+        {
+            Element.Earth => "earth",
+            Element.Air => "air",
+            Element.Fire => "fire",
+            Element.Water => "water",
+            Element.Spirit => "spirit",
+        };
 
     public static bool TryParse(string? word, out Element element)
     {
@@ -78,15 +78,15 @@ public readonly record struct Hindrances(float Fire = 0f, float Chasm = 0f, floa
     /// <summary>A hindrance of this or more bars the way.</summary>
     public const float Impassable = 1f;
 
-    public float Of(TerrainType terrain) => terrain switch
-    {
-        TerrainType.Open => 0f,
-        TerrainType.Fire => Fire,
-        TerrainType.Chasm => Chasm,
-        TerrainType.Water => Water,
-        TerrainType.Mud => Mud,
-        _ => throw new ArgumentOutOfRangeException(nameof(terrain), terrain, "unknown terrain"),
-    };
+    public float Of(TerrainType terrain) =>
+        !Enum.IsDefined(terrain) ? throw new ArgumentOutOfRangeException(nameof(terrain), terrain, "unknown terrain") : terrain switch
+        {
+            TerrainType.Open => 0f,
+            TerrainType.Fire => Fire,
+            TerrainType.Chasm => Chasm,
+            TerrainType.Water => Water,
+            TerrainType.Mud => Mud,
+        };
 
     public bool Bars(TerrainType terrain) => Of(terrain) >= Impassable;
 }

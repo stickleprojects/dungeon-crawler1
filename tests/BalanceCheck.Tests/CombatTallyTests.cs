@@ -41,7 +41,7 @@ public class CombatTallyTests
             [new EnemyPlacement(EntityKind.Banshee, new Vec3(1.5f, 0f, 0.5f))], [], TestBalance.Shipped));
         var figures = new GameFigures();
         var combat = new CombatTally(figures, new HitPointLedger(), new RoomLookup([]), _ => "room 1");
-        int banshee = world.Entities.Single(entity => entity.IsEnemy).Id;
+        var banshee = world.Entities.Single(entity => entity.IsEnemy).Id;
         world.Submit(new SelectWeapon(weapon));
         Assert.True(world.Submit(new Attack(banshee)).Accepted);
         for (int tick = 0; tick <= 2 * TestBalance.Shipped.Fireball.WindUpTicks; tick++)

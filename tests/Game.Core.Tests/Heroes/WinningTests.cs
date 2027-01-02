@@ -64,7 +64,7 @@ public class WinningTests
     {
         var w = WithGoal(EntityKind.Banshee, _far);
         Open(w);
-        int banshee = w.Entities.Single(e => e.IsEnemy).Id;
+        var banshee = w.Entities.Single(e => e.IsEnemy).Id;
 
         Command[] orders = [new MoveTo(_beside), new Attack(banshee), new OpenChest(Chest(w).Id), new ToggleTorch()];
 

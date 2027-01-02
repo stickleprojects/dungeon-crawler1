@@ -21,6 +21,8 @@ namespace Game.Core.Tests;
 /// </summary>
 public class PinnedRunTests
 {
+    /// <summary>What an event with no second thing mixes in, as when ids were plain numbers; changing it moves the pinned event hashes.</summary>
+    const int NoOtherId = -1;
     const string BalanceResource = "levels/pinned-balance.cfg";
 
     /// <summary>
@@ -103,7 +105,9 @@ public class PinnedRunTests
             foreach (var e in World.DrainEvents())
             {
                 Events.Add(e);
-                _events.Mix((ulong)e.Tick); _events.Mix((ulong)e.Kind); _events.Mix((ulong)e.EntityId); _events.Mix((ulong)e.OtherId);
+                _events.Mix((ulong)e.Tick); _events.Mix((ulong)e.Kind); _events.Mix((ulong)e.EntityId.Value);
+                // One number, as it was before the two had types: the pins are unchanged.
+                _events.Mix((ulong)(e.OtherId?.Value ?? e.PickupId?.Value ?? NoOtherId));
                 _events.Mix(e.Pos.X); _events.Mix(e.Pos.Y); _events.Mix(e.Pos.Z); _events.Mix((ulong)e.Amount);
             }
         }
@@ -196,10 +200,10 @@ public class PinnedRunTests
     }
 
     static IEnumerable<WorldEvent> Of(Run run, EventKind kind, EntityKind by) =>
-        run.Events.Where(e => e.Kind == kind && run.World.Entities[e.EntityId].Kind == by);
+        run.Events.Where(e => e.Kind == kind && run.World.Entities[e.EntityId.Value].Kind == by);
 
     static bool Hurt(Run run, EntityKind victim, EntityKind by) =>
-        run.Events.Any(e => e.Kind == EventKind.EntityDamaged && run.World.Entities[e.EntityId].Kind == victim && run.World.Entities[e.OtherId].Kind == by);
+        run.Events.Any(e => e.Kind == EventKind.EntityDamaged && run.World.Entities[e.EntityId.Value].Kind == victim && run.World.Entities[e.OtherId!.Value.Value].Kind == by);
 
     // Breaks if the run stops reaching a behaviour, so that the pins below no longer cover it.
     [Fact]

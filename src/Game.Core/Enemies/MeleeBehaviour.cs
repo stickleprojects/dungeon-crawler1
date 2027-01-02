@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core.Balancing;
 using Game.Core.Combat;
@@ -36,6 +37,10 @@ internal sealed class MeleeBehaviour(WorldState state, EventLog events, Awarenes
                     brain.StartCooldown(type.AttackCooldown);
                 }
                 break;
+            case BrainState.Dead or BrainState.WindUp or BrainState.Recover or BrainState.Waking:
+                break; // states this behaviour never acts in
+            default:
+                throw new InvalidOperationException($"enemy {e.Kind} is in unknown state {brain.State}");
         }
     }
 }

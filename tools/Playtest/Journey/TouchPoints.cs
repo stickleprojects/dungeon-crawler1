@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System;
 using System.Linq;
 using Game.Client.Rendering.Overlay;
@@ -17,10 +18,10 @@ public static class TouchPoints
     public static (int X, int Y) PixelFor(Command command, IPlayableGame game) => command switch
     {
         MoveTo move => NearestUsableTowardHero(game.FloorPointScreenPixel(move.Target), game, at => IsPixelOnStandableFloor(at, game)),
-        Attack { TargetId: int id } => NearestUsableTowardHero(EnemyOrChestCentre(id, game), game),
+        Attack { TargetId: EntityId id } => NearestUsableTowardHero(EnemyOrChestCentre(id.Value, game), game),
         Attack { TargetPoint: Vec3 point } => NearestUsableTowardHero(game.FloorPointScreenPixel(point), game),
-        InstantCast cast => NearestUsableTowardHero(EnemyOrChestCentre(cast.TargetId, game), game),
-        OpenChest open => NearestUsableTowardHero(EnemyOrChestCentre(open.ChestId, game), game),
+        InstantCast cast => NearestUsableTowardHero(EnemyOrChestCentre(cast.TargetId.Value, game), game),
+        OpenChest open => NearestUsableTowardHero(EnemyOrChestCentre(open.ChestId.Value, game), game),
         SelectWeapon select => CentreOf(WeaponButtonRectangle(HudLayout.ButtonOf(select.Weapon), game)),
         ToggleTorch => CentreOf(HudLayout.TorchButtonRect(game.ScreenSize.Width, game.ScreenSize.Height, game.Density, safeBottom: 0)),
         _ => throw new ArgumentOutOfRangeException(nameof(command), command, "no touch gives this command"),

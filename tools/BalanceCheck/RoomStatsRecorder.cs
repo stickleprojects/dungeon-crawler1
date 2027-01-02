@@ -28,7 +28,7 @@ public sealed class RoomStatsRecorder(IReadOnlyList<Room> rooms)
                 case EventKind.PickupTaken:
                     _ledger.RestoreHitPoints(hero, happened.Amount);
                     break;
-                case EventKind.CastStarted when happened.OtherId < 0:
+                case EventKind.CastStarted when !happened.OtherId.HasValue:
                     var aim = world.HeroControl.CastPoint;
                     if (aim != null && !world.Map.LineClear(hero.Pos.X, hero.Pos.Z, aim.Value.X, aim.Value.Z))
                         tally = tally with { FireballsLobbedOverWall = tally.FireballsLobbedOverWall + 1 };

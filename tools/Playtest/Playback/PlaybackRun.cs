@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System;
 using System.Collections.Generic;
 using System.IO.Abstractions;
@@ -69,7 +70,7 @@ public static class PlaybackRun
             var picture = game.Picture;
             var drawn = game.Drawn;
             clips.Add(picture, frames);
-            foreach (var happened in drawn.Events) events.Enqueue((drawn.Tick, $"t={drawn.Tick} {happened.Kind} {Who(drawn, happened.EntityId)}"));
+            foreach (var happened in drawn.Events) events.Enqueue((drawn.Tick, $"t={drawn.Tick} {happened.Kind} {Who(drawn, happened.EntityId.Value)}"));
             while (events.Count > 0 && drawn.Tick - events.Peek().Tick > MeantTicks) events.Dequeue();
             found.Clear();
             foreach (var detector in detectors) detector.Look(new PlaybackFrame(frames, picture, drawn), found);

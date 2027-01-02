@@ -1,3 +1,4 @@
+using System;
 using Game.Core.Combat;
 using Game.Core.Enemies;
 using Game.Core.Entities;
@@ -26,7 +27,7 @@ internal sealed class HeroTurn(
 
             case CommandOrder.OpenChest:
                 {
-                    var c = state.Find(control.OrderTargetId);
+                    var c = state.Find(control.OrderTargetId!.Value);
                     if (c == null || !c.LooksLikeClosedChest) { h.DropOrder(); break; }
                     if (state.Map.InReach(h.Pos, c.Pos, state.Balance.Hero.ChestRange))
                     {
@@ -47,6 +48,12 @@ internal sealed class HeroTurn(
             case CommandOrder.InstantCast:
                 Attack(h);
                 break;
+
+            case CommandOrder.None:
+                break;
+
+            default:
+                throw new InvalidOperationException($"hero {h.Id} has unknown order {control.Order}");
         }
     }
 
@@ -60,9 +67,9 @@ internal sealed class HeroTurn(
     {
         var control = state.HeroControl;
         Vec3 aim;
-        if (control.OrderTargetId >= 0)
+        if (control.OrderTargetId.HasValue)
         {
-            var t = state.Find(control.OrderTargetId);
+            var t = state.Find(control.OrderTargetId.Value);
             if (t is null || !t.IsAlive) { h.DropOrder(); return; }
             aim = t.Pos;
         }
@@ -87,7 +94,7 @@ internal sealed class HeroTurn(
 
         if (control.Weapon == WeaponKind.Melee)
         {
-            var t = state.Find(control.OrderTargetId)!;
+            var t = state.Find(control.OrderTargetId!.Value)!;
             events.Emit(EventKind.MeleeSwing, h.Id, t.Id, t.Pos, 0);
             damage.Deal(t, state.Balance.Sword.DamageMin + state.Rng.NextInt(0, state.Balance.Sword.DamageSpread), h.Id);
             control.StartCooldown(state.Balance.Sword.CooldownTicks);

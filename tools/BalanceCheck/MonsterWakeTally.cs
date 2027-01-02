@@ -9,10 +9,10 @@ namespace BalanceCheck;
 /// <summary>Counts which monsters of one game woke: how many at once, from which rooms, and who was awake when the hero died.</summary>
 public sealed class MonsterWakeTally(GameFigures figures, RoomLookup rooms)
 {
-    readonly Dictionary<int, string> _startRooms = new();
-    HashSet<int> _awakeLastTick = new();
+    readonly Dictionary<EntityId, string> _startRooms = new();
+    HashSet<EntityId> _awakeLastTick = new();
 
-    public string StartRoomOf(int monsterId) => _startRooms[monsterId];
+    public string StartRoomOf(EntityId monsterId) => _startRooms[monsterId];
 
     /// <summary>Call after each tick, the first included: where monsters stand then is where they started.</summary>
     public void RecordTick(World world)
@@ -37,7 +37,7 @@ public sealed class MonsterWakeTally(GameFigures figures, RoomLookup rooms)
         if (result.End != GameEnd.Died) return;
         const string atDeath = "death: monsters awake, by kind", summary = "death: the crowd", place = "death: where he stood";
         figures.Increase(place, rooms.AreaLabelAt(world.Hero.Pos));
-        foreach (int id in _awakeLastTick)
+        foreach (var id in _awakeLastTick)
             figures.Increase(atDeath, TypeTables.Entity(world.Entities.First(entity => entity.Id == id).Kind).Name);
         figures.Increase(summary, "monsters awake", _awakeLastTick.Count);
         figures.Increase(summary, "start rooms they came from", _awakeLastTick.Select(id => _startRooms[id]).Distinct().Count());

@@ -14,10 +14,10 @@ public class HeroControlTests
     {
         var control = new HeroControl();
         control.OrderAttackAt(AnyPoint);
-        control.OrderOpen(chestId: 2);
-        Assert.Equal((CommandOrder.OpenChest, 2, (Vec3?)null), (control.Order, control.OrderTargetId, control.OrderPoint));
+        control.OrderOpen(chestId: EntityId.From(2));
+        Assert.Equal((CommandOrder.OpenChest, (EntityId?)EntityId.From(2), (Vec3?)null), (control.Order, control.OrderTargetId, control.OrderPoint));
         control.ClearOrder();
-        Assert.Equal((CommandOrder.None, HeroControl.NoTarget), (control.Order, control.OrderTargetId));
+        Assert.Equal((CommandOrder.None, (EntityId?)null), (control.Order, control.OrderTargetId));
     }
 
     // Breaks if the cooldown goes negative (it is mixed into the state hash).

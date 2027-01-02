@@ -31,9 +31,9 @@ public sealed class Anim : IAnimationState
     readonly Sheets _sheets;
     readonly Balance _balance;
     /// <summary>Entity id to the action it last started. A warning is a wind-up: a hit does not hide it, or the player could not read it.</summary>
-    readonly Dictionary<int, (string Name, int StartTick, bool Warning)> _lastAction = new();
+    readonly Dictionary<EntityId, (string Name, int StartTick, bool Warning)> _lastAction = new();
     /// <summary>Entity id to the tick it died.</summary>
-    readonly Dictionary<int, int> _diedAtTick = new();
+    readonly Dictionary<EntityId, int> _diedAtTick = new();
 
     float TicksPerFrame => GameConfig.TickRate / _sheets.Fps;
 

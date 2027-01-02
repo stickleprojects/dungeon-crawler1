@@ -16,10 +16,10 @@ public class HeroStateTests
 {
     static readonly Vec3 _heroStart = new(5.5f, 0f, 4.5f);
     static int ShippedHeroMaxHitPoints => TestBalance.Shipped.MaxHpOf(EntityKind.Hero);
-    static int SwordId => TypeTables.AllItems.Single(item => item.Name == ItemNames.Sword).Id;
+    static ItemId SwordId => TypeTables.AllItems.Single(item => item.Name == ItemNames.Sword).Id;
 
     /// <summary>Every value that can differ from a new hero's on a map with both weapons does.</summary>
-    static HeroState NonDefaultHero => new(ShippedHeroMaxHitPoints - 1, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, int>
+    static HeroState NonDefaultHero => new(ShippedHeroMaxHitPoints - 1, true, WeaponKind.Fireball, true, new Dictionary<EquipSlot, ItemId?>
     {
         [EquipSlot.Weapon] = SwordId,
         [EquipSlot.Light] = TypeTables.TorchItem,
@@ -30,8 +30,8 @@ public class HeroStateTests
 
     static HeroState MakeHeroState(
         int? hp = null, bool hasFireStaff = true, WeaponKind weapon = WeaponKind.Melee, bool torchLit = false,
-        IReadOnlyDictionary<EquipSlot, int>? items = null) =>
-        new(hp ?? ShippedHeroMaxHitPoints, hasFireStaff, weapon, torchLit, items ?? new Dictionary<EquipSlot, int>());
+        IReadOnlyDictionary<EquipSlot, ItemId?>? items = null) =>
+        new(hp ?? ShippedHeroMaxHitPoints, hasFireStaff, weapon, torchLit, items ?? new Dictionary<EquipSlot, ItemId?>());
 
     // Breaks if a new hero's health is a number of its own, or he is given more or less than the sword and an unlit torch.
     [Fact]
@@ -40,7 +40,7 @@ public class HeroStateTests
         int hp = ShippedHeroMaxHitPoints + 1;
         var balance = Balance.Parse(TestBalance.Text.Replace($"hero.hp = {ShippedHeroMaxHitPoints}", $"hero.hp = {hp}"));
 
-        var expected = MakeHeroState(hp: hp, hasFireStaff: false, items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem });
+        var expected = MakeHeroState(hp: hp, hasFireStaff: false, items: new Dictionary<EquipSlot, ItemId?> { [EquipSlot.Light] = TypeTables.TorchItem });
 
         Assert.Equal(expected, HeroState.NewHero(balance));
     }
@@ -53,7 +53,7 @@ public class HeroStateTests
     {
         var w = new World(EmptyRoomWithHero with { SwordOnly = mapSwordOnly });
 
-        var expected = MakeHeroState(hasFireStaff: !mapSwordOnly, items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem });
+        var expected = MakeHeroState(hasFireStaff: !mapSwordOnly, items: new Dictionary<EquipSlot, ItemId?> { [EquipSlot.Light] = TypeTables.TorchItem });
 
         Assert.Equal(expected, w.HeroState());
     }
@@ -104,7 +104,7 @@ public class HeroStateTests
     {
         var w = new World(EmptyRoomWithHero with { Hero = MakeHeroState() });
 
-        Assert.Equal(TypeTables.NoItem, w.Hero.Loadout[EquipSlot.Light]);
+        Assert.Null(w.Hero.Loadout[EquipSlot.Light]);
     }
 
     // Breaks if a level started with what a new hero has plays differently from a new one, so replays drift.
@@ -144,7 +144,7 @@ public class HeroStateTests
         var entered = w.HeroState();
 
         w.Hero.LoseHp(1);
-        w.Equip(w.Hero.Id, EquipSlot.Light, TypeTables.NoItem);
+        w.Equip(w.Hero.Id, EquipSlot.Light, null);
 
         Assert.Equal(ShippedHeroMaxHitPoints, entered.Hp);
         Assert.Equal(TypeTables.TorchItem, entered.Items[(int)EquipSlot.Light]);
@@ -154,10 +154,10 @@ public class HeroStateTests
     [Fact]
     public void It_does_not_change_when_the_items_it_was_made_from_do()
     {
-        var items = new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem };
+        var items = new Dictionary<EquipSlot, ItemId?> { [EquipSlot.Light] = TypeTables.TorchItem };
         var saved = MakeHeroState(items: items);
 
-        items[EquipSlot.Light] = TypeTables.NoItem;
+        items[EquipSlot.Light] = null;
 
         Assert.Equal(TypeTables.TorchItem, saved.Items[(int)EquipSlot.Light]);
     }
@@ -168,7 +168,7 @@ public class HeroStateTests
     {
         Assert.Equal(NonDefaultHero, NonDefaultHero);
         Assert.Equal(NonDefaultHero.GetHashCode(), NonDefaultHero.GetHashCode());
-        Assert.NotEqual(MakeHeroState(), MakeHeroState(items: new Dictionary<EquipSlot, int> { [EquipSlot.Light] = TypeTables.TorchItem }));
+        Assert.NotEqual(MakeHeroState(), MakeHeroState(items: new Dictionary<EquipSlot, ItemId?> { [EquipSlot.Light] = TypeTables.TorchItem }));
     }
 
     // Breaks if a balance with a lower maximum lets him start with more than it, or cuts it silently.
@@ -214,12 +214,12 @@ public class HeroStateTests
     [Fact]
     public void An_item_in_a_slot_it_does_not_fit_is_refused() =>
         Assert.Equal(HeroStateJson.KeyFor(EquipSlot.Weapon), Assert.Throws<InvalidHeroStateException>(
-            () => MakeHeroState(items: new Dictionary<EquipSlot, int> { [EquipSlot.Weapon] = TypeTables.TorchItem })).Property);
+            () => MakeHeroState(items: new Dictionary<EquipSlot, ItemId?> { [EquipSlot.Weapon] = TypeTables.TorchItem })).Property);
 
     [Fact]
     public void An_unknown_item_is_refused() =>
         Assert.Equal(HeroStateJson.KeyFor(EquipSlot.Body), Assert.Throws<InvalidHeroStateException>(
-            () => MakeHeroState(items: new Dictionary<EquipSlot, int> { [EquipSlot.Body] = TypeTables.AllItems.Count + 1 })).Property);
+            () => MakeHeroState(items: new Dictionary<EquipSlot, ItemId?> { [EquipSlot.Body] = ItemId.From(TypeTables.AllItems.Count + 1) })).Property);
 
     [Fact]
     public void An_unknown_slot_is_refused()
@@ -227,6 +227,6 @@ public class HeroStateTests
         var unknown = (EquipSlot)Enum.GetValues<EquipSlot>().Length;
 
         Assert.Equal(unknown.ToString(), Assert.Throws<InvalidHeroStateException>(
-            () => MakeHeroState(items: new Dictionary<EquipSlot, int> { [unknown] = TypeTables.TorchItem })).Property);
+            () => MakeHeroState(items: new Dictionary<EquipSlot, ItemId?> { [unknown] = TypeTables.TorchItem })).Property);
     }
 }

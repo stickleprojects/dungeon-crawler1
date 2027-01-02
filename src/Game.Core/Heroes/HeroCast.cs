@@ -21,7 +21,7 @@ internal sealed class HeroCast(WorldState state, EventLog events, Fireballs fire
     public void ThrowAtOnce(Entity h)
     {
         var control = state.HeroControl;
-        var target = state.Find(control.OrderTargetId)!;
+        var target = state.Find(control.OrderTargetId!.Value)!;
         var fireball = state.Balance.Fireball;
         control.StartCooldown(fireball.CooldownTicks);
         h.DropOrder();
@@ -35,7 +35,7 @@ internal sealed class HeroCast(WorldState state, EventLog events, Fireballs fire
     public void Tick(Entity h)
     {
         var control = state.HeroControl;
-        var target = state.Find(control.CastTargetId);
+        var target = control.CastTargetId.HasValue ? state.Find(control.CastTargetId.Value) : null;
         var at = target?.Pos ?? control.CastPoint!.Value;
         h.Face(at);
         if (!control.WindUp()) return;
@@ -54,6 +54,6 @@ internal sealed class HeroCast(WorldState state, EventLog events, Fireballs fire
 
     public void Cancel()
     {
-        if (state.HeroControl.CancelCast()) events.Emit(EventKind.CastCancelled, state.Hero.Id, -1, state.Hero.Pos, 0);
+        if (state.HeroControl.CancelCast()) events.Emit(EventKind.CastCancelled, state.Hero.Id, null, state.Hero.Pos, 0);
     }
 }

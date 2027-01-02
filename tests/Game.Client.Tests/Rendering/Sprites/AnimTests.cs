@@ -60,7 +60,7 @@ public sealed class AnimTests
         int tick = AnyEventTick();
         WithAnims((anim, _) =>
         {
-            anim.OnEvent(new WorldEvent(tick, EventKind.EnemyWindUp, warden.Id, 0, warden.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick, EventKind.EnemyWindUp, warden.Id, null, warden.Pos, 0));
             var (sheet, atBlow) = anim.Frame(warden, tick + windUp);
             Assert.Equal(strikeFrame, sheet.FrameAt(atBlow.X, atBlow.Y));
             var (_, before) = anim.Frame(warden, tick + windUp - 1);
@@ -78,8 +78,8 @@ public sealed class AnimTests
         int tick = AnyEventTick();
         WithAnims((anim, _) =>
         {
-            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, -1, hero.Pos, 0));
-            anim.OnEvent(new WorldEvent(tick + windUp, EventKind.FireballLaunched, hero.Id, -1, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, null, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick + windUp, EventKind.FireballLaunched, hero.Id, null, hero.Pos, 0));
             var (sheet, atLaunch) = anim.Frame(hero, tick + windUp);
             Assert.Equal(strikeFrame, sheet.FrameAt(atLaunch.X, atLaunch.Y));
         });
@@ -95,9 +95,9 @@ public sealed class AnimTests
         int later = tick + TestBalance.Shipped.Fireball.CooldownTicks;
         WithAnims((anim, _) =>
         {
-            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, -1, hero.Pos, 0));
-            anim.OnEvent(new WorldEvent(later, EventKind.FireballLaunched, hero.Id, -1, hero.Pos, 0));
-            anim.OnEvent(new WorldEvent(later, EventKind.InstantCastThrown, hero.Id, -1, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, null, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(later, EventKind.FireballLaunched, hero.Id, null, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(later, EventKind.InstantCastThrown, hero.Id, null, hero.Pos, 0));
             var (sheet, atLaunch) = anim.Frame(hero, later);
             Assert.Equal(strikeFrame, sheet.FrameAt(atLaunch.X, atLaunch.Y));
         });
@@ -111,8 +111,8 @@ public sealed class AnimTests
         int tick = AnyEventTick();
         WithAnims((anim, untouched) =>
         {
-            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, -1, hero.Pos, 0));
-            anim.OnEvent(new WorldEvent(tick + 1, EventKind.CastCancelled, hero.Id, -1, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick, EventKind.CastStarted, hero.Id, null, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick + 1, EventKind.CastCancelled, hero.Id, null, hero.Pos, 0));
             Assert.Equal(untouched.Frame(hero, tick + 1), anim.Frame(hero, tick + 1));
         });
     }
@@ -140,7 +140,7 @@ public sealed class AnimTests
         int tick = AnyEventTick();
         WithAnims((anim, _) =>
         {
-            anim.OnEvent(new WorldEvent(tick, EventKind.EnemyWoke, hero.Id, -1, hero.Pos, 0));
+            anim.OnEvent(new WorldEvent(tick, EventKind.EnemyWoke, hero.Id, null, hero.Pos, 0));
 
             var error = Assert.Throws<ArgumentOutOfRangeException>(() => anim.Frame(hero, tick));
 
@@ -156,7 +156,7 @@ public sealed class AnimTests
         var warden = world.Entities[1];
         WithAnims((anim, unwarned) =>
         {
-            anim.OnEvent(new WorldEvent(warden.LastHitTick, EventKind.EnemyWindUp, warden.Id, 0, warden.Pos, 0));
+            anim.OnEvent(new WorldEvent(warden.LastHitTick, EventKind.EnemyWindUp, warden.Id, null, warden.Pos, 0));
             Assert.NotEqual(unwarned.Frame(warden, warden.LastHitTick), anim.Frame(warden, warden.LastHitTick));
         });
     }

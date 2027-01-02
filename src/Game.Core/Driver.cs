@@ -32,7 +32,7 @@ public sealed class Driver
     public DriverOutcome GoTo(Vec3 target) =>
         Issue(new MoveTo(target), w => w.HeroControl.Order != CommandOrder.Move);
 
-    public DriverOutcome Attack(int enemyId) =>
+    public DriverOutcome Attack(EntityId enemyId) =>
         Issue(new Attack(enemyId), w => w.HeroControl.Order != CommandOrder.Attack);
 
     /// <summary>Attack the closest living enemy (by ground distance) and carry on until it is dead or the order ends.</summary>

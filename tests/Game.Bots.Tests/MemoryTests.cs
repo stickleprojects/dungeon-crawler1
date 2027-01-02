@@ -7,7 +7,7 @@ namespace Game.Bots.Tests;
 public class MemoryTests
 {
     static readonly Vec3 Chest = Arena.At(3, 3);
-    const int ChestId = 7;
+    static readonly EntityId ChestId = EntityId.From(7);
 
     static Sighting Seen(Vec3 from, params SeenChest[] chests) => Sighting.Nothing(from) with { Chests = chests };
 

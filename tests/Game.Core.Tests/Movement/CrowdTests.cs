@@ -113,7 +113,7 @@ public class CrowdTests
             "...........",
             "...........");
         var w = Awake(Crowd(map, new Vec3(5.5f, 0f, 6.5f), new[] { 3.5f, 4.5f, 5.5f, 6.5f, 7.5f }.Select(x => new Vec3(x, 0f, 1.5f))));
-        var attackers = new HashSet<int>();
+        var attackers = new HashSet<EntityId>();
         Run(w, SettleTicks, () => attackers.UnionWith(w.DrainEvents().Where(e => e.Kind == EventKind.EnemyAttack).Select(e => e.EntityId)));
         Assert.All(Enemies(w), e => Assert.True(e.Pos.TileZ > WallRow, $"enemy {e.Id} is still behind the wall at {e.Pos}"));
         Assert.True(attackers.Count >= 3, $"{attackers.Count} attacked");
@@ -213,7 +213,7 @@ public class CrowdTests
         var target = Enemies(w).First(e => e.Brain!.State == BrainState.Attack);
         w.Submit(new SelectWeapon(WeaponKind.Fireball));
         w.Submit(new Attack(target.Id));
-        var hurt = new HashSet<int>();
+        var hurt = new HashSet<EntityId>();
         Run(w, GameConfig.TickRate, () => hurt.UnionWith(w.DrainEvents().Where(e => e.Kind == EventKind.EntityDamaged && e.EntityId != w.Hero.Id).Select(e => e.EntityId)));
         Assert.True(hurt.Count >= 2, $"hurt {hurt.Count}");
     }

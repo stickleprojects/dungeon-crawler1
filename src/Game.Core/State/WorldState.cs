@@ -60,15 +60,17 @@ internal sealed class WorldState
 
     public void NextTick() => TickCount++;
 
-    public Entity? Find(int id) => id >= 0 && id < _entities.Count ? _entities[id] : null;
+    public Entity? Find(EntityId id) => id.Value >= 0 && id.Value < _entities.Count ? _entities[id.Value] : null;
 
     public static Brain BrainOf(Entity e) => e.Brain ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) has no brain");
 
     public static PathWalker WalkerOf(Entity e) => e.Walker ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) does not walk");
 
+    EntityId NextEntityId() => EntityId.From(_entities.Count);
+
     void AddHero(Vec3 start, HeroState state)
     {
-        var hero = new Entity(_entities.Count, EntityKind.Hero, start, Balance.MaxHpOf(EntityKind.Hero))
+        var hero = new Entity(NextEntityId(), EntityKind.Hero, start, Balance.MaxHpOf(EntityKind.Hero))
         {
             Control = new HeroControl(state.HasFireStaff),
             Walker = new PathWalker(),
@@ -88,12 +90,12 @@ internal sealed class WorldState
     }
 
     void AddChest(Vec3 pos, bool isGoal, ChestContents contents) =>
-        _entities.Add(new Entity(_entities.Count, EntityKind.Chest, pos, Balance.MaxHpOf(EntityKind.Chest)) { Openable = new Openable(isGoal, contents) });
+        _entities.Add(new Entity(NextEntityId(), EntityKind.Chest, pos, Balance.MaxHpOf(EntityKind.Chest)) { Openable = new Openable(isGoal, contents) });
 
     void AddEnemy(EntityKind kind, Vec3 pos)
     {
         var feet = new Vec3(pos.X, Balance.EnemyOf(kind).FloatHeight, pos.Z);
-        _entities.Add(new Entity(_entities.Count, kind, feet, Balance.MaxHpOf(kind))
+        _entities.Add(new Entity(NextEntityId(), kind, feet, Balance.MaxHpOf(kind))
         {
             Brain = new Brain(),
             Walker = new PathWalker(),

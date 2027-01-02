@@ -10,7 +10,7 @@ namespace BalanceCheck;
 /// </summary>
 public sealed class HitPointLedger
 {
-    readonly Dictionary<int, int> _hitPointsLeftByCreature = new();
+    readonly Dictionary<EntityId, int> _hitPointsLeftByCreature = new();
 
     /// <param name="tookLast">True for the blow that left it with none.</param>
     /// <returns>The hit points the blow took.</returns>

@@ -28,7 +28,7 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
     {
         var hero = state.Hero;
         if (!state.HeroInPlay) return Over();
-        if (hero.Loadout[EquipSlot.Light] == TypeTables.NoItem) return CommandResult.Reject("no torch");
+        if (hero.Loadout[EquipSlot.Light] == null) return CommandResult.Reject("no torch");
         hero.Loadout.ToggleTorch();
         return CommandResult.Ok;
     }
@@ -88,7 +88,7 @@ internal sealed class HeroOrders(WorldState state, Footing footing, HeroReach re
     }
 
     /// <summary>Why this is no enemy the hero can go for; null when he can.</summary>
-    CommandResult? RefusalToAttack(int targetId)
+    CommandResult? RefusalToAttack(EntityId targetId)
     {
         var t = state.Find(targetId);
         if (t is null || !t.IsEnemy) return CommandResult.Reject("not an enemy");

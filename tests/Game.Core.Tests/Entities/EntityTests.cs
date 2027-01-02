@@ -11,7 +11,7 @@ public class EntityTests
         new(AnyId(), AnyKind(), default, maxHp) { Brain = brain, Openable = openable };
 
     // Neither the id nor the kind matters here: what an entity does follows from its parts.
-    static int AnyId() => _random.Next(1, 1000);
+    static EntityId AnyId() => EntityId.From(_random.Next(1, 1000));
     static EntityKind AnyKind() => (EntityKind)_random.Next(Enum.GetValues<EntityKind>().Length);
     static readonly Random _random = new(Seed);
     const int Seed = 1225;

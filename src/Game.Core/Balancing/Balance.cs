@@ -91,12 +91,15 @@ public sealed class Balance
         return new Hindrances(Fire: Of(TerrainType.Fire), Chasm: Of(TerrainType.Chasm), Water: Of(TerrainType.Water), Mud: Of(TerrainType.Mud));
     }
 
-    public int MaxHpOf(EntityKind kind) => kind switch
-    {
-        EntityKind.Hero => Hero.Hp,
-        EntityKind.Chest => TypeTables.ChestHp,
-        _ => _enemies.TryGetValue(kind, out var enemy) ? enemy.Hp : throw new ArgumentOutOfRangeException(nameof(kind), kind, "has no hit points"),
-    };
+    public int MaxHpOf(EntityKind kind) =>
+        !Enum.IsDefined(kind) ? throw new ArgumentOutOfRangeException(nameof(kind), kind, "has no hit points")
+        : kind switch
+        {
+            EntityKind.Hero => Hero.Hp,
+            EntityKind.Chest => TypeTables.ChestHp,
+            EntityKind.Banshee or EntityKind.HollowWarden or EntityKind.CinderShade or EntityKind.GnashingCoffer or EntityKind.EmberWisp
+                or EntityKind.SlagCrawler => _enemies[kind].Hp,
+        };
 
     static int FireballWindUp(BalanceSettings settings)
     {

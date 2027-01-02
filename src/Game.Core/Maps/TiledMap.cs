@@ -42,6 +42,8 @@ public static class TiledMap
     /// <summary>What a <see cref="MapFormatException"/> about that property names.</summary>
     public const string AllowedMonstersPath = "properties." + AllowedMonstersProperty;
     const char ListSeparator = ',';
+    /// <summary>The number Tiled writes in a cell with no tile; no tile has it.</summary>
+    static readonly GlobalTileId _emptyCell = GlobalTileId.From(0);
 
     /// <summary><see cref="Terrain"/> is <see cref="TerrainType.Open"/> for a tile that does not belong in the terrain layer.</summary>
     sealed record TileInfo(float Height, string? Type, Facing Facing, TerrainType Terrain, string? Style);
@@ -67,7 +69,7 @@ public static class TiledMap
         if (data.ValueKind != JsonValueKind.Array || data.GetArrayLength() != width * depth)
             throw new MapFormatException("walls.data", "must be a plain array of width * height cells");
 
-        var tiles = new Dictionary<int, TileInfo>();
+        var tiles = new Dictionary<GlobalTileId, TileInfo>();
         int tsIndex = 0;
         foreach (var ts in root.GetProperty("tilesets").EnumerateArray())
         {
@@ -81,8 +83,8 @@ public static class TiledMap
         int i = 0;
         foreach (var cellEl in data.EnumerateArray())
         {
-            int gid = Gid(cellEl, $"walls.data[{i}]");
-            if (gid != 0)
+            var gid = Gid(cellEl, $"walls.data[{i}]");
+            if (gid != _emptyCell)
             {
                 var tile = tiles.TryGetValue(gid, out var t) ? t : throw new MapFormatException($"walls.data[{i}]", $"unknown tile {gid}");
                 if (tile.Terrain != TerrainType.Open) throw new MapFormatException($"walls.data[{i}]", $"tile {gid} belongs in the {TerrainLayerName} layer");
@@ -105,7 +107,7 @@ public static class TiledMap
             foreach (var o in objectsLayer.Value.GetProperty("objects").EnumerateArray())
             {
                 string at = $"objects[{n++}]";
-                int gid = o.TryGetProperty("gid", out var g) ? Gid(g, at + ".gid") : 0;
+                var gid = o.TryGetProperty("gid", out var g) ? Gid(g, at + ".gid") : _emptyCell;
                 tiles.TryGetValue(gid, out var info);
                 string typeField = o.TryGetProperty("type", out var tp) ? tp.GetString() ?? "" : "";
                 string type = typeField.Length > 0 ? typeField : info?.Type ?? "";
@@ -152,6 +154,8 @@ public static class TiledMap
                                 if (type != MapObjectTypes.HeroStart) throw new MapFormatException(swordOnlyAt, $"only a {MapObjectTypes.HeroStart} can be sword only, not a {type}");
                                 swordOnly = Bool(p, swordOnlyAt);
                                 break;
+                            default:
+                                break; // a property Core does not read
                         }
                 // x and y are always written by Tiled for an object (unlike the optional custom `properties`); a file without them is malformed.
                 var position = new Vec3(PixelsToTiles(Float(o, "x", at + ".x"), tileHeight), 0f, PixelsToTiles(Float(o, "y", at + ".y"), tileHeight));
@@ -175,7 +179,7 @@ public static class TiledMap
         }
     }
 
-    static void ReadTerrain(JsonElement layer, Dictionary<int, TileInfo> tiles, float[] heights, int width, TerrainType[] terrain, List<StyledTile> styled)
+    static void ReadTerrain(JsonElement layer, Dictionary<GlobalTileId, TileInfo> tiles, float[] heights, int width, TerrainType[] terrain, List<StyledTile> styled)
     {
         string dataPath = TerrainLayerName + ".data";
         var data = layer.TryGetProperty("data", out var d) ? d : default;
@@ -185,8 +189,8 @@ public static class TiledMap
         foreach (var cell in data.EnumerateArray())
         {
             string at = $"{dataPath}[{i}]";
-            int gid = Gid(cell, at);
-            if (gid != 0)
+            var gid = Gid(cell, at);
+            if (gid != _emptyCell)
             {
                 if (!tiles.TryGetValue(gid, out var tile)) throw new MapFormatException(at, $"unknown tile {gid}");
                 if (tile.Terrain == TerrainType.Open) throw new MapFormatException(at, $"tile {gid} has no {TerrainProperty} property");
@@ -239,8 +243,8 @@ public static class TiledMap
     }
 
     /// <summary>A cell's or an object's tile number, without its flip flags.</summary>
-    static int Gid(JsonElement value, string path) =>
-        value.ValueKind == JsonValueKind.Number && value.TryGetUInt32(out uint gid) ? (int)(gid & GidMask)
+    static GlobalTileId Gid(JsonElement value, string path) =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetUInt32(out uint gid) ? GlobalTileId.From((int)(gid & GidMask))
             : throw new MapFormatException(path, $"'{value.GetRawText()}' is not a tile number");
 
     static int TileId(XElement tile, string at)
@@ -267,7 +271,7 @@ public static class TiledMap
     static TerrainType TerrainNamed(string? word, string property) => TerrainTypes.TryParse(word, out var terrain) ? terrain
         : throw new MapFormatException(property, $"'{word}' is not one of {TerrainTypes.Choices}");
 
-    static void ReadTileset(int firstGid, string tsx, Dictionary<int, TileInfo> tiles, string at)
+    static void ReadTileset(int firstGid, string tsx, Dictionary<GlobalTileId, TileInfo> tiles, string at)
     {
         var xml = XDocument.Parse(tsx);
         foreach (var tile in xml.Root!.Elements("tile"))
@@ -287,8 +291,9 @@ public static class TiledMap
                 else if (n == StyleProperty) style = v;
             }
             // Tilesets must not overlap: a second tile on the same global id would silently replace the first.
-            if (!tiles.TryAdd(firstGid + id, new TileInfo(height, tile.Attribute("type")?.Value, facing, terrain, style)))
-                throw new MapFormatException($"{at}.tile[{id}]", $"global tile id {firstGid + id} is defined twice (overlapping tilesets)");
+            var globalId = GlobalTileId.From(firstGid + id);
+            if (!tiles.TryAdd(globalId, new TileInfo(height, tile.Attribute("type")?.Value, facing, terrain, style)))
+                throw new MapFormatException($"{at}.tile[{id}]", $"global tile id {globalId} is defined twice (overlapping tilesets)");
         }
     }
 }

@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Combat;
@@ -18,12 +19,12 @@ public class DeterminismTests
     static readonly (int Tick, Command Cmd)[] Script =
     {
         (0, new MoveTo(new Vec3(6.5f, 0f, 4.5f))),
-        (40, new OpenChest(1)),
+        (40, new OpenChest(EntityId.From(1))),
         (120, new SelectWeapon(WeaponKind.Fireball)),
         (125, new Attack(new Vec3(12.5f, 0f, 3.5f))),
         (200, new SelectWeapon(WeaponKind.Melee)),
-        (205, new Attack(2)),
-        (400, new Attack(3)),
+        (205, new Attack(EntityId.From(2))),
+        (400, new Attack(EntityId.From(3))),
         (700, new MoveTo(new Vec3(3.5f, 0f, 6.5f))),
     };
 
@@ -58,8 +59,8 @@ public class DeterminismTests
             w.Tick();
         }
         var events = w.DrainEvents();
-        Assert.Contains(events, e => e.Kind == EventKind.EntityDamaged && e.EntityId != 0 && e.OtherId == 0); // the hero hurt a banshee
-        Assert.Contains(events, e => e.Kind == EventKind.EntityDamaged && e.EntityId == 0);                  // and a banshee hurt the hero
+        Assert.Contains(events, e => e.Kind == EventKind.EntityDamaged && e.EntityId != w.Hero.Id && e.OtherId == w.Hero.Id); // the hero hurt a banshee
+        Assert.Contains(events, e => e.Kind == EventKind.EntityDamaged && e.EntityId == w.Hero.Id);                  // and a banshee hurt the hero
         Assert.Contains(events, e => e.Kind == EventKind.ChestOpened);
         Assert.Contains(events, e => e.Kind == EventKind.FireballLaunched);
     }

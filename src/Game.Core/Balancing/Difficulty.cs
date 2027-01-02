@@ -15,21 +15,23 @@ public static class Difficulties
 
     static string Listed(string[] words) => string.Join(", ", words[..^1]) + " or " + words[^1];
 
-    public static string Name(this Difficulty difficulty) => difficulty switch
-    {
-        Difficulty.Easy => "easy",
-        Difficulty.Medium => "medium",
-        Difficulty.Hard => "hard",
-        _ => throw new System.ArgumentOutOfRangeException(nameof(difficulty), difficulty, "unknown difficulty"),
-    };
+    public static string Name(this Difficulty difficulty) =>
+        !System.Enum.IsDefined(difficulty) ? throw new System.ArgumentOutOfRangeException(nameof(difficulty), difficulty, "unknown difficulty")
+        : difficulty switch
+        {
+            Difficulty.Easy => "easy",
+            Difficulty.Medium => "medium",
+            Difficulty.Hard => "hard",
+        };
 
-    public static DifficultySet ToSet(this Difficulty difficulty) => difficulty switch
-    {
-        Difficulty.Easy => DifficultySet.Easy,
-        Difficulty.Medium => DifficultySet.Medium,
-        Difficulty.Hard => DifficultySet.Hard,
-        _ => throw new System.ArgumentOutOfRangeException(nameof(difficulty), difficulty, "unknown difficulty"),
-    };
+    public static DifficultySet ToSet(this Difficulty difficulty) =>
+        !System.Enum.IsDefined(difficulty) ? throw new System.ArgumentOutOfRangeException(nameof(difficulty), difficulty, "unknown difficulty")
+        : difficulty switch
+        {
+            Difficulty.Easy => DifficultySet.Easy,
+            Difficulty.Medium => DifficultySet.Medium,
+            Difficulty.Hard => DifficultySet.Hard,
+        };
 
     public static bool Includes(this DifficultySet set, Difficulty difficulty) => (set & difficulty.ToSet()) != 0;
 

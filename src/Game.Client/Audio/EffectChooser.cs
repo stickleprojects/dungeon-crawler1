@@ -53,7 +53,7 @@ public sealed class EffectChooser
         _ => throw new ArgumentOutOfRangeException(nameof(worldEvent), worldEvent.Kind, "this event kind has neither a sound nor a silence"),
     };
 
-    static EntityKind KindOf(int entityId, World world) => world.Entities.First(entity => entity.Id == entityId).Kind;
+    static EntityKind KindOf(EntityId entityId, World world) => world.Entities.First(entity => entity.Id == entityId).Kind;
 
     static float LoudnessAt(float distanceUnits) => Math.Clamp((SilentUnits - distanceUnits) / (SilentUnits - FullLoudnessUnits), 0f, 1f);
 

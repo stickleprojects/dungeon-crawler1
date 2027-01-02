@@ -41,6 +41,10 @@ internal sealed class AmbushBehaviour(WorldState state, Crowd crowd, Blows blows
                 blows.Strike(e, type);
                 brain.Become(BrainState.Approach);
                 break;
+            case BrainState.Idle or BrainState.Attack or BrainState.Dead or BrainState.Recover:
+                break; // states this behaviour never acts in
+            default:
+                throw new InvalidOperationException($"enemy {e.Kind} is in unknown state {brain.State}");
         }
     }
 

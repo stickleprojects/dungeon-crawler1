@@ -485,7 +485,7 @@ public class DrawListBuilderTests
         var rig = Make(OpenRows(TestWorlds.RoomSize), new Vec3(4.5f, 0f, 4.5f),
             enemies: [new EnemyPlacement(EntityKind.GnashingCoffer, new Vec3(7.5f, 0f, 4.5f))]);
         var coffer = rig.Session.World.Entities.Single(entity => entity.Kind == EntityKind.GnashingCoffer);
-        int liftedTick = Enumerable.Range(0, ChestTell.PeriodTicks).First(tick => ChestTell.IsLifted(coffer.Id, tick));
+        int liftedTick = Enumerable.Range(0, ChestTell.PeriodTicks).First(tick => ChestTell.IsLifted(coffer.Id.Value, tick));
 
         rig.Builder.Build(0f, Alpha0);
         Assert.Single(rig.Builder.StandingItems, item => item.Frame.Sheet == ChestClosedSheet);

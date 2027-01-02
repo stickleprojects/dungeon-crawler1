@@ -242,7 +242,7 @@ public class HeroOrdersTests
         var w = TestWorlds.World(Room(), new Vec3(10.5f, 0f, 2.5f), chests: [new Vec3(20.5f, 0f, 2.5f)]);
         w.Submit(new MoveTo(new Vec3(2.5f, 0f, 2.5f)));
         Advance(w, 5);
-        Assert.True(w.Submit(new OpenChest(1)).Accepted);
+        Assert.True(w.Submit(new OpenChest(EntityId.From(1))).Accepted);
         Assert.Equal(CommandOrder.OpenChest, w.HeroControl.Order);
         Advance(w, 10);
         Assert.True(w.Hero.Pos.X > 10.5f, "walking to the chest, not to the west end");

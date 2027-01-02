@@ -10,14 +10,15 @@ namespace Game.Bots.Tests;
 /// <summary>The turn is played against a view and commands that are no world, as a later one against the desktop app will be.</summary>
 public class PlayTickTests
 {
-    const int Side = 21, BansheeId = 1;
+    const int Side = 21;
+    static readonly EntityId BansheeId = EntityId.From(1);
     static readonly Vec3 Hero = Arena.At(10, 10);
     static readonly BotSettings SwordAtOnce = BotSettings.For(BotKind.SwordOnly) with { ReactionTicks = 0 };
 
     sealed class FakeGameView : IGameView
     {
         public Self Hero { get; set; } = new(1000, PlayTickTests.Hero, 30, 30, WeaponKind.Melee, false, false,
-            CommandOrder.None, HeroControl.NoTarget, 0, false);
+            CommandOrder.None, null, 0, false);
 
         public Sighting VisibleObjects { get; set; } = Sighting.Nothing(PlayTickTests.Hero) with
         {

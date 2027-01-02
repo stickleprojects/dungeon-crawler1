@@ -1,3 +1,4 @@
+using Game.Core.Entities;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +14,7 @@ public class HitTesterTests
     [Fact]
     public void Enemy_beats_chest_beats_floor()
     {
-        var boxes = new List<HitBox> { new(PickKind.Chest, 1, 100, 100, 20, 20), new(PickKind.Enemy, 2, 105, 90, 12, 20) };
+        var boxes = new List<HitBox> { new(PickKind.Chest, EntityId.From(1), 100, 100, 20, 20), new(PickKind.Enemy, EntityId.From(2), 105, 90, 12, 20) };
         var h = HitTester.Pick(boxes, 110, 108, 0);
         Assert.NotNull(h); Assert.Equal(PickKind.Enemy, h!.Value.Kind);
         h = HitTester.Pick(boxes, 100.5f, 119f, 0); // only the chest
@@ -24,7 +25,7 @@ public class HitTesterTests
     [Fact]
     public void Small_boxes_are_inflated_to_the_minimum_around_their_centre()
     {
-        var boxes = new List<HitBox> { new(PickKind.Enemy, 2, 100, 100, 10, 10) }; // centre 105,105
+        var boxes = new List<HitBox> { new(PickKind.Enemy, EntityId.From(2), 100, 100, 10, 10) }; // centre 105,105
         Assert.Null(HitTester.Pick(boxes, 120, 105, 0));          // outside without inflation
         Assert.NotNull(HitTester.Pick(boxes, 120, 105, 40));      // 40 square: 85..125
         Assert.Null(HitTester.Pick(boxes, 126, 105, 40));
@@ -34,7 +35,7 @@ public class HitTesterTests
     [Fact]
     public void Larger_boxes_keep_their_size()
     {
-        var boxes = new List<HitBox> { new(PickKind.Chest, 1, 0, 0, 100, 10) };
+        var boxes = new List<HitBox> { new(PickKind.Chest, EntityId.From(1), 0, 0, 100, 10) };
         Assert.NotNull(HitTester.Pick(boxes, 99, 5, 20));
         Assert.Null(HitTester.Pick(boxes, 101, 5, 20));
     }
@@ -42,9 +43,9 @@ public class HitTesterTests
     [Fact]
     public void Nearest_centre_wins_among_the_same_kind()
     {
-        var boxes = new List<HitBox> { new(PickKind.Enemy, 5, 0, 0, 40, 40), new(PickKind.Enemy, 6, 30, 0, 40, 40) };
-        Assert.Equal(6, HitTester.Pick(boxes, 45, 20, 0)!.Value.Id);
-        Assert.Equal(5, HitTester.Pick(boxes, 25, 20, 0)!.Value.Id);
+        var boxes = new List<HitBox> { new(PickKind.Enemy, EntityId.From(5), 0, 0, 40, 40), new(PickKind.Enemy, EntityId.From(6), 30, 0, 40, 40) };
+        Assert.Equal(EntityId.From(6), HitTester.Pick(boxes, 45, 20, 0)!.Value.Id);
+        Assert.Equal(EntityId.From(5), HitTester.Pick(boxes, 25, 20, 0)!.Value.Id);
     }
 }
 
@@ -53,10 +54,10 @@ public class PlayInputTests
     // Fake world: pixel x < 100 floor at (x/10, 0) ; x in 100..119 enemy 7; x in 120..139 chest 9; x in 140..159 enemy 8 over ground the hero cannot enter; x >= 1000 button 0 (sword), >= 1100 button 1 (fire), >= 1200 torch.
     static PlayInput Make() => new(
         (x, y) => x >= 1200 ? new ToggleTorch() : x >= 1100 ? new SelectWeapon(WeaponKind.Fireball) : x >= 1000 ? new SelectWeapon(WeaponKind.Melee) : null,
-        (x, y) => x is >= 100 and < 120 ? new PickResult(PickKind.Enemy, 7, x / 10f, y / 10f)
-                : x is >= 120 and < 140 ? new PickResult(PickKind.Chest, 9, x / 10f, y / 10f)
-                : x is >= 140 and < 160 ? new PickResult(PickKind.Enemy, 8, x / 10f, y / 10f) { OverBarredGround = true }
-                : new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
+        (x, y) => x is >= 100 and < 120 ? new PickResult(PickKind.Enemy, EntityId.From(7), x / 10f, y / 10f)
+                : x is >= 120 and < 140 ? new PickResult(PickKind.Chest, EntityId.From(9), x / 10f, y / 10f)
+                : x is >= 140 and < 160 ? new PickResult(PickKind.Enemy, EntityId.From(8), x / 10f, y / 10f) { OverBarredGround = true }
+                : new PickResult(PickKind.Floor, null, x / 10f, y / 10f));
 
     static List<Command> Run(PlayInput p, int tick, WeaponKind w) => p.Process(tick, w);
 
@@ -92,7 +93,7 @@ public class PlayInputTests
     [Fact]
     public void With_the_instant_cast_a_fireball_tap_on_an_enemy_throws_at_it_and_others_are_as_before()
     {
-        Assert.Equal(7, Assert.IsType<InstantCast>(Assert.Single(Tap(Make(), 105, WeaponKind.Fireball, instantCast: true))).TargetId);
+        Assert.Equal(EntityId.From(7), Assert.IsType<InstantCast>(Assert.Single(Tap(Make(), 105, WeaponKind.Fireball, instantCast: true))).TargetId);
         Assert.IsType<MoveTo>(Assert.Single(Tap(Make(), 30, WeaponKind.Fireball, instantCast: true)));
         Assert.IsType<OpenChest>(Assert.Single(Tap(Make(), 125, WeaponKind.Fireball, instantCast: true)));
         Assert.IsType<Attack>(Assert.Single(Tap(Make(), 105, WeaponKind.Melee, instantCast: true)));
@@ -119,7 +120,7 @@ public class PlayInputTests
         p.Process(0, WeaponKind.Fireball, instantCast: true);
         p.OnPointer(PointerPhase.Up, 105, 10);
 
-        Assert.Equal(7, Assert.IsType<Attack>(Assert.Single(p.Process(PlayInput.HoldTicks, WeaponKind.Fireball, instantCast: true))).TargetId);
+        Assert.Equal(EntityId.From(7), Assert.IsType<Attack>(Assert.Single(p.Process(PlayInput.HoldTicks, WeaponKind.Fireball, instantCast: true))).TargetId);
     }
 
     [Fact]
@@ -127,9 +128,9 @@ public class PlayInputTests
     {
         var p = Make();
         p.OnPointer(PointerPhase.Down, 105, 10); p.OnPointer(PointerPhase.Up, 105, 10);
-        Assert.Equal(7, Assert.IsType<Attack>(Assert.Single(Run(p, 0, WeaponKind.Melee))).TargetId);
+        Assert.Equal(EntityId.From(7), Assert.IsType<Attack>(Assert.Single(Run(p, 0, WeaponKind.Melee))).TargetId);
         p.OnPointer(PointerPhase.Down, 125, 10);
-        Assert.Equal(9, Assert.IsType<OpenChest>(Assert.Single(Run(p, 1, WeaponKind.Melee))).ChestId);
+        Assert.Equal(EntityId.From(9), Assert.IsType<OpenChest>(Assert.Single(Run(p, 1, WeaponKind.Melee))).ChestId);
     }
 
     [Fact]
@@ -190,7 +191,7 @@ public class PlayInputTests
         p.OnPointer(PointerPhase.Down, 30, 20);
         Run(p, 0, WeaponKind.Fireball); Run(p, 8, WeaponKind.Fireball);
         p.OnPointer(PointerPhase.Move, 110, 20); p.OnPointer(PointerPhase.Up, 110, 20);
-        Assert.Equal(7, Assert.IsType<Attack>(Assert.Single(Run(p, 9, WeaponKind.Fireball))).TargetId);
+        Assert.Equal(EntityId.From(7), Assert.IsType<Attack>(Assert.Single(Run(p, 9, WeaponKind.Fireball))).TargetId);
     }
 
     [Fact]
@@ -251,7 +252,7 @@ public class PlayInputRobustnessTests
     public void Still_finger_keeps_its_world_target_while_the_camera_moves()
     {
         float cam = 0f; // the floor point under a fixed pixel drifts as the camera follows the hero
-        var p = Make((x, y) => new PickResult(PickKind.Floor, -1, x / 10f + cam, y / 10f));
+        var p = Make((x, y) => new PickResult(PickKind.Floor, null, x / 10f + cam, y / 10f));
         p.OnPointer(PointerPhase.Down, 30, 20);
         Assert.Single(p.Process(0, WeaponKind.Melee));
         for (int t = 1; t < 40; t++) { cam += 0.2f; Assert.Empty(p.Process(t, WeaponKind.Melee)); }
@@ -263,7 +264,7 @@ public class PlayInputRobustnessTests
     [Fact]
     public void Cancel_while_aiming_fires_nothing()
     {
-        var p = Make((x, y) => new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
+        var p = Make((x, y) => new PickResult(PickKind.Floor, null, x / 10f, y / 10f));
         p.OnPointer(PointerPhase.Down, 30, 20); p.Process(0, WeaponKind.Fireball);
         Assert.Empty(p.Process(9, WeaponKind.Fireball)); Assert.True(p.Aiming);
         p.OnPointer(PointerPhase.Cancel, 30, 20);
@@ -275,7 +276,7 @@ public class PlayInputRobustnessTests
     [Fact]
     public void Cancel_stops_a_melee_hold()
     {
-        var p = Make((x, y) => new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
+        var p = Make((x, y) => new PickResult(PickKind.Floor, null, x / 10f, y / 10f));
         p.OnPointer(PointerPhase.Down, 30, 20); Assert.Single(p.Process(0, WeaponKind.Melee));
         p.OnPointer(PointerPhase.Cancel, 30, 20); p.OnPointer(PointerPhase.Move, 60, 20);
         Assert.Empty(p.Process(8, WeaponKind.Melee));
@@ -284,7 +285,7 @@ public class PlayInputRobustnessTests
     [Fact]
     public void Releasing_an_aim_over_a_weapon_button_cancels_it()
     {
-        var p = Make((x, y) => new PickResult(PickKind.Floor, -1, x / 10f, y / 10f));
+        var p = Make((x, y) => new PickResult(PickKind.Floor, null, x / 10f, y / 10f));
         p.OnPointer(PointerPhase.Down, 30, 20); p.Process(0, WeaponKind.Fireball); p.Process(8, WeaponKind.Fireball);
         p.OnPointer(PointerPhase.Move, 1050, 20); p.OnPointer(PointerPhase.Up, 1050, 20);
         Assert.Empty(p.Process(9, WeaponKind.Fireball));

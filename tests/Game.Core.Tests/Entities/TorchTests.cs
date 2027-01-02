@@ -11,7 +11,7 @@ public class TorchTests
 
     static World NewWorld(params Vec3[] banshees) => TestWorlds.World(TestWorlds.Map(TestWorlds.OpenRoom(12, 6)), _start, banshees: banshees);
 
-    static int TorchSlot(World world) => world.Hero.Loadout[EquipSlot.Light];
+    static ItemId? TorchSlot(World world) => world.Hero.Loadout[EquipSlot.Light];
 
     // Breaks if the hero starts without the torch, or with it already lit.
     [Fact]
@@ -62,7 +62,7 @@ public class TorchTests
     public void Without_a_torch_the_command_is_rejected()
     {
         var world = NewWorld();
-        world.Equip(world.Hero.Id, EquipSlot.Light, TypeTables.NoItem);
+        world.Equip(world.Hero.Id, EquipSlot.Light, null);
 
         var result = world.Submit(new ToggleTorch());
 
@@ -77,7 +77,7 @@ public class TorchTests
         var world = NewWorld();
         world.Submit(new ToggleTorch());
 
-        world.Equip(world.Hero.Id, EquipSlot.Light, TypeTables.NoItem);
+        world.Equip(world.Hero.Id, EquipSlot.Light, null);
 
         Assert.False(world.Hero.Loadout.TorchLit);
     }

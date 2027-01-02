@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core.Balancing;
 using Game.Core.Entities;
@@ -12,7 +13,6 @@ internal sealed class WindUpBehaviour(WorldState state, Awareness awareness, Cro
     /// <summary>The attack cooldown runs from the start of the wind-up, so it also times the blow.</summary>
     public void Tick(Entity e, EnemyType type, IReadOnlyList<Neighbour> ahead)
     {
-        var hero = state.Hero;
         var brain = WorldState.BrainOf(e);
         if (!state.HeroInPlay) { brain.Become(BrainState.Idle); return; }
 
@@ -32,6 +32,10 @@ internal sealed class WindUpBehaviour(WorldState state, Awareness awareness, Cro
             case BrainState.Recover:
                 if (brain.Cooldown == 0) brain.Become(BrainState.Approach);
                 break;
+            case BrainState.Attack or BrainState.Dead or BrainState.Waking:
+                break; // states this behaviour never acts in
+            default:
+                throw new InvalidOperationException($"enemy {e.Kind} is in unknown state {brain.State}");
         }
     }
 

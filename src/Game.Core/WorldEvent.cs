@@ -1,3 +1,6 @@
+using Game.Core.Entities;
+using Game.Core.Items;
+
 namespace Game.Core;
 
 public enum EventKind
@@ -10,13 +13,13 @@ public enum EventKind
     EnemyWindUp,
     /// <summary>Something that passed for a chest shows what it is; it can act after its wake ticks.</summary>
     EnemyWoke,
-    /// <summary>An item falls out of a chest. <c>OtherId</c> is the item's id.</summary>
+    /// <summary>An item falls out of a chest. <c>EntityId</c> is the chest; <c>PickupId</c> is the item.</summary>
     PickupDropped,
-    /// <summary>The hero takes an item. <c>OtherId</c> is its id, <c>Amount</c> the hit points he got back.</summary>
+    /// <summary>The hero takes an item. <c>PickupId</c> is the item, <c>Amount</c> the hit points he got back.</summary>
     PickupTaken,
     /// <summary>An enemy bursts, hurting what is near it. <c>Pos</c> is the middle of the blast.</summary>
     Burst,
-    /// <summary>The hero starts to wind up a fireball; it leaves after the fire staff's wind-up ticks unless he moves. <c>OtherId</c> is the target, or -1.</summary>
+    /// <summary>The hero starts to wind up a fireball; it leaves after the fire staff's wind-up ticks unless he moves. <c>OtherId</c> is the target, or null.</summary>
     CastStarted,
     /// <summary>The hero gives up a wind-up: no ball follows.</summary>
     CastCancelled,
@@ -31,4 +34,6 @@ public enum EventKind
 }
 
 /// <summary>Something the client may want to show (a sound, a flash, an animation).</summary>
-public readonly record struct WorldEvent(int Tick, EventKind Kind, int EntityId, int OtherId, Vec3 Pos, int Amount);
+/// <param name="OtherId">The second entity it involves; null when there is none.</param>
+/// <param name="PickupId">The item on the floor it is about; null for an event about none.</param>
+public readonly record struct WorldEvent(int Tick, EventKind Kind, EntityId EntityId, EntityId? OtherId, Vec3 Pos, int Amount, PickupId? PickupId = null);

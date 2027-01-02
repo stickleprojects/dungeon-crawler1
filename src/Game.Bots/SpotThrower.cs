@@ -20,17 +20,17 @@ internal sealed class SpotThrower(BotSettings settings, Balance balance, Firebal
     /// <summary>A walk to a spot that has not ended in a throw after this long is given up: 10 s.</summary>
     const int PlanTicks = 10 * GameConfig.TickRate;
 
-    readonly record struct Plan(Vec3 Spot, int TargetId, Vec3 Target, int Since);
+    readonly record struct Plan(Vec3 Spot, EntityId TargetId, Vec3 Target, int Since);
 
     /// <summary>Those he has thrown at from a spot: once only, so a throw that wakes nothing does not hold him there.</summary>
-    readonly HashSet<int> _thrownAt = new();
+    readonly HashSet<EntityId> _thrownAt = new();
     Plan? _plan;
 
     public Choice? Decide(Self self, Sighting seen, KnownMap map)
     {
         if (!settings.ThrowsFromSpots || settings.Weapons == BotWeapons.SwordOnly || !self.HasFireStaff) return null;
         // His own throw is still to leave.
-        if (_thrownAt.Count > 0 && self.Order == CommandOrder.Attack && self.OrderTargetId == HeroControl.NoTarget) return Choice.Wait;
+        if (_thrownAt.Count > 0 && self.Order == CommandOrder.Attack && self.OrderTargetId == null) return Choice.Wait;
         if (_plan is Plan old && Spoilt(old, self, seen))
         {
             if (self.Tick - old.Since >= PlanTicks) _thrownAt.Add(old.TargetId);

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core.Balancing;
 using Game.Core.Combat;
@@ -32,6 +33,10 @@ internal sealed class BurstBehaviour(WorldState state, Awareness awareness, Crow
                 damage.Explode(e, type); // the stress run keeps its enemies, so this one lives to burst again
                 brain.Become(BrainState.Approach);
                 break;
+            case BrainState.Attack or BrainState.Dead or BrainState.Recover or BrainState.Waking:
+                break; // states this behaviour never acts in
+            default:
+                throw new InvalidOperationException($"enemy {e.Kind} is in unknown state {brain.State}");
         }
     }
 }

@@ -13,7 +13,7 @@ public class BotBrainTests
 {
     static readonly Vec3 Hero = Arena.At(10, 10);
     static readonly BotSettings Regular = BotSettings.For(BotKind.Regular) with { FireballAccuracyPercent = 100 };
-    const int BansheeId = 1, ChestId = 2;
+    static readonly EntityId BansheeId = EntityId.From(1), ChestId = EntityId.From(2);
 
     static KnownMap Known(TileMap map, Vec3 hero)
     {
@@ -26,10 +26,10 @@ public class BotBrainTests
 
     static Self Me(WeaponKind weapon = WeaponKind.Melee, bool staff = true, int hp = 30, int tick = 1000, int cooldown = 0,
         bool instant = false, Vec3? pos = null) =>
-        new(tick, pos ?? Hero, hp, 30, weapon, staff, instant, CommandOrder.None, HeroControl.NoTarget, cooldown, false);
+        new(tick, pos ?? Hero, hp, 30, weapon, staff, instant, CommandOrder.None, null, cooldown, false);
 
-    static SeenMonster Monster(int x, int z, EntityKind kind = EntityKind.Banshee, bool warning = false, bool still = false, int id = BansheeId) =>
-        new(id, kind, Arena.At(x, z), 0f, warning, still);
+    static SeenMonster Monster(int x, int z, EntityKind kind = EntityKind.Banshee, bool warning = false, bool still = false, int? id = null) =>
+        new(id.HasValue ? EntityId.From(id.Value) : BansheeId, kind, Arena.At(x, z), 0f, warning, still);
 
     static Sighting With(params SeenMonster[] monsters) => Sighting.Nothing(Hero) with { Monsters = monsters };
 
@@ -386,7 +386,7 @@ public class BotBrainTests
         var command = Decide(Regular with { LeadsCrowds = true }, Me(WeaponKind.Fireball), crowd);
 
         var at = Assert.IsType<Attack>(command);
-        Assert.Contains(at.TargetId, new int?[] { 2, 3 });
+        Assert.Contains(at.TargetId, new EntityId?[] { EntityId.From(2), EntityId.From(3) });
     }
 
     static readonly BotSettings Beginner = BotSettings.For(BotKind.Beginner);
@@ -494,7 +494,7 @@ public class BotBrainTests
 
         brain.Refused(new OpenChest(ChestId), 1000);
 
-        Assert.Equal(new Attack(ChestId), brain.Decide(Me(tick: 1001), With(Monster(11, 10, EntityKind.GnashingCoffer, id: ChestId)), Room));
+        Assert.Equal(new Attack(ChestId), brain.Decide(Me(tick: 1001), With(Monster(11, 10, EntityKind.GnashingCoffer, id: ChestId.Value)), Room));
     }
 
     // Breaks if a chest the game has refused to open is ordered again and again.

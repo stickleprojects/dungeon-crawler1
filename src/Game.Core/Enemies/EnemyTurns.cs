@@ -60,14 +60,15 @@ internal sealed class EnemyTurns
             if (e.IsDisguised && _awareness.Notices(e, _state.Balance.EnemyOf(e.Kind))) _awareness.Wake(e);
     }
 
-    IEnemyBehaviour BehaviourOf(Entity e, EnemyType type) => type.Behaviour switch
-    {
-        EnemyBehaviour.Melee => _melee,
-        EnemyBehaviour.WindUp => _windUp,
-        EnemyBehaviour.KeepDistance => _thrower,
-        EnemyBehaviour.Ambush => _ambush,
-        EnemyBehaviour.Burst => _burst,
-        EnemyBehaviour.HomeGround => _homeGround,
-        _ => throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}"),
-    };
+    IEnemyBehaviour BehaviourOf(Entity e, EnemyType type) =>
+        !Enum.IsDefined(type.Behaviour) ? throw new InvalidOperationException($"enemy {e.Kind} has unknown behaviour {type.Behaviour}")
+        : type.Behaviour switch
+        {
+            EnemyBehaviour.Melee => _melee,
+            EnemyBehaviour.WindUp => _windUp,
+            EnemyBehaviour.KeepDistance => _thrower,
+            EnemyBehaviour.Ambush => _ambush,
+            EnemyBehaviour.Burst => _burst,
+            EnemyBehaviour.HomeGround => _homeGround,
+        };
 }

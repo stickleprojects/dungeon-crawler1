@@ -13,7 +13,7 @@ public sealed class FloorPickups
 
     public Pickup Drop(PickupKind kind, Vec3 pos)
     {
-        var pickup = new Pickup(_nextId++, kind, pos);
+        var pickup = new Pickup(PickupId.From(_nextId++), kind, pos);
         _items.Add(pickup);
         return pickup;
     }

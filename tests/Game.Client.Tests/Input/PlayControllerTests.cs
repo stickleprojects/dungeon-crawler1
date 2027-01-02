@@ -169,7 +169,7 @@ public class PlayControllerTests
         var hero = rig.Session.World.Hero.Pos;
         rig.Script.AddRange(PlayScriptParser.Parse($"0,tap,floor@{Invariant(hero.X)},{Invariant(hero.Z + 1.5f)}"));
         rig.Tick();
-        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, _any.AnyCount(5), 0, default, 0));
+        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, EntityId.From(_any.AnyCount(5)), null, default, 0));
         Assert.True(rig.Play.MoveMark.Tick >= 0, "the tap must have set a mark for this test to mean anything");
         Assert.Equal(ChestBanner.Opened, rig.Play.ChestBanner);
 
@@ -260,7 +260,7 @@ public class PlayControllerTests
         var rig = Make();
         Assert.Equal(ChestBanner.None, rig.Play.ChestBanner);
 
-        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, _any.AnyCount(5), 0, default, 0));
+        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, EntityId.From(_any.AnyCount(5)), null, default, 0));
         Assert.Equal(ChestBanner.Opened, rig.Play.ChestBanner);
 
         Step(rig, SecondsAfterDeathToTestBanner * GameConfig.TickRate);
@@ -326,11 +326,11 @@ public class PlayControllerTests
     public void ASecondChestOpenedEventWhileTheBannerShowsRestartsItFromThatEventAndDoesNotAddToIt()
     {
         var rig = Make();
-        int firstEntity = _any.AnyCount(5);
-        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, firstEntity, 0, default, 0));
+        var firstEntity = EntityId.From(_any.AnyCount(5));
+        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, firstEntity, null, default, 0));
         int ticksBeforeSecond = _any.AnyCount(PlayController.ChestBannerTicks - 1);
         Step(rig, ticksBeforeSecond);
-        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, firstEntity + 1, 0, default, 0));
+        rig.Play.OnWorldEvent(new WorldEvent(rig.Session.World.TickCount, EventKind.ChestOpened, EntityId.From(firstEntity.Value + 1), null, default, 0));
 
         int bannerTicksAfterSecond = 0;
         while (rig.Play.ChestBanner != ChestBanner.None && bannerTicksAfterSecond < 2 * PlayController.ChestBannerTicks)
