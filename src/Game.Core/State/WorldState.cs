@@ -66,6 +66,8 @@ internal sealed class WorldState
 
     public static PathWalker WalkerOf(Entity e) => e.Walker ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) does not walk");
 
+    public static EnemyType StatBlockOf(Entity e) => e.StatBlock ?? throw new InvalidOperationException($"entity {e.Id} ({e.Kind}) has no stat block");
+
     void AddHero(Vec3 start, HeroState state)
     {
         var hero = new Entity(_entities.Count, EntityKind.Hero, start, Balance.MaxHpOf(EntityKind.Hero))
@@ -95,6 +97,7 @@ internal sealed class WorldState
         var feet = new Vec3(pos.X, Balance.EnemyOf(kind).FloatHeight, pos.Z);
         _entities.Add(new Entity(_entities.Count, kind, feet, Balance.MaxHpOf(kind))
         {
+            StatBlock = Balance.EnemyOf(kind),
             Brain = new Brain(),
             Walker = new PathWalker(),
         });

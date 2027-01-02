@@ -36,11 +36,11 @@ public sealed class World
         var footing = _footing = new Footing(setup.Map, setup.Balance);
         var awareness = new Awareness(_state, _events);
         _rewards = new ChestRewards(_state, _events, footing);
-        var damage = new Damage(_state, _events, awareness, _rewards);
+        var damage = new Damage(_state, _events, creature => _enemyTurns!.ReactToBeingHurt(creature), _rewards);
         _fireballs = new Fireballs(_state, _events, damage);
         var walking = new Walking(_state, footing);
         var crowd = new Crowd(_state, footing, walking);
-        _enemyTurns = new EnemyTurns(_state, _events, footing, awareness, crowd, damage, _fireballs);
+        _enemyTurns = new EnemyTurns(_state, crowd, new BehaviourTable(_state, _events, footing, awareness, crowd, damage, _fireballs));
         var reach = new HeroReach(_state, footing);
         var cast = new HeroCast(_state, _events, _fireballs);
         _heroOrders = new HeroOrders(_state, footing, reach, cast);

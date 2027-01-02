@@ -1,6 +1,5 @@
+using System;
 using System.Linq;
-using Game.Core.Balancing;
-using Game.Core.Enemies;
 using Game.Core.Entities;
 using Game.Core.Items;
 using Game.Core.State;
@@ -8,12 +7,12 @@ using Game.Core.State;
 namespace Game.Core.Combat;
 
 /// <summary>Hurting and killing, with what a death sets off: a burster's blast, an ambusher's chest.</summary>
-internal sealed class Damage(WorldState state, EventLog events, Awareness awareness, ChestRewards rewards)
+internal sealed class Damage(WorldState state, EventLog events, Action<Entity> reactToBeingHurt, ChestRewards rewards)
 {
     public void Deal(Entity e, int amount, int sourceId)
     {
         if (!e.IsAlive) return;
-        awareness.Rouse(e);
+        reactToBeingHurt(e);
         if (state.Immortal) { e.MarkHit(state.TickCount); events.Emit(EventKind.EntityDamaged, e.Id, sourceId, e.Pos, amount); return; }
         e.LoseHp(amount);
         e.MarkHit(state.TickCount);
@@ -30,17 +29,18 @@ internal sealed class Damage(WorldState state, EventLog events, Awareness awaren
         e.Walker?.Stop();
         events.Emit(EventKind.EntityDied, e.Id, sourceId, e.Pos, 0);
         if (!TypeTables.IsEnemy(e.Kind)) return;
-        var type = state.Balance.EnemyOf(e.Kind);
+        var type = WorldState.StatBlockOf(e);
         if (type.Behaviour == EnemyBehaviour.Ambush) LeaveChest(e, sourceId);
-        if (type.Behaviour == EnemyBehaviour.Burst) Explode(e, type);
+        if (type.Behaviour == EnemyBehaviour.Burst) Explode(e);
     }
 
     /// <summary>
     /// Hurts the hero and every other enemy (disguised ones too) within reach of the blast that no wall shields. One it kills that
     /// also bursts does so at once, so bursts chain.
     /// </summary>
-    public void Explode(Entity burster, EnemyType type)
+    public void Explode(Entity burster)
     {
+        var type = WorldState.StatBlockOf(burster);
         var at = new Vec3(burster.Pos.X, burster.Pos.Y + type.AimHeight, burster.Pos.Z);
         events.Emit(EventKind.Burst, burster.Id, -1, at, 0);
         foreach (var e in state.Entities.ToArray())

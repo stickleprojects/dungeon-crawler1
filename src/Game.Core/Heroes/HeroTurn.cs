@@ -29,7 +29,7 @@ internal sealed class HeroTurn(
                     if (c == null || !c.LooksLikeClosedChest) { h.DropOrder(); break; }
                     if (state.Map.InReach(h.Pos, c.Pos, state.Balance.Hero.ChestRange))
                     {
-                        if (c.IsDisguised) awareness.Wake(c);
+                        if (c.IsDisguised) awareness.Wake(c, state.Hero);
                         else
                         {
                             c.Openable!.Open();
