@@ -35,7 +35,8 @@ def column_for_labels(label_names):
 def main(token):
     if not token:
         print("::notice::The board is not set up: the PROJECT_TOKEN secret is missing "
-              "(tools/issues/set-project-token.sh). Nothing was moved.")
+              "(the owner runs project-token.sh set stickleprojects/dungeon-crawler1 from an agent-identity checkout). "
+              "Nothing was moved.")
         return
     board = ProjectBoard(token, tuple(ProjectStatusColumn))
     for issue in github_rest.send_rest_request("GET", "repos/{owner}/{repo}/issues?state=open&per_page=100"):
