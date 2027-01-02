@@ -140,6 +140,8 @@ Core tests: `dotnet test tests/Game.Core.Tests`; bot tests: `dotnet test tests/G
 
 While editing, `tools/test-changed.sh` runs only the tests named after the files you have changed (`tools/test-changed.sh origin/main` for the whole branch). Run the full suites before a PR.
 
+**Mutation testing.** `~/.local/bin/heavy tools/run-mutation-tests.sh` (without `heavy` elsewhere) checks what the Core tests notice: [Stryker.NET](https://github.com/stryker-mutator/stryker-net) (5.3.0, Apache-2.0, a local tool in `dotnet-tools.json`, not part of the game) plants one small fault at a time in `src/Game.Core` and the script lists those no test failed on, with the score; the HTML report is in `coverage/mutation/reports/`. All of Core takes about half an hour; `--since:main` mutates only the files changed since `main`. It needs `jq`. On a pull request that touches Core or its tests, `.github/workflows/mutation.yml` does the same for the change and puts the list in the run's summary; no score fails it (`docs/adr/173-mutation-testing.md`).
+
 Run `tools/format.sh` before every push: it formats the C# as `.editorconfig` says (whitespace and layout). CI runs `tools/format.sh --check` and fails on anything it would change.
 
 ### Version
@@ -225,13 +227,28 @@ A run stops when the screen is black, one colour or frozen, or three taps runnin
 
 #### Journeys
 
-A journey plays the real game by touch and passes or fails, naming the failed step (issue #159). There is one so far:
+A journey plays the real game by touch, from the start screen, and passes or fails, naming the failed step (issue #159):
 
 ```
-tools/Playtest/run.sh journey new-game   # start screen, slot 1, NEW GAME, easy, level 1: the Expert bot wins it, tap, the next level
+tools/Playtest/run.sh journey all           # every journey below, each with its own pass or fail
+tools/Playtest/run.sh journey <name>        # one of them
 ```
 
-It takes `--seed` (default 1) and `--out`; it takes about a minute and a half. The same seed gives the same inputs and the same final state. Its saves go to `saves/` in its run folder, never to your own. `journey.json` there holds the bot's settings, every pointer event with its frame, and the "unintended touches": where a finger could not do what the bot meant. They do not fail a journey. The known kinds:
+| name | what it does | level |
+|---|---|---|
+| `new-game` | new game on easy; the Expert bot wins level 1, and the hero is carried to the next | shipped |
+| `die-and-retry` | monsters kill him; a tap starts the level again with him whole | own small map |
+| `continue` | he takes the fire staff and wins; the game is closed and opened again; CONTINUE gives him the next level as he won | own small maps |
+| `potion-chest` | hurt, he opens the chest, takes the potion and is healed | own small map |
+| `attacks` | the sword, an aimed fireball and an instant cast each hurt a monster | own small map |
+
+Each journey is a class that implements `IJourney`; `journey all` finds them all and runs them in the order of their names. Every step states what must be true before it (he is whole, no potion is lying, the monsters took the hit points he lost), so that it cannot pass for another reason.
+
+The small maps are in `tools/Playtest/Journey/Levels`; balance and tile sets are the shipped ones. A journey takes `--seed` (default 1) and `--out`. All of them take about three and a half minutes, most of it `new-game`. The same seed gives the same inputs and the same final state.
+
+Each run folder has one folder per journey: `journey.json` (pass or fail, seed, the bot and its settings, every pointer event with its frame, and the "unintended touches"), `steps.jsonl` (a line per named step, with its tick, inputs and picture), `pictures/`, `game.log` and `saves/` (never your own). "Close and open again" is a new game object over the same save files in one process.
+
+"Unintended touches" are where a finger could not do what the bot meant. They do not fail a journey. The known kinds:
 
 - a walk to floor hidden behind a wall, or off the screen: the finger taps the nearest usable floor towards the hero instead;
 - a walk or a chest tap on or beside an enemy: the game takes it as an attack or an instant cast;

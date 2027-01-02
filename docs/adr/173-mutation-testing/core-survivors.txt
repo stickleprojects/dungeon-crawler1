@@ -1,0 +1,446 @@
+src/Game.Core/Balancing/Balance.cs:52 Survived Linq method mutation (Append() to Prepend()): TypeTables.AllEnemies.Prepend
+src/Game.Core/Balancing/Balance.cs:81 Survived String mutation: ""
+src/Game.Core/Balancing/Balance.cs:85 NoCoverage String mutation: ""
+src/Game.Core/Balancing/Balance.cs:98 NoCoverage String mutation: ""
+src/Game.Core/Balancing/Balance.cs:105 Survived String mutation: $""
+src/Game.Core/Balancing/Balance.cs:112 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceKeys.cs:42 Survived Conditional (false) mutation: (false?throw new System.ArgumentOutOfRangeException(nameof(terrain), terrain, "open floor hinders nothing") :Key(element.Name(), terrain.Name() + "_hindrance", BalanceRule.Hindrance))
+src/Game.Core/Balancing/BalanceKeys.cs:43 NoCoverage String mutation: ""
+src/Game.Core/Balancing/BalanceKeys.cs:57 Survived String mutation: ""
+src/Game.Core/Balancing/BalanceSettings.cs:70 Survived Equality mutation: separator <= 0
+src/Game.Core/Balancing/BalanceSettings.cs:70 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceSettings.cs:75 Survived Arithmetic mutation: index - 1
+src/Game.Core/Balancing/BalanceSettings.cs:75 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceSettings.cs:79 Survived Arithmetic mutation: index - 1
+src/Game.Core/Balancing/BalanceSettings.cs:79 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceSettings.cs:83 Survived Arithmetic mutation: index - 1
+src/Game.Core/Balancing/BalanceSettings.cs:83 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceSettings.cs:86 Survived String mutation: ""
+src/Game.Core/Balancing/BalanceSettings.cs:87 Survived String mutation: ""
+src/Game.Core/Balancing/BalanceSettings.cs:99 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceSettings.cs:102 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceSettings.cs:104 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceSettings.cs:107 Survived Conditional (false) mutation: (false?"not be negative" :"be more than zero")
+src/Game.Core/Balancing/BalanceSettings.cs:107 Survived Conditional (true) mutation: (true?"not be negative" :"be more than zero")
+src/Game.Core/Balancing/BalanceSettings.cs:107 Survived String mutation: ""
+src/Game.Core/Balancing/BalanceSettings.cs:107 Survived String mutation: ""
+src/Game.Core/Balancing/BalanceSettings.cs:107 Survived String mutation: $""
+src/Game.Core/Balancing/BalanceSettings.cs:108 Survived String mutation: $""
+src/Game.Core/Balancing/BehaviourBalance.cs:70 Survived String mutation: ""
+src/Game.Core/Balancing/BehaviourBalance.cs:76 Survived String mutation: ""
+src/Game.Core/Balancing/BehaviourBalance.cs:84 Survived String mutation: $""
+src/Game.Core/Balancing/BehaviourBalance.cs:91 Survived Equality mutation: angle >= MathF.PI
+src/Game.Core/Balancing/BehaviourBalance.cs:91 Survived String mutation: ""
+src/Game.Core/Balancing/BehaviourBalance.cs:99 Survived String mutation: $""
+src/Game.Core/Balancing/BehaviourBalance.cs:101 Survived String mutation: $""
+src/Game.Core/Balancing/Difficulty.cs:23 NoCoverage String mutation: ""
+src/Game.Core/Balancing/Difficulty.cs:31 NoCoverage String mutation: ""
+src/Game.Core/Combat/Damage.cs:19 Survived Statement mutation: ;
+src/Game.Core/Combat/Damage.cs:47 Survived Logical mutation: (e == state.Hero || TypeTables.IsEnemy(e.Kind)) || e != burster
+src/Game.Core/Combat/Damage.cs:54 Survived Statement mutation: ;
+src/Game.Core/Combat/Fireball.cs:24 NoCoverage Arithmetic mutation: (float)Age * Duration
+src/Game.Core/Combat/Fireball.cs:24 NoCoverage Arithmetic mutation: Result.S / System.Math.Min(1f, (float)Age / Duration)
+src/Game.Core/Combat/Fireball.cs:24 NoCoverage Conditional (false) mutation: (false?Result.S :Result.S * System.Math.Min(1f, (float)Age / Duration))
+src/Game.Core/Combat/Fireball.cs:24 NoCoverage Conditional (true) mutation: (true?Result.S :Result.S * System.Math.Min(1f, (float)Age / Duration))
+src/Game.Core/Combat/Fireball.cs:24 NoCoverage Equality mutation: Duration < 0
+src/Game.Core/Combat/Fireball.cs:24 NoCoverage Equality mutation: Duration > 0
+src/Game.Core/Combat/Fireball.cs:24 NoCoverage Linq method mutation (Min() to Max()): System.Math.Max
+src/Game.Core/Combat/Fireball.cs:25 NoCoverage Arithmetic mutation: (Target.X - Start.X) / s
+src/Game.Core/Combat/Fireball.cs:25 NoCoverage Arithmetic mutation: Start.X - (Target.X - Start.X) * s
+src/Game.Core/Combat/Fireball.cs:25 NoCoverage Arithmetic mutation: Target.X + Start.X
+src/Game.Core/Combat/Fireball.cs:27 NoCoverage Arithmetic mutation: (Target.Z - Start.Z) / s
+src/Game.Core/Combat/Fireball.cs:27 NoCoverage Arithmetic mutation: Start.Z - (Target.Z - Start.Z) * s
+src/Game.Core/Combat/Fireball.cs:27 NoCoverage Arithmetic mutation: Target.Z + Start.Z
+src/Game.Core/Combat/Fireballs.cs:22 Survived Equality mutation: distance < range
+src/Game.Core/Combat/Fireballs.cs:80 Survived Equality mutation: e.Pos.GroundDistanceTo(f.Result.Impact) < f.Splash
+src/Game.Core/Combat/FireballTrace.cs:26 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Combat/FireballTrace.cs:26 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Combat/FireballTrace.cs:27 Survived Equality mutation: length <= 1e-6f
+src/Game.Core/Combat/FireballTrace.cs:31 Survived Equality mutation: dx >= 0
+src/Game.Core/Combat/FireballTrace.cs:31 Survived Equality mutation: dz >= 0
+src/Game.Core/Combat/FireballTrace.cs:32 Survived Equality mutation: dx >= 0
+src/Game.Core/Combat/FireballTrace.cs:33 Survived Equality mutation: dz >= 0
+src/Game.Core/Combat/FireballTrace.cs:34 Survived Conditional (true) mutation: (true?MathF.Abs(1f / dx) :float.PositiveInfinity)
+src/Game.Core/Combat/FireballTrace.cs:35 Survived Conditional (true) mutation: (true?MathF.Abs(1f / dz) :float.PositiveInfinity)
+src/Game.Core/Combat/FireballTrace.cs:39 Survived Equality mutation: i <= guard
+src/Game.Core/Combat/FireballTrace.cs:39 Survived PostIncrementExpression to PostDecrementExpression mutation: i--
+src/Game.Core/Combat/FireballTrace.cs:43 Survived Equality mutation: wall >= 0f
+src/Game.Core/Combat/FireballTrace.cs:46 Survived Equality mutation: s > 0f
+src/Game.Core/Combat/FireballTrace.cs:54 Survived Equality mutation: tMaxX <= tMaxZ
+src/Game.Core/Combat/FireballTrace.cs:55 Survived Equality mutation: tMaxZ <= tMaxX
+src/Game.Core/Combat/FireballTrace.cs:56 Survived AddAssignmentExpression to SubtractAssignmentExpression mutation: tMaxX -= tDeltaX
+src/Game.Core/Combat/FireballTrace.cs:56 Survived AddAssignmentExpression to SubtractAssignmentExpression mutation: tx -= stepX
+src/Game.Core/Combat/FireballTrace.cs:56 Survived AddAssignmentExpression to SubtractAssignmentExpression mutation: tz -= stepZ
+src/Game.Core/Combat/FireballTrace.cs:64 Survived Equality mutation: HeightAt(from, to, apex, sIn) <= wall
+src/Game.Core/Combat/FireballTrace.cs:65 Survived Equality mutation: HeightAt(from, to, apex, sOut) > wall
+src/Game.Core/Combat/FireballTrace.cs:67 Survived Equality mutation: i <= 30
+src/Game.Core/Combat/FireballTrace.cs:70 Survived Equality mutation: HeightAt(from, to, apex, mid) <= wall
+src/Game.Core/Commands.cs:31 Survived String mutation: "Stryker was here!"
+src/Game.Core/DeterministicMath.cs:68 Survived Equality mutation: Math.Abs(radians) >= MaxAngle
+src/Game.Core/DeterministicMath.cs:68 Survived String mutation: $""
+src/Game.Core/DeterministicMath.cs:94 Survived Equality mutation: power >= 0
+src/Game.Core/DeterministicMath.cs:100 Survived String mutation: $""
+src/Game.Core/Driver.cs:28 Survived String mutation: "Stryker was here!"
+src/Game.Core/Driver.cs:30 NoCoverage Boolean mutation: false
+src/Game.Core/Driver.cs:42 Survived Linq method mutation (ThenBy() to ThenByDescending()): _world.Entities .Where(e => e.IsEnemy && e.IsAlive) .OrderBy(e => e.Pos.GroundDistanceTo(hero)).ThenByDescending
+src/Game.Core/Driver.cs:46 Survived String mutation: ""
+src/Game.Core/Driver.cs:54 Survived String mutation: ""
+src/Game.Core/Driver.cs:60 Survived Arithmetic mutation: TicksUsed - ticks
+src/Game.Core/Driver.cs:61 Survived Equality mutation: TicksUsed < end
+src/Game.Core/Driver.cs:61 Survived Equality mutation: TicksUsed > end
+src/Game.Core/Driver.cs:65 Survived Boolean mutation: true
+src/Game.Core/Driver.cs:69 Survived String mutation: ""
+src/Game.Core/Driver.cs:70 Survived String mutation: ""
+src/Game.Core/Enemies/AmbushBehaviour.cs:13 NoCoverage String mutation: $""
+src/Game.Core/Enemies/AmbushBehaviour.cs:32 NoCoverage Statement mutation: ;
+src/Game.Core/Enemies/AmbushBehaviour.cs:33 Survived Statement mutation: ;
+src/Game.Core/Enemies/AmbushBehaviour.cs:35 Survived Statement mutation: ;
+src/Game.Core/Enemies/AmbushBehaviour.cs:40 Survived Statement mutation: ;
+src/Game.Core/Enemies/BurstBehaviour.cs:25 NoCoverage Statement mutation: ;
+src/Game.Core/Enemies/BurstBehaviour.cs:33 Survived Statement mutation: ;
+src/Game.Core/Enemies/EnemyTurns.cs:51 Survived Statement mutation: ;
+src/Game.Core/Enemies/EnemyTurns.cs:58 Survived Statement mutation: ;
+src/Game.Core/Enemies/EnemyTurns.cs:71 NoCoverage String mutation: $""
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:35 Survived Equality mutation: e.Pos.GroundDistanceTo(refuge) >= GameConfig.RefugeArriveRadius
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:38 Survived Statement mutation: ;
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:40 NoCoverage Statement mutation: ;
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:40 Survived Equality mutation: brain.Cooldown != 0
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:44 NoCoverage String mutation: $""
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:50 Survived Statement mutation: ;
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:53 Survived Arithmetic mutation: (spot.Z - e.Pos.Z) / k
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:53 Survived Arithmetic mutation: e.Pos.Z - (spot.Z - e.Pos.Z) * k
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:62 Survived Equality mutation: e.Hp * 100 <= e.MaxHp * home.RetreatPercent
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:62 Survived Logical mutation: brain.Refuge == null || brain.State != BrainState.Idle
+src/Game.Core/Enemies/HomeGroundBehaviour.cs:73 Survived Equality mutation: state.Hero.Pos.GroundDistanceTo(refuge) <= e.Pos.GroundDistanceTo(refuge)
+src/Game.Core/Enemies/MeleeBehaviour.cs:29 NoCoverage Statement mutation: ;
+src/Game.Core/Enemies/Refuges.cs:37 Survived Equality mutation: dz < 1
+src/Game.Core/Enemies/Refuges.cs:38 Survived Arithmetic mutation: x - dx
+src/Game.Core/Enemies/Refuges.cs:38 Survived Arithmetic mutation: z - dz
+src/Game.Core/Enemies/Refuges.cs:49 Survived Conditional (false) mutation: (false?null :other.Pos)
+src/Game.Core/Enemies/Refuges.cs:49 Survived Conditional (true) mutation: (true?null :other.Pos)
+src/Game.Core/Enemies/Refuges.cs:49 Survived Null coalescing mutation (remove right): WorldState.BrainOf(other).Refuge
+src/Game.Core/Enemies/Refuges.cs:50 Survived Equality mutation: claimed.Value.GroundDistanceTo(spot) <= room
+src/Game.Core/Enemies/ThrowerBehaviour.cs:19 NoCoverage String mutation: $""
+src/Game.Core/Enemies/ThrowerBehaviour.cs:20 NoCoverage Statement mutation: ;
+src/Game.Core/Enemies/ThrowerBehaviour.cs:20 NoCoverage Statement mutation: ;
+src/Game.Core/Enemies/ThrowerBehaviour.cs:32 Survived Statement mutation: ;
+src/Game.Core/Enemies/ThrowerBehaviour.cs:46 Survived Boolean mutation: true
+src/Game.Core/Enemies/ThrowerBehaviour.cs:46 Survived Equality mutation: d >= type.AttackRange
+src/Game.Core/Enemies/ThrowerBehaviour.cs:58 Survived Equality mutation: d >= ball.KeepFar
+src/Game.Core/Enemies/ThrowerBehaviour.cs:62 Survived Equality mutation: d <= ball.KeepNear
+src/Game.Core/Enemies/ThrowerBehaviour.cs:64 Survived Negate expression: !(inSight)
+src/Game.Core/Enemies/ThrowerBehaviour.cs:64 Survived Statement mutation: ;
+src/Game.Core/Enemies/ThrowerBehaviour.cs:72 NoCoverage Statement mutation: ;
+src/Game.Core/Enemies/ThrowerBehaviour.cs:72 Survived Equality mutation: d < 0f
+src/Game.Core/Enemies/ThrowerBehaviour.cs:73 Survived Arithmetic mutation: (from.X - threat.X) * d
+src/Game.Core/Enemies/ThrowerBehaviour.cs:73 Survived Arithmetic mutation: (from.Z - threat.Z) * d
+src/Game.Core/Enemies/ThrowerBehaviour.cs:73 Survived Arithmetic mutation: from.Z + threat.Z
+src/Game.Core/Enemies/ThrowerBehaviour.cs:76 Survived Arithmetic mutation: awayZ / step
+src/Game.Core/Enemies/ThrowerBehaviour.cs:76 Survived Arithmetic mutation: from.Z - awayZ * step
+src/Game.Core/Enemies/ThrowerBehaviour.cs:77 Survived Arithmetic mutation: from.X - awayX
+src/Game.Core/Enemies/ThrowerBehaviour.cs:77 Survived Arithmetic mutation: from.Z - awayZ
+src/Game.Core/Entities/Entity.cs:34 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Entities/Entity.cs:81 Survived Equality mutation: dx * dx + dz * dz >= NoDirectionDistanceSquared
+src/Game.Core/Entities/Entity.cs:88 NoCoverage Boolean mutation: false
+src/Game.Core/Entities/Entity.cs:88 Survived Arithmetic mutation: dx * dx - dz * dz
+src/Game.Core/Entities/Entity.cs:88 Survived Arithmetic mutation: dx / dx
+src/Game.Core/Entities/Entity.cs:88 Survived Arithmetic mutation: dz / dz
+src/Game.Core/Entities/Entity.cs:88 Survived Equality mutation: dx * dx + dz * dz < NoDirectionDistanceSquared
+src/Game.Core/Entities/Entity.cs:90 Survived Equality mutation: System.MathF.Abs(turn) < halfAngle
+src/Game.Core/Entities/TypeTables.cs:144 Survived Boolean mutation: false
+src/Game.Core/Entities/TypeTables.cs:145 Survived Boolean mutation: false
+src/Game.Core/Entities/TypeTables.cs:156 Survived Boolean mutation: false
+src/Game.Core/Entities/TypeTables.cs:174 Survived String mutation: ""
+src/Game.Core/Entities/TypeTables.cs:175 Survived String mutation: ""
+src/Game.Core/Entities/TypeTables.cs:176 Survived String mutation: ""
+src/Game.Core/Entities/TypeTables.cs:177 Survived String mutation: ""
+src/Game.Core/Entities/TypeTables.cs:201 Survived String mutation: ""
+src/Game.Core/Heroes/HeroCast.cs:28 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroCast.cs:40 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroOrders.cs:13 Survived Conditional (true) mutation: (true?"level cleared" :"hero is dead")
+src/Game.Core/Heroes/HeroOrders.cs:13 Survived String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:31 Survived String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:43 Survived String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:44 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroOrders.cs:49 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroOrders.cs:63 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroOrders.cs:69 Survived String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:70 NoCoverage String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:71 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroOrders.cs:81 Survived String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:82 Survived String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:85 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroOrders.cs:94 Survived String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:95 NoCoverage String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:106 NoCoverage String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:106 Survived Logical mutation: c is null && !c.LooksLikeChest
+src/Game.Core/Heroes/HeroOrders.cs:107 Survived String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:108 NoCoverage String mutation: ""
+src/Game.Core/Heroes/HeroOrders.cs:108 Survived LogicalNotExpression to un-LogicalNotExpression mutation: state.Map.InReach(hero.Pos, c.Pos, state.Balance.Hero.ChestRange)
+src/Game.Core/Heroes/HeroOrders.cs:109 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroOrders.cs:110 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroReach.cs:12 Survived Conditional (false) mutation: (false?target :StandingSpot.Toward(state.Map, footing.HeroGround, state.Hero.Pos, target, state.Balance.Sword.Range))
+src/Game.Core/Heroes/HeroReach.cs:23 Survived Logical mutation: footing.HeroGround.IsFloor(p.TileX, p.TileZ) || Pathfinder.FindPath(footing.HeroGround, (state.Hero.Pos.TileX, state.Hero.Pos.TileZ), (p.TileX, p.TileZ)).Found
+src/Game.Core/Heroes/HeroState.cs:20 Survived String mutation: $""
+src/Game.Core/Heroes/HeroState.cs:22 Survived String mutation: $""
+src/Game.Core/Heroes/HeroState.cs:24 Survived String mutation: ""
+src/Game.Core/Heroes/HeroState.cs:28 Survived String mutation: ""
+src/Game.Core/Heroes/HeroState.cs:30 Survived String mutation: $""
+src/Game.Core/Heroes/HeroState.cs:34 Survived String mutation: ""
+src/Game.Core/Heroes/HeroState.cs:64 Survived String mutation: $""
+src/Game.Core/Heroes/HeroState.cs:74 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroState.cs:75 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroState.cs:76 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroState.cs:77 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroState.cs:78 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroStateJson.cs:35 NoCoverage String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:42 NoCoverage String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:73 Survived String mutation: $""
+src/Game.Core/Heroes/HeroStateJson.cs:75 Survived String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:79 Survived String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:82 Survived String mutation: $""
+src/Game.Core/Heroes/HeroStateJson.cs:84 Survived String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:88 Survived String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:90 Survived String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:93 Survived String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:94 Survived String mutation: $""
+src/Game.Core/Heroes/HeroStateJson.cs:103 Survived String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:115 Survived String mutation: ""
+src/Game.Core/Heroes/HeroStateJson.cs:119 Survived Linq method mutation (First() to FirstOrDefault()): values.Keys.FirstOrDefault
+src/Game.Core/Heroes/HeroStateJson.cs:119 Survived String mutation: ""
+src/Game.Core/Heroes/HeroTurn.cs:18 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroTurn.cs:18 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroTurn.cs:18 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroTurn.cs:19 Survived Statement mutation: ;
+src/Game.Core/Heroes/HeroTurn.cs:33 NoCoverage Statement mutation: ;
+src/Game.Core/Heroes/HeroTurn.cs:63 Survived Equality mutation: control.OrderTargetId > 0
+src/Game.Core/Heroes/HeroTurn.cs:71 NoCoverage Statement mutation: ;
+src/Game.Core/Heroes/HeroTurn.cs:71 NoCoverage Statement mutation: ;
+src/Game.Core/Heroes/HeroTurn.cs:80 NoCoverage Statement mutation: ;
+src/Game.Core/Heroes/InvalidHeroStateException.cs:9 Survived String mutation: $""
+src/Game.Core/Items/ChestRewards.cs:28 NoCoverage String mutation: $""
+src/Game.Core/Items/ChestRewards.cs:66 Survived Equality mutation: e.Pos.TileX != tileX
+src/Game.Core/Items/ChestRewards.cs:66 Survived Linq method mutation (Any() to All()): state.Entities.All
+src/Game.Core/Items/ChestRewards.cs:66 Survived Logical mutation: _pickups.IsOn(tileX, tileZ) && state.Entities.Any(e => e.LooksLikeChest && e.Pos.TileX == tileX && e.Pos.TileZ == tileZ)
+src/Game.Core/Items/ChestRewards.cs:66 Survived Logical mutation: e.LooksLikeChest || e.Pos.TileX == tileX
+src/Game.Core/Items/ChestRewards.cs:80 NoCoverage String mutation: $""
+src/Game.Core/Items/DropSpot.cs:13 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Items/DropSpot.cs:13 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Items/DropSpot.cs:13 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Items/DropSpot.cs:13 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Items/DropSpot.cs:13 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Items/DropSpot.cs:13 Survived UnaryMinusExpression to UnaryPlusExpression mutation: +1
+src/Game.Core/Items/DropSpot.cs:28 Survived Equality mutation: spot.GroundDistanceTo(hero) >= clearOfHero
+src/Game.Core/Items/DropSpot.cs:42 Survived Arithmetic mutation: spot.TileX - step.X
+src/Game.Core/Items/FloorPickups.cs:29 Survived Equality mutation: _items[i].Pos.GroundDistanceTo(point) >= range
+src/Game.Core/Items/FloorPickups.cs:31 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:67 Survived String mutation: $""
+src/Game.Core/Maps/LoadedMap.cs:85 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:89 Survived String mutation: $""
+src/Game.Core/Maps/LoadedMap.cs:102 Survived LogicalNotExpression to un-LogicalNotExpression mutation: Map.IsFloor(x, z)
+src/Game.Core/Maps/LoadedMap.cs:128 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:128 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:129 Survived Equality mutation: x <= Map.Width
+src/Game.Core/Maps/LoadedMap.cs:129 Survived Equality mutation: z <= Map.Depth
+src/Game.Core/Maps/LoadedMap.cs:131 Survived Equality mutation: z <= Map.Depth
+src/Game.Core/Maps/LoadedMap.cs:132 Survived Equality mutation: x <= Map.Width
+src/Game.Core/Maps/LoadedMap.cs:133 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:133 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:137 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:138 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:138 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:139 Survived Negate expression: !(o.Goal)
+src/Game.Core/Maps/LoadedMap.cs:140 Survived Negate expression: !(o.Always)
+src/Game.Core/Maps/LoadedMap.cs:141 Survived Negate expression: !(o.SwordOnly)
+src/Game.Core/Maps/LoadedMap.cs:142 Survived Equality mutation: o.Gives == ChestContents.HealingPotion
+src/Game.Core/Maps/LoadedMap.cs:142 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:142 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:143 Survived Equality mutation: o.AllowedDifficulties == DifficultySet.All
+src/Game.Core/Maps/LoadedMap.cs:143 Survived Statement mutation: ;
+src/Game.Core/Maps/LoadedMap.cs:143 Survived Statement mutation: ;
+src/Game.Core/Maps/MapRules.cs:16 Survived String mutation: $""
+src/Game.Core/Maps/MapRules.cs:18 Survived String mutation: $""
+src/Game.Core/Maps/MapRules.cs:31 Survived String mutation: ""
+src/Game.Core/Maps/MapRules.cs:32 Survived String mutation: $""
+src/Game.Core/Maps/MapRules.cs:54 Survived String mutation: ""
+src/Game.Core/Maps/MapRules.cs:55 Survived String mutation: $""
+src/Game.Core/Maps/MapRules.cs:59 Survived Arithmetic mutation: (pos.X + pos.Z) / Turn
+src/Game.Core/Maps/MapRules.cs:66 Survived Equality mutation: left <= torches.Count
+src/Game.Core/Maps/MapRules.cs:68 Survived Arithmetic mutation: torches[end].Across + torches[left].Across
+src/Game.Core/Maps/MapRules.cs:68 Survived Equality mutation: torches[end].Across - torches[left].Across < MapLimits.ScreenAcrossUnits
+src/Game.Core/Maps/MapRules.cs:69 Survived Arithmetic mutation: end + left
+src/Game.Core/Maps/MapRules.cs:69 Survived Equality mutation: end - left < best.Count
+src/Game.Core/Maps/MapRules.cs:69 Survived Statement mutation: ;
+src/Game.Core/Maps/MapRules.cs:70 Survived Arithmetic mutation: end + left
+src/Game.Core/Maps/MapRules.cs:74 Survived Equality mutation: strip[high].Deep - strip[low].Deep >= MapLimits.ScreenDeepUnits
+src/Game.Core/Maps/MapRules.cs:75 Survived Arithmetic mutation: high + low
+src/Game.Core/Maps/MapRules.cs:75 Survived Arithmetic mutation: high + low
+src/Game.Core/Maps/MapRules.cs:75 Survived Equality mutation: high - low + 1 >= best.Count
+src/Game.Core/Maps/MapValidation.cs:16 Survived String mutation: $""
+src/Game.Core/Maps/MapValidation.cs:25 Survived Conditional (false) mutation: (false?$"rule={Rule} {Property}: {Message} ({Area.Value})" :$"rule={Rule} {Property}: {Message}")
+src/Game.Core/Maps/MapValidation.cs:25 Survived String mutation: $""
+src/Game.Core/Maps/MapValidation.cs:25 Survived String mutation: $""
+src/Game.Core/Maps/MapValidation.cs:48 Survived String mutation: $""
+src/Game.Core/Maps/Terrain.cs:28 Survived String mutation: ""
+src/Game.Core/Maps/Terrain.cs:61 Survived String mutation: ""
+src/Game.Core/Maps/Terrain.cs:88 NoCoverage String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:56 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:56 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:59 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:63 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:63 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:65 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:68 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:75 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:76 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:87 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:88 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:110 NoCoverage String mutation: "Stryker was here!"
+src/Game.Core/Maps/TiledMap.cs:111 Survived String mutation: "Stryker was here!"
+src/Game.Core/Maps/TiledMap.cs:112 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:113 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:117 Survived Boolean mutation: true
+src/Game.Core/Maps/TiledMap.cs:122 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:126 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:130 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:132 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:133 Survived OrAssignmentExpression to ExclusiveOrAssignmentExpression mutation: hasGoal ^= goal
+src/Game.Core/Maps/TiledMap.cs:137 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:142 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:147 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:152 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:169 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:173 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:174 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:183 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:191 NoCoverage Statement mutation: ;
+src/Game.Core/Maps/TiledMap.cs:191 NoCoverage String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:192 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:193 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:207 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:211 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:220 Survived Logical mutation: layer.TryGetProperty("type", out var t) || t.GetString() == type
+src/Game.Core/Maps/TiledMap.cs:229 Survived OrAssignmentExpression to ExclusiveOrAssignmentExpression mutation: set ^= Difficulties.TryParse(word, out var difficulty) ? difficulty.ToSet() : throw new MapFormatException(path, $"'{word}' is not {Difficulties.Choices}")
+src/Game.Core/Maps/TiledMap.cs:230 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:231 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:238 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:238 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:244 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:250 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:255 Survived Equality mutation: height > 0f
+src/Game.Core/Maps/TiledMap.cs:256 Survived String mutation: $""
+src/Game.Core/Maps/TiledMap.cs:259 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:261 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:263 Survived Logical mutation: e.TryGetProperty(name, out var v) || v.ValueKind == JsonValueKind.Number
+src/Game.Core/Maps/TiledMap.cs:263 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:265 Survived Logical mutation: e.TryGetProperty(name, out var v) || v.ValueKind == JsonValueKind.Number
+src/Game.Core/Maps/TiledMap.cs:265 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:285 Survived String mutation: ""
+src/Game.Core/Maps/TiledMap.cs:291 Survived Arithmetic mutation: firstGid - id
+src/Game.Core/Maps/TiledMap.cs:291 Survived String mutation: $""
+src/Game.Core/Maps/TileMap.cs:32 NoCoverage Statement mutation: ;
+src/Game.Core/Maps/TileMap.cs:32 NoCoverage String mutation: ""
+src/Game.Core/Maps/TileMap.cs:33 Survived String mutation: ""
+src/Game.Core/Maps/TileMap.cs:35 Survived Arithmetic mutation: width / depth
+src/Game.Core/Maps/TileMap.cs:46 Survived Conditional (true) mutation: (true?_terrain[z * Width + x] :TerrainType.Open)
+src/Game.Core/Maps/TileMap.cs:73 Survived Equality mutation: hindrances.Of(terrain) < 0f
+src/Game.Core/Maps/TileMap.cs:73 Survived Equality mutation: hindrances.Of(terrain) > 0f
+src/Game.Core/Maps/TileMap.cs:94 NoCoverage Statement mutation: ;
+src/Game.Core/Maps/TileMap.cs:94 NoCoverage String mutation: ""
+src/Game.Core/Maps/TileMap.cs:113 NoCoverage String mutation: $""
+src/Game.Core/Movement/Crowd.cs:97 Survived Statement mutation: ;
+src/Game.Core/Movement/Crowd.cs:111 Survived Statement mutation: ;
+src/Game.Core/Movement/Crowd.cs:119 Survived Arithmetic mutation: dx * dx - dz * dz
+src/Game.Core/Movement/Crowd.cs:119 Survived Arithmetic mutation: dx / dx
+src/Game.Core/Movement/Crowd.cs:120 NoCoverage Boolean mutation: false
+src/Game.Core/Movement/Crowd.cs:120 Survived Equality mutation: length < 0f
+src/Game.Core/Movement/Crowd.cs:121 Survived Arithmetic mutation: -dz * length
+src/Game.Core/Movement/Crowd.cs:121 Survived Arithmetic mutation: -dz / length / clearance
+src/Game.Core/Movement/Crowd.cs:121 Survived Arithmetic mutation: dx * length
+src/Game.Core/Movement/Crowd.cs:122 Survived Arithmetic mutation: a.X + sideX
+src/Game.Core/Movement/Crowd.cs:122 Survived Arithmetic mutation: a.X - sideX
+src/Game.Core/Movement/Crowd.cs:122 Survived Arithmetic mutation: a.Z + sideZ
+src/Game.Core/Movement/Crowd.cs:122 Survived Arithmetic mutation: a.Z - sideZ
+src/Game.Core/Movement/Crowd.cs:122 Survived Arithmetic mutation: b.X + sideX
+src/Game.Core/Movement/Crowd.cs:122 Survived Arithmetic mutation: b.X - sideX
+src/Game.Core/Movement/Crowd.cs:122 Survived Arithmetic mutation: b.Z + sideZ
+src/Game.Core/Movement/Crowd.cs:122 Survived Arithmetic mutation: b.Z - sideZ
+src/Game.Core/Movement/Crowd.cs:122 Survived Logical mutation: ground.LineClear(a.X + sideX, a.Z + sideZ, b.X + sideX, b.Z + sideZ) || ground.LineClear(a.X - sideX, a.Z - sideZ, b.X - sideX, b.Z - sideZ)
+src/Game.Core/Movement/EnemySpacing.cs:27 Survived String mutation: ""
+src/Game.Core/Movement/EnemySpacing.cs:54 Survived Arithmetic mutation: MathF.Max(mover.Spacing, other.Spacing) + Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:54 Survived Arithmetic mutation: mover.Pos.GroundDistanceTo(other.Pos) + Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:54 Survived Equality mutation: d <= MathF.Max(mover.Spacing, other.Spacing) - Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:54 Survived Equality mutation: d <= mover.Pos.GroundDistanceTo(other.Pos) - Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:68 Survived Equality mutation: slid.GroundDistanceTo(aim) < from.GroundDistanceTo(aim) + InLineSlack
+src/Game.Core/Movement/EnemySpacing.cs:77 Survived Linq method mutation (Max() to Min()): MathF.Min
+src/Game.Core/Movement/EnemySpacing.cs:79 Survived Equality mutation: d > min
+src/Game.Core/Movement/EnemySpacing.cs:80 Survived Equality mutation: d >= Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:85 Survived Equality mutation: length < Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:98 Survived Arithmetic mutation: MathF.Max(spacing, other.Spacing) + Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:98 Survived Arithmetic mutation: from.GroundDistanceTo(other.Pos) + Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:98 Survived Equality mutation: d <= MathF.Max(spacing, other.Spacing) - Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:98 Survived Equality mutation: d <= from.GroundDistanceTo(other.Pos) - Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:99 Survived Equality mutation: d > nearest
+src/Game.Core/Movement/EnemySpacing.cs:111 Survived Conditional (true) mutation: (true?(rx / d, rz / d) :DirectionOf(id))
+src/Game.Core/Movement/EnemySpacing.cs:111 Survived Equality mutation: d >= Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:114 Survived Equality mutation: MathF.Abs(towards) < Epsilon
+src/Game.Core/Movement/EnemySpacing.cs:114 Survived Equality mutation: towards <= 0f
+src/Game.Core/Movement/EnemySpacing.cs:126 Survived Conditional (false) mutation: (false?alongZ :from)
+src/Game.Core/Movement/EnemySpacing.cs:126 Survived Conditional (true) mutation: (true?alongZ :from)
+src/Game.Core/Movement/EnemySpacing.cs:138 Survived Equality mutation: dx * dx + dz * dz <= c * c
+src/Game.Core/Movement/EnemySpacing.cs:143 Survived Arithmetic mutation: id / GoldenAngle
+src/Game.Core/Movement/EnemySpacing.cs:143 Survived Arithmetic mutation: id / GoldenAngle
+src/Game.Core/Movement/Pathfinder.cs:27 Survived Arithmetic mutation: 1f + from
+src/Game.Core/Movement/Pathfinder.cs:27 Survived Arithmetic mutation: 1f + to
+src/Game.Core/Movement/Pathfinder.cs:27 Survived Arithmetic mutation: open * 0.5f * (1f - from)
+src/Game.Core/Movement/Pathfinder.cs:35 Survived Logical mutation: !map.IsFloor(start.X, start.Z) && !map.IsFloor(goal.X, goal.Z)
+src/Game.Core/Movement/Pathfinder.cs:48 Survived Arithmetic mutation: x + goal.X
+src/Game.Core/Movement/Pathfinder.cs:49 Survived Arithmetic mutation: 2 / StraightCost
+src/Game.Core/Movement/Pathfinder.cs:49 Survived Linq method mutation (Min() to Max()): Math.Max
+src/Game.Core/Movement/Pathfinder.cs:60 Survived Statement mutation: ;
+src/Game.Core/Movement/Pathfinder.cs:61 Survived Boolean mutation: false
+src/Game.Core/Movement/Pathfinder.cs:72 Survived Statement mutation: ;
+src/Game.Core/Movement/Pathfinder.cs:73 Survived Conditional (false) mutation: (false?DiagonalCost :StraightCost)
+src/Game.Core/Movement/Pathfinder.cs:74 Survived Equality mutation: ng > g[n]
+src/Game.Core/Movement/StandingSpot.cs:21 Survived Arithmetic mutation: 2 * reach - 1
+src/Game.Core/Movement/StandingSpot.cs:21 Survived Arithmetic mutation: 2 / reach
+src/Game.Core/Movement/StandingSpot.cs:22 Survived Arithmetic mutation: 2 * reach - 1
+src/Game.Core/Movement/Walking.cs:26 Survived Statement mutation: ;
+src/Game.Core/Movement/Walking.cs:27 NoCoverage Statement mutation: ;
+src/Game.Core/Movement/Walking.cs:27 Survived Equality mutation: e.Control == null
+src/Game.Core/Movement/Walking.cs:28 Survived Boolean mutation: true
+src/Game.Core/Movement/Walking.cs:44 Survived Equality mutation: d < step
+src/Game.Core/Saves/InvalidSaveSlotException.cs:6 Survived String mutation: $""
+src/Game.Core/Saves/SaveSlot.cs:14 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlot.cs:15 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlot.cs:16 Survived String mutation: $""
+src/Game.Core/Saves/SaveSlot.cs:17 Survived Equality mutation: loopCount <= 0
+src/Game.Core/Saves/SaveSlot.cs:17 Survived String mutation: $""
+src/Game.Core/Saves/SaveSlotJson.cs:42 Survived Linq method mutation (OrderBy() to OrderByDescending()): slot.HeroStatesByLevel.OrderByDescending
+src/Game.Core/Saves/SaveSlotJson.cs:59 Survived String mutation: $""
+src/Game.Core/Saves/SaveSlotJson.cs:65 Survived String mutation: $""
+src/Game.Core/Saves/SaveSlotJson.cs:75 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlotJson.cs:78 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlotJson.cs:86 Survived Linq method mutation (First() to FirstOrDefault()): values.Keys.FirstOrDefault
+src/Game.Core/Saves/SaveSlotJson.cs:86 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlotJson.cs:92 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlotJson.cs:95 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlotJson.cs:100 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlotJson.cs:102 Survived String mutation: $""
+src/Game.Core/Saves/SaveSlotJson.cs:105 Survived String mutation: ""
+src/Game.Core/Saves/SaveSlotJson.cs:108 Survived String mutation: ""
+src/Game.Core/State/WorldState.cs:34 Survived String mutation: $""
+src/Game.Core/State/WorldState.cs:37 Survived String mutation: $""
+src/Game.Core/State/WorldState.cs:51 NoCoverage String mutation: $""
+src/Game.Core/State/WorldState.cs:65 NoCoverage String mutation: $""
+src/Game.Core/State/WorldState.cs:67 NoCoverage String mutation: $""
+src/Game.Core/Vec3.cs:11 NoCoverage Arithmetic mutation: a.X - b.X
+src/Game.Core/Vec3.cs:11 NoCoverage Arithmetic mutation: a.Y - b.Y
+src/Game.Core/Vec3.cs:11 NoCoverage Arithmetic mutation: a.Z - b.Z
+src/Game.Core/Vec3.cs:12 NoCoverage Arithmetic mutation: a.X + b.X
+src/Game.Core/Vec3.cs:12 NoCoverage Arithmetic mutation: a.Y + b.Y
+src/Game.Core/Vec3.cs:12 NoCoverage Arithmetic mutation: a.Z + b.Z
+src/Game.Core/Vec3.cs:13 NoCoverage Arithmetic mutation: a.X / k
+src/Game.Core/Vec3.cs:13 NoCoverage Arithmetic mutation: a.Y / k
+src/Game.Core/Vec3.cs:13 NoCoverage Arithmetic mutation: a.Z / k
+src/Game.Core/World.cs:101 NoCoverage String mutation: ""

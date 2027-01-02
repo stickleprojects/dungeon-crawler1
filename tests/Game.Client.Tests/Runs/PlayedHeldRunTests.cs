@@ -73,6 +73,19 @@ public sealed class PlayedHeldRunTests : IDisposable
         Assert.Empty(_run.VisibleStartButtons);
     }
 
+    /// <summary>Breaks if a driver cannot see the start screen it is about to tap.</summary>
+    [Fact]
+    public void ALookAtTheStartScreenKeepsItsPicture()
+    {
+        Frame(new HeldStep(Look: true));
+
+        var picture = _run.Picture;
+
+        Assert.NotNull(picture);
+        Assert.All(_run.VisibleStartButtons, shown => Assert.True(shown.X < picture.Width && shown.Y < picture.Height));
+        Assert.True(picture.Pixels.Distinct().Count() > 1);
+    }
+
     /// <summary>Breaks if the world's answer to a pointer's command is not reported, or is reported for a later frame too.</summary>
     [Fact]
     public void ACommandAndItsAnswerAreReportedForItsFrameOnly()

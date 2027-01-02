@@ -3,6 +3,10 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using Game.Bots;
 using Game.Client.Saves;
+using Game.Core.Balancing;
+using Game.Core.Saves;
+using Game.Core.Tests.Support;
+using Game.Client.Maps;
 using Game.Client.Tests.Support;
 using Playtest.Journey;
 using Playtest.Session;
@@ -16,6 +20,7 @@ namespace Playtest.Tests.Journey;
 public sealed class NewGameJourneyTests
 {
     const string SaveFolderPath = "/saves";
+    const string RecordFolderPath = "/record";
 
     readonly MockFileSystem _fileSystem = new();
 
@@ -23,11 +28,16 @@ public sealed class NewGameJourneyTests
 
     HeldGame StartNewGame(MockFileSystem fileSystem) => HeldGame.CreateFromStartScreen(JourneyCommand.DefaultSeed, SaveFolderPath, fileSystem, new EmbeddedLevelFiles());
 
+    static JourneyResult Walk(IJourney journey, Func<IPlayableGame> open, MockFileSystem fileSystem)
+    {
+        using var run = new JourneyRun(open, new StepRecorder(fileSystem, RecordFolderPath));
+        return run.PlayAndReport(journey);
+    }
+
     (JourneyResult Result, string? Save) RunJourney()
     {
         var fileSystem = new MockFileSystem();
-        using var game = StartNewGame(fileSystem);
-        var result = new NewGameJourney(game, BotSettings.For(BotKind.Expert)).PlayAndReport();
+        var result = Walk(new NewGameJourney(), () => StartNewGame(fileSystem), fileSystem);
         string save = fileSystem.Path.Combine(SaveFolderPath, FileSaveSlotTextStore.FileNameFor(1));
         return (result, fileSystem.File.Exists(save) ? fileSystem.File.ReadAllText(save) : null);
     }
@@ -44,7 +54,9 @@ public sealed class NewGameJourneyTests
 
         Assert.Null(first.Reason);
         Assert.True(first.Succeeded);
-        Assert.NotNull(save);
+        var slot = SaveSlotJson.Parse(save!, TestBalance.Shipped);
+        Assert.Equal((LevelListLoader.Read(new EmbeddedLevelFiles()).MapFileNames[1], Difficulty.Easy, JourneyCommand.DefaultSeed),
+            (slot.LastLevelMapFile, slot.Difficulty, slot.Seed));
         Assert.NotEmpty(first.FrameInputs);
         Assert.Equal(first.FrameInputs, second.FrameInputs);
         Assert.Equal(first.FinalStateHash, second.FinalStateHash);
@@ -54,21 +66,17 @@ public sealed class NewGameJourneyTests
     [Fact]
     public void WithTapsThatNeverReachTheGameTheSlotStepFails()
     {
-        using var game = StartNewGame(_fileSystem);
-
-        var result = new NewGameJourney(new PointerSwallowingGame(game), BotSettings.For(BotKind.Expert)).PlayAndReport();
+        var result = Walk(new NewGameJourney(), () => new PointerEventDroppingGame(StartNewGame(_fileSystem)), _fileSystem);
 
         Assert.False(result.Succeeded);
-        Assert.Equal(NewGameJourney.PickSaveSlotOne, result.FailedStepName);
+        Assert.Equal(JourneyRun.PickSaveSlotOne, result.FailedStepName);
     }
 
     /// <summary>Breaks if a level the bot does not win in its time is taken for won.</summary>
     [Fact]
     public void ABotOutOfTimeFailsTheWinStep()
     {
-        using var game = StartNewGame(_fileSystem);
-
-        var result = new NewGameJourney(game, BotSettings.For(BotKind.Expert), maxTicksToWinLevel: 1).PlayAndReport();
+        var result = Walk(new NewGameJourney(BotKind.Expert, maxTicksToWinLevel: 1), () => StartNewGame(_fileSystem), _fileSystem);
 
         Assert.Equal(NewGameJourney.WinFirstLevel, result.FailedStepName);
     }

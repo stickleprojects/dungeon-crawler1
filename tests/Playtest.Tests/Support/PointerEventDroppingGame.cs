@@ -8,12 +8,17 @@ using Playtest.Session;
 
 namespace Playtest.Tests.Support;
 
-/// <summary>A fault planted on purpose: the real game, but no pointer event reaches it.</summary>
-sealed class PointerSwallowingGame(IPlayableGame wrappedGame) : IPlayableGame, IDisposable
+/// <summary>
+/// A fault planted on purpose: the real game, but the pointer events (a finger's touches) are dropped and never reach it. A journey
+/// against it must fail, naming the step whose tap did nothing.
+/// </summary>
+/// <param name="onlyInLevels">The start screen is left working, so that a journey gets into its level.</param>
+sealed class PointerEventDroppingGame(IPlayableGame wrappedGame, bool onlyInLevels = false) : IPlayableGame, IDisposable
 {
     readonly IPlayableGame _wrappedGame = wrappedGame;
 
-    public void Frame(HeldStep step) => _wrappedGame.Frame(step with { Pointer = null });
+    public void Frame(HeldStep step) =>
+        _wrappedGame.Frame(onlyInLevels && _wrappedGame.VisibleStartButtons.Count > 0 ? step : step with { Pointer = null });
 
     /// <summary>Closes the wrapped game: one left open leaves its window behind, and a later test's game crashes in SDL.</summary>
     public void Dispose() => (_wrappedGame as IDisposable)?.Dispose();
@@ -29,6 +34,7 @@ sealed class PointerSwallowingGame(IPlayableGame wrappedGame) : IPlayableGame, I
     public int LevelsStarted => _wrappedGame.LevelsStarted;
     public IReadOnlyList<PointerOutcome> PointerOutcomes => _wrappedGame.PointerOutcomes;
     public World World => _wrappedGame.World;
+    public IReadOnlyList<WorldEvent> LastTickEvents => _wrappedGame.LastTickEvents;
     public string MapName => _wrappedGame.MapName;
     public string HeroAtStart => _wrappedGame.HeroAtStart;
     public (int Width, int Height) ScreenSize => _wrappedGame.ScreenSize;
