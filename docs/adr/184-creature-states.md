@@ -1,4 +1,4 @@
-# 184. Creature behaviour on the Stateless state machine
+# 184. Creature states as classes, composed into behaviours
 
 ## Status
 
@@ -9,11 +9,8 @@ Proposed, 3 Jan 2027. Issue #184. Builds on #186 (everyone stops when the game e
 | Term | Meaning here |
 |---|---|
 | Creature | anyone who acts: a hero, a monster, later a familiar |
-| State | what a creature is doing now (idle, approaching, winding up) |
-| Trigger | something that happened, which may change the state (noticed, in reach, struck). `Tick` is one step of the game |
-| Internal transition | what runs on a trigger without leaving the state |
-| Parent state | a state whose rules its substates share |
-| Behaviour | the class that sets up a creature's states |
+| State | what a creature is doing now (idle, approaching, winding up), and when it moves on |
+| Behaviour | the set of states a creature is built from |
 | Target | who a creature is acting against. Today a monster's target is always the hero |
 | Stat block | a creature's numbers (reach, speed, damage), today `EnemyType` |
 | Refuge | the spot on its home ground where a creature heals |
@@ -39,161 +36,199 @@ Three problems:
 - `Idle` is copied, and so is the check that the game is still on.
 - A state a behaviour does not list does nothing, and nothing says so.
 
+## Decision
+
+Kieron, 3 Jan 2027:
+
+- **State is held for each creature** (on its `Brain`).
+- **What a state does is shared**: one object for each behaviour and state, holding no creature's data, handed the creature it acts on. There is no state machine for each creature.
+- **Stateless is not used.** See [below](#rejected-the-stateless-library).
+
 ## Proposal
 
-Use [Stateless](https://github.com/dotnet-state-machine/stateless) for creature states, in place of the `switch` statements and of state classes of our own.
+We should adopt "replace conditional with polymorphism" (Fowler, *Refactoring*) wherever the same type or state is branched on in more than one place **and each branch does something**.
 
-- A **behaviour** is a class that sets up a state machine: for each state, what runs on a tick and where each trigger leads.
-- Variants **inherit** from another behaviour and change only what differs.
-- A **creature** carries its own stat block. Nothing is passed its numbers separately.
-- A state acts on the creature's **target**. It does not ask whether the game is on: when the game ends, nothing ticks (#186).
-- Every change of state goes through a trigger, so the machine checks it. Code that sets the state directly today (`Blows`, `Awareness`, `Damage`) fires a trigger.
+- A **state** is a class. Variants inherit from it.
+- A **behaviour** is the set of states a creature is built from.
+- A **creature** carries its own stat block and names a behaviour. A state is given the creature, never its numbers separately.
+- A state acts on the creature's **target**. It does not ask whether the hero is alive or the game is on: when the game ends, nothing ticks (#186).
 
-Package: Stateless 5.21.0, Apache-2.0, runtime. Names below are illustrations and go through the naming skill when built.
+The class names below are illustrations. Real names go through the naming skill when built.
 
-### How it fits together
+### The state classes
+
+```mermaid
+classDiagram
+    CreatureState <|-- IdleState
+    CreatureState <|-- ApproachState
+    CreatureState <|-- AttackState
+    CreatureState <|-- WindUpState
+    CreatureState <|-- RecoverState
+    CreatureState <|-- WakingState
+    IdleState <|-- DisguisedState
+    ApproachState <|-- MeleeApproach
+    ApproachState <|-- WindUpApproach
+    ApproachState <|-- ThrowerApproach
+    ApproachState <|-- HopApproach
+    ApproachState <|-- BurstApproach
+    WindUpApproach <|-- HomeGroundApproach
+    WindUpState <|-- StrikeState
+    WindUpState <|-- ThrowState
+    WindUpState <|-- ExplodeState
+    AttackState <|-- MeleeAttack
+    RecoverState <|-- HomeGroundRecover
+    class CreatureState {
+        +Id
+        +SpacingRank
+        +IsWalking
+        +Tick()
+        +OnHurt()
+        #TryGetTarget()
+    }
+```
+
+### How they fit together
 
 ```csharp
-/// How one kind of creature fights. This base holds what they all share.
-internal abstract class CreatureBehaviour
+/// What a creature is doing. A state holds no data of its own, so one instance serves every creature.
+internal abstract class CreatureState
 {
-    /// One machine for each creature. The brain still keeps the state, so saved numbers and hashes do not change.
-    public StateMachine<BrainState, Trigger> BuildFor(Entity creature)
-    {
-        var machine = new StateMachine<BrainState, Trigger>(
-            () => creature.Brain!.State, creature.Brain!.Become, FiringMode.Immediate);
-        Configure(machine, creature);
-        return machine;
-    }
+    /// The value saved on the creature's brain, which says which state it is in.
+    public abstract BrainState Id { get; }
 
-    protected virtual void Configure(StateMachine<BrainState, Trigger> machine, Entity creature)
-    {
-        // Idle is written here, once: each tick, look for a target.
-        machine.Configure(BrainState.Idle)
-            .InternalTransition(Trigger.Tick, () => { if (Notices(creature)) machine.Fire(Trigger.Noticed); })
-            .Permit(Trigger.Noticed, BrainState.Approach);
-    }
+    /// One step of the game for a creature in this state.
+    public abstract void Tick(Entity creature);
+
+    /// Who the creature is acting against; false when it has no one.
+    protected bool TryGetTarget(Entity creature, out Entity target) => _targets.TryGet(creature, out target);
+}
+
+/// The states one kind of creature has.
+internal class CreatureBehaviour(params CreatureState[] states)
+{
+    // Building it throws on a state given twice; looking up a state never given throws.
+    readonly Dictionary<BrainState, CreatureState> _states = states.ToDictionary(state => state.Id);
+
+    public virtual void Tick(Entity creature) => _states[creature.Brain!.State].Tick(creature);
 }
 ```
 
-The game then runs one line for each creature: `machine.Fire(Trigger.Tick)`. A state with no rule for a trigger throws.
+`Brain` still holds the `BrainState` value, so saved numbers and state hashes do not change. The stat block is set on the creature when it is made.
+
+A state that moves a creature is given the crowd when it is built, and asks it for the neighbours to keep clear of: those ranked before the creature, which have already moved this tick. Only the states that move need it.
+
+A state that cannot go on without a target goes idle. A committed state (a lit fuse, waking up) does not ask, and just finishes.
 
 ## The simplest case: melee
 
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> Approach: noticed
+    Idle --> Approach: notices a target
     Approach --> Attack: in reach
     Attack --> Approach: out of reach
-    Approach --> Idle: lost target
-    Attack --> Idle: lost target
+    Approach --> Idle: no target
+    Attack --> Idle: no target
 ```
 
 ```csharp
-internal sealed class MeleeBehaviour : CreatureBehaviour
+// A melee creature: waits, walks up, strikes. "idle" is shared with other behaviours.
+var melee = new CreatureBehaviour(idle, new MeleeApproach(...), new MeleeAttack(...));
+
+/// Walking up to the target until it is in reach.
+internal sealed class MeleeApproach(...) : ApproachState
 {
-    protected override void Configure(StateMachine<BrainState, Trigger> machine, Entity creature)
+    public override void Tick(Entity creature)
     {
-        base.Configure(machine, creature);   // idle
+        if (!TryGetTarget(creature, out var target)) { Become(creature, BrainState.Idle); return; }
 
-        machine.Configure(BrainState.Approach)
-            .InternalTransition(Trigger.Tick, () => Approach(machine, creature))
-            .Permit(Trigger.InReach, BrainState.Attack)
-            .Permit(Trigger.LostTarget, BrainState.Idle);
-
-        machine.Configure(BrainState.Attack)
-            .InternalTransition(Trigger.Tick, () => Attack(machine, creature))
-            .Permit(Trigger.OutOfReach, BrainState.Approach)
-            .Permit(Trigger.LostTarget, BrainState.Idle);
+        if (_map.InReach(creature.Pos, target.Pos, creature.StatBlock.AttackRange)) Become(creature, BrainState.Attack);
+        else
+        {
+            var ahead = _crowd.GetNeighboursAheadOf(creature);
+            _crowd.Approach(creature, target.Pos, ahead);
+        }
     }
 }
 ```
 
-`Approach` and `Attack` are today's two `case` blocks, as methods.
+`MeleeAttack` is today's `Attack` case, moved.
 
 ## The most extreme case: home ground (the Slag Crawler)
 
-It fights as a wind-up creature, and when badly hurt flees home to heal. It inherits the wind-up behaviour.
+It fights as a wind-up creature, and when badly hurt flees home to heal. Two things are not "one state": choosing a refuge and healing happen **in every state**, and fleeing changes **two** states.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> Approach: noticed
+    Idle --> Approach: notices a target
     Approach --> WindUp: in reach
-    WindUp --> Recover: struck
-    Recover --> Approach: rested
-    Recover --> Approach: fleeing
+    WindUp --> Recover: strikes
+    Recover --> Approach: rested, or fleeing
+    state Approach {
+        [*] --> Fight
+        Fight --> Flee: badly hurt
+        Flee --> Fight: whole again
+    }
 ```
 
 ```csharp
-internal sealed class HomeGroundBehaviour : WindUpBehaviour
+var homeGround = new HomeGroundBehaviour(idle, new HomeGroundApproach(...), strike, new HomeGroundRecover(...));
+
+/// A behaviour that also looks after its wounds, whatever it is doing.
+internal sealed class HomeGroundBehaviour(...) : CreatureBehaviour(states)
 {
-    protected override void Configure(StateMachine<BrainState, Trigger> machine, Entity creature)
+    public override void Tick(Entity creature)
     {
-        base.Configure(machine, creature);   // everything a wind-up creature does
-
-        // One new way out of a state.
-        machine.Configure(BrainState.Recover).Permit(Trigger.Fleeing, BrainState.Approach);
+        SeekOrLeaveRefuge(creature);   // badly hurt: pick a spot to heal at; whole again: forget it
+        HealAtHome(creature);          // heals while on its home terrain
+        base.Tick(creature);
     }
+}
 
-    // What runs while approaching: run for home, or fight as usual.
-    protected override void Approach(StateMachine<BrainState, Trigger> machine, Entity creature)
+/// Approaching as a wind-up creature does, unless it is running for home.
+internal sealed class HomeGroundApproach(...) : WindUpApproach
+{
+    public override void Tick(Entity creature)
     {
-        if (IsFleeing(creature)) Flee(creature);
-        else base.Approach(machine, creature);
+        if (IsFleeing(creature)) Flee(creature);   // it has a refuge and its way there is not blocked
+        else base.Tick(creature);
     }
 }
 ```
 
-`Recover` is overridden the same way: when fleeing it fires `Fleeing`, then ticks again. Choosing a refuge and healing happen in every state, so they run before `Tick` is fired.
-
-## What could stop it working
-
-Nothing found says it cannot work. These are the risks, read from its source; nothing has been built.
-
-| Risk | Detail | How we find out |
-|---|---|---|
-| Garbage on the phone | Each `Fire` allocates a little while looking up the rule, for every creature on every tick. `Immediate` mode avoids one further allocation | Measure tick time and collections on desktop and the virtual phone |
-| A write that skips the check | The state is stored on `Brain`, so code can still set it without a trigger | `Become` is used only by the machine: a test |
-| One parent per state | As with class inheritance, a state can share rules with one group only | The groups needed today (engaged, walking) do not overlap |
-| Memory | One machine, with its rules, for each creature | Measured with the above |
-
-If the measurements fail, fall back to state classes of our own (in this file's history).
-
-## What outside code asks
-
-There are no state objects to ask, so groups are parent states: `machine.IsInState(CreatureGroup.Engaged)` for spacing order, and the same for walking. Being hurt is a `Hurt` trigger.
+`HomeGroundRecover` does the same for `Recover`: when fleeing it moves to `Approach` and flees in the same tick, as today.
 
 ## Why the simple case does not grow much
 
-- A new creature that fights like an existing one needs no new code beyond a shape entry and its stat block.
-- A new way of fighting inherits and writes only what differs.
-- Melee stays one class of about its present size (an estimate).
+- **A new creature that fights like an existing one needs no new class**: a shape entry and its stat block, as today.
+- **A new way of fighting writes only what differs.** `Idle` and the strike are inherited or shared.
+- **Melee** is one 41-line class today. It becomes one line of composition and two small classes, about the same amount (an estimate; nothing is built).
+- **Once only**, not per creature: the two types above, about 30 lines, replacing the repeated `switch` and checks.
 
 ## Pros
 
-- A behaviour's states and every way between them are in one place.
-- A change the rules do not allow throws.
-- The library, not our code, holds the state machine.
-- It can draw its diagram from the code, so the illustrations cannot go stale.
-- No classes per state to manage.
+- Everything about a state is in one hierarchy.
+- A missing state throws instead of doing nothing.
+- Outside code asks the state (`SpacingRank`, `IsWalking`, `OnHurt`) and no longer compares enum values.
+- Variants show what differs, and only that.
+- Nothing assumes the target is the hero.
 
 ## Cons
 
-- A new dependency in Core, and its way of naming things to learn.
-- To see everything about one state, such as approaching, you look in each behaviour that overrides it.
-- The risks above.
+- About 16 small classes in place of 6 behaviour classes.
+- To read one creature you follow its states into several files; the composition line is the index.
+- Inheritance can hide behaviour. Keep it shallow: the deepest above is `HomeGroundApproach`, three below `CreatureState`.
 
 ## A signal to watch: ECS
 
-Setting up a behaviour from parts looks much like composing an entity in an entity component system (ECS). It is not ECS: these parts hold behaviour, where ECS parts are data worked on by separate systems.
+Building a behaviour from parts looks much like composing an entity in an entity component system (ECS). It is not ECS: these parts hold behaviour and swap as a whole, where ECS parts are data worked on by separate systems.
 
 Agreed (3 Jan 2027): this is a signal, not a reason to move. Raise ECS again if more traits cut across states, as the home ground one does, or if creatures need mixing and matching.
 
 ## Where else, and where not
 
-| Code | Use a state machine? |
+| Code | Use classes? |
 |---|---|
 | `BrainState` in the behaviours, spacing and rousing | Yes, this item |
 | Hero orders in `HeroTurn` | Likely, as its own item with the command-to-order rename |
@@ -204,3 +239,14 @@ Agreed (3 Jan 2027): this is a signal, not a reason to move. Raise ECS again if 
 ## How we know nothing changed
 
 The same-seed state hashes and balance reports must be identical, and tick time is measured before and after.
+
+## Rejected: the Stateless library
+
+[Stateless](https://github.com/dotnet-state-machine/stateless) (Apache-2.0, 5.21.0) is a maintained state machine library. It can check every change of state, run behaviour on each tick, share rules through parent states and draw diagrams from the code.
+
+It is built for one machine for each thing that has a state. A machine reads and writes that state through two functions fixed when it is built, which take no argument (`Func<TState>`, `Action<TState>`), so a shared machine cannot be told which creature is meant.
+
+- One machine for each creature: not wanted. The rules are the same for every creature of a kind, and only the state differs.
+- One machine for each behaviour: works only through a wrapper that sets a "current creature" before each `Fire`, and restores it after, as one creature's step can reach another's. That wrapper is ours to write and get right, around a library meant to save us that.
+
+Read from its documentation and source; nothing was built with it.
