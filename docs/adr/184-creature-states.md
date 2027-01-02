@@ -88,8 +88,8 @@ internal abstract class CreatureState
     /// The value saved on the creature's brain, which says which state it is in.
     public abstract BrainState Id { get; }
 
-    /// One step of the game for a creature in this state. "ahead" holds the creatures that moved before it, to keep clear of.
-    public abstract void Tick(Entity creature, IReadOnlyList<Neighbour> ahead);
+    /// One step of the game for a creature in this state.
+    public abstract void Tick(Entity creature);
 
     /// Who the creature is acting against; false when it has no one.
     protected bool TryGetTarget(Entity creature, out Entity target) => _targets.TryGet(creature, out target);
@@ -101,12 +101,13 @@ internal class CreatureBehaviour(params CreatureState[] states)
     // Building it throws on a state given twice; looking up a state never given throws.
     readonly Dictionary<BrainState, CreatureState> _states = states.ToDictionary(state => state.Id);
 
-    public virtual void Tick(Entity creature, IReadOnlyList<Neighbour> ahead) =>
-        _states[creature.Brain!.State].Tick(creature, ahead);
+    public virtual void Tick(Entity creature) => _states[creature.Brain!.State].Tick(creature);
 }
 ```
 
 `Brain` still holds the `BrainState` value, so saved numbers and state hashes do not change. The stat block is set on the creature when it is made.
+
+A state that moves a creature is given the crowd when it is built, and asks it for the neighbours to keep clear of: those ranked before the creature, which have already moved this tick. Only the states that move need it.
 
 A state that cannot go on without a target goes idle. A committed state (a lit fuse, waking up) does not ask, and just finishes.
 
@@ -129,12 +130,16 @@ var melee = new CreatureBehaviour(idle, new MeleeApproach(...), new MeleeAttack(
 /// Walking up to the target until it is in reach.
 internal sealed class MeleeApproach(...) : ApproachState
 {
-    public override void Tick(Entity creature, IReadOnlyList<Neighbour> ahead)
+    public override void Tick(Entity creature)
     {
         if (!TryGetTarget(creature, out var target)) { Become(creature, BrainState.Idle); return; }
 
         if (_map.InReach(creature.Pos, target.Pos, creature.StatBlock.AttackRange)) Become(creature, BrainState.Attack);
-        else _crowd.Approach(creature, target.Pos, ahead);
+        else
+        {
+            var ahead = _crowd.GetNeighboursAheadOf(creature);
+            _crowd.Approach(creature, target.Pos, ahead);
+        }
     }
 }
 ```
@@ -165,21 +170,21 @@ var homeGround = new HomeGroundBehaviour(idle, new HomeGroundApproach(...), stri
 /// A behaviour that also looks after its wounds, whatever it is doing.
 internal sealed class HomeGroundBehaviour(...) : CreatureBehaviour(states)
 {
-    public override void Tick(Entity creature, IReadOnlyList<Neighbour> ahead)
+    public override void Tick(Entity creature)
     {
         SeekOrLeaveRefuge(creature);   // badly hurt: pick a spot to heal at; whole again: forget it
         HealAtHome(creature);          // heals while on its home terrain
-        base.Tick(creature, ahead);
+        base.Tick(creature);
     }
 }
 
 /// Approaching as a wind-up creature does, unless it is running for home.
 internal sealed class HomeGroundApproach(...) : WindUpApproach
 {
-    public override void Tick(Entity creature, IReadOnlyList<Neighbour> ahead)
+    public override void Tick(Entity creature)
     {
-        if (IsFleeing(creature)) Flee(creature, ahead);   // it has a refuge and its way there is not blocked
-        else base.Tick(creature, ahead);
+        if (IsFleeing(creature)) Flee(creature);   // it has a refuge and its way there is not blocked
+        else base.Tick(creature);
     }
 }
 ```
@@ -206,6 +211,35 @@ internal sealed class HomeGroundApproach(...) : WindUpApproach
 - About 16 small classes in place of 6 behaviour classes.
 - To read one creature you follow its states into several files; the composition line is the index.
 - Inheritance can hide behaviour. Keep it shallow: the deepest above is `HomeGroundApproach`, three below `CreatureState`.
+
+## Using a library: Stateless
+
+[Stateless](https://github.com/dotnet-state-machine/stateless) is a maintained state machine library (Apache-2.0, 5.21.0, Nov 2026, targets .NET 10). Read from its documentation and source; nothing has been built with it here.
+
+It decides **when a creature changes state**. It does not hold what a creature does on each tick, so the state classes above are still needed.
+
+```csharp
+// The brain keeps the state, so saved numbers and hashes do not change.
+var machine = new StateMachine<BrainState, Happened>(() => brain.State, state => brain.Become(state));
+
+// A home ground creature: every way of changing state, in one place.
+machine.Configure(BrainState.WindUp).Permit(Happened.Struck, BrainState.Recover);
+machine.Configure(BrainState.Recover)
+    .Permit(Happened.Rested, BrainState.Approach)
+    .PermitIf(Happened.Fleeing, BrainState.Approach, () => IsFleeing(creature));
+```
+
+A state would then say what happened (`Struck`), and the behaviour's machine would choose the next state.
+
+| For | Against |
+|---|---|
+| Each behaviour's transitions are listed in one place, not spread over its states | A second thing to read beside the state classes |
+| It can export a Mermaid diagram from the code, so the illustrations cannot go stale | One machine for each creature, as the rules are held on the instance |
+| A change the table does not allow throws | A new dependency in Core |
+| Shared rules go on a parent state (`SubstateOf`) | Allocations on each change of state in its default mode; not measured |
+| It could replace `HomeGroundRecover` with one guarded line | |
+
+**Recommendation:** try it on melee and home ground as the first step of this item, and keep it only if the transitions read better and the tick time holds.
 
 ## A signal to watch: ECS
 
